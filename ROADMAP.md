@@ -1,0 +1,296 @@
+# ZelyraChess – Master-Roadmap 0.1 bis 3.0
+
+**Verbindlich:** Produkt- und Entwicklungsziele. Der Projektname lautet ZelyraChess. Die unten stehenden Punkte sind geplant; nur verifizierte Aufgaben werden abgehakt. Der tatsächliche Stand steht in [STATUS.md](docs/development/STATUS.md). **Lizenz:** GPL-3.0-only. **Plattform:** Linux First. **Stack:** C++23, Qt 6 Widgets, CMake/Ninja, SQLite, versionierte SQL-Dateien, UCI. Versionsnummern und Leistungsgrenzen sind Zielwerte.
+
+## 1. Produktmission
+
+ZelyraChess soll eine native, offline nutzbare professionelle Schachplattform werden, die Shredder in nachprüfbaren Kernworkflows übertrifft und langfristig mit Fritz und ChessBase konkurriert. Kein Kontozwang, keine verpflichtende Cloud, kein Electron. Spielstärke der eingebundenen Engine ist nicht mit Qualität der GUI gleichzusetzen.
+
+Zielgruppen: Anfänger, Vereinsspieler, Trainer, Turnierspieler, Datenbanknutzer und Engine-Entwickler. Priorität: korrekte Schachlogik, zuverlässige Bedienung, reproduzierbare Analyse, Datenintegrität, Geschwindigkeit, Erweiterbarkeit.
+
+## 2. Verbindliche Architektur
+
+- `core/chess`: Qt-unabhängige Regeln, Position, Zug, Hashing, Varianten; keine GUI-Abhängigkeit.
+- `core/game`: Variantenbaum, Partieereignisse, Zeitkontrolle, Ergebnis und Remisansprüche.
+- `engine`: asynchrone Prozessadapter, UCI-Zustandsautomat, dynamische Optionen, Ressourcenbudget.
+- `analysis`: Auftragsplanung, Bewertungstypen, Cache, Provenienz und Abbruch.
+- `database`: Repository-Schnittstellen, SQLite, SQL-Schema und SQL-Upgrades; Transaktionen, Backups, Suchindizes.
+- `opening`, `tablebase`, `tournament`, `training`, `statistics`: fachlich getrennte Dienste.
+- `ui`: Qt-Widgets, Dock-Panels, Aktionen, Arbeitsbereiche, Übersetzungen; keine blockierende Arbeit im GUI-Thread.
+- `network`, `plugins`, `integrations`: optionale, isolierbare Adapter; keine Pflichtabhängigkeit des Offline-Kerns.
+- `tests`: Unit-, Integrations-, Perft-, GUI-, Fuzz-, Regression- und Performance-Tests.
+
+Abhängigkeiten zeigen vom UI und den Adaptern zu fachlichen Schnittstellen, nicht umgekehrt. Keine zyklischen Modulabhängigkeiten. Verwende RAII, typsichere IDs, monotone Zeitmessung und explizite Fehlerzustände. Versioniere Datenformate und Schnittstellen. Dokumentiere Entscheidungen als ADR.
+
+## 3. Entwicklungsphasen
+
+Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate abgeschlossen. Unterversionen sind eigenständige Arbeitspakete; bei Bedarf Patch-Releases für Fehlerkorrekturen.
+
+### 0.1 – Foundation
+
+**Abhängigkeiten:** Keine.
+
+- [ ] 0.1.0 Repository, AGENTS.md, CMake-Presets, Debian-Bootstrap, CI, Lizenzinventar
+- [ ] 0.1.1 Position, Zugtypen, legale Zugerzeugung, Rochade, en passant, Umwandlung (in Arbeit; Perft- und Differentialtests vorhanden, Fuzzing offen)
+- [ ] 0.1.2 FEN, SAN, UCI-Notation, Undo/Redo, Remisregeln und tote Stellung (in Arbeit; FEN-Syntax und strukturelle Prüfung erweitert; UCI- und strikte SAN-Standardzugnotation sowie Remisansprüche ergänzt; tote Stellungen noch unvollständig)
+- [ ] 0.1.3 Qt-Hauptfenster, skalierbares SVG-Brett, Drag-and-drop, Tastatur, helle/dunkle Themes (Maus und Tastatur teilweise getestet; eigener SVG-Figurensatz vorhanden, Anwendungsthemes offen)
+- [ ] 0.1.4 Perft, Parser-Fuzzing, Sanitizer, Übersetzungsgrundlagen (begrenzter Mutationstest und ASan/UBSan vorhanden; Langzeit-Fuzzing und vollständige Übersetzungsprüfung offen; deutsche Grundlagen vorhanden)
+
+**Release-Gate:** Startposition Perft Tiefe 1–5 (lokal im Release-Build bestanden): 20/400/8902/197281/4865609; Kiwipete und Spezialstellungen; illegale Züge werden abgewiesen; Build und GUI-Smoke-Test unter Linux.
+
+### 0.2 – Engine Integration
+
+**Abhängigkeiten:** 0.1.
+
+- [ ] 0.2.0 UCI-Handshake, readyok, bestmove, Prozesszustände und Timeouts
+- [ ] 0.2.1 Engine-Erkennung, Profile, dynamische Optionen, Threads/Hash/MultiPV
+- [ ] 0.2.2 Live-Analyse, Bewertungsanzeige, Engine-Log
+- [ ] 0.2.3 Abbruch, Neustart, Ressourcenlimits, veraltete Antworten verwerfen
+
+**Release-Gate:** Stockfish und mindestens eine weitere UCI-Engine; Fake-Engine-Tests für Hänger, Absturz und fehlerhafte Ausgaben; GUI bleibt bedienbar.
+
+### 0.3 – Playing Studio
+
+**Abhängigkeiten:** 0.2.
+
+- [ ] 0.3.0 Mensch/Mensch und Mensch/Engine, Seitenwahl, Neustart
+- [ ] 0.3.1 Fischer-, Bronstein- und klassische Zeitkontrollen, Zeitüberschreitung
+- [ ] 0.3.2 Spielstärkeprofile, Pondering, Remisangebot, Aufgabe
+- [ ] 0.3.3 Engine/Engine, Autosave, Sitzungswiederherstellung
+
+**Release-Gate:** Vollständige Partien in allen Modi; deterministische Uhrentests; korrekte Ergebnisse bei Zeitablauf und Remis; Wiederherstellung nach Prozessabbruch.
+
+### 0.4 – Game Studio
+
+**Abhängigkeiten:** 0.3.
+
+- [ ] 0.4.0 PGN-Parser und Export mit Tags, Kommentaren, NAGs und RAV
+- [ ] 0.4.1 Variantenbaum, Drag-and-drop von Varianten, Undo/Redo
+- [ ] 0.4.2 Stellungseditor, FEN-Zwischenablage, Partietabs
+- [ ] 0.4.3 Chess960 inklusive Rochade, PGN-Variantentags und UCI_Chess960
+
+**Release-Gate:** Semantischer PGN-Roundtrip mit verschachtelten Varianten; beschädigte Dateien liefern verständliche Fehler; Chess960-Spezialtests.
+
+### 0.5 – Analysis Studio
+
+**Abhängigkeiten:** 0.4.
+
+- [ ] 0.5.0 MultiPV, mehrere Engines, klickbare Hauptvarianten
+- [ ] 0.5.1 Bewertungsgraph, WDL, Mattwerte, eindeutige Weißperspektive
+- [ ] 0.5.2 Vollpartieanalyse, kritische Stellungen, Fehlerklassifikation
+- [ ] 0.5.3 persistente Analysewarteschlange, Pause/Abbruch/Fortsetzung
+- [ ] 0.5.4 Cache mit Engine-Binary/Netz/Optionen/Position/Suchbudget und Provenienz
+
+**Release-Gate:** Keine veralteten Analyseergebnisse nach Stellungswechsel; Mattwerte korrekt; reproduzierbare Auftragsmetadaten; Abbruch ohne Datenverlust.
+
+### 0.6 – Database Studio
+
+**Abhängigkeiten:** 0.4, 0.5.
+
+- [ ] 0.6.0 SQL-Schema, Schema-Versionen, Backup/Restore, atomare Upgrades
+- [ ] 0.6.1 Streaming-PGN-Import, Batch-Transaktionen, Fehlerprotokoll, Dubletten
+- [ ] 0.6.2 Filter nach Spielern, Elo, ECO, Datum, Ergebnis und Turnier
+- [ ] 0.6.3 Stellungssuche mit Kollisionsprüfung, Material- und Mustersuche
+- [ ] 0.6.4 Mehrere Datenbanken, gespeicherte Filter, Export und Batch-Analyse
+
+**Release-Gate:** Benchmarks mit 100k/1M/10M Partien; Abbruch und Wiederanlauf; keine stillen Datenverluste; Treffer gegen Referenzsuche prüfen.
+
+### 0.7 – Opening & Endgame
+
+**Abhängigkeiten:** 0.6.
+
+- [ ] 0.7.0 ECO-Klassifikation und Transpositionen
+- [ ] 0.7.1 Eröffnungsbaum, Polyglot lesen/schreiben, Statistiken
+- [ ] 0.7.2 Repertoires, Lückenanalyse, Gegnervorbereitung
+- [ ] 0.7.3 Syzygy lokal, WDL/DTZ, 50-Züge-Kontext, optimale Züge
+
+**Release-Gate:** Polyglot-Hash-Testvektoren; statistische Summen korrekt; Syzygy-Ergebnisse gegen Referenz prüfen; fehlende Dateien sauber behandeln.
+
+### 0.8 – Engine Laboratory
+
+**Abhängigkeiten:** 0.3, 0.5, 0.7.
+
+- [ ] 0.8.0 Turnierplanung: Round Robin, Gauntlet, K.-o., Schweizer System
+- [ ] 0.8.1 parallele Partien, CPU/RAM-Budget, gepaarte Eröffnungen
+- [ ] 0.8.2 persistente Turniere, Absturzregeln, konfigurierbare Adjudikation
+- [ ] 0.8.3 Elo-Schätzung, Konfidenzintervalle, LOS, SPRT mit dokumentierten Annahmen
+- [ ] 0.8.4 PGN/CSV-Berichte, Engine-Versionsvergleich, CECP-Adapter
+
+**Release-Gate:** Turnier nach Absturz ohne doppelte Partien fortsetzen; Paarungen validieren; Statistik gegen Referenzdaten; keine Ressourcenüberbuchung ohne explizite Freigabe.
+
+### 0.9 – Training Studio
+
+**Abhängigkeiten:** 0.5, 0.7.
+
+- [ ] 0.9.0 Taktik- und Mattaufgaben, alternative korrekte Lösungen
+- [ ] 0.9.1 Eröffnungs- und Endspieltraining, Wiederholungsplanung
+- [ ] 0.9.2 Aufgaben aus eigenen Partien, Qualitätssicherung durch Engine
+- [ ] 0.9.3 Spielerprofil, Fehler nach Phase, Zeitmanagement, Fortschritt
+- [ ] 0.9.4 adaptive Trainingspläne, lokale Lernhistorie
+
+**Release-Gate:** Aufgabenlösungen legal und überprüft; alternative Lösungen akzeptiert; Fortschritt bleibt nach Neustart erhalten; keine Gleichsetzung interner Ratings mit FIDE-Elo.
+
+### 1.0 – Professional Release
+
+**Abhängigkeiten:** 0.1–0.9.
+
+- [ ] 1.0.0 Feature-Freeze, UX-Audit, Fehlerbehebung, Datenkompatibilität
+- [ ] 1.0.1 DEB, AppImage, Flatpak, Desktop-Integration, reproduzierbare Build-Anleitung
+- [ ] 1.0.2 Benutzerhandbuch DE/EN, Barrierearmut, HiDPI, Wayland/X11
+- [ ] 1.0.3 Release Candidate, externe Testphase, Sicherheits- und Lizenzprüfung
+
+**Release-Gate:** Keine offenen kritischen Fehler; alle Kernworkflows Ende-zu-Ende getestet; Backup/Restore und Upgrade getestet; Installationspakete auf dokumentierten Distributionen geprüft.
+
+### 1.1–1.4 – Professional Refinement
+
+**Abhängigkeiten:** 1.0.
+
+- [ ] 1.1 Arbeitsbereiche, Tastaturbelegung, Mehrmonitor, Sitzungsprofile
+- [ ] 1.2 Datenbank- und Importoptimierung, inkrementelle Indizes
+- [ ] 1.3 optionale Lichess/Chess.com-Importe mit API-Limits
+- [ ] 1.4 erweiterte Repertoire- und Gegnerberichte, Regressionen und UX-Verbesserungen
+
+**Release-Gate:** Offline-Kern bleibt unabhängig; keine Analysehilfe für laufende Online-Partien; messbare Verbesserung gegenüber 1.0.
+
+### 1.5 – Explainable Chess
+
+**Abhängigkeiten:** 1.4.
+
+- [ ] 1.5.0 deterministische Stellungsmerkmale und taktische Motive
+- [ ] 1.5.1 evidenzbasierte Zugerklärungen mit legalen Varianten
+- [ ] 1.5.2 optionale lokale/externe Sprachmodelle, explizite Einwilligung für externe Daten
+- [ ] 1.5.3 personalisierte Lernempfehlungen, Engine-gestützte Validierung
+
+**Release-Gate:** Keine illegalen Varianten in freigegebenen Erklärungen; Unsicherheit sichtbar; vollständig offline nutzbare Basiserklärungen; menschliche Stichprobenprüfung.
+
+### 1.6–1.9 – Advanced Platform
+
+**Abhängigkeiten:** 1.5.
+
+- [ ] 1.6 lokale Worker und priorisierte Ressourcenplanung
+- [ ] 1.7 Netzwerk-Worker, TLS, Authentifizierung, Job-Leases und Wiederanlauf
+- [ ] 1.8 versioniertes Plugin-Protokoll, Prozessisolation und SDK-Beispiele
+- [ ] 1.9 elektronische Bretter (zuerst ein dokumentiertes DGT-Modell), Zugabgleich und Wiederverbindung
+
+**Release-Gate:** Netzwerkausfall ohne Verlust bestätigter Ergebnisse; Plugin-Fehler isoliert; keine ungeprüften Remote-Befehle; Hardwaretests oder ausdrücklich ausgewiesene Testlücken.
+
+### 2.0 – Beyond Shredder
+
+**Abhängigkeiten:** 1.9.
+
+- [ ] 2.0.0 Vergleichsmatrix mit konkreten Shredder-Versionen und Plattformen
+- [ ] 2.0.1 Vergleichsbenchmarks und Nutzeraufgaben
+- [ ] 2.0.2 Schließen kritischer Funktionslücken, Stabilitäts- und UX-Sprint
+- [ ] 2.0.3 Veröffentlichung nachvollziehbarer Vergleichsergebnisse
+
+**Release-Gate:** Alle vereinbarten Kernworkflows mindestens gleichwertig; nachweisbarer Vorteil in mindestens drei Kernbereichen; keine kritischen Regressionen. Bei Nichterreichen Releaseziel verschieben.
+
+### 2.1–2.9 – ChessBase/Fritz Challenger
+
+**Abhängigkeiten:** 2.0.
+
+- [ ] 2.1 skalierbare Positions- und Mustersuche
+- [ ] 2.2 Spieleridentitäten, Turniernormalisierung, Datenbereinigung
+- [ ] 2.3 professionelle Gegnerdossiers und Repertoireberichte
+- [ ] 2.4 Trainerbibliotheken, Aufgabenpakete und Schülerprofile lokal
+- [ ] 2.5 erweiterte Berichte und druckbare Partiekommentare
+- [ ] 2.6 optionale verschlüsselte Synchronisation mit Konfliktlösung
+- [ ] 2.7 Windows-Port
+- [ ] 2.8 macOS-Port
+- [ ] 2.9 SDK-Stabilisierung, Import/Export-Interoperabilität
+
+**Release-Gate:** Großdatenbank-Benchmarks; reproduzierbare Berichte; Datenschutz- und Sync-Konflikttests; native Paket- und GUI-Tests auf jeder unterstützten Plattform.
+
+### 3.0 – Professional Chess Platform
+
+**Abhängigkeiten:** 2.9.
+
+- [ ] 3.0.0 integrierte Arbeitsabläufe für Spieler, Trainer und Engine-Entwickler
+- [ ] 3.0.1 unabhängige Qualitätsprüfung und Wettbewerbsvergleich
+- [ ] 3.0.2 stabile öffentliche Schnittstellen, Upgrade- und Supportstrategie
+- [ ] 3.0.3 Release, Dokumentation und langfristige Wartung
+
+**Release-Gate:** Veröffentlichte Vergleichsmatrix gegen konkrete Fritz-/ChessBase-Versionen; dokumentierte Stärken und verbleibende Lücken; keine unbelegte Marktführerschaft behaupten.
+
+## 4. Wettbewerbsstrategie und messbare Ziele
+
+Erstelle `COMPETITIVE_MATRIX.md` bereits in 0.1. Erfasse pro Produkt die Version, Plattform, Testdatum, Quelle, Funktionsumfang und Messmethode. Vergleiche Shredder, Fritz, ChessBase, En Croissant, BanksiaGUI und Scid vs. PC. Unbekannte Funktionen bleiben unbekannt. Keine Wettbewerbsbehauptung allein aufgrund einer Feature-Liste.
+
+| Workflow | Messgröße | Ziel für 2.0 |
+|---|---|---|
+| Partie gegen Engine starten | Zeit, Klicks, Fehlerquote | mindestens gleichwertig |
+| Komplexe Partie analysieren | Zeit bis Ergebnis, Variantenbedienung | mindestens gleichwertig |
+| Mehrere Engines vergleichen | Bedienbarkeit, Ressourcenverbrauch | messbarer Vorteil angestrebt |
+| PGN importieren und durchsuchen | Durchsatz, RAM, Suchlatenz | mindestens gleichwertig |
+| Engine-Turnier durchführen | Wiederanlauf, Statistik, Bedienung | messbarer Vorteil angestrebt |
+| Aus eigenen Fehlern lernen | Aufgabenqualität, Nutzeraufwand | messbarer Vorteil angestrebt |
+| Eröffnungsrepertoire pflegen | Suchzeit, Transpositionen, Export | mindestens gleichwertig |
+| Absturz und Wiederherstellung | Datenverlust, Wiederanlaufzeit | kein Verlust bestätigter Daten |
+
+Benchmark-Entwurf: dokumentierte Referenzhardware, identische Engine-Version und Einstellungen, identische Eingaben, mindestens fünf Wiederholungen für Zeitmessungen, Median und p95 soweit Stichprobe ausreichend. Warm-/Kaltcache trennen. GUI-Usability durch standardisierte Aufgaben und mehrere Testpersonen prüfen. Proprietäre Vergleichssoftware nur legal beschaffen und nutzen.
+
+### Vorläufige interne Leistungsbudgets
+
+- Kaltstart: Ziel <= 2 s auf definierter Referenzhardware ohne Engine-Start.
+- GUI: p95 Reaktionslatenz <= 100 ms bei paralleler Analyse und Import.
+- Zugdarstellung: Ziel 60 FPS bei aktivierten Animationen auf Referenzhardware.
+- Datenbank: p95 <= 500 ms für typische indizierte Metadatenfilter bei 1 Mio. Partien; Positionssuche separat benchmarken.
+- PGN-Import: Streaming ohne mit Dateigröße linear wachsenden Arbeitsspeicher; Durchsatzbudget nach Baseline festlegen.
+- Engine-Abbruch: kontrollierte Eskalation von stop über quit bis Prozessbeendigung mit dokumentierten Timeouts.
+
+Diese Budgets sind Vorschläge, keine Messwerte. In 0.1 Referenzhardware festlegen; Änderungen an Budgets begründen.
+
+## 5. Qualitätssicherung und Release-Prozess
+
+- Jeder Pull Request: Build, Unit-Tests, Integrations- und Regressionstests der betroffenen Module; Formatierung und statische Analyse.
+- Debug und Release testen; ASan/UBSan, gezielt TSan für nebenläufige Komponenten. Parser-Fuzzing mit Ressourcenlimits.
+- Linux-Matrix: mindestens Debian Stable und Ubuntu LTS; weitere Distributionen nach dokumentiertem Supportumfang. Compiler- und Qt-Versionen vorab prüfen; C++23-Features nur bei verfügbarer Toolchain.
+- GUI-Tests headless sowie reale Wayland-/X11-Tests; Hardwaretests nicht durch Mocks als bestanden ausgeben.
+- Datenbank-Upgrades mit alten Fixtures, Backup, Transaktionsrollback und beschädigten Dateien testen.
+- Releases: signierte Tags/Prüfsummen nach eingerichteter Schlüsselverwaltung, SBOM, Drittanbieterhinweise, Installations- und Upgrade-Anleitung.
+- GPL-Pflichten bei Weitergabe von Binärdateien erfüllen; Quellcode, Build-Skripte und Lizenztexte bereitstellen. Lizenz jeder Figur, Schrift, Datenbank und Engine separat prüfen.
+- Keine kritischen Sicherheits- oder Datenverlustfehler in stabilen Releases. Bekannte nichtkritische Einschränkungen veröffentlichen.
+
+## 6. Risikoregister
+
+| Risiko | Gegenmaßnahme |
+|---|---|
+| Fehlerhafte Schachregeln | Perft, Referenzpositionen, Differentialtests, FIDE-Regelprüfung |
+| UCI-Race-Conditions | Zustandsautomat, Request-Generationen, Prozessisolation, Fake-Engines |
+| Datenverlust | atomare Speicherung, SQL-Transaktionen, Backup/Restore-Tests |
+| Schlechte Datenbankskalierung | frühe Benchmarks, Indexstrategie, Streaming, Profiling |
+| Zu großer Projektumfang | vertikale funktionsfähige Inkremente, Release-Gates, keine Platzhalter als fertig |
+| Lizenzkonflikte | Lizenzinventar, Prüfung vor Integration, keine ungeklärten Assets |
+| Unzuverlässige KI-Erklärungen | legale Varianten prüfen, Evidenz anzeigen, Unsicherheit kennzeichnen |
+| Sicherheitsrisiken durch Engines/Plugins | explizites Vertrauen, isolierte Prozesse, optionale Sandbox, keine Shell-Interpolation |
+| Unfaire Wettbewerbsvergleiche | gleiche Testbedingungen, dokumentierte Versionen, unabhängige Prüfung |
+
+## 7. Dauerhafte Steuerung durch Codex
+
+`AGENTS.md` enthält verbindliche Regeln. `ROADMAP.md` definiert Ziele. `docs/development/STATUS.md` enthält tatsächlichen Zustand und nächste Aufgaben. `CHANGELOG.md` dokumentiert ausgelieferte Änderungen. `docs/architecture/decisions/` enthält ADRs. `TESTING.md`, `PERFORMANCE.md`, `SECURITY.md`, `THIRD_PARTY_LICENSES.md` und `COMPETITIVE_MATRIX.md` werden laufend gepflegt.
+
+Für jedes Arbeitspaket ein Issue mit ID, Ziel, Abhängigkeiten, Akzeptanzkriterien, Testplan, Nicht-Zielen und Status erstellen. Status: geplant / in Arbeit / blockiert / implementiert / verifiziert / veröffentlicht. Nur verifizierte Aufgaben abhaken. Testergebnisse mit Befehl, Umgebung und Ergebnis dokumentieren.
+
+Codex darf eigenständig reversible Entscheidungen treffen. Keine Lizenzänderung, destruktiven Git-Befehle, Remote-Pushes, Veröffentlichung, Root-Installation oder externe Übertragung privater Daten ohne Zustimmung. Keine erfundenen Testergebnisse. Keine funktionslosen Menüpunkte als fertige Features ausgeben.
+
+### Wiederverwendbarer Arbeitsauftrag
+
+> Lies AGENTS.md, ROADMAP.md, ARCHITECTURE.md und docs/development/STATUS.md. Prüfe Repository, Git-Status und vorhandene Tests. Wähle das nächste nicht abgeschlossene Arbeitspaket, dessen Abhängigkeiten erfüllt sind. Definiere konkrete Akzeptanzkriterien, implementiere es vollständig, baue das Projekt, führe die relevanten Tests aus und behebe Regressionen. Aktualisiere Status, Roadmap, Changelog und ADRs. Dokumentiere nicht ausgeführte Tests und Blocker. Beginne keine neue Phase, bevor das Release-Gate erfüllt ist. Keine Veröffentlichung ohne Zustimmung.
+
+## 8. Erster Sprint – sofort ausführbarer Auftrag
+
+1. Repository und Toolchain inventarisieren; vorhandene Dateien erhalten.
+2. AGENTS.md und Architektur-Dokumente erstellen; Lizenztext prüfen.
+3. CMake-Targets für Core, GUI und Tests, Debug/Release-Presets und CI anlegen.
+4. Bootstrap-Script für Debian mit Abhängigkeitsprüfung und optionaler Installation nach Zustimmung.
+5. Position/Move-API, FEN und Zugerzeugung als unabhängigen Core entwickeln.
+6. Perft und Spezialregeln testen, bevor die GUI Schachzüge ausführt.
+7. Interaktives Brett, Undo/Redo, Themes und Übersetzungsgrundlagen integrieren.
+8. Build, Tests und manuelle GUI-Prüfung dokumentieren; offene Regel- oder Plattformlücken nicht verschweigen.
+9. 0.1-Gate prüfen und erst danach 0.2 vorbereiten.
+
+## 9. Zeitplanung und offene Entscheidungen
+
+Unverbindliche Planung für einen erfahrenen Entwickler mit KI-Unterstützung: 0.1–0.4 etwa 1–3 Monate, 0.5–1.0 weitere 5–12 Monate, 1.x–2.0 weitere 6–18 Monate, 3.0 weitere 12–24 Monate. Aufwand hängt stark von verfügbarer Arbeitszeit, Bibliotheken, Testhardware und Qualitätsanspruch ab. Keine Termingarantie.
+
+Offen: Markenverfügbarkeit ZelyraChess, konkrete unterstützte Distributionen und Qt-Versionen, Referenzhardware, Auswahl und Lizenz des Chess Core, Rechte an Figurensätzen und Datenbeständen, verfügbare Vergleichslizenzen, DGT-Hardware, Release-Infrastruktur. Diese Punkte vor der jeweils betroffenen Phase klären. Die Roadmap ist Planung und belegt weder Implementierung noch Benchmarks; Ergebnisse sind im Status festzuhalten.

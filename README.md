@@ -1,8 +1,8 @@
-# ZelyraChess 0.2.0
+# ZelyraChess 0.3.0
 
 **Die erste Foundation-Version einer nativen, offline nutzbaren Schachanwendung für Linux.**
 
-ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.2.0 erweitert das Fundament um eine bedienbare UCI-Engine-Integration mit laufender Analyse; die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt die noch offenen Arbeiten.
+ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.3.0 ergänzt zur UCI-Analyse das Spielen gegen eine Engine mit Weiß-, Schwarz- und Zufallswahl. Engine-Züge laufen asynchron, werden gegen die aktuelle Stellung validiert und die Brettbedienung ist während des Engine-Zugs gesperrt. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt die noch offenen Arbeiten.
 
 ## Was heute funktioniert
 
@@ -13,11 +13,12 @@ ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unab
 - Automatische Partiewiederherstellung: Laufende Partien werden atomar als versionierte Sitzungsdatei (`ZELYRA_SESSION_V1`) gesichert und nach einem unerwarteten Abbruch beim nächsten Start zur Wiederherstellung angeboten; Laden und Speichern erfolgen im Hintergrund; eine zweite Instanz kann die gemeinsame Wiederherstellungsdatei nicht gleichzeitig verwenden und zeigt einen Hinweis; nach Freigabe lässt sich die Wiederherstellung bei unveränderter aktueller Partie über das Partie-Menü erneut versuchen; nicht lesbare oder beschädigte Sicherungen bleiben erhalten; in diesem Fall wird die automatische Sicherung für die laufende Sitzung ausgesetzt und der Pfad angezeigt.
 - Installierte UCI-Engines werden erkannt; eigene Engines lassen sich auswählen und als lokale Profile mit getrennten Startargumenten speichern. Standardoptionen wie Threads, Hash und MultiPV werden nur gesetzt, wenn die Engine sie selbst im UCI-Handshake anbietet.
 - Engine-Analyse kann als Tiefensuche oder fortlaufend laufen und lässt sich stoppen. Bewertung wird aus Weißsicht angezeigt (Centipawn- und Mattwerte samt Grenzen), Hauptvarianten werden legal geprüft und in SAN dargestellt. Der begrenzte Engine-Log bleibt verfügbar; alte Ergebnisse nach einem Stellungswechsel werden verworfen. Ein gefundener Zug wird angezeigt, aber nicht automatisch gespielt.
+- Neue Engine-Partien lassen sich nach der Auswahl einer verfügbaren UCI-Engine starten. Wähle Weiß, Schwarz oder eine zufällige Seite. Die Engine berechnet ihre Antwort in einem separaten Prozess; der Zug wird erneut gegen die unveränderte Partie und das Regelwerk geprüft. Bei Engine-Fehlern wird die Eingabe wieder freigegeben und die Partie in den lokalen Modus zurückgesetzt.
 - UCI-Optionen werden dynamisch erkannt, validiert und lokal pro Engine gespeichert. Profile, Ressourcenwerte und Einstellungen bleiben im Benutzerprofil; Engines laufen als getrennte Prozesse ohne Shell.
 - Eine andockbare Zugliste zeigt die gespielten Züge in SAN. Eine verschiebbare Werkzeugleiste bietet Neue Partie, Undo, Redo und Brett drehen; Fenster-, Dock- und Brettfarb-Einstellungen werden lokal gespeichert. FEN-Import und -Export sowie SAN- und UCI-Notation sind als Kernschnittstellen vorhanden; ein FEN- oder PGN-Dialog fehlt noch.
 - Ein eigener skalierbarer SVG-Figurensatz sowie helle und dunkle Brettfarbsätze sind enthalten. Das Anwendungsdesign (System/Hell/Dunkel) und die Sprache (System/English/Deutsch) lassen sich zur Laufzeit umstellen und werden lokal gespeichert. `--version` gibt die Programmversion aus.
 
-**Noch nicht vorhanden:** Engine-Züge im Spielmodus, eine gleichzeitige Mehrzeilen-MultiPV-Anzeige, PGN-Dateien, Datenbank, vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen, Chess960 und Distributionspakete (DEB/AppImage/Flatpak). Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
+**Noch nicht vorhanden:** Zeitkontrollen und Zeitüberschreitung, Remisangebot und Aufgabe, Engine-gegen-Engine-Turniere, Mehrzeilen-MultiPV, PGN-Dateien, Datenbank, vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen, Chess960 und Distributionspakete (DEB/AppImage/Flatpak). Lokale Partien gegen Menschen und Neustart sind verfügbar. Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
 
 ## Voraussetzungen
 

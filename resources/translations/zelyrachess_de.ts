@@ -3,6 +3,19 @@
   <context>
     <name>QObject</name>
     <message><source>Continuous</source><translation>Fortlaufend</translation></message>
+    <message><source>Play against engine…</source><translation>Gegen Engine spielen…</translation></message>
+    <message><source>Play against engine</source><translation>Gegen Engine spielen</translation></message>
+    <message><source>Choose your side:</source><translation>Wähle deine Farbe:</translation></message>
+    <message><source>Random</source><translation>Zufällig</translation></message>
+    <message><source>You are White</source><translation>Du spielst Weiß</translation></message>
+    <message><source>You are Black</source><translation>Du spielst Schwarz</translation></message>
+    <message><source>vs. %1 — %2</source><translation>gegen %1 — %2</translation></message>
+    <message><source>Local game</source><translation>Lokale Partie</translation></message>
+    <message><source>Engine is thinking…</source><translation>Engine denkt…</translation></message>
+    <message><source>Could not start the engine move.</source><translation>Der Engine-Zug konnte nicht gestartet werden.</translation></message>
+    <message><source>The engine move could not be applied to the current game.</source><translation>Der Engine-Zug konnte nicht auf die aktuelle Partie angewendet werden.</translation></message>
+    <message><source>Engine unavailable</source><translation>Engine nicht verfügbar</translation></message>
+    <message><source>The engine stopped responding. The game has been switched to local play.</source><translation>Die Engine antwortet nicht mehr. Die Partie wurde auf lokales Spiel umgestellt.</translation></message>
     <message><source>No analysis yet</source><translation>Noch keine Analyse</translation></message>
     <message><source>Engine evaluation</source><translation>Engine-Bewertung</translation></message>
     <message><source>Depth %1</source><translation>Tiefe %1</translation></message>
@@ -288,6 +301,16 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
   </context>
   <context>
     <name>QWidget</name>
+    <message><source>Choose your side:</source><translation>Wähle deine Farbe:</translation></message>
+    <message><source>Local game</source><translation>Lokale Partie</translation></message>
+    <message><source>Engine unavailable</source><translation>Engine nicht verfügbar</translation></message>
+    <message><source>You are White</source><translation>Du spielst Weiß</translation></message>
+    <message><source>You are Black</source><translation>Du spielst Schwarz</translation></message>
+    <message><source>vs. %1 — %2</source><translation>gegen %1 — %2</translation></message>
+    <message><source>Engine is thinking…</source><translation>Engine denkt…</translation></message>
+    <message><source>Could not start the engine move.</source><translation>Der Engine-Zug konnte nicht gestartet werden.</translation></message>
+    <message><source>The engine move could not be applied to the current game.</source><translation>Der Engine-Zug konnte nicht auf die aktuelle Partie angewendet werden.</translation></message>
+    <message><source>The engine stopped responding. The game has been switched to local play.</source><translation>Die Engine antwortet nicht mehr. Die Partie wurde auf lokales Spiel umgestellt.</translation></message>
     <message>
       <source> — check</source>
       <translation> – Schach</translation>

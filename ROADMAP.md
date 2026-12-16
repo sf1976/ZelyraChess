@@ -53,7 +53,7 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 
 **Abhängigkeiten:** 0.2.
 
-- [ ] 0.3.0 Mensch/Mensch und Mensch/Engine, Seitenwahl, Neustart
+- [x] 0.3.0 Mensch/Mensch und Mensch/Engine, Seitenwahl, Neustart (implementiert und verifiziert; Release v0.3.0)
 - [ ] 0.3.1 Fischer-, Bronstein- und klassische Zeitkontrollen, Zeitüberschreitung
 - [ ] 0.3.2 Spielstärkeprofile, Pondering, Remisangebot, Aufgabe
 - [ ] 0.3.3 Engine/Engine, Autosave, Sitzungswiederherstellung

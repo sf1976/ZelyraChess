@@ -58,6 +58,14 @@ public:
     void undo() { if (game_.undo()) { selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); } }
     void redo() { if (game_.redo()) { selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); } }
     void reset() { game_.reset(); selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); }
+    bool playMove(Move move) {
+        if (!game_.play(move)) return false;
+        selected_ = -1;
+        dragging_ = false;
+        refresh();
+        notifyGameChanged();
+        return true;
+    }
     [[nodiscard]] bool confirmDiscard() {
         if (!game_.hasUnsavedChanges()) return true;
         return QMessageBox::question(this, tr("Discard game?"),

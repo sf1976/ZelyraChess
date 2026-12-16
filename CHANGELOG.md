@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.0] – 2026-12-16
+
+- Engine-Partien: Weiß, Schwarz oder Zufall wählen; die Engine spielt ihre Züge asynchron über UCI.
+- Engine-Züge werden nur nach Prüfung von Generation, Ausgangsstellung und legaler Zugfolge angewendet. Während die Engine am Zug ist, nimmt das Brett keine menschlichen Züge an.
+- Neue lokale Partie beendet den Engine-Spielmodus; Engine-Ausfälle geben das Brett frei und zeigen einen Fehlerhinweis.
+- Neustart, Zugliste, Undo/Redo und Partiewiederherstellung bleiben mit dem bestehenden Partieablauf verbunden.
+- GUI-Integrationstest spielt mit einer deterministischen Fake-Engine die Folge 1. e4 e5.
+
+GitHub-Release [v0.3.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.0) wird nach erfolgreichen lokalen und Remote-Prüfungen verlinkt.
+
 ## [0.2.0] – 2026-12-16
 
 - Installierte UCI-Engines werden in einem Erkennungsverzeichnis angeboten; eigene Engines können mit Namen und getrennten Startargumenten als lokale Profile gespeichert und ausgewählt werden.

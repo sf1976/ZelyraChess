@@ -6,6 +6,7 @@ int main(int argc,char** argv) {
     const std::string mode=argc>1?argv[1]:(configuredMode?configuredMode:"normal");
     std::string line;
     int readinessCount=0;
+    std::string positionCommand;
     while(std::getline(std::cin,line)) {
         if(line=="uci") {
             if(mode=="timeout") continue;
@@ -24,12 +25,15 @@ int main(int argc,char** argv) {
             if(mode=="timeout-ready" && ++readinessCount>1) continue;
             std::cout<<"readyok\n"<<std::flush;
         } else if(line.rfind("position ",0)==0) {
+            positionCommand=line;
             if(mode=="report-position") std::cout<<"info string position accepted\n"<<std::flush;
         } else if(line.rfind("setoption ",0)==0) {
             std::cout<<"info string accepted "<<line<<"\n"<<std::flush;
         } else if(line=="go depth 4" || line.rfind("go depth ",0)==0) {
             if(mode=="malformed-bestmove") std::cout<<"bestmove a1z9\n"<<std::flush;
             else if(mode=="illegal-bestmove") std::cout<<"bestmove e2e5\n"<<std::flush;
+            else if(mode=="alternating-moves" && positionCommand.find(" moves e2e4")!=std::string::npos)
+                std::cout<<"info depth 4 score cp 12 nodes 100 pv e7e5\nbestmove e7e5\n"<<std::flush;
             else std::cout<<"info depth 4 seldepth 7 score cp 23 nodes 100 nps 4000 time 25 pv e2e4 e7e5\nbestmove e2e4 ponder e7e5\n"<<std::flush;
         } else if(line=="go infinite") {
             std::cout<<"info depth 3 score cp 15 nodes 30 nps 900 pv e2e4 e7e5\n"<<std::flush;

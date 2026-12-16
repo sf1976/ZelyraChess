@@ -10,6 +10,7 @@
 #include <QSemaphore>
 #include <QProcess>
 #include <QEventLoop>
+#include <QElapsedTimer>
 #include <atomic>
 #include <algorithm>
 #include <memory>
@@ -682,6 +683,137 @@ private slots:
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
         answer.stop();
     }
+    void agreedDrawAndResignationAreRecorded() {
+        {
+            GameWindow window(nullptr,{}); window.resize(800,800); window.show();
+            auto* offer=window.findChild<QAction*>("actionOfferDraw"); QVERIFY(offer && offer->isEnabled());
+            QTimer::singleShot(0,[] {
+                auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+                dialog->button(QMessageBox::Yes)->click();
+            });
+            offer->trigger();
+            QCOMPARE(window.board()->game().status().outcome,zelyrachess::game::Outcome::DrawAgreed);
+            QVERIFY(!window.board()->isEnabled());
+            QTimer::singleShot(0,[] {
+                auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+                dialog->button(QMessageBox::Yes)->click();
+            });
+            window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+        }
+        {
+            GameWindow window(nullptr,{}); window.resize(800,800); window.show();
+            auto* resign=window.findChild<QAction*>("actionResign"); QVERIFY(resign && resign->isEnabled());
+            QTimer::singleShot(0,[] {
+                auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+                dialog->button(QMessageBox::Yes)->click();
+            });
+            resign->trigger();
+            QCOMPARE(window.board()->game().status().outcome,zelyrachess::game::Outcome::WhiteResigned);
+            QVERIFY(!window.board()->isEnabled());
+            QTimer::singleShot(0,[] {
+                auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+                dialog->button(QMessageBox::Yes)->click();
+            });
+            window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+        }
+    }
+    void engineStrengthProfileUsesAdvertisedOptions() {
+        const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("strength.ini"),QSettings::IniFormat);
+        {
+            GameWindow window(&settings,{}); window.resize(800,800); window.show();
+            QVERIFY(window.startEngineProgram(program));
+            auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+            QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
+            auto* action=window.findChild<QAction*>("actionStrengthProfile"); QVERIFY(action && action->isEnabled());
+            QTimer::singleShot(0,[] {
+                auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+                auto* combo=dialog->findChild<QComboBox*>(); QVERIFY(combo); combo->setCurrentIndex(2); dialog->accept();
+            });
+            action->trigger();
+            auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
+            QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("accepted setoption name Skill Level value 10"),3000);
+            QVERIFY(output->toPlainText().contains("accepted setoption name UCI_LimitStrength value true"));
+            QVERIFY(output->toPlainText().contains("accepted setoption name UCI_Elo value 2000"));
+            window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+        }
+        {
+            GameWindow window(&settings,{}); window.resize(800,800); window.show();
+            QVERIFY(window.startEngineProgram(program));
+            auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
+            QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("accepted setoption name Skill Level value 10"),3000);
+            QVERIFY(output->toPlainText().contains("accepted setoption name UCI_LimitStrength value true"));
+            window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+        }
+    }
+    void ponderingUsesPredictedHumanMove() {
+        const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        GameWindow window(nullptr,{}); window.resize(800,800); window.show();
+        QVERIFY(window.startEngineProgram(program,{QStringLiteral("ponder")}));
+        auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
+        auto* ponder=window.findChild<QAction*>("actionPondering"); QVERIFY(ponder && ponder->isEnabled());
+        ponder->setChecked(true);
+        auto* play=window.findChild<QAction*>("actionPlayAgainstEngine"); QVERIFY(play);
+        QTimer::singleShot(0,[] {
+            auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+            auto* combo=dialog->findChild<QComboBox*>(); QVERIFY(combo); combo->setCurrentIndex(1); dialog->accept();
+        });
+        play->trigger();
+        QTRY_COMPARE_WITH_TIMEOUT(window.board()->sanHistory().size(),std::size_t(1),3000);
+        QCOMPARE(QString::fromStdString(window.board()->sanHistory().front()),QString("e4"));
+        auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
+        QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("ponder started go ponder depth"),3000);
+        QVERIFY(window.board()->playMove({52,36}));
+        QTRY_COMPARE_WITH_TIMEOUT(window.board()->sanHistory().size(),std::size_t(3),3000);
+        QCOMPARE(QString::fromStdString(window.board()->sanHistory().back()),QString("Nf3"));
+        QVERIFY(output->toPlainText().contains("ponder hit"));
+        QTimer answer;
+        QObject::connect(&answer,&QTimer::timeout,[] {
+            if (auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) dialog->button(QMessageBox::Yes)->click();
+        });
+        answer.start(10); window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000); answer.stop();
+    }
+    void wrongPonderPredictionRestartsFromActualPosition() {
+        const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        GameWindow window(nullptr,{}); window.resize(800,800); window.show();
+        QVERIFY(window.startEngineProgram(program,{QStringLiteral("ponder")}));
+        auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
+        auto* ponder=window.findChild<QAction*>("actionPondering"); QVERIFY(ponder && ponder->isEnabled()); ponder->setChecked(true);
+        auto* play=window.findChild<QAction*>("actionPlayAgainstEngine"); QVERIFY(play);
+        QTimer::singleShot(0,[] {
+            auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+            auto* combo=dialog->findChild<QComboBox*>(); QVERIFY(combo); combo->setCurrentIndex(1); dialog->accept();
+        });
+        play->trigger();
+        QTRY_COMPARE_WITH_TIMEOUT(window.board()->sanHistory().size(),std::size_t(1),3000);
+        auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
+        QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("ponder started"),3000);
+        QVERIFY(window.board()->playMove({50,34})); // 1...c5, not the predicted ...e5
+        QElapsedTimer wait; wait.start();
+        while (window.board()->sanHistory().size()<3 && wait.elapsed()<4000) QTest::qWait(20);
+        const auto history=window.board()->sanHistory();
+        if (history.size()!=3) {
+            qWarning().noquote() << "Ponder restart diagnostics:" << output->toPlainText();
+            QTimer answer;
+            QObject::connect(&answer,&QTimer::timeout,[] { if (auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) dialog->button(QMessageBox::Yes)->click(); });
+            answer.start(10); window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000); answer.stop();
+            QCOMPARE(history.size(),std::size_t(3));
+        }
+        QCOMPARE(QString::fromStdString(history[1]),QString("c5"));
+        QCOMPARE(QString::fromStdString(history[2]),QString("Nf3"));
+        QVERIFY(output->toPlainText().contains("Discarded an engine result for an old position."));
+        QTimer answer;
+        QObject::connect(&answer,&QTimer::timeout,[] {
+            if (auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) dialog->button(QMessageBox::Yes)->click();
+        });
+        answer.start(10); window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000); answer.stop();
+    }
     void continuousEngineAnalysisStopsCleanly() {
         const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
         if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
@@ -830,7 +962,7 @@ private slots:
         }
         QStringList optionKeys;
         for(const auto& key:settings.allKeys()) if(key.startsWith(QStringLiteral("engine/options/"))) optionKeys.push_back(key);
-        QCOMPARE(optionKeys.size(),6);
+        QCOMPARE(optionKeys.size(),9);
         auto threadKey=std::find_if(optionKeys.cbegin(),optionKeys.cend(),[](const QString& key) { return key.endsWith(QStringLiteral("/Threads")); });
         QVERIFY(threadKey!=optionKeys.cend()); QCOMPARE(settings.value(*threadKey).toString(),QStringLiteral("8"));
         {
@@ -1082,12 +1214,12 @@ private slots:
             QVERIFY(dock);
             QCOMPARE(dock->windowTitle(), QString::fromUtf8("Zugliste"));
             // Verify key new translations are present in the compiled QM catalog.
-            for (const char* qobjKey : {"Game", "New game", "Undo", "Redo", "Claim draw", "Play against engine…", "Time control…", "View",
+            for (const char* qobjKey : {"Game", "New game", "Undo", "Redo", "Claim draw", "Offer draw", "Resign", "Play against engine…", "Time control…", "Playing strength…", "Pondering", "View",
                                         "Flip board", "Dark board", "Application theme", "Language",
                                         "Move history", "Restore game?", "Recovery failed", "Recovery unavailable"}) {
                 QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey) || QString::fromUtf8(qobjKey) == "ZelyraChess", qobjKey);
             }
-            for (const char* wKey : {"White to move", "Black to move", "Checkmate", "Stalemate", "Choose your side:", "Local game", "Engine unavailable", "White: %1", "Black: %1", "No clock",
+            for (const char* wKey : {"White to move", "Black to move", "Checkmate", "Stalemate", "Draw agreed", "White resigned", "Black resigned", "Both players agree to end this game as a draw?", "%1 resigns. End the game?", "Playing strength", "Beginner", "Casual", "Club", "Strong", "Full strength", "Choose an engine-specific playing profile:", "This engine did not advertise a supported skill or Elo option. Its playing strength cannot be changed here.", "The engine rejected one or more strength settings.", "Could not construct a ponder position.", "Choose your side:", "Local game", "Engine unavailable", "White: %1", "Black: %1", "No clock",
                                      "Draw: insufficient material", "Draw: dead position", "Chessboard"}) {
                 QVERIFY2(QWidget::tr(wKey) != QString::fromUtf8(wKey), wKey);
             }

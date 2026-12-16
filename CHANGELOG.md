@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.2] – 2026-12-16
+
+- Lokale Remisvereinbarung und Aufgabe als typisierte Spielergebnisse im Game Core ergänzt; Ergebnisse werden in der atomaren Wiederherstellung gespeichert.
+- Sitzungsformat V2 speichert das Ergebnis. Der Parser bleibt mit vorhandenen V1-Sitzungen rückwärtskompatibel.
+- Engine-Spielstärkeprofile werden nur aus dynamisch angekündigten Skill-/Elo-Optionen erzeugt, pro Engine gespeichert und nicht als FIDE-Elo ausgegeben.
+- Optionales UCI-Pondering: korrekte Vorhersage mit `ponderhit`, abweichender Zug mit kontrolliertem Stop und Neusuche; Engine-Antworten auf veraltete Stellungen werden verworfen.
+- Fake-Engine-Tests für angenommene und falsche Ponder-Vorhersagen, Stärkeprofil-Optionen, Ergebniszustände, Session-V1/V2 und GUI-Aktionen ergänzt.
+
+GitHub-CI und Veröffentlichung stehen aus.
+
 ## [0.3.1] – 2026-12-16
 
 - Fischer-, Bronstein- und klassische 40-Züge-Zeitkontrolle; beide Uhren sind im Statusbereich sichtbar.
@@ -9,7 +19,7 @@
 - UCI-Suche erhält `wtime`, `btime`, `winc`, `binc` und bei klassischen Perioden `movestogo`.
 - Deterministische Uhrtests und Qt-/Fake-UCI-Integration für Zeitgrenzen, Wiederherstellung und verspätete Engine-Antworten.
 
-GitHub-Release und Remote-CI stehen aus.
+GitHub-Release [v0.3.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.1) veröffentlicht; GitHub Actions Run `49899798699` erfolgreich.
 
 ## [0.3.0] – 2026-12-16
 

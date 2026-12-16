@@ -24,6 +24,7 @@ public:
     explicit UciProcess(QObject* parent = nullptr);
     [[nodiscard]] State state() const { return state_; }
     [[nodiscard]] bool isSearching() const { return searching_; }
+    [[nodiscard]] bool isPondering() const { return pondering_; }
     [[nodiscard]] quint64 searchGeneration() const { return searchGeneration_; }
     [[nodiscard]] QString engineName() const { return engineName_; }
     [[nodiscard]] QString engineAuthor() const { return engineAuthor_; }
@@ -34,9 +35,12 @@ public:
     bool isReady(int timeoutMs = 5000);
     bool sendPosition(const QString& fen, const QStringList& moves = {});
     bool goDepth(int depth);
+    bool goPonderDepth(int depth);
     bool goInfinite();
     bool goMoveTime(int ms);
     bool goClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs = 0, int blackIncrementMs = 0, int movesToGo = 0);
+    bool goPonderClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs = 0, int blackIncrementMs = 0, int movesToGo = 0);
+    bool ponderHit();
     bool stopSearch(int stopTimeoutMs = 2000);
     bool setOption(const QString& name, const QString& value);
     void shutdown(int graceMs = 1000);
@@ -52,6 +56,7 @@ signals:
     void optionDiscovered(const QString& name);
 private:
     bool writeLine(const QString& line);
+    bool startSearch(const QString& command, bool pondering = false);
     void consumeStandardOutput();
     void consumeStandardError();
     void handleLine(QString line, bool standardError);
@@ -70,6 +75,7 @@ private:
     int timeoutMs_ = 5000;
     quint64 searchGeneration_ = 0;
     bool searching_ = false;
+    bool pondering_ = false;
     bool stopRequested_ = false;
 };
 }

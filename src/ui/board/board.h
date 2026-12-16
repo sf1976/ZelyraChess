@@ -57,6 +57,11 @@ public:
     }
     void undo() { if (game_.undo()) { selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); } }
     void redo() { if (game_.redo()) { selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); } }
+    bool finishGame(Outcome result) {
+        if (!game_.finish(result)) return false;
+        selected_ = -1; dragging_ = false; refresh(); notifyGameChanged();
+        return true;
+    }
     void reset() { game_.reset(); selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); }
     bool playMove(Move move) {
         if (!game_.play(move)) return false;
@@ -107,6 +112,9 @@ public:
         case Outcome::ClaimedFiftyMove: return tr("Draw claimed: 50-move rule");
         case Outcome::InsufficientMaterial: return tr("Draw: insufficient material");
         case Outcome::DeadPosition: return tr("Draw: dead position");
+        case Outcome::DrawAgreed: return tr("Draw agreed");
+        case Outcome::WhiteResigned: return tr("White resigned");
+        case Outcome::BlackResigned: return tr("Black resigned");
         case Outcome::Ongoing: {
             QString message = game_.position().sideToMove() == 'w' ? tr("White to move") : tr("Black to move");
             if (game_.position().inCheck(game_.position().sideToMove())) message += tr(" — check");

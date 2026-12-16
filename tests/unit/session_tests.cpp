@@ -61,10 +61,26 @@ int main() {
     auto extremeRestored = deserializeSession(*extremeData);
     if (!extremeRestored || extremeRestored->position().toFen() != extreme.position().toFen()) return 20;
 
+    Game resigned(pos("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+    if (!resigned.play({12,28}) || !resigned.finish(Outcome::WhiteResigned)) return 24;
+    const auto resignedData = serializeSession(resigned);
+    const auto resignedRestored = resignedData ? deserializeSession(*resignedData) : std::nullopt;
+    if (!resignedData || resignedData->find("ZELYRA_SESSION_V2") != 0 || !resignedRestored ||
+        resignedRestored->status().outcome != Outcome::WhiteResigned || resignedRestored->position().toFen() != resigned.position().toFen()) return 25;
+    Game draw(pos("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+    if (!draw.finish(Outcome::DrawAgreed)) return 26;
+    const auto drawData = serializeSession(draw);
+    const auto drawRestored = drawData ? deserializeSession(*drawData) : std::nullopt;
+    if (!drawRestored || drawRestored->status().outcome != Outcome::DrawAgreed) return 27;
+    constexpr std::string_view legacyV1 = "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves e2e4\nindex 1\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\n";
+    const auto legacy = deserializeSession(legacyV1);
+    if (!legacy || legacy->position().sideToMove() != 'b') return 28;
+
     // Untrusted/corrupted inputs must be rejected cleanly.
     const std::vector<std::string> invalidInputs = {
         "",
         "ZELYRA_SESSION_V2\ninitial_fen 4k3/8/8/8/8/8/8/4K3 w - - 0 1\nmoves -\nindex 0\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\n",
+        "ZELYRA_SESSION_V2\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves -\nindex 0\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\nresult checkmate\n",
         "ZELYRA_SESSION_V1\ninitial_fen invalid\nmoves -\nindex 0\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\n",
         // Illegal move e2e5:
         "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves e2e5\nindex 1\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\n",

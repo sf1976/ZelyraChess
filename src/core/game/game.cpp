@@ -146,9 +146,9 @@ std::optional<ClaimSnapshot> Game::claimSnapshot() const {
     if (!claim_) return std::nullopt;
     return ClaimSnapshot{*claim_, claimIndex_, claimActive_, claimIntended_};
 }
-bool Game::hasUnsavedChanges() const { return history_.size()>1 || claim_.has_value(); }
-bool Game::canUndo() const { return (claim_ && claimActive_ && claimIndex_==index_) || index_>0; }
-bool Game::canRedo() const { return (claim_ && !claimActive_ && claimIndex_==index_) || index_+1<history_.size(); }
+bool Game::hasUnsavedChanges() const { return history_.size()>1 || claim_.has_value() || finalOutcome_.has_value(); }
+bool Game::canUndo() const { return !finalOutcome_ && ((claim_ && claimActive_ && claimIndex_==index_) || index_>0); }
+bool Game::canRedo() const { return !finalOutcome_ && ((claim_ && !claimActive_ && claimIndex_==index_) || index_+1<history_.size()); }
 std::vector<std::string> Game::sanHistory() const {
     std::vector<std::string> result;
     result.reserve(index_);
@@ -156,6 +156,7 @@ std::vector<std::string> Game::sanHistory() const {
     return result;
 }
 Status Game::status() const {
+    if (finalOutcome_) return {*finalOutcome_,false,false};
     if (claim_ && claimActive_ && claimIndex_==index_)
         return {*claim_==DrawClaim::Threefold ? Outcome::ClaimedThreefold : Outcome::ClaimedFiftyMove,false,false};
     const auto& p=position(); auto moves=p.legalMoves();
@@ -188,6 +189,14 @@ bool Game::claimDraw(DrawClaim claim, std::optional<chess::Move> intended) {
     claim_=claim; claimIndex_=index_; claimActive_=true; claimIntended_=intended;
     return true;
 }
+bool Game::finish(Outcome result) {
+    if (status().outcome != Outcome::Ongoing) return false;
+    if (result != Outcome::DrawAgreed && result != Outcome::WhiteResigned && result != Outcome::BlackResigned) return false;
+    history_.erase(history_.begin()+static_cast<std::ptrdiff_t>(index_+1),history_.end());
+    claim_.reset(); claimActive_=false; claimIntended_.reset();
+    finalOutcome_=result;
+    return true;
+}
 bool Game::play(chess::Move m) {
     if (status().outcome!=Outcome::Ongoing) return false;
     auto next=position().played(m); if (!next) return false;
@@ -197,14 +206,16 @@ bool Game::play(chess::Move m) {
     history_.push_back(State{*next,m,std::move(*san)}); ++index_; return true;
 }
 bool Game::undo() {
+    if (finalOutcome_) return false;
     if (claim_ && claimActive_ && claimIndex_==index_) { claimActive_=false; return true; }
     if (!index_) return false;
     --index_; return true;
 }
 bool Game::redo() {
+    if (finalOutcome_) return false;
     if (claim_ && !claimActive_ && claimIndex_==index_) { claimActive_=true; return true; }
     if (index_+1>=history_.size()) return false;
     ++index_; return true;
 }
-void Game::reset() { history_.resize(1); index_=0; claim_.reset(); claimActive_=false; claimIntended_.reset(); }
+void Game::reset() { history_.resize(1); index_=0; claim_.reset(); claimActive_=false; claimIntended_.reset(); finalOutcome_.reset(); }
 }

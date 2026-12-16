@@ -36,6 +36,7 @@
 #include <QLocale>
 #include <QMap>
 #include <QCryptographicHash>
+#include <QSignalBlocker>
 #include <QUrl>
 #include <QProcess>
 #include <QRandomGenerator>
@@ -111,6 +112,11 @@ public:
         engineOptionsAction_=engineMenu_->addAction(QObject::tr("Engine options…"),this,[this] { showEngineOptions(); });
         engineOptionsAction_->setObjectName("actionEngineOptions");
         engineOptionsAction_->setEnabled(false);
+        strengthAction_=engineMenu_->addAction(QObject::tr("Playing strength…"),this,[this] { chooseStrengthProfile(); });
+        strengthAction_->setObjectName("actionStrengthProfile"); strengthAction_->setEnabled(false);
+        ponderAction_=engineMenu_->addAction(QObject::tr("Pondering"));
+        ponderAction_->setObjectName("actionPondering"); ponderAction_->setCheckable(true); ponderAction_->setEnabled(false);
+        QObject::connect(ponderAction_,&QAction::toggled,this,[this](bool enabled) { setPonderingEnabled(enabled); });
         engineLimitsAction_=engineMenu_->addAction(QObject::tr("Resource limits…"),this,[this] { showResourceLimits(); });
         engineLimitsAction_->setObjectName("actionEngineLimits");
         QObject::connect(chooseEngine_,&QPushButton::clicked,this,[this] { chooseEngine(); });
@@ -122,6 +128,8 @@ public:
             analyzeEngine_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
             analyzeEngineAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
             engineOptionsAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
+            strengthAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
+            updatePonderAvailability();
             stopEngine_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready && engine_.isSearching());
             stopEngineAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready && engine_.isSearching());
             updateActions();
@@ -170,6 +178,7 @@ public:
         QObject::connect(&engine_,&zelyrachess::engine::UciProcess::infoReceived,this,[this](const QString& line) { engineOutput_->appendPlainText(line); });
         QObject::connect(&engine_,&zelyrachess::engine::UciProcess::searchFinished,this,[this](quint64 generation,const QString& move,const QString& ponder) {
             stopEngine_->setEnabled(false); stopEngineAction_->setEnabled(false);
+            updatePonderAvailability();
             if (!clockResult_.isEmpty()) return;
             if(generation!=activeAnalysisGeneration_) {
                 if (mode_ == Mode::Engine) QTimer::singleShot(0, this, [this] { startEngineTurn(); });
@@ -190,9 +199,10 @@ public:
                 if(mode_==Mode::Engine) abortEngineGame();
                 return;
             }
+            std::optional<zelyrachess::chess::Move> legalPonder;
             if(!ponder.isEmpty()) {
                 const auto replyPosition=engineAnalyzedPosition_->played(*checkedMove);
-                if(!replyPosition || !zelyrachess::notation::parseUci(*replyPosition,ponder.toStdString())) {
+                if(!replyPosition || !(legalPonder=zelyrachess::notation::parseUci(*replyPosition,ponder.toStdString()))) {
                     engineOutput_->appendPlainText(tr("The engine returned an illegal ponder move: %1").arg(ponder));
                 }
             }
@@ -203,7 +213,7 @@ public:
                     mode_ = Mode::Local;
                     board_->setEnabled(true);
                     updateModeLabel();
-                }
+                } else if (legalPonder && ponderAction_->isChecked()) startPondering(*legalPonder);
             }
         });
         QObject::connect(&engine_,&zelyrachess::engine::UciProcess::protocolError,this,[this](const QString& error) { engineOutput_->appendPlainText(tr("Engine protocol: %1").arg(error)); });
@@ -221,6 +231,10 @@ public:
         claimDraw_ = gameMenu_->addAction(QObject::tr("Claim draw"));
         claimDraw_->setObjectName("actionClaimDraw");
         QObject::connect(claimDraw_, &QAction::triggered, board_, &Board::claimDraw);
+        offerDraw_ = gameMenu_->addAction(QObject::tr("Offer draw"), this, [this] { offerDraw(); });
+        offerDraw_->setObjectName("actionOfferDraw");
+        resign_ = gameMenu_->addAction(QObject::tr("Resign"), this, [this] { resign(); });
+        resign_->setObjectName("actionResign");
         timeControlAction_ = gameMenu_->addAction(QObject::tr("Time control…"), this, [this] { chooseTimeControl(); });
         timeControlAction_->setObjectName("actionTimeControl");
         retryRecovery_ = gameMenu_->addAction(QObject::tr("Retry recovery"));
@@ -255,14 +269,19 @@ public:
 
         board_->setGameChangedHandler([this] {
             syncClockToGame(); updateMoves(); updateActions(); syncRecovery();
-            if(engine_.isSearching() && engineAnalyzedPosition_ &&
-               engineAnalyzedPosition_->toFen()!=board_->game().position().toFen()) (void)engine_.stopSearch();
+            if (engine_.isPondering() && engineAnalyzedPosition_ &&
+                engineAnalyzedPosition_->toFen() == board_->game().position().toFen()) {
+                (void)engine_.ponderHit();
+            } else if(engine_.isSearching() && engineAnalyzedPosition_ &&
+               (engineAnalyzedPosition_->toFen()!=board_->game().position().toFen() || board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing)) {
+                (void)engine_.stopSearch();
+            }
             if (mode_ == Mode::Engine) {
                 const bool engineTurn = board_->game().position().sideToMove() != humanSide_;
                 board_->setEnabled(!engineTurn && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
                 if (engineTurn && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing)
                     QTimer::singleShot(0, this, [this] { startEngineTurn(); });
-            } else board_->setEnabled(true);
+            } else board_->setEnabled(board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty());
         });
         modeLabel_ = new QLabel(this);
         modeLabel_->setObjectName("gameModeStatus");
@@ -350,6 +369,8 @@ public:
         undo_->setText(QObject::tr("Undo"));
         redo_->setText(QObject::tr("Redo"));
         claimDraw_->setText(QObject::tr("Claim draw"));
+        offerDraw_->setText(QObject::tr("Offer draw"));
+        resign_->setText(QObject::tr("Resign"));
         timeControlAction_->setText(QObject::tr("Time control…"));
         retryRecovery_->setText(QObject::tr("Retry recovery"));
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
@@ -368,6 +389,8 @@ public:
         analyzeEngineAction_->setText(QObject::tr("Analyze position"));
         stopEngineAction_->setText(QObject::tr("Stop"));
         engineOptionsAction_->setText(QObject::tr("Engine options…"));
+        strengthAction_->setText(QObject::tr("Playing strength…"));
+        ponderAction_->setText(QObject::tr("Pondering"));
         engineLimitsAction_->setText(QObject::tr("Resource limits…"));
         updateEngineStatus(engine_.state());
         recoveryStatus_->retranslate();
@@ -493,6 +516,148 @@ private:
         updateActions();
         updateClockDisplay();
     }
+    void offerDraw() {
+        if (mode_ == Mode::Engine || board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing) return;
+        if (QMessageBox::question(this,tr("Offer draw"),tr("Both players agree to end this game as a draw?"),
+                QMessageBox::Yes|QMessageBox::No,QMessageBox::No) != QMessageBox::Yes) return;
+        (void)board_->finishGame(zelyrachess::game::Outcome::DrawAgreed);
+        board_->setEnabled(false); updateActions();
+    }
+    void resign() {
+        if (board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing) return;
+        const char side = mode_ == Mode::Engine ? humanSide_ : board_->game().position().sideToMove();
+        const auto color = side == 'w' ? tr("White") : tr("Black");
+        if (QMessageBox::question(this,tr("Resign"),tr("%1 resigns. End the game?").arg(color),
+                QMessageBox::Yes|QMessageBox::No,QMessageBox::No) != QMessageBox::Yes) return;
+        (void)board_->finishGame(side == 'w' ? zelyrachess::game::Outcome::WhiteResigned : zelyrachess::game::Outcome::BlackResigned);
+        board_->setEnabled(false);
+        if (engine_.isSearching()) (void)engine_.stopSearch();
+        mode_ = Mode::Local; updateModeLabel(); updateActions();
+    }
+    std::optional<QString> advertisedOption(const QString& wantedName, zelyrachess::engine::UciOption::Type type) const {
+        for (auto it=engine_.options().cbegin();it!=engine_.options().cend();++it)
+            if (it.key().compare(wantedName,Qt::CaseInsensitive)==0 && it->type==type) return it.key();
+        return std::nullopt;
+    }
+    void updatePonderAvailability() {
+        if (!ponderAction_) return;
+        const auto option=advertisedOption(QStringLiteral("Ponder"),zelyrachess::engine::UciOption::Type::Check);
+        const bool available=engine_.state()==zelyrachess::engine::UciProcess::State::Ready && option.has_value();
+        ponderAction_->setEnabled(available && !engine_.isSearching());
+        if (available && !engine_.isSearching()) {
+            const auto key=engineOptionSettingKey(*option);
+            const bool checked=settings_ ? settings_->value(key,engine_.options().value(*option).defaultValue==QStringLiteral("true")).toBool() : ponderAction_->isChecked();
+            const QSignalBlocker blocker(ponderAction_); ponderAction_->setChecked(checked);
+        }
+        if (!available && ponderAction_->isChecked()) {
+            const QSignalBlocker blocker(ponderAction_); ponderAction_->setChecked(false);
+        }
+    }
+    void setPonderingEnabled(bool enabled) {
+        const auto option=advertisedOption(QStringLiteral("Ponder"),zelyrachess::engine::UciOption::Type::Check);
+        if (!option || engine_.state()!=zelyrachess::engine::UciProcess::State::Ready || engine_.isSearching()) {
+            if (ponderAction_->isChecked()) { const QSignalBlocker blocker(ponderAction_); ponderAction_->setChecked(false); }
+            return;
+        }
+        (void)engine_.setOption(*option,enabled?QStringLiteral("true"):QStringLiteral("false"));
+        if (settings_) settings_->setValue(engineOptionSettingKey(*option),enabled?QStringLiteral("true"):QStringLiteral("false"));
+    }
+    void startPondering(zelyrachess::chess::Move predictedReply) {
+        if (!ponderAction_->isChecked() || engine_.isSearching() ||
+            engine_.state()!=zelyrachess::engine::UciProcess::State::Ready) return;
+        auto future=board_->game().position().played(predictedReply);
+        if (!future) return;
+        auto position=board_->game().initialPosition();
+        QStringList moves;
+        const auto history=board_->game().allMoves();
+        for (std::size_t i=0;i<board_->game().currentIndex();++i) {
+            const auto encoded=zelyrachess::notation::formatUci(position,history[i]);
+            const auto next=position.played(history[i]);
+            if (!encoded || !next) { engineOutput_->appendPlainText(tr("Could not construct a ponder position.")); return; }
+            moves.push_back(QString::fromStdString(*encoded)); position=*next;
+        }
+        const auto predicted=zelyrachess::notation::formatUci(board_->game().position(),predictedReply);
+        if (!predicted) return;
+        moves.push_back(QString::fromStdString(*predicted));
+        if (!engine_.sendPosition(QString::fromStdString(board_->game().initialPosition().toFen()),moves)) return;
+        engineAnalyzedPosition_=*future;
+        bool started=false;
+        if (selectedTimeControl_.enabled()) {
+            const auto now=clockNow();
+            auto white=clock_.remaining('w',now).count(), black=clock_.remaining('b',now).count();
+            const auto increment=selectedTimeControl_.rule==zelyrachess::game::ClockRule::Fischer?selectedTimeControl_.increment.count():0;
+            int movesToGo=0;
+            if (selectedTimeControl_.rule==zelyrachess::game::ClockRule::Bronstein) {
+                if (future->sideToMove()=='w') white+=selectedTimeControl_.delay.count(); else black+=selectedTimeControl_.delay.count();
+            }
+            if (selectedTimeControl_.rule==zelyrachess::game::ClockRule::Classical && selectedTimeControl_.movesPerPeriod>0) {
+                const auto snapshot=clock_.snapshot();
+                const auto count=future->sideToMove()=='w'?snapshot.whiteMovesInPeriod:snapshot.blackMovesInPeriod;
+                movesToGo=static_cast<int>(selectedTimeControl_.movesPerPeriod-count);
+            }
+            started=engine_.goPonderClock(static_cast<int>(white),static_cast<int>(black),static_cast<int>(increment),static_cast<int>(increment),movesToGo);
+        } else started=engine_.goPonderDepth(depth_->value());
+        if (started) activeAnalysisGeneration_=engine_.searchGeneration();
+        else engineAnalyzedPosition_=board_->game().position();
+        updatePonderAvailability();
+    }
+    QVector<QMap<QString,QString>> strengthValues() const {
+        QVector<QMap<QString,QString>> result(5);
+        bool hasStrengthControl=false;
+        for (auto it=engine_.options().cbegin();it!=engine_.options().cend();++it) {
+            const auto folded=it.key().toCaseFolded();
+            if (folded==QStringLiteral("uci_limitstrength") && it->type==zelyrachess::engine::UciOption::Type::Check) {
+                hasStrengthControl=true;
+                for (int level=0;level<4;++level) result[level].insert(it.key(),QStringLiteral("true"));
+                result[4].insert(it.key(),QStringLiteral("false"));
+            } else if ((folded==QStringLiteral("skill level") || folded==QStringLiteral("uci_elo")) && it->type==zelyrachess::engine::UciOption::Type::Spin) {
+                bool minOk=false,maxOk=false; const auto minimum=it->minimum.toLongLong(&minOk), maximum=it->maximum.toLongLong(&maxOk);
+                if (!minOk || !maxOk || minimum>maximum) continue;
+                hasStrengthControl=true;
+                for (int level=0;level<=4;++level) {
+                    const auto value=minimum+(maximum-minimum)*level/4;
+                    result[level].insert(it.key(),QString::number(value));
+                }
+            }
+        }
+        if (!hasStrengthControl) return {};
+        return result;
+    }
+    QStringList strengthNames() const {
+        return {tr("Beginner"),tr("Casual"),tr("Club"),tr("Strong"),tr("Full strength")};
+    }
+    void chooseStrengthProfile() {
+        const auto values=strengthValues();
+        if (values.isEmpty()) {
+            QMessageBox::information(this,tr("Playing strength"),tr("This engine did not advertise a supported skill or Elo option. Its playing strength cannot be changed here."));
+            return;
+        }
+        const auto names=strengthNames();
+        bool accepted=false;
+        const int previous=settings_?settings_->value(QStringLiteral("engine/strength_profile_v1/")+QCryptographicHash::hash(engineProgram_.toUtf8(),QCryptographicHash::Sha256).toHex()).toInt():4;
+        const auto selected=QInputDialog::getItem(this,tr("Playing strength"),tr("Choose an engine-specific playing profile:"),names,std::clamp(previous,0,4),false,&accepted);
+        if (!accepted) return;
+        const int level=names.indexOf(selected);
+        if (level<0 || !applyStrengthProfile(level)) {
+            QMessageBox::warning(this,tr("Playing strength"),tr("The engine rejected one or more strength settings."));
+            return;
+        }
+        if (settings_) settings_->setValue(QStringLiteral("engine/strength_profile_v1/")+QCryptographicHash::hash(engineProgram_.toUtf8(),QCryptographicHash::Sha256).toHex(),level);
+    }
+    bool applyStrengthProfile(int level) {
+        const auto values=strengthValues();
+        if (level<0 || level>=values.size()) return false;
+        bool success=true;
+        for (auto it=values[level].cbegin();it!=values[level].cend();++it) {
+            if (!engine_.setOption(it.key(),it.value())) success=false;
+        }
+        return success;
+    }
+    void applySavedStrengthProfile() {
+        if (!settings_ || engineProgram_.isEmpty()) return;
+        const auto key=QStringLiteral("engine/strength_profile_v1/")+QCryptographicHash::hash(engineProgram_.toUtf8(),QCryptographicHash::Sha256).toHex();
+        if (settings_->contains(key)) (void)applyStrengthProfile(std::clamp(settings_->value(key).toInt(),0,4));
+    }
     void updateClockDisplay() {
         if (!whiteClockLabel_ || !blackClockLabel_) return;
         const bool visible = selectedTimeControl_.enabled();
@@ -601,6 +766,8 @@ private:
         const bool enabled = !recoveryLoading_ && !closing_;
         newGame_->setEnabled(enabled);
         claimDraw_->setEnabled(enabled && clockResult_.isEmpty() && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
+        offerDraw_->setEnabled(enabled && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && mode_ != Mode::Engine);
+        resign_->setEnabled(enabled && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
         timeControlAction_->setEnabled(enabled);
         retryRecovery_->setEnabled(enabled && recoveryLockFailed_ && !board_->game().hasUnsavedChanges());
         const bool canNavigate = clockResult_.isEmpty() && (mode_ != Mode::Engine || !engine_.isSearching());
@@ -737,6 +904,12 @@ private:
             if(!minOk || !maxOk || minimum>maximum) continue;
             const int applied=std::clamp(*desiredValue,minimum,maximum);
             if(engine_.setOption(option.key(),QString::number(applied))) changed=true;
+        }
+        applySavedStrengthProfile();
+        if (const auto ponder=advertisedOption(QStringLiteral("Ponder"),zelyrachess::engine::UciOption::Type::Check)) {
+            const auto key=engineOptionSettingKey(*ponder);
+            const auto value=settings_->value(key,engine_.options().value(*ponder).defaultValue).toString();
+            if ((value==QStringLiteral("true") || value==QStringLiteral("false")) && engine_.setOption(*ponder,value)) changed=true;
         }
         if(changed && !engine_.isReady()) engineOutput_->appendPlainText(tr("Could not apply saved engine options."));
     }
@@ -924,6 +1097,8 @@ private:
     QAction* undo_;
     QAction* redo_;
     QAction* claimDraw_;
+    QAction* offerDraw_;
+    QAction* resign_;
     QAction* timeControlAction_;
     QAction* retryRecovery_;
     QAction* flip_;
@@ -933,6 +1108,8 @@ private:
     QAction* stopEngineAction_;
     QAction* engineOptionsAction_;
     QAction* engineLimitsAction_;
+    QAction* strengthAction_;
+    QAction* ponderAction_;
     QString pendingEngineProgram_;
     QStringList engineArguments_;
     QStringList pendingEngineArguments_;

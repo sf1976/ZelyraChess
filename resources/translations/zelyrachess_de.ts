@@ -299,9 +299,38 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
       <source>Updating recovery…</source>
       <translation>Wiederherstellung wird aktualisiert…</translation>
     </message>
+    <message><source>Offer draw</source><translation>Remis anbieten</translation></message>
+    <message><source>Resign</source><translation>Aufgeben</translation></message>
+    <message><source>Both players agree to end this game as a draw?</source><translation>Stimmen beide Spieler einem Remis zu?</translation></message>
+    <message><source>%1 resigns. End the game?</source><translation>%1 gibt auf. Partie beenden?</translation></message>
+    <message><source>Playing strength…</source><translation>Spielstärke…</translation></message>
+    <message><source>Pondering</source><translation>Vorausberechnung</translation></message>
+    <message><source>This engine did not advertise a supported skill or Elo option. Its playing strength cannot be changed here.</source><translation>Diese Engine meldet keine unterstützte Spielstärke- oder Elo-Option. Ihre Spielstärke kann hier nicht angepasst werden.</translation></message>
+    <message><source>Choose an engine-specific playing profile:</source><translation>Wähle ein enginespezifisches Spielstärkeprofil:</translation></message>
+    <message><source>Beginner</source><translation>Anfänger</translation></message>
+    <message><source>Casual</source><translation>Freizeit</translation></message>
+    <message><source>Club</source><translation>Verein</translation></message>
+    <message><source>Strong</source><translation>Stark</translation></message>
+    <message><source>Full strength</source><translation>Volle Spielstärke</translation></message>
+    <message><source>The engine rejected one or more strength settings.</source><translation>Die Engine hat eine oder mehrere Spielstärkeeinstellungen abgelehnt.</translation></message>
+    <message><source>Could not construct a ponder position.</source><translation>Die Vorausberechnungsstellung konnte nicht erstellt werden.</translation></message>
   </context>
   <context>
     <name>QWidget</name>
+    <message><source>Offer draw</source><translation>Remis anbieten</translation></message>
+    <message><source>Resign</source><translation>Aufgeben</translation></message>
+    <message><source>Both players agree to end this game as a draw?</source><translation>Stimmen beide Spieler einem Remis zu?</translation></message>
+    <message><source>%1 resigns. End the game?</source><translation>%1 gibt auf. Partie beenden?</translation></message>
+    <message><source>Playing strength</source><translation>Spielstärke</translation></message>
+    <message><source>This engine did not advertise a supported skill or Elo option. Its playing strength cannot be changed here.</source><translation>Diese Engine meldet keine unterstützte Spielstärke- oder Elo-Option. Ihre Spielstärke kann hier nicht angepasst werden.</translation></message>
+    <message><source>Choose an engine-specific playing profile:</source><translation>Wähle ein enginespezifisches Spielstärkeprofil:</translation></message>
+    <message><source>Beginner</source><translation>Anfänger</translation></message>
+    <message><source>Casual</source><translation>Freizeit</translation></message>
+    <message><source>Club</source><translation>Verein</translation></message>
+    <message><source>Strong</source><translation>Stark</translation></message>
+    <message><source>Full strength</source><translation>Volle Spielstärke</translation></message>
+    <message><source>The engine rejected one or more strength settings.</source><translation>Die Engine hat eine oder mehrere Spielstärkeeinstellungen abgelehnt.</translation></message>
+    <message><source>Could not construct a ponder position.</source><translation>Die Vorausberechnungsstellung konnte nicht erstellt werden.</translation></message>
     <message><source>Choose a time control for the next game:</source><translation>Wähle die Bedenkzeit für die nächste Partie:</translation></message>
     <message><source>Time control</source><translation>Bedenkzeit</translation></message>
     <message><source>No clock</source><translation>Ohne Uhr</translation></message>
@@ -318,6 +347,9 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>White: %1</source><translation>Weiß: %1</translation></message>
     <message><source>Black: %1</source><translation>Schwarz: %1</translation></message>
     <message><source>Draw on time: the opponent cannot mate</source><translation>Remis auf Zeit: Der Gegner kann nicht mattsetzen</translation></message>
+    <message><source>Draw agreed</source><translation>Remis vereinbart</translation></message>
+    <message><source>White resigned</source><translation>Weiß hat aufgegeben</translation></message>
+    <message><source>Black resigned</source><translation>Schwarz hat aufgegeben</translation></message>
     <message><source>%1 loses on time</source><translation>%1 verliert auf Zeit</translation></message>
     <message><source>Choose your side:</source><translation>Wähle deine Farbe:</translation></message>
     <message><source>Local game</source><translation>Lokale Partie</translation></message>

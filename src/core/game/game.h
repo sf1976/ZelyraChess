@@ -4,7 +4,7 @@
 #include <optional>
 #include <string>
 namespace zelyrachess::game {
-enum class Outcome { Ongoing, Checkmate, Stalemate, SeventyFiveMove, FivefoldRepetition, InsufficientMaterial, DeadPosition, ClaimedThreefold, ClaimedFiftyMove };
+enum class Outcome { Ongoing, Checkmate, Stalemate, SeventyFiveMove, FivefoldRepetition, InsufficientMaterial, DeadPosition, ClaimedThreefold, ClaimedFiftyMove, DrawAgreed, WhiteResigned, BlackResigned };
 enum class DrawClaim { Threefold, FiftyMove };
 struct Status { Outcome outcome; bool claimFiftyMove; bool claimThreefold; };
 struct ClaimSnapshot { DrawClaim claim; std::size_t index; bool active; std::optional<chess::Move> intended; };
@@ -18,6 +18,7 @@ public:
     [[nodiscard]] std::vector<chess::Move> allMoves() const;
     [[nodiscard]] std::size_t currentIndex() const { return index_; }
     [[nodiscard]] std::optional<ClaimSnapshot> claimSnapshot() const;
+    [[nodiscard]] std::optional<Outcome> finalOutcome() const { return finalOutcome_; }
     [[nodiscard]] bool hasUnsavedChanges() const;
     [[nodiscard]] bool canUndo() const;
     [[nodiscard]] bool canRedo() const;
@@ -25,6 +26,7 @@ public:
     [[nodiscard]] Status status() const;
     [[nodiscard]] bool canClaim(DrawClaim claim, std::optional<chess::Move> intended = std::nullopt) const;
     bool claimDraw(DrawClaim claim, std::optional<chess::Move> intended = std::nullopt);
+    bool finish(Outcome result);
     bool play(chess::Move move);
     bool undo();
     bool redo();
@@ -37,5 +39,6 @@ private:
     std::size_t claimIndex_ = 0;
     bool claimActive_ = false;
     std::optional<chess::Move> claimIntended_;
+    std::optional<Outcome> finalOutcome_;
 };
 }

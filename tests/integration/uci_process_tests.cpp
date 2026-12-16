@@ -15,7 +15,7 @@ private slots:
         QSignalSpy best(&engine,&zelyrachess::engine::UciProcess::bestMoveReceived);
         QVERIFY(engine.start(fake(),{"normal"}));
         QTRY_COMPARE_WITH_TIMEOUT(engine.state(),zelyrachess::engine::UciProcess::State::Ready,3000);
-        QCOMPARE(engine.options().size(),7);
+        QCOMPARE(engine.options().size(),10);
         QCOMPARE(engine.options().value(QStringLiteral("Threads")).defaultValue,QStringLiteral("1"));
         QCOMPARE(engine.options().value(QStringLiteral("Style")).choices,QStringList({"Normal","Aggressive","Very Aggressive"}));
         QVERIFY(!engine.setOption(QStringLiteral("Threads"),QStringLiteral("513")));
@@ -63,6 +63,24 @@ private slots:
         }),3000);
         engine.shutdown();
         QTRY_COMPARE_WITH_TIMEOUT(engine.state(),zelyrachess::engine::UciProcess::State::Stopped,3000);
+    }
+    void ponderingCanBeHitOrStopped() {
+        zelyrachess::engine::UciProcess engine;
+        QSignalSpy info(&engine,&zelyrachess::engine::UciProcess::infoReceived);
+        QSignalSpy finished(&engine,&zelyrachess::engine::UciProcess::searchFinished);
+        QVERIFY(engine.start(fake(),{"ponder"}));
+        QTRY_COMPARE_WITH_TIMEOUT(engine.state(),zelyrachess::engine::UciProcess::State::Ready,3000);
+        QVERIFY(engine.sendPosition(QStringLiteral("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")));
+        QVERIFY(engine.goPonderDepth(12));
+        QTRY_VERIFY_WITH_TIMEOUT(std::any_of(info.cbegin(),info.cend(),[](const auto& event) { return event[0].toString().contains("go ponder depth 12"); }),3000);
+        QVERIFY(engine.isPondering()); QVERIFY(engine.ponderHit()); QVERIFY(!engine.isPondering());
+        QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,3000);
+        QVERIFY(!engine.ponderHit());
+        QVERIFY(engine.goPonderClock(60000,60000,1000,1000));
+        QVERIFY(engine.isPondering());
+        QVERIFY(engine.stopSearch());
+        QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,3000);
+        engine.shutdown(); QTRY_COMPARE_WITH_TIMEOUT(engine.state(),zelyrachess::engine::UciProcess::State::Stopped,3000);
     }
     void handshakeTimeout() {
         zelyrachess::engine::UciProcess engine;

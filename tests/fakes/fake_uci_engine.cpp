@@ -17,6 +17,9 @@ int main(int argc,char** argv) {
             std::cout<<"id name Zelyra Fake\n"
                      <<"option name Threads type spin default 1 min 1 max 512\n"
                      <<"option name Ponder type check default false\n"
+                     <<"option name Skill Level type spin default 20 min 0 max 20\n"
+                     <<"option name UCI_LimitStrength type check default false\n"
+                     <<"option name UCI_Elo type spin default 2500 min 800 max 3200\n"
                      <<"option name Hash type spin default 16 min 1 max 4096\n"
                      <<"option name MultiPV type spin default 1 min 1 max 8\n"
                      <<"option name Style type combo default Normal var Normal var Aggressive var Very Aggressive\n"
@@ -31,9 +34,18 @@ int main(int argc,char** argv) {
             if(mode=="report-position") std::cout<<"info string position accepted\n"<<std::flush;
         } else if(line.rfind("setoption ",0)==0) {
             std::cout<<"info string accepted "<<line<<"\n"<<std::flush;
+        } else if(line.rfind("go ponder ",0)==0) {
+            if(mode=="ponder") std::cout<<"info string ponder started "<<line<<"\n"<<std::flush;
+            else std::cout<<"bestmove e2e4 ponder e7e5\n"<<std::flush;
+        } else if(line=="ponderhit" && mode=="ponder") {
+            if(positionCommand.find(" e2e4 e7e5")!=std::string::npos)
+                std::cout<<"info string ponder hit\nbestmove g1f3\n"<<std::flush;
+            else std::cout<<"info string ponder hit\nbestmove e7e5\n"<<std::flush;
         } else if(line=="go depth 4" || line.rfind("go depth ",0)==0 || line.rfind("go wtime ",0)==0) {
             if(mode=="malformed-bestmove") std::cout<<"bestmove a1z9\n"<<std::flush;
             else if(mode=="illegal-bestmove") std::cout<<"bestmove e2e5\n"<<std::flush;
+            else if(mode=="ponder" && line.rfind("go wtime ",0)==0)
+                std::cout<<"info string ponder clock started "<<line<<"\n"<<std::flush;
             else if(mode=="report-clock" && line.rfind("go wtime ",0)==0)
                 std::cout<<"info string received "<<line<<"\nbestmove e2e4\n"<<std::flush;
             else if(mode=="delay-clock" && line.rfind("go wtime ",0)==0) {
@@ -42,6 +54,10 @@ int main(int argc,char** argv) {
                 const bool blackToMove=positionCommand.find(" moves e2e4")!=std::string::npos;
                 std::cout<<"bestmove "<<(blackToMove?"e7e5":"e2e4")<<"\n"<<std::flush;
             }
+            else if(mode=="ponder" && positionCommand.find("c7c5")!=std::string::npos)
+                std::cout<<"info depth 4 score cp 12 nodes 100 pv g1f3\nbestmove g1f3\n"<<std::flush;
+            else if(mode=="ponder" && positionCommand.find(" moves e2e4")!=std::string::npos)
+                std::cout<<"info depth 4 score cp 12 nodes 100 pv e7e5\nbestmove e7e5 ponder g1f3\n"<<std::flush;
             else if(mode=="alternating-moves" && positionCommand.find(" moves e2e4")!=std::string::npos)
                 std::cout<<"info depth 4 score cp 12 nodes 100 pv e7e5\nbestmove e7e5\n"<<std::flush;
             else std::cout<<"info depth 4 seldepth 7 score cp 23 nodes 100 nps 4000 time 25 pv e2e4 e7e5\nbestmove e2e4 ponder e7e5\n"<<std::flush;

@@ -81,5 +81,12 @@ int main() {
     Game mateClaim(pos("7k/8/5KQ1/8/8/8/8/8 w - - 99 1"));
     if (mateClaim.canClaim(DrawClaim::FiftyMove, Move{46,54}) || mateClaim.claimDraw(DrawClaim::FiftyMove, Move{46,54})) return 49;
     if (!mateClaim.canClaim(DrawClaim::FiftyMove, Move{46,47})) return 50;
+    Game agreed(pos("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+    if (!agreed.finish(Outcome::DrawAgreed) || agreed.status().outcome != Outcome::DrawAgreed ||
+        agreed.play({12,28}) || agreed.canUndo() || agreed.undo() || agreed.redo() || !agreed.hasUnsavedChanges()) return 52;
+    if (agreed.finish(Outcome::WhiteResigned) || agreed.finish(Outcome::Checkmate)) return 53;
+    agreed.reset();
+    if (agreed.status().outcome != Outcome::Ongoing || agreed.hasUnsavedChanges()) return 54;
+    if (!agreed.finish(Outcome::BlackResigned) || agreed.status().outcome != Outcome::BlackResigned) return 55;
     std::cout << "game status passed\n";
 }

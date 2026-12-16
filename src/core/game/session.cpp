@@ -25,7 +25,7 @@ std::string_view trimTrailingCr(std::string_view line) {
 }
 
 SessionSnapshot makeSessionSnapshot(const Game& game) {
-    return {game.initialPosition(),game.allMoves(),game.currentIndex(),game.claimSnapshot()};
+    return {game.initialPosition(),game.allMoves(),game.currentIndex(),game.claimSnapshot(),game.finalOutcome()};
 }
 std::optional<std::string> serializeSession(const Game& game) {
     return serializeSession(makeSessionSnapshot(game));
@@ -37,6 +37,9 @@ std::optional<std::string> serializeSession(const SessionSnapshot& snapshot) {
     if (moves.size() > kMaxSessionMoves || snapshot.index > moves.size()) return std::nullopt;
     if (snapshot.claim && (snapshot.claim->index != moves.size() ||
         (snapshot.claim->active && snapshot.index != snapshot.claim->index))) return std::nullopt;
+    if (snapshot.finalOutcome && (snapshot.index != moves.size() || snapshot.claim)) return std::nullopt;
+    if (snapshot.finalOutcome && *snapshot.finalOutcome != Outcome::DrawAgreed &&
+        *snapshot.finalOutcome != Outcome::WhiteResigned && *snapshot.finalOutcome != Outcome::BlackResigned) return std::nullopt;
 
     std::string movesLine;
     chess::Position cursor = snapshot.initial;
@@ -67,7 +70,7 @@ std::optional<std::string> serializeSession(const SessionSnapshot& snapshot) {
     }
 
     std::string out;
-    out += "ZELYRA_SESSION_V1\n";
+    out += "ZELYRA_SESSION_V2\n";
     out += "initial_fen " + initialFen + "\n";
     out += "moves " + movesLine + "\n";
     out += "index " + std::to_string(snapshot.index) + "\n";
@@ -75,6 +78,9 @@ std::optional<std::string> serializeSession(const SessionSnapshot& snapshot) {
     out += "claim_index " + std::to_string(claimIndex) + "\n";
     out += "claim_active " + std::string(claimActive ? "1" : "0") + "\n";
     out += "claim_intended " + claimIntended + "\n";
+    const auto result = snapshot.finalOutcome;
+    const char* resultName = result ? (*result == Outcome::DrawAgreed ? "draw_agreed" : *result == Outcome::WhiteResigned ? "white_resigned" : "black_resigned") : "none";
+    out += "result "; out += resultName; out += '\n';
     if (out.size() > kMaxSessionBytes) return std::nullopt;
     return out;
 }
@@ -93,7 +99,9 @@ std::optional<Game> deserializeSession(std::string_view data) {
         start = nl + 1;
         if (lines.size() > 16) return std::nullopt;
     }
-    if (lines.size() != 8 || lines[0] != "ZELYRA_SESSION_V1") return std::nullopt;
+    const bool version1 = lines.size() == 8 && lines[0] == "ZELYRA_SESSION_V1";
+    const bool version2 = lines.size() == 9 && lines[0] == "ZELYRA_SESSION_V2";
+    if (!version1 && !version2) return std::nullopt;
 
     std::unordered_map<std::string_view, std::string_view> fields;
     for (std::size_t i = 1; i < lines.size(); ++i) {
@@ -117,8 +125,10 @@ std::optional<Game> deserializeSession(std::string_view data) {
     const auto claimIndexText = require("claim_index");
     const auto claimActiveText = require("claim_active");
     const auto claimIntendedText = require("claim_intended");
+    const auto resultText = version2 ? require("result") : std::optional<std::string_view>("none");
     if (!initialFenText || !movesText || !indexText || !claimText || !claimIndexText || !claimActiveText || !claimIntendedText)
         return std::nullopt;
+    if (!resultText) return std::nullopt;
 
     const auto initial = chess::Position::fromValidatedFen(*initialFenText);
     if (!initial) return std::nullopt;
@@ -168,6 +178,13 @@ std::optional<Game> deserializeSession(std::string_view data) {
         if (!game.undo()) return std::nullopt;
     }
     if (game.currentIndex() != index) return std::nullopt;
+    if (*resultText != "none") {
+        if (index != moveCount || *claimText != "none") return std::nullopt;
+        const auto result = *resultText == "draw_agreed" ? Outcome::DrawAgreed :
+            *resultText == "white_resigned" ? Outcome::WhiteResigned :
+            *resultText == "black_resigned" ? Outcome::BlackResigned : Outcome::Ongoing;
+        if (result == Outcome::Ongoing || !game.finish(result)) return std::nullopt;
+    }
     return game;
 }
 }

@@ -41,7 +41,7 @@ UciProcess::UciProcess(QObject* parent) : QObject(parent) {
     connect(&process_, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus status) {
         timeout_.stop();
         stopTimeout_.stop();
-        searching_ = false;
+        searching_ = false; pondering_ = false;
         stopRequested_ = false;
         if (state_ == State::Failed) return;
         if (state_ != State::Stopping && state_ != State::Stopped)
@@ -54,7 +54,7 @@ bool UciProcess::start(const QString& program, const QStringList& arguments, int
     timeoutMs_ = timeoutMs;
     error_.clear(); pendingOutput_.clear(); log_.clear(); options_.clear();
     engineName_.clear(); engineAuthor_.clear();
-    searching_ = false; stopRequested_ = false; stopTimeout_.stop();
+    searching_ = false; pondering_ = false; stopRequested_ = false; stopTimeout_.stop();
     ++searchGeneration_;
     setState(State::Starting);
     process_.setProgram(program);
@@ -89,49 +89,56 @@ bool UciProcess::sendPosition(const QString& fen, const QStringList& moves) {
 }
 bool UciProcess::goDepth(int depth) {
     if (state_ != State::Ready || searching_ || depth < 1 || depth > 256) return false;
-    ++searchGeneration_;
-    searching_ = true;
-    stopRequested_ = false;
-    stopTimeout_.stop();
-    if (writeLine(QStringLiteral("go depth %1").arg(depth))) return true;
-    searching_ = false;
-    return false;
+    return startSearch(QStringLiteral("go depth %1").arg(depth));
+}
+bool UciProcess::goPonderDepth(int depth) {
+    if (state_ != State::Ready || searching_ || depth < 1 || depth > 256) return false;
+    return startSearch(QStringLiteral("go ponder depth %1").arg(depth), true);
 }
 bool UciProcess::goInfinite() {
     if (state_ != State::Ready || searching_) return false;
-    ++searchGeneration_;
-    searching_ = true;
-    stopRequested_ = false;
-    stopTimeout_.stop();
-    if (writeLine(QStringLiteral("go infinite"))) return true;
-    searching_ = false;
-    return false;
+    return startSearch(QStringLiteral("go infinite"));
 }
 bool UciProcess::goMoveTime(int ms) {
     if (state_ != State::Ready || searching_ || ms < 10 || ms > 3600000) return false;
-    ++searchGeneration_;
-    searching_ = true;
-    stopRequested_ = false;
-    stopTimeout_.stop();
-    if (writeLine(QStringLiteral("go movetime %1").arg(ms))) return true;
-    searching_ = false;
-    return false;
+    return startSearch(QStringLiteral("go movetime %1").arg(ms));
 }
 bool UciProcess::goClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs, int blackIncrementMs, int movesToGo) {
     constexpr int maxClockMs = 7 * 24 * 60 * 60 * 1000;
     if (state_ != State::Ready || searching_ || whiteTimeMs < 0 || blackTimeMs < 0 ||
         whiteIncrementMs < 0 || blackIncrementMs < 0 || movesToGo < 0 || movesToGo > 10000 || whiteTimeMs > maxClockMs ||
         blackTimeMs > maxClockMs || whiteIncrementMs > maxClockMs || blackIncrementMs > maxClockMs) return false;
-    ++searchGeneration_;
-    searching_ = true;
-    stopRequested_ = false;
-    stopTimeout_.stop();
     QString command = QStringLiteral("go wtime %1 btime %2 winc %3 binc %4")
         .arg(whiteTimeMs).arg(blackTimeMs).arg(whiteIncrementMs).arg(blackIncrementMs);
     if (movesToGo > 0) command += QStringLiteral(" movestogo %1").arg(movesToGo);
+    return startSearch(command);
+}
+bool UciProcess::goPonderClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs, int blackIncrementMs, int movesToGo) {
+    constexpr int maxClockMs = 7 * 24 * 60 * 60 * 1000;
+    if (state_ != State::Ready || searching_ || whiteTimeMs < 0 || blackTimeMs < 0 ||
+        whiteIncrementMs < 0 || blackIncrementMs < 0 || movesToGo < 0 || movesToGo > 10000 || whiteTimeMs > maxClockMs ||
+        blackTimeMs > maxClockMs || whiteIncrementMs > maxClockMs || blackIncrementMs > maxClockMs) return false;
+    QString command = QStringLiteral("go ponder wtime %1 btime %2 winc %3 binc %4")
+        .arg(whiteTimeMs).arg(blackTimeMs).arg(whiteIncrementMs).arg(blackIncrementMs);
+    if (movesToGo > 0) command += QStringLiteral(" movestogo %1").arg(movesToGo);
+    return startSearch(command, true);
+}
+bool UciProcess::startSearch(const QString& command, bool pondering) {
+    if (state_ != State::Ready || searching_) return false;
+    ++searchGeneration_;
+    searching_ = true;
+    pondering_ = pondering;
+    stopRequested_ = false;
+    stopTimeout_.stop();
     if (writeLine(command)) return true;
-    searching_ = false;
+    searching_ = false; pondering_ = false;
     return false;
+}
+bool UciProcess::ponderHit() {
+    if (state_ != State::Ready || !searching_ || !pondering_) return false;
+    if (!writeLine(QStringLiteral("ponderhit"))) return false;
+    pondering_ = false;
+    return true;
 }
 bool UciProcess::stopSearch(int stopTimeoutMs) {
     if (state_ != State::Ready || !searching_) return false;
@@ -172,7 +179,7 @@ bool UciProcess::setOption(const QString& name, const QString& value) {
     return writeLine(command);
 }
 void UciProcess::shutdown(int graceMs) {
-    timeout_.stop(); stopTimeout_.stop(); searching_ = false; stopRequested_ = false;
+    timeout_.stop(); stopTimeout_.stop(); searching_ = false; pondering_ = false; stopRequested_ = false;
     if (process_.state() == QProcess::NotRunning) { setState(State::Stopped); return; }
     setState(State::Stopping);
     writeLine(QStringLiteral("quit"));
@@ -285,7 +292,7 @@ void UciProcess::handleLine(QString line, bool standardError) {
         }
         if (!searching_) { emit protocolError(QStringLiteral("Unexpected bestmove while no search is active")); return; }
         stopTimeout_.stop();
-        searching_=false;
+        searching_=false; pondering_=false;
         stopRequested_=false;
         const auto gen = searchGeneration_;
         const QString ponder = fields.size()>=4 ? fields[3] : QString();
@@ -298,7 +305,7 @@ void UciProcess::setState(State state) {
     state_=state; emit stateChanged(state_);
 }
 void UciProcess::fail(const QString& message) {
-    timeout_.stop(); stopTimeout_.stop(); error_=message; searching_=false; stopRequested_=false;
+    timeout_.stop(); stopTimeout_.stop(); error_=message; searching_=false; pondering_=false; stopRequested_=false;
     setState(State::Failed); emit protocolError(message);
     if (process_.state()!=QProcess::NotRunning) process_.kill();
 }

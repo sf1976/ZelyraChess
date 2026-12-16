@@ -12,7 +12,7 @@ FEN-Tests unterscheiden Syntaxprüfung von struktureller Prüfung und testen Wid
 
 UCI-Zugnotation: `uci_tests` prüft Roundtrips, illegale und fehlerhafte Eingaben, Rochade, En passant und Umwandlungen. Der Stockfish-Vergleich nutzt denselben Formatierer. Nullzüge und Chess960 sind nicht unterstützt.
 
-`san_tests` prüft kanonische SAN-Roundtrips, Mehrdeutigkeiten, Schlagen, Rochade, Umwandlung, Schach und Matt; unabhängige SAN-Differentialtests und toleranter PGN-Import fehlen.
+`san_tests` prüft kanonische SAN-Roundtrips, Mehrdeutigkeiten, Schlagen, Rochade, Umwandlung, Schach und Matt; ein unabhängiger SAN-Differentialtest ist optional verfügbar; toleranter PGN-Import fehlt.
 
 `game_tests` prüft Remisansprüche anhand der aktuellen Stellung und eines angekündigten Zugs, falsche Ansprüche, Bauernzüge, Undo/Redo und neue Verzweigungen. GUI-Anspruchsdialog ist noch nicht interaktiv automatisiert getestet.
 
@@ -21,3 +21,39 @@ UCI-Zugnotation: `uci_tests` prüft Roundtrips, illegale und fehlerhafte Eingabe
 Der Qt-Bretttest lädt die erzeugte deutsche QM-Datei und prüft Menütext sowie Spielstatus. Die automatische Sprachwahl anhand der Systemlocale und jede einzelne Übersetzung sind nicht separat automatisiert geprüft.
 
 Der Qt-Bretttest lädt alle zwölf SVG-Ressourcen und prüft sichtbare gerenderte Pixel. Dies ersetzt keine visuelle Prüfung verschiedener Auflösungen und Themes.
+
+Der Qt-Bretttest prüft Theme-Paletten, gespeicherte Auswahl und die Wiederherstellung der beim Start erfassten Systempalette mit einer isolierten temporären QSettings-Datei. Ein visueller Barrierefreiheits- oder Live-Systemwechseltest fehlt.
+
+Game-Tests prüfen die Markierungshistorie bei Undo/Redo, Reset und neuem Zug. Der Qt-Test vergleicht die Farbmarkierung des letzten Zuges vor und nach Undo/Redo. Eine pixelbasierte Prüfung der Schachhervorhebung ist vorhanden; eine umfassende visuelle Prüfung der Koordinaten und Schachhervorhebung steht aus.
+
+Der Qt-Test simuliert Abbrechen und Bestätigen beim Verwerfen der Partie sowie beim Fensterschließen. Game-Tests prüfen den Zustand auch nach Undo. Zum aktuellen Implementierungs- und Teststand der Wiederherstellung siehe unten und STATUS.md.
+
+Die Qt-Sonderfalltests laden gültige Stellungen, testen Züge bei gedrehtem Brett und bestätigen Abbruch und Auswahl im Umwandlungsdialog einschließlich Undo.
+
+`game_tests` prüft SAN-Zugliste nach Zug, Undo/Redo, Reset und Verzweigung; der Qt-Test prüft die tatsächliche Anzeige im Hauptfenster nach Zug und Undo/Redo. Eine interaktive Variantenverwaltung existiert noch nicht.
+
+Qt-Tests prüfen die Speicherung und Wiederherstellung der Fenster-/Dockanordnung mit temporären Einstellungen, beschädigte Daten und abgebrochenes Schließen. Reale Mehrmonitor- und Wayland-Tests fehlen.
+
+Für den optionalen SAN-Differentialtest kann `python3 -m pip install --target build/test-oracle chess==1.11.2` eine separate Testreferenz installieren. Danach `cmake --preset debug -DZELYRACHESS_PYTHON_CHESS_PATH="$PWD/build/test-oracle"`, bauen und `ctest --preset debug` ausführen. Ohne importierbares Modul wird der Test nicht registriert und CMake meldet dies. Der deterministische Vergleich umfasst 485 Stellungen und 13.774 Züge; keine Garantie vollständiger SAN-Konformität.
+
+`install_smoke` installiert in ein Build-Unterverzeichnis und prüft Programm, Desktop-Eintrag, Icon, Lizenzhinweise und Übersetzungs-Hash. `desktop_file_validate` wird bei vorhandenem `desktop-file-validate` registriert. Der Qt-Test prüft den installierten Übersetzungssuchpfad. Diese Tests ersetzen keine Prüfung von Distributionspaketen oder der Desktop-Menüeinbindung.
+
+Der Qt-Test prüft gemeinsame Werkzeugleistenaktionen, die Verfügbarkeit von Undo/Redo und die Wiederherstellung der Werkzeugleistenposition. Die Game-Tests prüfen die Zustände auch bei Remisansprüchen.
+
+Coverage-gesteuertes FEN-Fuzzing: `ZELYRACHESS_FUZZ_CXX=/pfad/zu/clang++ scripts/fuzz-fen.sh` baut einen separaten Clang/libFuzzer- und ASan/UBSan-Target und startet höchstens 100.000 Eingaben bzw. 30 Sekunden mit 8.192 Byte Eingabe- und 1.024 MB RSS-Limit. Jede Ausführung erhält ein eigenes Build-Korpus und speichert Ergebnisse unter einem compilerabhängigen Verzeichnis `build/fuzz-*`. Der Test prüft bei Folge-FEN über 4096 Bytes keinen Reimport; diese explizite Parsergrenze ist als offener Randfall dokumentiert.
+
+Wayland-Integrationstest: Debug-Build, Weston und Qt-6-Wayland-Plattformplugin vorausgesetzt, `scripts/test-wayland.sh`. Das Skript startet einen isolierten Headless-Compositor mit Software-Rendering und führt QtTest-Ereignisse aus. Es setzt generische Desktop-/Theme-Variablen und deaktiviert Qt-Accessibility, da kein physischer Seat vorhanden ist. Es ersetzt keine reale Wayland-Desktop-, Hardware-, HiDPI- oder Accessibility-Prüfung. Bei einem ersten Lauf mit geerbter Cinnamon/GTK3-Integration trat eine GDK-Seat-Warnung auf; das isolierte Setup umgeht diese Host-Integration.
+
+Erweiterte 0.1-Tests (2026-12-16):
+- `perft_tests` und `perft_deep` decken jetzt zusätzlich die Standard-Referenzpositionen 4, 5 und 6 ab; `move_tests` prüft horizontale En-passant-Fesselung, Turmschlag-Rochadeverlust, Doppel-Schach und Fesselungslinien; `game_tests` prüft Material- und tote Stellungen (positiv und negativ) sowie den Matt-Vorrang bei angekündigten Remisansprüchen.
+- `session_tests` prüft die versionierte Sitzungsserialisierung (`ZELYRA_SESSION_V1`) inkl. Undo/Redo, Remisansprüchen mit angekündigtem Zug, langes Start-FEN und Abweisung manipulierter/beschädigter Dateien.
+- `parser_mutation_tests` führt 45.000 deterministische Mutationen für SAN, UCI und Sitzungsformat aus (läuft auch im `sanitizers`-Preset unter ASan/UBSan).
+- `ZELYRACHESS_FUZZ_CXX=/usr/bin/clang++-16 scripts/fuzz-session.sh` startet coverage-gesteuertes libFuzzer-Fuzzing mit ASan/UBSan für die Sitzungswiederherstellung und die Notationsparser (50.000 Eingaben, 2048 Byte Limit, 1024 MB RSS-Limit).
+- `board_tests` prüft zusätzlich den interaktiven Remisanspruchsdialog, die Eingabesperre bei beendeten Partien, die automatische Absturz-Wiederherstellung (Wiederherstellen, Verwerfen, beschädigte Datei, sauberes Schließen), die Laufzeit-Sprachumschaltung inkl. Übersetzungsvollständigkeit sowie persistentes dunkles Brett, Escape-Abbruch, gedrehte Tastaturnavigation und `accessibleDescription`. `install_smoke` prüft zusätzlich `zelyrachess --version`.
+- Weiterhin nicht automatisiert geprüft: reale Wayland-Desktop-Sitzung, reale Screenreader-/AT-SPI-Nutzung, visuelle HiDPI-/Kontrastprüfung, Langzeit-Fuzzing, GUI-Sanitizer und Remote-CI-Ausführung für die Änderungen nach `d1fac23`.
+
+GUI-Wiederherstellungstests prüfen, dass eine ungültige Sicherungsdatei nach Fehlermeldung, weiterem Zug und Schließen bytegleich erhalten bleibt, sowie die Anzeige eines simulierten Schreibfehlers und die Unterscheidung von Lesefehlern. Weitere Tests blockieren einen Hintergrundauftrag gezielt, prüfen die weiterhin laufende GUI-Ereignisschleife, das Zusammenfassen von Aufträgen, die Reihenfolge von Speichern und Löschen sowie Schließen während des Ladens. Zusätzlich prüfen ein separater Prozess und ein GUI-Fenster den Sperrkonflikt, die Warnung, den Erhalt der Sicherung und erneuten Erwerb nach Freigabe. Ein weiterer GUI-Test prüft wiederholten Konflikt, Schutz einer veränderten Partie einschließlich Redo und die Wiederherstellung nach Freigabe. Ein Kindprozess schreibt eine Partie, hält die Sperre und wird hart beendet; anschließend prüft das Anwendungsfenster die unveränderte Datei und die Wiederherstellung nach Erkennung der verwaisten Sperre. Der Qt-Test blockiert einen Hintergrundauftrag und prüft verzögerte Statusmeldung, wiederholte Statusaktualisierung, Abschluss, Fehlerpriorität sowie deutschen Sprachwechsel. Ein real hängendes Dateisystem und Netzdateisysteme sind damit nicht getestet.
+
+UCI-Prozessprüfungen verwenden `fake_uci_engine` ohne externe Engine-Abhängigkeit. Sie prüfen asynchronen Handshake und Suche, FEN-/Zugvalidierung, bestmove, Timeout-/Prozessfehler und kontrolliertes Beenden. UCI-Optionstests decken alle fünf Optionstypen, Grenzen, ungültige Werte und mehrteilige Werte ab. GUI-Tests prüfen die dynamische Optionsliste, Optionsvalidierung, lokale Speicherung und Wiederanwendung beim nächsten Start. Ein ergänzender lokaler Stockfish-16-Lauf prüfte `uci`/`uciok`, `isready`/`readyok`, Zugfolge und Suche bis Tiefe 4; GNU Chess 6.2.7 wurde ebenfalls per separatem UCI-Protokollskript geprüft. Das GUI mit Fake-Engine lief unter Offscreen, X11 und isoliertem Wayland. Eine manuelle Dateiauswahlprüfung mit realer Engine im GUI steht noch aus.
+
+Optionaler echter GUI-Engine-Smoke-Test: `ZELYRACHESS_REAL_UCI_ENGINE=/usr/games/stockfish QT_QPA_PLATFORM=offscreen ./build/zelyra-debug/board_tests realEngineAnalyzesThroughGui`. Für GNU Chess zusätzlich `ZELYRACHESS_REAL_UCI_ARGS=--uci` setzen. Der Test startet eine echte Engine über die GUI-Schnittstelle und wartet auf einen legalen bestmove; ohne `ZELYRACHESS_REAL_UCI_ENGINE` wird er als optionaler Test übersprungen.

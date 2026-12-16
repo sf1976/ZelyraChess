@@ -1,3 +1,7 @@
 # Sicherheit
 
 Importdateien, Engines und künftige Plugins sind nicht vertrauenswürdig. Keine Shell-Ausführung aus Benutzereingaben. Parser müssen Eingaben und Ressourcen begrenzen; Prozessisolation und kontrolliertes Beenden sind für spätere Engines einzuplanen. Der aktuelle FEN-Parser ist kein vollständiger Validator. Ein privater Meldeweg für Sicherheitslücken ist noch nicht eingerichtet; keine Geheimnisse in öffentliche Issues schreiben.
+
+FEN-Eingaben sind auf 4096 Bytes begrenzt. Ein Folgezug einer Eingabe exakt an der Maximalgröße kann eine längere, wegen dieser Grenze nicht reimportierbare Ausgabe erzeugen; siehe ADR 0002. Sitzungswiederherstellungsdateien (`ZELYRA_SESSION_V1`, ADR 0003) werden ebenfalls als nicht vertrauenswürdig behandelt: Dateigröße (256 KiB) und Zugzahl (20.000) sind begrenzt, Startstellung, Zuglegalität und Remisansprüche werden beim Laden vollständig neu validiert und fehlerhafte Dateien abgewiesen. Begrenzte coverage-gesteuerte Fuzzläufe sind kein umfassender Sicherheitsnachweis.
+
+Nicht lesbare, beschädigte oder unbekannte Wiederherstellungsdateien werden nicht automatisch gelöscht oder in derselben Sitzung überschrieben. Bei Schreib- oder Löschfehlern wird gewarnt. Dateioperationen laufen geordnet im Hintergrund. Eine QLockFile-Sperre schützt gegen andere kooperierende Instanzen, nicht gegen externe Änderungen an der Datei; bei abruptem Abbruch kann ein ausstehender Schreibauftrag verloren gehen.

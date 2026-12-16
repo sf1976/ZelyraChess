@@ -44,9 +44,27 @@ std::optional<std::string> formatSan(const chess::Position& position, chess::Mov
     return render(position,move,moves);
 }
 std::optional<chess::Move> parseSan(const chess::Position& position, std::string_view text) {
-    if (text.empty() || text.size()>16) return std::nullopt;
-    const auto moves=position.legalMoves();
-    for (auto move : moves) if (render(position,move,moves)==text) return move;
+    if (text.size() < 2 || text.size() > 16) return std::nullopt;
+    const char first = text[0];
+    const bool castle = (first == 'O');
+    const bool pawn = (first >= 'a' && first <= 'h');
+    const bool piece = (first == 'K' || first == 'Q' || first == 'R' || first == 'B' || first == 'N');
+    if (!castle && !pawn && !piece) return std::nullopt;
+    for (char c : text) {
+        if (std::string_view("abcdefgh12345678KQRBNOx=+#-").find(c) == std::string_view::npos) return std::nullopt;
+    }
+    const auto moves = position.legalMoves();
+    for (auto move : moves) {
+        const char p = pieceType(position.at(move.from % 8, move.from / 8));
+        if (castle) {
+            if (p != 'K' || std::abs(move.to % 8 - move.from % 8) != 2) continue;
+        } else if (pawn) {
+            if (p != 'P' || move.from % 8 != first - 'a') continue;
+        } else {
+            if (p != first) continue;
+        }
+        if (render(position, move, moves) == text) return move;
+    }
     return std::nullopt;
 }
 }

@@ -1,6 +1,6 @@
 # Architektur
 
-Ziel sind unabhängige Module mit expliziten Schnittstellen. `zelyrachess_core` benötigt keine Qt-Widgets; die GUI soll Positionen darstellen und Aktionen an den Kern delegieren. Engine-Prozesse kommunizieren künftig asynchron über UCI; Datenbank- und Importarbeit gehören in Hintergrundaufgaben. Geplante Module sind keine implementierten Funktionen. Stellungs- und Partiehistorie müssen getrennt modelliert werden, damit Wiederholungen und Varianten korrekt bleiben. Chess960 darf nicht stillschweigend wie Standardschach interpretiert werden.
+Ziel sind unabhängige Module mit expliziten Schnittstellen. `zelyrachess_core` benötigt keine Qt-Widgets; die GUI soll Positionen darstellen und Aktionen an den Kern delegieren. Engine-Prozesse kommunizieren asynchron über UCI; Datenbank- und Importarbeit gehören in Hintergrundaufgaben. Geplante Module sind keine implementierten Funktionen. Das erste UCI-Modul `zelyrachess_engine` kapselt einen asynchronen `QProcess`-Adapter (`src/engine/uci/uci_process.*`); Protokollzustände, lokale Programmauswahl, ein einfaches Analyse-Dock sowie dynamisches Einlesen und Validieren von UCI-Optionen sind integriert. Optionswerte werden enginebezogen lokal gespeichert. Fake-Engine-Tests prüfen Erkennung, Werteprüfung, Speicherung und Wiederanwendung. Die Engine-Ausgabe wird vor der Zuganzeige erneut gegen die analysierte Stellung geprüft. Details siehe [ADR 0005](docs/architecture/decisions/0005-uci-process.md) und [ADR 0006](docs/architecture/decisions/0006-uci-options.md). Stellungs- und Partiehistorie müssen getrennt modelliert werden, damit Wiederholungen und Varianten korrekt bleiben. Chess960 darf nicht stillschweigend wie Standardschach interpretiert werden.
 
 Die Standardzugerzeugung lebt im Kern; die lineare Sitzungshistorie liegt im Game Core und muss für Variantenunterstützung erweitert werden. Der FEN-Syntaxparser prüft ein begrenztes syntaktisches Format; `fromValidatedFen` ergänzt eine strukturelle Plausibilitätsprüfung. Keine der beiden Schnittstellen beweist die schachliche Erreichbarkeit. Er darf nicht als Sicherheits- oder Legalitätsprüfung verwendet werden. Keine öffentliche stabile API zugesichert. Architekturentscheidungen: [ADR](docs/architecture/decisions/0001-foundation.md).
 
@@ -10,6 +10,30 @@ SAN wird für legale Standardschachzüge in `core/notation` kanonisch erzeugt un
 
 Remisansprüche sind temporäre Ereignisse der linearen `Game`-Sitzung. Ein angekündigter Zug wird geprüft, aber nicht ausgeführt. Persistenz und ein vollständiger Variantenbaum sind noch nicht implementiert.
 
-Die UI lädt bei deutscher Systemlocale eine mit Qt Linguist erzeugte QM-Datei neben dem Programm. Englisch ist die Ausgangssprache. Für eine Distribution muss die Übersetzungsdatei mit dem Programm installiert werden; eine Sprachumschaltung zur Laufzeit fehlt.
+Die UI lädt über `LanguageController` (`src/ui/i18n/language_controller.h`) wahlweise die Systemsprache, Englisch oder Deutsch (QM-Datei im Build- oder Installationspfad) und aktualisiert die Oberfläche zur Laufzeit über `retranslateUi()`. Die Auswahl wird unter `appearance/language_v1` in `QSettings` gespeichert. Für eine Distribution muss die Übersetzungsdatei mit dem Programm installiert werden.
 
 Der eingebaute Figurensatz wird als Qt-Ressource mit Qt SVG gerendert; der Kern bleibt von Qt SVG unabhängig. Der Satz liegt unter resources/pieces und unter der Projektlizenz.
+
+Der ThemeController verwaltet Anwendungspaletten und speichert die Auswahl in QSettings. System verwendet die beim Start erfasste Qt-Palette; dynamische Systemwechsel werden noch nicht verfolgt. Brettfarben sind unabhängig.
+
+Der lineare Game-Verlauf speichert Position und zugehörigen letzten Zug gemeinsam als Zustand. Die UI leitet daraus die Brettmarkierung ab; der Zustand bleibt ein vorläufiger linearer Verlauf, kein Variantenbaum.
+
+Das Fenster prüft beim Schließen und bei neuer Partie, ob die lineare Sitzung verwerfbare Änderungen enthält. Zusätzlich sichert `SessionStore` (`src/ui/board/session_store.h`) laufende Partien atomar über `QSaveFile` im Qt-unabhängigen versionierten Kernformat `ZELYRA_SESSION_V1` (`src/core/game/session.h/.cpp`, siehe [ADR 0003](docs/architecture/decisions/0003-session-recovery.md)). Beim nächsten Start nach einem unerwarteten Abbruch wird die Wiederherstellung angeboten; beschädigte oder unlesbare Sicherungen bleiben erhalten. Eine geordnete Hintergrundwarteschlange verarbeitet Laden, Rekonstruktion, Serialisierung und Datei-I/O; Einzelheiten und Grenzen stehen in [ADR 0004](docs/architecture/decisions/0004-async-recovery.md). Dies ersetzt keine spätere PGN-Speicherung (0.4) oder SQLite-Datenbank (0.6).
+
+Das Brett kann mit einer vorgegebenen Position konstruiert werden; GUI-Sonderfalltests verwenden dies für kontrollierte Stellungen. Die Anwendung startet weiterhin mit der Standardstellung.
+
+Der Game Core speichert die SAN-Darstellung pro linearem Verlaufszustand; das Fenster zeigt die aktuelle Historie in einem andockbaren, nicht interaktiven Bereich. Varianten, persistente Notation und Navigation bleiben spätere Arbeit.
+
+Die Fenstergeometrie und das Qt-Docklayout werden beim bestätigten Schließen unter versionierten QSettings-Schlüsseln gespeichert. Fehlerhafte Werte fallen auf Standardwerte zurück; die Partiehistorie ist davon unabhängig und noch nicht persistent.
+
+Ein optionaler externer python-chess-Prozess dient ausschließlich als unabhängige Testreferenz für SAN; er ist keine Laufzeitabhängigkeit und wird nicht in die Anwendung eingebunden.
+
+Das lokale CMake-Installationsziel verwendet GNUInstallDirs; die Übersetzungssuche berücksichtigt sowohl den Build-Baum als auch einen relativ zum Programm berechneten Installationsdatenpfad. Installationsziele sind keine fertigen Distributionspakete.
+
+Menü und Werkzeugleiste teilen QAction-Instanzen. Der Game Core liefert die Verfügbarkeit von Undo/Redo einschließlich Remisanspruch; das Fenster aktualisiert den Zustand nach jeder Partieveränderung.
+
+FEN-Halbzug- und Vollzugzähler werden als normalisierte Dezimalstrings ohne Integerüberlauf geführt; die numerische Halbzugansicht sättigt für Regelvergleiche. Siehe ADR 0002 einschließlich Importlängengrenze.
+
+Ein isoliertes Testskript startet Weston mit Headless-Backend und Qt-Wayland, ohne die bestehende Desktop-Sitzung zu verändern. Der Lauf nutzt Software-Rendering und synthetische Eingaben; reale Desktopintegrationen benötigen eigene Tests.
+
+Die Erkennung toter Stellungen im Game Core unterscheidet `Outcome::InsufficientMaterial` (reine Materialklassen) von `Outcome::DeadPosition` (mathematisch nachweisbare blockierte König-und-Bauern-Barrieren sowie vollständig erschöpfte kleine Zustandsräume <= 64 Zustände). Allgemeine FIDE-5.2.2-Festungen mit beliebigen Figuren bleiben außerhalb dieser nachweisbaren Teilklassen bewusst konservativ `Ongoing`, um falsch-positive Remiswertungen auszuschließen.

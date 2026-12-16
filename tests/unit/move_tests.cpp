@@ -28,5 +28,29 @@ int main() {
     if (!inCheck.inCheck('w') || has(inCheck,{4,6}) || inCheck.played({7,15})) return 11;
     auto lostRights=castle.played({7,15});
     if (!lostRights || lostRights->toFen().find(" b Qkq ")==std::string::npos) return 12;
+    // Horizontal rank-pin en passant (removing both pawns exposes king to rook).
+    auto epHorizontalPin=*Position::fromValidatedFen("8/8/8/K2pP2r/8/8/8/7k w - d6 0 1");
+    if (has(epHorizontalPin,{36,43})) return 13;
+    auto epHorizontalPinBlack=*Position::fromValidatedFen("7K/8/8/8/R2pP2k/8/8/8 b - e3 0 1");
+    if (has(epHorizontalPinBlack,{27,20})) return 14;
+    // Capturing an unmoved corner rook revokes the opponent's castling right.
+    auto rookCapture=*Position::fromValidatedFen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
+    auto capH8=rookCapture.played({7,63});
+    if (!capH8 || capH8->toFen().find(" b Qq ")==std::string::npos) return 15;
+    auto capA8=rookCapture.played({0,56});
+    if (!capA8 || capA8->toFen().find(" b Kk ")==std::string::npos) return 16;
+    // Black castling, obstructed b8, and black promotion captures.
+    auto blackCastle=*Position::fromValidatedFen("rn2k2r/8/8/8/8/8/8/4K3 b kq - 0 1");
+    if (!has(blackCastle,{60,62}) || has(blackCastle,{60,58})) return 17;
+    auto blackPromo=*Position::fromValidatedFen("4k3/8/8/8/8/8/1p6/R3K3 b - - 0 1");
+    for (char p : {'q','r','b','n'}) if (!has(blackPromo,{9,0,p}) || !has(blackPromo,{9,1,p})) return 18;
+    // Double check: only king moves are legal.
+    auto doubleCheck=*Position::fromValidatedFen("4k3/8/8/1B6/8/8/4R3/4K3 b - - 0 1");
+    if (!doubleCheck.inCheck('b')) return 19;
+    auto dcMoves=doubleCheck.legalMoves();
+    if (dcMoves.empty() || std::any_of(dcMoves.begin(),dcMoves.end(),[](Move m){return m.from!=60;})) return 20;
+    // Pinned rook can move along the pin ray, but not off it.
+    auto pinRay=*Position::fromValidatedFen("4k3/4r3/8/8/8/8/4R3/4K3 w - - 0 1");
+    if (!has(pinRay,{12,20}) || !has(pinRay,{12,52}) || has(pinRay,{12,13})) return 21;
     std::cout << "special moves passed\n";
 }

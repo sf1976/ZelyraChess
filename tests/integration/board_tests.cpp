@@ -1,9 +1,48 @@
-#include "ui/board/board.h"
-#include <QtTest>
+#include "ui/board/game_window.h"
+#include "ui/i18n/language_controller.h"
+#include "ui/i18n/translation_paths.h"
+#include "ui/themes/theme_controller.h"
+#include <QAbstractButton>
+#include <QComboBox>
+#include <QFile>
+#include <QTemporaryDir>
+#include <QTimer>
+#include <QSemaphore>
+#include <QProcess>
+#include <QEventLoop>
+#include <atomic>
+#include <algorithm>
+#include <memory>
 #include <QTranslator>
+#include <QtTest>
 class BoardTests : public QObject {
     Q_OBJECT
 private slots:
+    void themes() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("settings.ini"),QSettings::IniFormat);
+        const auto original=qApp->palette();
+        {
+            ThemeController controller(*qApp,settings);
+            QCOMPARE(controller.theme(),ThemeController::Theme::System);
+            controller.apply(ThemeController::Theme::Dark);
+            QCOMPARE(settings.value("appearance/theme").toString(),QString("dark"));
+            QVERIFY(qApp->palette().color(QPalette::Window).lightness() < 100);
+            controller.apply(ThemeController::Theme::Light);
+            QVERIFY(qApp->palette().color(QPalette::Window).lightness() > 200);
+            QCOMPARE(settings.value("appearance/theme").toString(),QString("light"));
+            controller.apply(ThemeController::Theme::System);
+            QCOMPARE(qApp->palette(),original);
+            controller.apply(ThemeController::Theme::Light);
+        }
+        {
+            ThemeController restored(*qApp,settings);
+            QCOMPARE(restored.theme(),ThemeController::Theme::Light);
+            restored.apply(ThemeController::Theme::System);
+            QCOMPARE(settings.value("appearance/theme").toString(),QString("system"));
+        }
+        qApp->setPalette(original);
+    }
     void svgResources() {
         for (auto color : {"w", "b"}) for (auto piece : {"K", "Q", "R", "B", "N", "P"}) {
             QSvgRenderer renderer(QString(":/zelyrachess/pieces/%1%2.svg").arg(color,piece));
@@ -15,14 +54,151 @@ private slots:
             QVERIFY2(pixels>100, "SVG did not render visible pixels");
         }
     }
+    void installedTranslationPath() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QDir root(directory.path()); QVERIFY(root.mkpath("bin"));
+        QDir bin(root.filePath("bin"));
+        QVERIFY(bin.mkpath(QStringLiteral(ZELYRACHESS_INSTALLED_TRANSLATIONS_RELATIVE)));
+        auto source=QCoreApplication::applicationDirPath()+"/translations/zelyrachess_de.qm";
+        auto target=bin.filePath(QStringLiteral(ZELYRACHESS_INSTALLED_TRANSLATIONS_RELATIVE)+"/zelyrachess_de.qm");
+        QVERIFY(QFile::copy(source,target));
+        QTranslator translator; QVERIFY(zelyrachess::ui::loadGermanTranslation(translator,bin.absolutePath()));
+        QCOMPARE(translator.translate("QObject","Game"),QString("Partie"));
+    }
     void germanTranslation() {
         QTranslator translator;
         QVERIFY(translator.load(QCoreApplication::applicationDirPath()+"/translations/zelyrachess_de.qm"));
         QCoreApplication::installTranslator(&translator);
         QCOMPARE(QObject::tr("Game"), QString::fromUtf8("Partie"));
+        QCOMPARE(QObject::tr("Retry recovery"), QString::fromUtf8("Wiederherstellung erneut versuchen"));
+        QCOMPARE(QObject::tr("Recovery is taking longer than expected…"), QString::fromUtf8("Die Wiederherstellung dauert länger als erwartet…"));
         QMainWindow window; auto* board=new Board(&window); window.setCentralWidget(board); board->refresh();
         QCOMPARE(window.statusBar()->currentMessage(), QString::fromUtf8("Weiß am Zug"));
         QCoreApplication::removeTranslator(&translator);
+    }
+    void windowLayout() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto path=directory.filePath("layout.ini");
+        {
+            QSettings settings(path,QSettings::IniFormat);
+            GameWindow window(&settings);
+            QVERIFY(!window.restoredGeometry());
+            auto* dock=window.findChild<QDockWidget*>("moveHistoryDock"); QVERIFY(dock);
+            window.addDockWidget(Qt::LeftDockWidgetArea,dock);
+            auto* toolbar=window.findChild<QToolBar*>("gameToolbar"); QVERIFY(toolbar);
+            window.addToolBar(Qt::BottomToolBarArea,toolbar);
+            window.resize(820,680); window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
+            QVERIFY(window.close()); settings.sync(); QCOMPARE(settings.status(),QSettings::NoError);
+            QVERIFY(!settings.value("window/geometry_v1").toByteArray().isEmpty());
+            QVERIFY(!settings.value("window/docks_v1").toByteArray().isEmpty());
+        }
+        {
+            QSettings settings(path,QSettings::IniFormat);
+            GameWindow window(&settings);
+            QVERIFY(window.restoredGeometry());
+            auto* dock=window.findChild<QDockWidget*>("moveHistoryDock"); QVERIFY(dock);
+            QCOMPARE(window.dockWidgetArea(dock),Qt::LeftDockWidgetArea);
+            auto* toolbar=window.findChild<QToolBar*>("gameToolbar"); QVERIFY(toolbar);
+            QCOMPARE(window.toolBarArea(toolbar),Qt::BottomToolBarArea);
+        }
+        {
+            QSettings settings(path,QSettings::IniFormat);
+            settings.setValue("window/geometry_v1",QByteArray("invalid"));
+            settings.setValue("window/docks_v1",QByteArray("invalid"));
+            GameWindow window(&settings);
+            QVERIFY(!window.restoredGeometry());
+            auto* dock=window.findChild<QDockWidget*>("moveHistoryDock"); QVERIFY(dock);
+            QCOMPARE(window.dockWidgetArea(dock),Qt::RightDockWidgetArea);
+        }
+    }
+    void preventAccidentalDiscard() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("cancel.ini"),QSettings::IniFormat);
+        GameWindow window(&settings); auto* board=window.board(); window.resize(640,680); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window)); board->refresh();
+        int cell=std::min(board->width(),board->height())/8;
+        int ox=(board->width()-cell*8)/2, oy=(board->height()-cell*8)/2;
+        auto square=[&](int f,int r){return QPoint(ox+f*cell+cell/2,oy+(7-r)*cell+cell/2);};
+        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,1));
+        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,3));
+        auto* history=window.findChild<QListWidget*>("moveHistory"); QVERIFY(history);
+        QCOMPARE(history->count(),1); QCOMPARE(history->item(0)->text(),QString("1. e4"));
+        board->undo(); QCOMPARE(history->count(),0);
+        board->redo(); QCOMPARE(history->count(),1);
+        auto answer=[](QMessageBox::StandardButton choice) {
+            QTimer::singleShot(0,[choice] { if (auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) dialog->button(choice)->click(); });
+        };
+        answer(QMessageBox::No); board->requestNewGame();
+        QCOMPARE(window.statusBar()->currentMessage(),QString("Black to move"));
+        answer(QMessageBox::No); QVERIFY(!window.close()); QVERIFY(window.isVisible());
+        QVERIFY(!settings.contains("window/geometry_v1"));
+        QVERIFY(!settings.contains("window/docks_v1"));
+        answer(QMessageBox::Yes); board->requestNewGame();
+        QCOMPARE(window.statusBar()->currentMessage(),QString("White to move"));
+        QCOMPARE(history->count(),0);
+        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,1));
+        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,3));
+        answer(QMessageBox::Yes); QVERIFY(window.close());
+        QVERIFY(!window.isVisible());
+        QVERIFY(settings.contains("window/geometry_v1"));
+        QVERIFY(settings.contains("window/docks_v1"));
+    }
+    void toolbarActions() {
+        GameWindow window; auto* board=window.board(); window.resize(800,720); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* undo=window.findChild<QAction*>("actionUndo"); auto* redo=window.findChild<QAction*>("actionRedo");
+        auto* toolbar=window.findChild<QToolBar*>("gameToolbar"); QVERIFY(undo && redo && toolbar);
+        QVERIFY(toolbar->actions().contains(undo)); QVERIFY(toolbar->actions().contains(redo));
+        QVERIFY(!undo->isEnabled()); QVERIFY(!redo->isEnabled());
+        int cell=std::min(board->width(),board->height())/8;
+        int ox=(board->width()-cell*8)/2, oy=(board->height()-cell*8)/2;
+        auto square=[&](int f,int r){return QPoint(ox+f*cell+cell/2,oy+(7-r)*cell+cell/2);};
+        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,1));
+        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,3));
+        QVERIFY(undo->isEnabled()); QVERIFY(!redo->isEnabled());
+        undo->trigger(); QCOMPARE(board->currentPosition().sideToMove(),'w');
+        QVERIFY(!undo->isEnabled()); QVERIFY(redo->isEnabled());
+        redo->trigger(); QCOMPARE(board->currentPosition().sideToMove(),'b');
+        QVERIFY(undo->isEnabled()); QVERIFY(!redo->isEnabled());
+    }
+    void flippedBoard() {
+        QMainWindow window; auto* board=new Board(&window); window.setCentralWidget(board);
+        window.resize(640,680); window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
+        board->flip();
+        int cell=std::min(board->width(),board->height())/8;
+        int ox=(board->width()-cell*8)/2, oy=(board->height()-cell*8)/2;
+        auto square=[&](int f,int r){return QPoint(ox+(7-f)*cell+cell/2,oy+r*cell+cell/2);};
+        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,1));
+        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,3));
+        QCOMPARE(board->currentPosition().at(4,3),'P');
+        QCOMPARE(board->currentPosition().sideToMove(),'b');
+    }
+    void promotionDialog() {
+        auto initial=Position::fromValidatedFen("4k3/P7/8/8/8/8/8/4K3 w - - 0 1"); QVERIFY(initial);
+        QMainWindow window; auto* board=new Board(*initial,&window); window.setCentralWidget(board);
+        window.resize(640,680); window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
+        int cell=std::min(board->width(),board->height())/8;
+        int ox=(board->width()-cell*8)/2, oy=(board->height()-cell*8)/2;
+        auto square=[&](int f,int r){return QPoint(ox+f*cell+cell/2,oy+(7-r)*cell+cell/2);};
+        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(0,6));
+        QTimer::singleShot(0,[]{if(auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget())) dialog->reject();});
+        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(0,7));
+        QCOMPARE(board->currentPosition().toFen(),initial->toFen());
+        QTimer::singleShot(0,[]{if(auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget())) { auto* combo=dialog->findChild<QComboBox*>(); if (combo) { combo->setCurrentIndex(3); dialog->accept(); } else dialog->reject(); }});
+        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(0,7));
+        QCOMPARE(board->currentPosition().at(0,7),'N');
+        QCOMPARE(board->currentPosition().sideToMove(),'b');
+        board->undo(); QCOMPARE(board->currentPosition().toFen(),initial->toFen());
+    }
+    void checkedKing() {
+        auto position=Position::fromValidatedFen("4k3/8/8/8/8/8/4R3/K7 b - - 0 1"); QVERIFY(position);
+        QMainWindow window; auto* board=new Board(*position,&window); window.setCentralWidget(board);
+        window.resize(640,680); window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window)); board->refresh();
+        QCOMPARE(window.statusBar()->currentMessage(),QString::fromUtf8("Black to move — check"));
+        int cell=std::min(board->width(),board->height())/8;
+        int ox=(board->width()-cell*8)/2, oy=(board->height()-cell*8)/2;
+        auto pixel=board->grab().toImage().pixelColor(QPoint(ox+4*cell+cell/8,oy+cell/8));
+        QVERIFY(pixel.red()>pixel.green()+35);
     }
     void movesAndHistory() {
         QMainWindow window;
@@ -36,12 +212,18 @@ private slots:
         int cell = std::min(board->width(),board->height())/8;
         int ox=(board->width()-cell*8)/2, oy=(board->height()-cell*8)/2;
         auto click=[&](int f,int r) { QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, QPoint(ox+f*cell+cell/2,oy+(7-r)*cell+cell/2)); };
+        const auto point=QPoint(ox+4*cell+cell/8,oy+6*cell+cell/8);
+        const QColor before=board->grab().toImage().pixelColor(point);
         click(4,1); click(4,3); // e2-e4
+        const QColor highlighted=board->grab().toImage().pixelColor(point);
+        QVERIFY(highlighted!=before);
         QCOMPARE(window.statusBar()->currentMessage(), QString("Black to move"));
         click(4,1); click(4,2); // empty source, no move
         QCOMPARE(window.statusBar()->currentMessage(), QString("Black to move"));
         board->undo(); QCOMPARE(window.statusBar()->currentMessage(), QString("White to move"));
+        QCOMPARE(board->grab().toImage().pixelColor(point),before);
         board->redo(); QCOMPARE(window.statusBar()->currentMessage(), QString("Black to move"));
+        QCOMPARE(board->grab().toImage().pixelColor(point),highlighted);
         board->reset(); QCOMPARE(window.statusBar()->currentMessage(), QString("White to move"));
         auto square=[&](int f,int r) { return QPoint(ox+f*cell+cell/2,oy+(7-r)*cell+cell/2); };
         QTest::mousePress(board, Qt::LeftButton, Qt::NoModifier, square(4,1));
@@ -53,6 +235,612 @@ private slots:
         QTest::keyClick(board, Qt::Key_Up); QTest::keyClick(board, Qt::Key_Up);
         QTest::keyClick(board, Qt::Key_Space);
         QCOMPARE(window.statusBar()->currentMessage(), QString("Black to move"));
+    }
+    void claimDrawDialog() {
+        // 1. No claim available -> information dialog.
+        {
+            QMainWindow window;
+            auto* board = new Board(&window);
+            window.setCentralWidget(board);
+            window.resize(640, 680);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            bool sawInfo = false;
+            QTimer::singleShot(0, [&] {
+                if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                    sawInfo = box->text().contains("No valid draw claim");
+                    box->accept();
+                }
+            });
+            board->claimDraw();
+            QVERIFY(sawInfo);
+        }
+        // 2. Intended-move 50-move claim: cancel preserves ongoing state, accept claims without executing move.
+        {
+            auto initial = Position::fromValidatedFen("4k3/8/8/8/8/8/8/R3K3 w - - 99 1");
+            QVERIFY(initial);
+            QMainWindow window;
+            auto* board = new Board(*initial, &window);
+            window.setCentralWidget(board);
+            window.resize(640, 680);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            board->refresh();
+            QTimer::singleShot(0, [] {
+                if (auto* dialog = qobject_cast<QInputDialog*>(QApplication::activeModalWidget())) dialog->reject();
+            });
+            board->claimDraw();
+            QCOMPARE(window.statusBar()->currentMessage(), QString("White to move"));
+            QTimer::singleShot(0, [] {
+                if (auto* dialog = qobject_cast<QInputDialog*>(QApplication::activeModalWidget())) dialog->accept();
+            });
+            board->claimDraw();
+            QCOMPARE(board->currentPosition().toFen(), initial->toFen());
+            QCOMPARE(window.statusBar()->currentMessage(), QString("Draw claimed: 50-move rule"));
+            QVERIFY(board->canUndo());
+            board->undo();
+            QCOMPARE(window.statusBar()->currentMessage(), QString("White to move"));
+            QVERIFY(board->canRedo());
+            board->redo();
+            QCOMPARE(window.statusBar()->currentMessage(), QString("Draw claimed: 50-move rule"));
+        }
+    }
+    void finishedGameBlocksInput() {
+        auto dead = Position::fromValidatedFen("4k3/8/p1p1p1p1/P1P1P1P1/1p1p1p1p/1P1P1P1P/8/4K3 w - - 0 1");
+        QVERIFY(dead);
+        QMainWindow window;
+        auto* board = new Board(*dead, &window);
+        window.setCentralWidget(board);
+        window.resize(640, 680);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        board->refresh();
+        QCOMPARE(window.statusBar()->currentMessage(), QString("Draw: dead position"));
+        int cell = std::min(board->width(), board->height()) / 8;
+        int ox = (board->width() - cell * 8) / 2, oy = (board->height() - cell * 8) / 2;
+        QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, QPoint(ox + 4 * cell + cell / 2, oy + 7 * cell + cell / 2));
+        QCOMPARE(board->selectedSquare(), -1);
+        QCOMPARE(board->currentPosition().toFen(), dead->toFen());
+    }
+    void automaticRecovery() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto recoveryPath = directory.filePath("recovery_v1.zelyra");
+        const auto settingsPath = directory.filePath("recovery.ini");
+        // 1. Play moves and undo one; simulate crash (window destroyed without closeEvent).
+        {
+            QSettings settings(settingsPath, QSettings::IniFormat);
+            GameWindow window(&settings, recoveryPath);
+            auto* board = window.board();
+            window.resize(640, 680);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            window.checkRecovery();
+            QTRY_VERIFY_WITH_TIMEOUT(!window.recoveryPending(), 10000);
+            int cell = std::min(board->width(), board->height()) / 8;
+            int ox = (board->width() - cell * 8) / 2, oy = (board->height() - cell * 8) / 2;
+            auto click = [&](int f, int r) {
+                QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, QPoint(ox + f * cell + cell / 2, oy + (7 - r) * cell + cell / 2));
+            };
+            click(4, 1); click(4, 3); // 1. e4
+            click(4, 6); click(4, 4); // 1... e5
+            board->undo();
+            QTRY_VERIFY_WITH_TIMEOUT(!window.recoveryPending(), 10000);
+            QVERIFY(QFile::exists(recoveryPath));
+        }
+        // 2. Restart and accept recovery -> position, SAN list, and redo restored!
+        {
+            QSettings settings(settingsPath, QSettings::IniFormat);
+            GameWindow window(&settings, recoveryPath);
+            window.resize(640, 680);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            QTimer answer;
+            QObject::connect(&answer, &QTimer::timeout, [] {
+                if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                    if (auto* button = box->button(QMessageBox::Yes)) button->click();
+            });
+            answer.start(10);
+            window.checkRecovery();
+            QTRY_VERIFY_WITH_TIMEOUT(!window.recoveryPending(), 10000);
+            answer.stop();
+            auto* history = window.findChild<QListWidget*>("moveHistory");
+            QVERIFY(history);
+            QCOMPARE(history->count(), 1);
+            QCOMPARE(history->item(0)->text(), QString("1. e4"));
+            QVERIFY(window.board()->canUndo());
+            QVERIFY(window.board()->canRedo());
+            window.board()->redo();
+            QCOMPARE(history->count(), 2);
+            QCOMPARE(history->item(1)->text(), QString("1... e5"));
+            // Confirmed close removes the recovery file cleanly.
+            QTimer::singleShot(0, [] {
+                if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                    box->button(QMessageBox::Yes)->click();
+            });
+            window.close();
+            QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 10000);
+            QVERIFY(!QFile::exists(recoveryPath));
+        }
+        // 3. An unreadable or invalid recovery file is preserved across subsequent moves and close.
+        {
+            QFile broken(recoveryPath);
+            QVERIFY(broken.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            broken.write("CORRUPTED DATA\n");
+            broken.close();
+            QSettings settings(settingsPath, QSettings::IniFormat);
+            GameWindow window(&settings, recoveryPath);
+            window.resize(640, 680);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            bool sawWarning = false;
+            QTimer answer;
+            QObject::connect(&answer, &QTimer::timeout, [&] {
+                if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                    sawWarning = box->text().contains("preserved") && box->text().contains(recoveryPath);
+                    box->accept();
+                }
+            });
+            answer.start(10);
+            window.checkRecovery();
+            QTRY_VERIFY_WITH_TIMEOUT(sawWarning && !window.recoveryPending(), 10000);
+            answer.stop();
+            auto* indicator = window.findChild<QLabel*>("recoveryStatus");
+            QVERIFY(indicator && indicator->isVisible());
+            auto* board = window.board();
+            int cell = std::min(board->width(), board->height()) / 8;
+            int ox = (board->width() - cell * 8) / 2, oy = (board->height() - cell * 8) / 2;
+            QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, QPoint(ox + 4 * cell + cell / 2, oy + 6 * cell + cell / 2));
+            QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, QPoint(ox + 4 * cell + cell / 2, oy + 4 * cell + cell / 2));
+            QCOMPARE(board->currentPosition().at(4, 3), 'P');
+            QTimer::singleShot(0, [] {
+                if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                    box->button(QMessageBox::Yes)->click();
+            });
+            QVERIFY(window.close());
+            QFile preserved(recoveryPath); QVERIFY(preserved.open(QIODevice::ReadOnly));
+            QCOMPARE(preserved.readAll(), QByteArray("CORRUPTED DATA\n"));
+        }
+    }
+    void closeDuringRecoveryLoad() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto path=directory.filePath("recovery.zelyra");
+        auto initial=Position::fromValidatedFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"); QVERIFY(initial);
+        zelyrachess::game::Game game(*initial); QVERIFY(game.play({12,28}));
+        zelyrachess::ui::SessionStore store(path); QVERIFY(store.save(game));
+        QSettings settings(directory.filePath("settings.ini"),QSettings::IniFormat);
+        GameWindow window(&settings,path); window.resize(640,680); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        bool prompted=false;
+        QTimer answer;
+        QObject::connect(&answer,&QTimer::timeout,[&] {
+            if (auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                if (auto* button=dialog->button(QMessageBox::No)) { prompted=true; button->click(); }
+        });
+        answer.start(10);
+        window.checkRecovery();
+        QVERIFY(window.recoveryPending());
+        QVERIFY(!window.close()); // queued until load and the user's decision complete
+        QTRY_VERIFY_WITH_TIMEOUT(prompted && !window.isVisible(),10000);
+        answer.stop();
+        QVERIFY(!QFile::exists(path));
+    }
+    void slowRecoveryStatus() {
+        using Queue=zelyrachess::ui::RecoveryQueue;
+        zelyrachess::ui::RecoveryStatus status(nullptr,30);
+        Queue queue;
+        auto gate=std::make_shared<QSemaphore>();
+        struct ReleaseGate { std::shared_ptr<QSemaphore> gate; ~ReleaseGate() { gate->release(); } } releaseOnExit{gate};
+        status.showActivity();
+        QCOMPARE(status.text(),QString::fromUtf8("Updating recovery…"));
+        queue.submit([gate] { gate->acquire(); return Queue::Result{true,std::nullopt}; },
+                     [&](Queue::Result) { status.clearStatus(); });
+        // Repeated updates must not restart the delay while the same work is pending.
+        QTimer repeats; QObject::connect(&repeats,&QTimer::timeout,&status,[&] { status.showActivity(); });
+        repeats.start(5);
+        QTRY_COMPARE_WITH_TIMEOUT(status.text(),QString::fromUtf8("Recovery is taking longer than expected…"),1000);
+        QCOMPARE(status.accessibleName(),status.text());
+        QTranslator translator;
+        QVERIFY(translator.load(QCoreApplication::applicationDirPath()+"/translations/zelyrachess_de.qm"));
+        QCoreApplication::installTranslator(&translator); status.retranslate();
+        QCOMPARE(status.text(),QString::fromUtf8("Die Wiederherstellung dauert länger als erwartet…"));
+        QCoreApplication::removeTranslator(&translator); status.retranslate();
+        repeats.stop(); gate->release();
+        QTRY_VERIFY_WITH_TIMEOUT(!queue.busy() && !status.isVisible(),5000);
+        status.showActivity(); status.showWarning();
+        QTest::qWait(60);
+        QCOMPARE(status.text(),QString("Recovery unavailable"));
+        status.clearStatus();
+        status.showActivity();
+        QCOMPARE(status.text(),QString::fromUtf8("Updating recovery…"));
+        status.clearStatus(); QTest::qWait(60); QVERIFY(!status.isVisible());
+    }
+    void engineDockRunsLocalUci() {
+        const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        GameWindow window(nullptr,{}); window.resize(800,800); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QVERIFY(window.startEngineProgram(program));
+        QTRY_VERIFY_WITH_TIMEOUT(window.findChild<QDockWidget*>("engineAnalysisDock")->isVisible(),1000);
+        QTRY_VERIFY_WITH_TIMEOUT(window.findChild<QPlainTextEdit*>("engineOutput")!=nullptr,1000);
+        auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
+        auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
+        auto* action=window.findChild<QAction*>("actionAnalyzeEngine");
+        if(action) action->trigger();
+        else QSKIP("engine action object name not exposed");
+        QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("Best move: e2e4"),3000);
+        window.close();
+        QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+    }
+    void engineRejectsIllegalChessMove() {
+        const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        const bool hadMode=qEnvironmentVariableIsSet("ZELYRACHESS_FAKE_UCI_MODE");
+        const auto previousMode=qgetenv("ZELYRACHESS_FAKE_UCI_MODE");
+        struct RestoreMode { bool had; QByteArray value; ~RestoreMode() { if(had) qputenv("ZELYRACHESS_FAKE_UCI_MODE",value); else qunsetenv("ZELYRACHESS_FAKE_UCI_MODE"); } } restore{hadMode,previousMode};
+        qputenv("ZELYRACHESS_FAKE_UCI_MODE","illegal-bestmove");
+        GameWindow window(nullptr,{}); window.resize(800,800); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QVERIFY(window.startEngineProgram(program));
+        auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
+        auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
+        auto* action=window.findChild<QAction*>("actionAnalyzeEngine"); QVERIFY(action); action->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("illegal move"),3000);
+        QVERIFY(!output->toPlainText().contains("Best move:"));
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+    }
+    void engineOptionsAreReadFromUciHandshake() {
+        const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        GameWindow window(nullptr,{}); window.resize(800,800); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window)); QVERIFY(window.startEngineProgram(program));
+        auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
+        auto* action=window.findChild<QAction*>("actionEngineOptions"); QVERIFY(action); QVERIFY(action->isEnabled());
+        QTimer::singleShot(0,[] {
+            auto* dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+            auto* style=dialog->findChild<QComboBox*>("uciOption:Style"); QVERIFY(style);
+            QCOMPARE(style->count(),3); QCOMPARE(style->itemText(2),QStringLiteral("Very Aggressive"));
+            auto* threads=dialog->findChild<QLineEdit*>("uciOption:Threads"); QVERIFY(threads);
+            QCOMPARE(threads->placeholderText(),QStringLiteral("Range 1–512"));
+            auto* buttons=dialog->findChild<QDialogButtonBox*>(); QVERIFY(buttons);
+            buttons->button(QDialogButtonBox::Cancel)->click();
+        });
+        action->trigger();
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+    }
+    void engineOptionsPersistAndApplyOnNextStart() {
+        const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("settings.ini"),QSettings::IniFormat);
+        {
+            GameWindow window(&settings,{}); window.resize(800,800); window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window)); QVERIFY(window.startEngineProgram(program));
+            auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+            QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
+            auto* action=window.findChild<QAction*>("actionEngineOptions"); QVERIFY(action);
+            QTimer::singleShot(0,[] {
+                auto* dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+                auto* threads=dialog->findChild<QLineEdit*>("uciOption:Threads"); QVERIFY(threads); threads->setText("8");
+                auto* buttons=dialog->findChild<QDialogButtonBox*>(); QVERIFY(buttons); buttons->button(QDialogButtonBox::Ok)->click();
+            });
+            action->trigger();
+            auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
+            QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("accepted setoption name Threads value 8"),3000);
+            window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+        }
+        QStringList optionKeys;
+        for(const auto& key:settings.allKeys()) if(key.startsWith(QStringLiteral("engine/options/"))) optionKeys.push_back(key);
+        QCOMPARE(optionKeys.size(),4);
+        auto threadKey=std::find_if(optionKeys.cbegin(),optionKeys.cend(),[](const QString& key) { return key.endsWith(QStringLiteral("/Threads")); });
+        QVERIFY(threadKey!=optionKeys.cend()); QCOMPARE(settings.value(*threadKey).toString(),QStringLiteral("8"));
+        {
+            GameWindow window(&settings,{}); window.resize(800,800); window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window)); QVERIFY(window.startEngineProgram(program));
+            auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
+            QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("accepted setoption name Threads value 8"),3000);
+            window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+        }
+    }
+    void realEngineAnalyzesThroughGui() {
+        const auto program=qEnvironmentVariable("ZELYRACHESS_REAL_UCI_ENGINE");
+        if(program.isEmpty()) QSKIP("set ZELYRACHESS_REAL_UCI_ENGINE to run the optional real-engine smoke test");
+        GameWindow window(nullptr,{}); window.resize(800,800); window.show();
+        const auto arguments=QProcess::splitCommand(qEnvironmentVariable("ZELYRACHESS_REAL_UCI_ARGS"));
+        QVERIFY(QTest::qWaitForWindowExposed(&window)); QVERIFY(window.startEngineProgram(program,arguments));
+        auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),10000);
+        auto* depth=window.findChild<QSpinBox*>("analysisDepth"); QVERIFY(depth); depth->setValue(4);
+        auto* action=window.findChild<QAction*>("actionAnalyzeEngine"); QVERIFY(action); action->trigger();
+        auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
+        QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("Best move:"),15000);
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),5000);
+    }
+    void recoveryQueueIsResponsiveAndOrdered() {
+        using Queue = zelyrachess::ui::RecoveryQueue;
+        Queue queue;
+        auto gate = std::make_shared<QSemaphore>();
+        auto started = std::make_shared<std::atomic_bool>(false);
+        struct ReleaseGate { std::shared_ptr<QSemaphore> gate; ~ReleaseGate() { gate->release(); } } releaseOnExit{gate};
+        auto secondRan = std::make_shared<std::atomic_bool>(false);
+        auto lastRan = std::make_shared<std::atomic_bool>(false);
+        QTimer::singleShot(3000, qApp, [gate] { gate->release(); }); // avoid hanging on test failure
+        std::vector<int> completed;
+        queue.submit([gate, started] { *started = true; gate->acquire(); return Queue::Result{true, std::nullopt}; },
+                     [&](Queue::Result result) { if (result.ok) completed.push_back(1); });
+        QTRY_VERIFY_WITH_TIMEOUT(started->load(), 1000);
+        queue.submit([secondRan] { *secondRan = true; return Queue::Result{true, std::nullopt}; },
+                     [&](Queue::Result) { completed.push_back(2); });
+        queue.submit([lastRan] { *lastRan = true; return Queue::Result{true, std::nullopt}; },
+                     [&](Queue::Result result) { if (result.ok) completed.push_back(3); });
+        bool eventDelivered = false;
+        QTimer::singleShot(0, [&] { eventDelivered = true; });
+        QTRY_VERIFY_WITH_TIMEOUT(eventDelivered, 1000);
+        QVERIFY(queue.busy());
+        gate->release();
+        QTRY_VERIFY_WITH_TIMEOUT(!queue.busy(), 5000);
+        QVERIFY(!secondRan->load()); QVERIFY(lastRan->load());
+        QCOMPARE(completed, (std::vector<int>{1,3}));
+    }
+    void queuedClearFollowsActiveSave() {
+        using Queue = zelyrachess::ui::RecoveryQueue;
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        zelyrachess::ui::SessionStore store(directory.filePath("recovery.zelyra"));
+        auto initial=Position::fromValidatedFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"); QVERIFY(initial);
+        zelyrachess::game::Game game(*initial); QVERIFY(game.play({12,28}));
+        const auto snapshot=zelyrachess::game::makeSessionSnapshot(game);
+        Queue queue;
+        auto gate=std::make_shared<QSemaphore>();
+        auto started=std::make_shared<std::atomic_bool>(false);
+        struct ReleaseGate { std::shared_ptr<QSemaphore> gate; ~ReleaseGate() { gate->release(); } } releaseOnExit{gate};
+        bool saved=false, cleared=false;
+        queue.submit([store,snapshot,gate,started] {
+            *started=true; gate->acquire(); return Queue::Result{store.save(snapshot),std::nullopt};
+        },[&](Queue::Result result) { saved=result.ok; });
+        QTRY_VERIFY_WITH_TIMEOUT(started->load(), 1000);
+        queue.submit([store] { return Queue::Result{store.clear(),std::nullopt}; },
+                     [&](Queue::Result result) { cleared=result.ok; });
+        gate->release();
+        QTRY_VERIFY_WITH_TIMEOUT(!queue.busy(), 10000);
+        QVERIFY(saved && cleared);
+        QVERIFY(!QFile::exists(store.filePath()));
+    }
+    void recoveryLeasePreventsConflictingWindows() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto path = directory.filePath("recovery.zelyra");
+        auto initial=Position::fromValidatedFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"); QVERIFY(initial);
+        zelyrachess::game::Game game(*initial); QVERIFY(game.play({12,28}));
+        zelyrachess::ui::SessionStore store(path); QVERIFY(store.save(game));
+        QFile original(path); QVERIFY(original.open(QIODevice::ReadOnly)); const auto bytes=original.readAll(); original.close();
+        {
+            zelyrachess::ui::RecoveryLease owner(path); QVERIFY(owner.acquire());
+            QProcess probe;
+            auto environment=QProcessEnvironment::systemEnvironment();
+            environment.insert("ZELYRACHESS_TEST_LOCK_PATH",path);
+            environment.insert("ZELYRACHESS_TEST_LOCK_EXPECTED", "blocked");
+            probe.setProcessEnvironment(environment);
+            probe.start(QCoreApplication::applicationFilePath(), {"recoveryLockProbe"});
+            QVERIFY(probe.waitForFinished(10000));
+            QCOMPARE(probe.exitStatus(), QProcess::NormalExit);
+            QCOMPARE(probe.exitCode(), 0);
+            GameWindow window(nullptr,path); window.resize(640,680); window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            bool warned=false;
+            QTimer answer;
+            QObject::connect(&answer,&QTimer::timeout,[&] {
+                if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                    warned=box->text().contains("could not be locked"); box->accept();
+                }
+            });
+            answer.start(10); window.checkRecovery();
+            QTRY_VERIFY_WITH_TIMEOUT(warned && !window.recoveryPending(),10000); answer.stop();
+            auto* board=window.board();
+            int cell=std::min(board->width(),board->height())/8;
+            int ox=(board->width()-cell*8)/2, oy=(board->height()-cell*8)/2;
+            QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,QPoint(ox+4*cell+cell/2,oy+6*cell+cell/2));
+            QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,QPoint(ox+4*cell+cell/2,oy+4*cell+cell/2));
+            QCOMPARE(board->currentPosition().at(4,3),'P');
+            QTimer::singleShot(0,[] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); });
+            QVERIFY(window.close());
+            QVERIFY(original.open(QIODevice::ReadOnly)); QCOMPARE(original.readAll(),bytes); original.close();
+        }
+        zelyrachess::ui::RecoveryLease next(path); QVERIFY(next.acquire());
+    }
+    void retryRecoveryAfterLockConflict() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto path=directory.filePath("recovery.zelyra");
+        auto initial=Position::fromValidatedFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"); QVERIFY(initial);
+        zelyrachess::game::Game game(*initial); QVERIFY(game.play({12,28}));
+        zelyrachess::ui::SessionStore store(path); QVERIFY(store.save(game));
+        auto owner=std::make_unique<zelyrachess::ui::RecoveryLease>(path); QVERIFY(owner->acquire());
+        GameWindow window(nullptr,path); window.resize(640,680); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        int warnings=0; bool restoredPrompt=false;
+        QTimer answer;
+        QObject::connect(&answer,&QTimer::timeout,[&] {
+            if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                if (box->text().contains("could not be locked")) { ++warnings; box->accept(); }
+                else if (auto* yes=box->button(QMessageBox::Yes)) { restoredPrompt=true; yes->click(); }
+            }
+        });
+        answer.start(10); window.checkRecovery();
+        QTRY_VERIFY_WITH_TIMEOUT(warnings==1 && !window.recoveryPending(),10000);
+        auto* retry=window.findChild<QAction*>("actionRetryRecovery"); QVERIFY(retry && retry->isVisible() && retry->isEnabled());
+        retry->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(warnings==2 && !window.recoveryPending(),10000);
+        auto* board=window.board(); int cell=std::min(board->width(),board->height())/8;
+        int ox=(board->width()-cell*8)/2, oy=(board->height()-cell*8)/2;
+        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,QPoint(ox+4*cell+cell/2,oy+6*cell+cell/2));
+        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,QPoint(ox+4*cell+cell/2,oy+4*cell+cell/2));
+        QVERIFY(!retry->isEnabled());
+        board->undo(); QVERIFY(!retry->isEnabled()); // redo history remains unsaved
+        board->requestNewGame(); QVERIFY(retry->isEnabled());
+        restoredPrompt=false; owner.reset(); retry->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(restoredPrompt && !window.recoveryPending(),10000);
+        QVERIFY(!retry->isVisible());
+        QCOMPARE(board->currentPosition().at(4,3),'P');
+        answer.stop();
+    }
+    void recoveryAfterOwnerIsKilled() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto path=directory.filePath("recovery.zelyra");
+        const auto marker=directory.filePath("ready");
+        QProcess owner;
+        auto environment=QProcessEnvironment::systemEnvironment();
+        environment.insert("ZELYRACHESS_TEST_LOCK_PATH",path);
+        environment.insert("ZELYRACHESS_TEST_LOCK_EXPECTED","hold");
+        environment.insert("ZELYRACHESS_TEST_LOCK_MARKER",marker);
+        owner.setProcessEnvironment(environment);
+        owner.start(QCoreApplication::applicationFilePath(),{"recoveryLockProbe"});
+        QVERIFY(owner.waitForStarted(10000));
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(marker),10000);
+        QFile saved(path); QVERIFY(saved.open(QIODevice::ReadOnly));
+        const auto bytes=saved.readAll(); saved.close(); QVERIFY(!bytes.isEmpty());
+        {
+            zelyrachess::ui::RecoveryLease competing(path);
+            QVERIFY(!competing.acquire());
+        }
+        owner.kill(); QVERIFY(owner.waitForFinished(10000));
+        QCOMPARE(owner.exitStatus(),QProcess::CrashExit);
+        QVERIFY(saved.open(QIODevice::ReadOnly)); QCOMPARE(saved.readAll(),bytes); saved.close();
+        GameWindow window(nullptr,path); window.resize(640,680); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        bool restored=false;
+        QTimer answer;
+        QObject::connect(&answer,&QTimer::timeout,[&] {
+            if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                if (auto* yes=box->button(QMessageBox::Yes)) { restored=true; yes->click(); }
+                else box->accept();
+            }
+        });
+        answer.start(10); window.checkRecovery();
+        QTRY_VERIFY_WITH_TIMEOUT(restored && !window.recoveryPending(),10000);
+        answer.stop();
+        QCOMPARE(window.board()->currentPosition().at(4,3),'P');
+        QVERIFY(saved.open(QIODevice::ReadOnly)); QCOMPARE(saved.readAll(),bytes);
+    }
+    void recoveryLockProbe() {
+        const auto path=qEnvironmentVariable("ZELYRACHESS_TEST_LOCK_PATH");
+        if (path.isEmpty()) QSKIP("only used by the separate-process lock test");
+        zelyrachess::ui::RecoveryLease lease(path);
+        if (qEnvironmentVariable("ZELYRACHESS_TEST_LOCK_EXPECTED")=="hold") {
+            QVERIFY(lease.acquire());
+            auto initial=Position::fromValidatedFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"); QVERIFY(initial);
+            zelyrachess::game::Game game(*initial); QVERIFY(game.play({12,28}));
+            zelyrachess::ui::SessionStore store(path); QVERIFY(store.save(game));
+            QFile marker(qEnvironmentVariable("ZELYRACHESS_TEST_LOCK_MARKER"));
+            QVERIFY(marker.open(QIODevice::WriteOnly)); QCOMPARE(marker.write("ready"),qint64(5)); marker.close();
+            QEventLoop loop; QTimer::singleShot(15000,&loop,&QEventLoop::quit); loop.exec();
+            QFAIL("owner process was not terminated by the parent test");
+        }
+        QCOMPARE(lease.acquire(),qEnvironmentVariable("ZELYRACHESS_TEST_LOCK_EXPECTED") != "blocked");
+    }
+    void recoveryWriteFailureIsVisible() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        zelyrachess::ui::SessionStore unreadable(directory.path());
+        QCOMPARE(unreadable.load().status, zelyrachess::ui::SessionStore::LoadStatus::ReadError);
+        QSettings settings(directory.filePath("settings.ini"), QSettings::IniFormat);
+        const auto path = directory.filePath("recovery.zelyra");
+        GameWindow window(&settings, path);
+        auto* board = window.board(); window.resize(640, 680); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.checkRecovery();
+        QTRY_VERIFY_WITH_TIMEOUT(!window.recoveryPending(), 10000);
+        QVERIFY(QDir().mkdir(path)); // obstruct the destination after the lock is acquired
+        int cell = std::min(board->width(), board->height()) / 8;
+        int ox = (board->width() - cell * 8) / 2, oy = (board->height() - cell * 8) / 2;
+        auto square = [&](int f, int r) { return QPoint(ox + f * cell + cell / 2, oy + (7 - r) * cell + cell / 2); };
+        QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, square(4, 1));
+        bool sawWarning = false;
+        QTimer answer;
+        QObject::connect(&answer, &QTimer::timeout, [&] {
+            if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                sawWarning = box->text().contains("could not be updated"); box->accept();
+            }
+        });
+        answer.start(10);
+        QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, square(4, 3));
+        QTRY_VERIFY_WITH_TIMEOUT(sawWarning && !window.recoveryPending(), 10000);
+        answer.stop();
+        auto* indicator = window.findChild<QLabel*>("recoveryStatus");
+        QVERIFY(indicator && indicator->isVisible());
+        QCOMPARE(indicator->text(), QString("Recovery unavailable"));
+        QVERIFY(QFileInfo(path).isDir());
+    }
+    void languageSelectionAndCompleteness() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("lang.ini"), QSettings::IniFormat);
+        {
+            zelyrachess::ui::LanguageController controller(*qApp, settings, QCoreApplication::applicationDirPath());
+            GameWindow window(&settings);
+            controller.setChangedHandler([&] { window.retranslateUi(); });
+            QVERIFY(controller.apply(zelyrachess::ui::LanguageController::Language::German));
+            QVERIFY(controller.germanActive());
+            QCOMPARE(settings.value("appearance/language_v1").toString(), QString("de"));
+            QCOMPARE(window.statusBar()->currentMessage(), QString::fromUtf8("Weiß am Zug"));
+            auto* dock = window.findChild<QDockWidget*>("moveHistoryDock");
+            QVERIFY(dock);
+            QCOMPARE(dock->windowTitle(), QString::fromUtf8("Zugliste"));
+            // Verify key new translations are present in the compiled QM catalog.
+            for (const char* qobjKey : {"Game", "New game", "Undo", "Redo", "Claim draw", "View",
+                                        "Flip board", "Dark board", "Application theme", "Language",
+                                        "Move history", "Restore game?", "Recovery failed", "Recovery unavailable"}) {
+                QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey) || QString::fromUtf8(qobjKey) == "ZelyraChess", qobjKey);
+            }
+            for (const char* wKey : {"White to move", "Black to move", "Checkmate", "Stalemate",
+                                     "Draw: insufficient material", "Draw: dead position", "Chessboard"}) {
+                QVERIFY2(QWidget::tr(wKey) != QString::fromUtf8(wKey), wKey);
+            }
+            QVERIFY(controller.apply(zelyrachess::ui::LanguageController::Language::English));
+            QVERIFY(!controller.germanActive());
+            QCOMPARE(window.statusBar()->currentMessage(), QString("White to move"));
+            QCOMPARE(dock->windowTitle(), QString("Move history"));
+        }
+        // Persistence check on fresh LanguageController.
+        {
+            zelyrachess::ui::LanguageController restored(*qApp, settings, QCoreApplication::applicationDirPath());
+            QCOMPARE(restored.language(), zelyrachess::ui::LanguageController::Language::English);
+            QVERIFY(!restored.germanActive());
+        }
+    }
+    void darkBoardPersistenceAndKeyboard() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto settingsPath = directory.filePath("dark.ini");
+        {
+            QSettings settings(settingsPath, QSettings::IniFormat);
+            GameWindow window(&settings);
+            auto* dark = window.findChild<QAction*>("actionDarkBoard");
+            QVERIFY(dark);
+            QVERIFY(!window.board()->isDark());
+            dark->trigger();
+            QVERIFY(window.board()->isDark());
+            settings.sync();
+        }
+        {
+            QSettings settings(settingsPath, QSettings::IniFormat);
+            GameWindow window(&settings);
+            QVERIFY(window.board()->isDark());
+            auto* board = window.board();
+            window.resize(640, 680);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            board->setFocus();
+            QVERIFY(board->accessibleDescription().contains("e2"));
+            QTest::keyClick(board, Qt::Key_Space);
+            QCOMPARE(board->selectedSquare(), 12);
+            QVERIFY(board->accessibleDescription().contains("Selected square e2"));
+            QTest::keyClick(board, Qt::Key_Escape);
+            QCOMPARE(board->selectedSquare(), -1);
+            board->flip();
+            // On a flipped board, Key_Up moves toward rank 1 (from e2 to e1).
+            QTest::keyClick(board, Qt::Key_Up);
+            QCOMPARE(board->keyboardSquare(), 4);
+        }
     }
 };
 QTEST_MAIN(BoardTests)

@@ -12,11 +12,12 @@
 #include <QPainter>
 #include <QStatusBar>
 #include <QSvgRenderer>
-#include <map>
-#include <memory>
-#include <cctype>
 #include <QWidget>
 #include <algorithm>
+#include <cctype>
+#include <functional>
+#include <map>
+#include <memory>
 #include <vector>
 using namespace zelyrachess::chess;
 using zelyrachess::game::Game;
@@ -25,145 +26,254 @@ using zelyrachess::game::DrawClaim;
 
 class Board : public QWidget {
 public:
-    explicit Board(QWidget* parent = nullptr) : QWidget(parent), game_(*Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")) {
+    explicit Board(QWidget* parent = nullptr) : Board(*Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"), parent) {}
+    explicit Board(Position initial, QWidget* parent = nullptr) : QWidget(parent), game_(std::move(initial)) {
         setMinimumSize(320, 320);
         setFocusPolicy(Qt::StrongFocus);
+        setAccessibleName(tr("Chessboard"));
         for (char piece : std::string_view("KQRBNPkqrbnp")) {
-            const bool isWhite=piece>='A' && piece<='Z';
-            const char type=static_cast<char>(std::toupper(static_cast<unsigned char>(piece)));
-            auto path=QString(":/zelyrachess/pieces/%1%2.svg").arg(isWhite ? "w" : "b", QChar::fromLatin1(type));
-            pieces_.emplace(piece,std::make_unique<QSvgRenderer>(path));
+            const bool isWhite = piece >= 'A' && piece <= 'Z';
+            const char type = static_cast<char>(std::toupper(static_cast<unsigned char>(piece)));
+            auto path = QString(":/zelyrachess/pieces/%1%2.svg").arg(isWhite ? "w" : "b", QChar::fromLatin1(type));
+            pieces_.emplace(piece, std::make_unique<QSvgRenderer>(path));
         }
+        updateAccessibility();
     }
-    void undo() { if (game_.undo()) { selected_ = -1; refresh(); } }
-    void redo() { if (game_.redo()) { selected_ = -1; refresh(); } }
-    void reset() { game_.reset(); selected_ = -1; refresh(); }
+    [[nodiscard]] const Game& game() const { return game_; }
+    [[nodiscard]] const Position& currentPosition() const { return game_.position(); }
+    [[nodiscard]] std::vector<std::string> sanHistory() const { return game_.sanHistory(); }
+    [[nodiscard]] bool canUndo() const { return game_.canUndo(); }
+    [[nodiscard]] bool canRedo() const { return game_.canRedo(); }
+    [[nodiscard]] bool isDark() const { return dark_; }
+    [[nodiscard]] int selectedSquare() const { return selected_; }
+    [[nodiscard]] int keyboardSquare() const { return keyboardSquare_; }
+    void setGameChangedHandler(std::function<void()> handler) { gameChanged_ = std::move(handler); }
+    void loadGame(Game game) {
+        game_ = std::move(game);
+        selected_ = -1;
+        dragging_ = false;
+        refresh();
+        notifyGameChanged();
+    }
+    void undo() { if (game_.undo()) { selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); } }
+    void redo() { if (game_.redo()) { selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); } }
+    void reset() { game_.reset(); selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); }
+    [[nodiscard]] bool confirmDiscard() {
+        if (!game_.hasUnsavedChanges()) return true;
+        return QMessageBox::question(this, tr("Discard game?"),
+            tr("The current game is not saved. Discard it?"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
+    }
+    void requestNewGame() { if (confirmDiscard()) reset(); }
     void flip() { flipped_ = !flipped_; update(); }
     void claimDraw() {
         struct Choice { DrawClaim claim; std::optional<Move> intended; };
         std::vector<Choice> choices;
         QStringList labels;
-        for (auto claim : {DrawClaim::Threefold,DrawClaim::FiftyMove}) {
-            QString reason=claim==DrawClaim::Threefold ? tr("Threefold repetition") : tr("50-move rule");
-            if (game_.canClaim(claim)) { choices.push_back({claim,std::nullopt}); labels << reason; }
+        for (auto claim : {DrawClaim::Threefold, DrawClaim::FiftyMove}) {
+            QString reason = claim == DrawClaim::Threefold ? tr("Threefold repetition") : tr("50-move rule");
+            if (game_.canClaim(claim)) { choices.push_back({claim, std::nullopt}); labels << reason; }
             for (auto move : game_.position().legalMoves()) {
-                if (!game_.canClaim(claim,move)) continue;
-                auto san=zelyrachess::notation::formatSan(game_.position(),move);
-                if (san) { choices.push_back({claim,move}); labels << tr("%1 — intended move %2").arg(reason,QString::fromStdString(*san)); }
+                if (!game_.canClaim(claim, move)) continue;
+                auto san = zelyrachess::notation::formatSan(game_.position(), move);
+                if (san) { choices.push_back({claim, move}); labels << tr("%1 — intended move %2").arg(reason, QString::fromStdString(*san)); }
             }
         }
-        if (choices.empty()) { QMessageBox::information(this,tr("Claim draw"),tr("No valid draw claim is available.")); return; }
-        bool ok=false;
-        auto selected=QInputDialog::getItem(this,tr("Claim draw"),tr("Choose the claim:"),labels,0,false,&ok);
+        if (choices.empty()) { QMessageBox::information(this, tr("Claim draw"), tr("No valid draw claim is available.")); return; }
+        bool ok = false;
+        auto selected = QInputDialog::getItem(this, tr("Claim draw"), tr("Choose the claim:"), labels, 0, false, &ok);
         if (!ok) return;
-        int index=labels.indexOf(selected);
-        if (index>=0 && game_.claimDraw(choices[static_cast<std::size_t>(index)].claim,choices[static_cast<std::size_t>(index)].intended)) {
-            selected_=-1; refresh();
+        int index = labels.indexOf(selected);
+        if (index >= 0 && game_.claimDraw(choices[static_cast<std::size_t>(index)].claim, choices[static_cast<std::size_t>(index)].intended)) {
+            selected_ = -1; dragging_ = false; refresh(); notifyGameChanged();
         }
     }
-    void refresh() {
-        auto state=game_.status(); QString message;
+    [[nodiscard]] QString statusText() const {
+        auto state = game_.status();
         switch (state.outcome) {
-        case Outcome::Checkmate: message=tr("Checkmate"); break;
-        case Outcome::Stalemate: message=tr("Stalemate"); break;
-        case Outcome::SeventyFiveMove: message=tr("Draw: 75-move rule"); break;
-        case Outcome::FivefoldRepetition: message=tr("Draw: fivefold repetition"); break;
-        case Outcome::ClaimedThreefold: message=tr("Draw claimed: threefold repetition"); break;
-        case Outcome::ClaimedFiftyMove: message=tr("Draw claimed: 50-move rule"); break;
-        case Outcome::InsufficientMaterial: message=tr("Draw: insufficient material"); break;
-        case Outcome::Ongoing:
-            message=game_.position().sideToMove()=='w' ? tr("White to move") : tr("Black to move");
-            if (game_.position().inCheck(game_.position().sideToMove())) message+=tr(" — check");
-            if (state.claimFiftyMove || state.claimThreefold) message+=tr(" — draw may be claimed");
-            break;
+        case Outcome::Checkmate: return tr("Checkmate");
+        case Outcome::Stalemate: return tr("Stalemate");
+        case Outcome::SeventyFiveMove: return tr("Draw: 75-move rule");
+        case Outcome::FivefoldRepetition: return tr("Draw: fivefold repetition");
+        case Outcome::ClaimedThreefold: return tr("Draw claimed: threefold repetition");
+        case Outcome::ClaimedFiftyMove: return tr("Draw claimed: 50-move rule");
+        case Outcome::InsufficientMaterial: return tr("Draw: insufficient material");
+        case Outcome::DeadPosition: return tr("Draw: dead position");
+        case Outcome::Ongoing: {
+            QString message = game_.position().sideToMove() == 'w' ? tr("White to move") : tr("Black to move");
+            if (game_.position().inCheck(game_.position().sideToMove())) message += tr(" — check");
+            if (state.claimFiftyMove || state.claimThreefold) message += tr(" — draw may be claimed");
+            return message;
         }
-        if (auto* main=qobject_cast<QMainWindow*>(window())) main->statusBar()->showMessage(message);
+        }
+        return {};
+    }
+    void refresh() {
+        const QString message = statusText();
+        if (auto* main = qobject_cast<QMainWindow*>(window())) main->statusBar()->showMessage(message);
+        updateAccessibility(message);
         update();
     }
     void dark(bool enabled) { dark_ = enabled; update(); }
 protected:
     void paintEvent(QPaintEvent*) override {
         QPainter p(this); p.setRenderHint(QPainter::Antialiasing);
-        int size = std::min(width(), height()), cell = size / 8;
-        int ox = (width()-cell*8)/2, oy = (height()-cell*8)/2;
-        const auto& position = game_.position(); auto legal = position.legalMoves();
+        const int size = std::min(width(), height()), cell = size / 8;
+        if (cell <= 0) return;
+        const int ox = (width() - cell * 8) / 2, oy = (height() - cell * 8) / 2;
+        const auto& position = game_.position();
+        const bool ongoing = game_.status().outcome == Outcome::Ongoing;
+        const auto legal = ongoing ? position.legalMoves() : std::vector<Move>{};
+        const auto lastMove = game_.lastMove();
+        const bool inCheck = position.inCheck(position.sideToMove());
         for (int row = 0; row < 8; ++row) for (int col = 0; col < 8; ++col) {
-            int file = flipped_ ? 7-col : col, rank = flipped_ ? row : 7-row, sq = rank*8+file;
-            QRect rect(ox+col*cell, oy+row*cell, cell, cell);
-            QColor light = dark_ ? QColor("#a4a8a4") : QColor("#eee1c6");
-            QColor dark = dark_ ? QColor("#4d625d") : QColor("#779077");
-            p.fillRect(rect, (file+rank)%2 ? light : dark);
-            if (sq == selected_) p.fillRect(rect, QColor(246, 202, 71, 150));
-            if (hasFocus() && sq == keyboardSquare_) { p.setPen(QPen(QColor("#1c5bba"),3)); p.setBrush(Qt::NoBrush); p.drawRect(rect.adjusted(2,2,-2,-2)); }
-            if (selected_ >= 0 && std::any_of(legal.begin(),legal.end(),[&](Move m){return m.from==selected_ && m.to==sq;})) {
-                p.setPen(Qt::NoPen); p.setBrush(QColor(30, 60, 42, 110)); p.drawEllipse(rect.center(),cell/8,cell/8);
+            const int file = flipped_ ? 7 - col : col, rank = flipped_ ? row : 7 - row, sq = rank * 8 + file;
+            const QRect rect(ox + col * cell, oy + row * cell, cell, cell);
+            const QColor light = dark_ ? QColor("#a4a8a4") : QColor("#eee1c6");
+            const QColor dark = dark_ ? QColor("#4d625d") : QColor("#779077");
+            p.fillRect(rect, (file + rank) % 2 ? light : dark);
+            if (lastMove && (lastMove->from == sq || lastMove->to == sq)) p.fillRect(rect, QColor(232, 185, 54, 115));
+            const char king = position.sideToMove() == 'w' ? 'K' : 'k';
+            if (inCheck && position.at(file, rank) == king) p.fillRect(rect, QColor(199, 55, 55, 170));
+            if (ongoing && sq == selected_) p.fillRect(rect, QColor(246, 202, 71, 150));
+            if (hasFocus() && sq == keyboardSquare_) {
+                p.setPen(QPen(QColor("#1c5bba"), 3)); p.setBrush(Qt::NoBrush); p.drawRect(rect.adjusted(2, 2, -2, -2));
             }
-            char piece = position.at(file,rank);
-            const auto renderer=pieces_.find(piece);
-            if (renderer!=pieces_.end()) renderer->second->render(&p,QRectF(rect).adjusted(cell*0.04,cell*0.04,-cell*0.04,-cell*0.04));
+            if (ongoing && selected_ >= 0 && std::any_of(legal.begin(), legal.end(), [&](Move m) { return m.from == selected_ && m.to == sq; })) {
+                p.setPen(Qt::NoPen); p.setBrush(QColor(30, 60, 42, 110)); p.drawEllipse(rect.center(), cell / 8, cell / 8);
+            }
+            if (!(dragging_ && sq == selected_)) {
+                const char piece = position.at(file, rank);
+                const auto renderer = pieces_.find(piece);
+                if (renderer != pieces_.end())
+                    renderer->second->render(&p, QRectF(rect).adjusted(cell * 0.04, cell * 0.04, -cell * 0.04, -cell * 0.04));
+            }
+            QFont label = p.font(); label.setPixelSize(std::max(9, cell / 6)); label.setBold(true); p.setFont(label);
+            p.setPen((file + rank) % 2 ? dark : light);
+            if (row == 7) p.drawText(rect.adjusted(0, 0, -3, -1), Qt::AlignRight | Qt::AlignBottom, QString(QChar::fromLatin1(static_cast<char>('a' + file))));
+            if (col == 0) p.drawText(rect.adjusted(3, 1, 0, 0), Qt::AlignLeft | Qt::AlignTop, QString::number(rank + 1));
+        }
+        if (ongoing && dragging_ && selected_ >= 0) {
+            const char piece = position.at(selected_ % 8, selected_ / 8);
+            const auto renderer = pieces_.find(piece);
+            if (renderer != pieces_.end()) {
+                const QRectF dragged(dragPos_.x() - cell * 0.46, dragPos_.y() - cell * 0.46, cell * 0.92, cell * 0.92);
+                renderer->second->render(&p, dragged);
+            }
         }
     }
     void mousePressEvent(QMouseEvent* event) override {
         if (event->button() != Qt::LeftButton) return;
+        const int cell = std::min(width(), height()) / 8;
+        if (cell <= 0) return;
+        if (game_.status().outcome != Outcome::Ongoing) {
+            selected_ = -1; dragging_ = false; dragEnabled_ = false;
+            refresh();
+            return;
+        }
         dragStart_ = event->position().toPoint();
+        dragPos_ = dragStart_;
+        dragging_ = false;
         dragEnabled_ = true;
-        int cell = std::min(width(),height())/8, ox=(width()-cell*8)/2, oy=(height()-cell*8)/2;
-        int x=static_cast<int>(event->position().x())-ox, y=static_cast<int>(event->position().y())-oy;
-        if (x<0 || y<0 || x>=cell*8 || y>=cell*8) return;
-        int col=x/cell, row=y/cell, sq=(flipped_ ? row : 7-row)*8+(flipped_ ? 7-col : col);
-        auto moves = game_.position().legalMoves();
+        const int ox = (width() - cell * 8) / 2, oy = (height() - cell * 8) / 2;
+        const int x = static_cast<int>(event->position().x()) - ox, y = static_cast<int>(event->position().y()) - oy;
+        if (x < 0 || y < 0 || x >= cell * 8 || y >= cell * 8) return;
+        const int col = x / cell, row = y / cell, sq = (flipped_ ? row : 7 - row) * 8 + (flipped_ ? 7 - col : col);
+        const auto moves = game_.position().legalMoves();
         std::vector<Move> candidates;
         for (auto m : moves) if (m.from == selected_ && m.to == sq) candidates.push_back(m);
         if (!candidates.empty()) {
             Move chosen = candidates.front();
             if (candidates.size() > 1) {
-                const QStringList choices{tr("Queen"),tr("Rook"),tr("Bishop"),tr("Knight")};
-                bool ok = false; auto choice=QInputDialog::getItem(this,tr("Promotion"),tr("Promote to:"),choices,0,false,&ok);
+                const QStringList choices{tr("Queen"), tr("Rook"), tr("Bishop"), tr("Knight")};
+                bool ok = false; auto choice = QInputDialog::getItem(this, tr("Promotion"), tr("Promote to:"), choices, 0, false, &ok);
                 if (!ok) return;
                 chosen.promotion = "qrbn"[choices.indexOf(choice)];
             }
-            game_.play(chosen);
-            selected_=-1;
+            const bool played = game_.play(chosen);
+            selected_ = -1;
+            dragging_ = false;
+            if (played) notifyGameChanged();
         } else {
-            selected_ = std::any_of(moves.begin(),moves.end(),[&](Move m){return m.from==sq;}) ? sq : -1;
+            selected_ = std::any_of(moves.begin(), moves.end(), [&](Move m) { return m.from == sq; }) ? sq : -1;
         }
         refresh();
     }
+    void mouseMoveEvent(QMouseEvent* event) override {
+        if (!dragEnabled_ || selected_ < 0 || !(event->buttons() & Qt::LeftButton)) return;
+        if ((event->position().toPoint() - dragStart_).manhattanLength() >= QApplication::startDragDistance()) {
+            dragging_ = true;
+            dragPos_ = event->position().toPoint();
+            update();
+        }
+    }
     void mouseReleaseEvent(QMouseEvent* event) override {
-        if (event->button()!=Qt::LeftButton || !dragEnabled_) return;
-        dragEnabled_=false;
-        if ((event->position().toPoint()-dragStart_).manhattanLength()<QApplication::startDragDistance()) return;
-        QMouseEvent click(QEvent::MouseButtonPress,event->position(),event->globalPosition(),Qt::LeftButton,Qt::LeftButton,Qt::NoModifier);
+        if (event->button() != Qt::LeftButton || !dragEnabled_) return;
+        dragEnabled_ = false;
+        const bool wasDragging = dragging_;
+        dragging_ = false;
+        if ((event->position().toPoint() - dragStart_).manhattanLength() < QApplication::startDragDistance()) {
+            if (wasDragging) update();
+            return;
+        }
+        QMouseEvent click(QEvent::MouseButtonPress, event->position(), event->globalPosition(), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
         mousePressEvent(&click);
-        dragEnabled_=false;
+        dragEnabled_ = false;
+        dragging_ = false;
     }
     void keyPressEvent(QKeyEvent* event) override {
-        int file=keyboardSquare_%8, rank=keyboardSquare_/8;
-        int direction=flipped_ ? -1 : 1;
+        int file = keyboardSquare_ % 8, rank = keyboardSquare_ / 8;
+        const int direction = flipped_ ? -1 : 1;
         switch (event->key()) {
-        case Qt::Key_Left: file=std::clamp(file-direction,0,7); break;
-        case Qt::Key_Right: file=std::clamp(file+direction,0,7); break;
-        case Qt::Key_Up: rank=std::clamp(rank+direction,0,7); break;
-        case Qt::Key_Down: rank=std::clamp(rank-direction,0,7); break;
+        case Qt::Key_Left: file = std::clamp(file - direction, 0, 7); break;
+        case Qt::Key_Right: file = std::clamp(file + direction, 0, 7); break;
+        case Qt::Key_Up: rank = std::clamp(rank + direction, 0, 7); break;
+        case Qt::Key_Down: rank = std::clamp(rank - direction, 0, 7); break;
+        case Qt::Key_Escape:
+            selected_ = -1;
+            dragging_ = false;
+            updateAccessibility();
+            update();
+            return;
         case Qt::Key_Space: case Qt::Key_Return: case Qt::Key_Enter: {
-            int cell=std::min(width(),height())/8, ox=(width()-cell*8)/2, oy=(height()-cell*8)/2;
-            int col=flipped_ ? 7-file : file, row=flipped_ ? rank : 7-rank;
-            QPointF point(ox+col*cell+cell/2,oy+row*cell+cell/2);
-            QMouseEvent click(QEvent::MouseButtonPress,point,mapToGlobal(point.toPoint()),Qt::LeftButton,Qt::LeftButton,Qt::NoModifier);
-            mousePressEvent(&click); dragEnabled_=false; return;
+            const int cell = std::min(width(), height()) / 8;
+            if (cell <= 0) return;
+            const int ox = (width() - cell * 8) / 2, oy = (height() - cell * 8) / 2;
+            const int col = flipped_ ? 7 - file : file, row = flipped_ ? rank : 7 - rank;
+            const QPointF point(ox + col * cell + cell / 2, oy + row * cell + cell / 2);
+            QMouseEvent click(QEvent::MouseButtonPress, point, mapToGlobal(point.toPoint()), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            mousePressEvent(&click);
+            dragEnabled_ = false;
+            dragging_ = false;
+            return;
         }
         default: QWidget::keyPressEvent(event); return;
         }
-        keyboardSquare_=rank*8+file;
+        keyboardSquare_ = rank * 8 + file;
+        updateAccessibility();
         update();
     }
 private:
+    static QString squareName(int sq) {
+        if (sq < 0 || sq >= 64) return {};
+        return QString("%1%2").arg(QChar::fromLatin1(static_cast<char>('a' + sq % 8))).arg(sq / 8 + 1);
+    }
+    void updateAccessibility() { updateAccessibility(statusText()); }
+    void updateAccessibility(const QString& status) {
+        setAccessibleName(tr("Chessboard"));
+        QString desc = status + QStringLiteral(". ") + tr("Focus square %1").arg(squareName(keyboardSquare_));
+        if (selected_ >= 0) desc += QStringLiteral(". ") + tr("Selected square %1").arg(squareName(selected_));
+        setAccessibleDescription(desc);
+    }
+    void notifyGameChanged() { if (gameChanged_) gameChanged_(); }
     Game game_;
+    std::function<void()> gameChanged_;
     std::map<char, std::unique_ptr<QSvgRenderer>> pieces_;
     int selected_ = -1;
     int keyboardSquare_ = 12;
     QPoint dragStart_;
+    QPoint dragPos_;
     bool dragEnabled_ = false;
+    bool dragging_ = false;
     bool flipped_ = false, dark_ = false;
 };
-

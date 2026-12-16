@@ -38,5 +38,48 @@ int main() {
     Game pawn(pos("4k3/8/8/8/8/8/P7/4K2R w - - 99 1"));
     if (pawn.canClaim(DrawClaim::FiftyMove,Move{8,16}) || pawn.claimDraw(DrawClaim::FiftyMove,Move{8,16})) return 21;
     if (!pawn.canClaim(DrawClaim::FiftyMove,Move{7,15})) return 22;
+    Game navigation(initial);
+    if (navigation.lastMove() || !navigation.play({12,28}) || navigation.lastMove()!=Move{12,28}) return 23;
+    if (!navigation.play({52,36}) || navigation.lastMove()!=Move{52,36} || !navigation.undo() || navigation.lastMove()!=Move{12,28}) return 24;
+    if (!navigation.redo() || navigation.lastMove()!=Move{52,36} || !navigation.undo() || !navigation.play({51,35}) || navigation.lastMove()!=Move{51,35} || navigation.redo()) return 25;
+    navigation.reset(); if (navigation.lastMove()) return 26;
+    Game unsaved(initial);
+    if (unsaved.hasUnsavedChanges() || unsaved.canUndo() || unsaved.canRedo() || !unsaved.play({12,28}) || !unsaved.hasUnsavedChanges() || !unsaved.canUndo() || unsaved.canRedo()) return 27;
+    if (!unsaved.undo() || !unsaved.hasUnsavedChanges() || unsaved.canUndo() || !unsaved.canRedo()) return 28;
+    unsaved.reset(); if (unsaved.hasUnsavedChanges()) return 29;
+    Game claimOnly(pos("4k3/8/8/8/8/8/8/R3K3 w - - 100 1"));
+    if (!claimOnly.claimDraw(DrawClaim::FiftyMove) || !claimOnly.canUndo() || claimOnly.canRedo() || !claimOnly.undo() || !claimOnly.canRedo() || !claimOnly.hasUnsavedChanges()) return 30;
+    Game notation(initial);
+    if (!notation.sanHistory().empty() || !notation.play({12,28}) || !notation.play({52,36}) || notation.sanHistory()!=std::vector<std::string>{"e4","e5"}) return 31;
+    if (!notation.undo() || notation.sanHistory()!=std::vector<std::string>{"e4"} || !notation.redo() || notation.sanHistory()!=std::vector<std::string>{"e4","e5"}) return 32;
+    if (!notation.undo() || !notation.play({51,35}) || notation.sanHistory()!=std::vector<std::string>{"e4","d5"} || notation.redo()) return 33;
+    notation.reset(); if (!notation.sanHistory().empty()) return 34;
+    // Material-based insufficient material vs mateable minor-piece endgames.
+    if (Game(pos("4k3/8/8/8/8/8/8/4KB2 w - - 0 1")).status().outcome != Outcome::InsufficientMaterial) return 35;
+    if (Game(pos("4k3/8/8/8/8/8/8/4KN2 w - - 0 1")).status().outcome != Outcome::InsufficientMaterial) return 36;
+    if (Game(pos("4kb2/8/8/8/8/8/8/4K1B1 w - - 0 1")).status().outcome != Outcome::InsufficientMaterial) return 37; // same-color bishops (f8 light, g1 light)
+    if (Game(pos("4kb2/8/8/8/8/8/8/4KB2 w - - 0 1")).status().outcome != Outcome::Ongoing) return 38; // opposite-color bishops can helpmate
+    if (Game(pos("4kn2/8/8/8/8/8/8/4KN2 w - - 0 1")).status().outcome != Outcome::Ongoing) return 39; // K+N vs K+N can helpmate
+    if (Game(pos("4kn2/8/8/8/8/8/8/4KB2 w - - 0 1")).status().outcome != Outcome::Ongoing) return 40; // K+B vs K+N can helpmate
+    if (Game(pos("4k3/8/8/8/8/8/8/3NKN2 w - - 0 1")).status().outcome != Outcome::Ongoing) return 41; // K+N+N vs K can helpmate
+    // Dead positions: locked kings-and-pawns barrier where neither king can capture any pawn.
+    if (Game(pos("4k3/8/p1p1p1p1/P1P1P1P1/1p1p1p1p/1P1P1P1P/8/4K3 w - - 0 1")).status().outcome != Outcome::DeadPosition) return 42;
+    // Locked pawns where a king CAN capture an undefended pawn -> NOT dead!
+    if (Game(pos("4k3/8/p7/P7/8/8/8/4K3 w - - 0 1")).status().outcome != Outcome::Ongoing) return 43;
+    // Pawn blocked only by a king -> NOT dead!
+    if (Game(pos("8/8/4k3/4P3/8/8/8/4K3 w - - 0 1")).status().outcome != Outcome::Ongoing) return 44;
+    // Locked pawns WITH a bishop -> NOT dead (bishop + enemy self-blocking pawns can helpmate!).
+    if (Game(pos("4k3/8/p1p1p1p1/P1P1P1P1/1p1p1p1p/1P1P1P1P/8/3BK3 w - - 0 1")).status().outcome != Outcome::Ongoing) return 45;
+    // Locked pawns with legal en passant capture -> NOT dead!
+    if (Game(pos("4k3/8/p1p1p1p1/P1P1PpP1/1p1p1p1p/1P1P1P1P/8/4K3 w - f6 0 1")).status().outcome != Outcome::Ongoing) return 46;
+    // Bounded complete-graph dead positions: forced capture into K vs K or K+B vs K.
+    if (Game(pos("7k/6Q1/4K3/8/8/8/8/8 b - - 0 1")).status().outcome != Outcome::DeadPosition) return 47;
+    if (Game(pos("7k/8/8/8/8/5B2/6q1/7K w - - 0 1")).status().outcome != Outcome::DeadPosition) return 48;
+    // Not dead: after 1...Kh8 2.Kf5 Kg7 White can promote and checkmate.
+    if (Game(pos("6k1/7P/6K1/8/8/8/8/8 b - - 0 1")).status().outcome != Outcome::Ongoing) return 51;
+    // Intended move delivering checkmate cannot be used for a 50-move draw claim.
+    Game mateClaim(pos("7k/8/5KQ1/8/8/8/8/8 w - - 99 1"));
+    if (mateClaim.canClaim(DrawClaim::FiftyMove, Move{46,54}) || mateClaim.claimDraw(DrawClaim::FiftyMove, Move{46,54})) return 49;
+    if (!mateClaim.canClaim(DrawClaim::FiftyMove, Move{46,47})) return 50;
     std::cout << "game status passed\n";
 }

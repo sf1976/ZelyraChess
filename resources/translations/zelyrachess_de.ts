@@ -3,12 +3,172 @@
   <context>
     <name>QObject</name>
     <message>
+      <source>Engine</source>
+      <translation>Engine</translation>
+    </message>
+    <message>
+      <source>Engine analysis</source>
+      <translation>Engine-Analyse</translation>
+    </message>
+    <message>
+      <source>No engine selected</source>
+      <translation>Keine Engine ausgewählt</translation>
+    </message>
+    <message>
+      <source>Choose engine…</source>
+      <translation>Engine auswählen…</translation>
+    </message>
+    <message>
+      <source>Analyze position</source>
+      <translation>Stellung analysieren</translation>
+    </message>
+    <message>
+      <source>Stop</source>
+      <translation>Stopp</translation>
+    </message>
+    <message>
+      <source>Engine options…</source>
+      <translation>Engine-Optionen…</translation>
+    </message>
+    <message>
+      <source>Engine options</source>
+      <translation>Engine-Optionen</translation>
+    </message>
+    <message>
+      <source>This engine did not advertise any configurable UCI options.</source>
+      <translation>Diese Engine hat keine konfigurierbaren UCI-Optionen angegeben.</translation>
+    </message>
+    <message>
+      <source>The engine rejected option %1. Check its value and try again.</source>
+      <translation>Die Engine hat die Option %1 abgelehnt. Prüfe den Wert und versuche es erneut.</translation>
+    </message>
+    <message>
+      <source>The engine did not accept the updated options.</source>
+      <translation>Die Engine hat die geänderten Optionen nicht bestätigt.</translation>
+    </message>
+    <message>
+      <source>Option %1 must be between %2 and %3.</source>
+      <translation>Die Option %1 muss zwischen %2 und %3 liegen.</translation>
+    </message>
+    <message>
+      <source>Saved engine option %1 is not valid for this engine and was ignored.</source>
+      <translation>Die gespeicherte Engine-Option %1 ist für diese Engine ungültig und wurde ignoriert.</translation>
+    </message>
+    <message>
+      <source>Could not apply saved engine options.</source>
+      <translation>Gespeicherte Engine-Optionen konnten nicht angewendet werden.</translation>
+    </message>
+    <message>
+      <source>Range %1–%2</source>
+      <translation>Bereich %1–%2</translation>
+    </message>
+    <message>
+      <source>Depth </source>
+      <translation>Tiefe </translation>
+    </message>
+    <message>
+      <source>Stopped</source>
+      <translation>Beendet</translation>
+    </message>
+    <message>
+      <source>Starting</source>
+      <translation>Startet</translation>
+    </message>
+    <message>
+      <source>UCI handshake</source>
+      <translation>UCI-Verbindung</translation>
+    </message>
+    <message>
+      <source>Checking engine</source>
+      <translation>Engine wird geprüft</translation>
+    </message>
+    <message>
+      <source>Ready</source>
+      <translation>Bereit</translation>
+    </message>
+    <message>
+      <source>Stopping</source>
+      <translation>Wird beendet</translation>
+    </message>
+    <message>
+      <source>Failed</source>
+      <translation>Fehlgeschlagen</translation>
+    </message>
+    <message>
+      <source>Unknown</source>
+      <translation>Unbekannt</translation>
+    </message>
+    <message>
+      <source>Choose UCI engine</source>
+      <translation>UCI-Engine auswählen</translation>
+    </message>
+    <message>
+      <source>Engine arguments</source>
+      <translation>Engine-Argumente</translation>
+    </message>
+    <message>
+      <source>Optional command-line arguments:</source>
+      <translation>Optionale Kommandozeilenargumente:</translation>
+    </message>
+    <message>
+      <source>Could not start engine.</source>
+      <translation>Engine konnte nicht gestartet werden.</translation>
+    </message>
+    <message>
+      <source>Could not encode current game position.</source>
+      <translation>Aktuelle Partie konnte nicht in UCI-Züge umgewandelt werden.</translation>
+    </message>
+    <message>
+      <source>Current game history is invalid.</source>
+      <translation>Der Partieverlauf ist ungültig.</translation>
+    </message>
+    <message>
+      <source>Could not start analysis.</source>
+      <translation>Analyse konnte nicht gestartet werden.</translation>
+    </message>
+    <message>
+      <source>Best move: %1</source>
+      <translation>Bester Zug: %1</translation>
+    </message>
+    <message>
+      <source>Best move: %1 (ponder %2)</source>
+      <translation>Bester Zug: %1 (Vorausberechnung %2)</translation>
+    </message>
+    <message>
+      <source>Discarded an engine result for an old position.</source>
+      <translation>Ein Engine-Ergebnis für eine alte Stellung wurde verworfen.</translation>
+    </message>
+    <message>
+      <source>The engine found no legal move.</source>
+      <translation>Die Engine hat keinen legalen Zug gefunden.</translation>
+    </message>
+    <message>
+      <source>The engine returned an illegal move: %1</source>
+      <translation>Die Engine hat einen illegalen Zug zurückgegeben: %1</translation>
+    </message>
+    <message>
+      <source>The engine returned an illegal ponder move: %1</source>
+      <translation>Die Engine hat einen illegalen vorausberechneten Zug zurückgegeben: %1</translation>
+    </message>
+    <message>
+      <source>Engine protocol: %1</source>
+      <translation>Engine-Protokoll: %1</translation>
+    </message>
+    <message>
       <source>ZelyraChess</source>
       <translation>ZelyraChess</translation>
     </message>
     <message>
       <source>Claim draw</source>
       <translation>Remis beanspruchen</translation>
+    </message>
+    <message>
+      <source>Available when the current game has no unsaved changes.</source>
+      <translation>Verfügbar, wenn die aktuelle Partie keine ungespeicherten Änderungen enthält.</translation>
+    </message>
+    <message>
+      <source>Retry recovery</source>
+      <translation>Wiederherstellung erneut versuchen</translation>
     </message>
     <message>
       <source>Dark board</source>
@@ -37,6 +197,72 @@
     <message>
       <source>View</source>
       <translation>Ansicht</translation>
+    </message>
+    <message>
+      <source>Application theme</source>
+      <translation>Anwendungsdesign</translation>
+    </message>
+    <message>
+      <source>System</source>
+      <translation>System</translation>
+    </message>
+    <message>
+      <source>Light</source>
+      <translation>Hell</translation>
+    </message>
+    <message>
+      <source>Dark</source>
+      <translation>Dunkel</translation>
+    </message>
+    <message>
+      <source>Move history</source>
+      <translation>Zugliste</translation>
+    </message>
+    <message>
+      <source>Language</source>
+      <translation>Sprache</translation>
+    </message>
+    <message>
+      <source>Restore game?</source>
+      <translation>Partie wiederherstellen?</translation>
+    </message>
+    <message>
+      <source>An unsaved game from a previous session was found. Restore it?</source>
+      <translation>Eine ungespeicherte Partie aus einer früheren Sitzung wurde gefunden. Soll sie wiederhergestellt werden?</translation>
+    </message>
+    <message>
+      <source>Recovery failed</source>
+      <translation>Wiederherstellung fehlgeschlagen</translation>
+    </message>
+    <message>
+      <source>The recovery file could not be read or is invalid. It has been preserved at:
+%1
+Automatic recovery is disabled for this session.</source>
+      <translation>Die Wiederherstellungsdatei konnte nicht gelesen werden oder ist ungültig. Sie wurde erhalten unter:
+%1
+Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translation>
+    </message>
+    <message>
+      <source>The recovery file could not be locked. Another instance may be using it, or the directory may be inaccessible. Automatic recovery is disabled until you retry successfully.
+%1</source>
+      <translation>Die Wiederherstellungsdatei konnte nicht gesperrt werden. Möglicherweise verwendet eine andere Instanz sie bereits oder das Verzeichnis ist nicht zugänglich. Die automatische Wiederherstellung ist bis zu einem erfolgreichen erneuten Versuch deaktiviert.
+%1</translation>
+    </message>
+    <message>
+      <source>Recovery unavailable</source>
+      <translation>Wiederherstellung nicht verfügbar</translation>
+    </message>
+    <message>
+      <source>The recovery file could not be updated. It may contain an older game.</source>
+      <translation>Die Wiederherstellungsdatei konnte nicht aktualisiert werden. Sie enthält möglicherweise eine ältere Partie.</translation>
+    </message>
+    <message>
+      <source>Recovery is taking longer than expected…</source>
+      <translation>Die Wiederherstellung dauert länger als erwartet…</translation>
+    </message>
+    <message>
+      <source>Updating recovery…</source>
+      <translation>Wiederherstellung wird aktualisiert…</translation>
     </message>
   </context>
   <context>
@@ -98,6 +324,22 @@
       <translation>Remis: unzureichendes Material</translation>
     </message>
     <message>
+      <source>Draw: dead position</source>
+      <translation>Remis: tote Stellung</translation>
+    </message>
+    <message>
+      <source>Chessboard</source>
+      <translation>Schachbrett</translation>
+    </message>
+    <message>
+      <source>Focus square %1</source>
+      <translation>Fokusfeld %1</translation>
+    </message>
+    <message>
+      <source>Selected square %1</source>
+      <translation>Ausgewähltes Feld %1</translation>
+    </message>
+    <message>
       <source>Knight</source>
       <translation>Springer</translation>
     </message>
@@ -132,6 +374,14 @@
     <message>
       <source>White to move</source>
       <translation>Weiß am Zug</translation>
+    </message>
+    <message>
+      <source>Discard game?</source>
+      <translation>Partie verwerfen?</translation>
+    </message>
+    <message>
+      <source>The current game is not saved. Discard it?</source>
+      <translation>Die aktuelle Partie ist nicht gespeichert. Soll sie verworfen werden?</translation>
     </message>
   </context>
 </TS>

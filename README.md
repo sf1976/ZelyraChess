@@ -6,17 +6,20 @@ ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unab
 
 ## Was heute funktioniert
 
-- Lokale Partie auf einem skalierbaren Brett: Figuren und Zielfeld anklicken oder per Drag-and-drop ziehen; mit Pfeiltasten und Leertaste spielen, Umwandlungsfigur auswählen, Brett drehen und Züge zurücknehmen oder wiederholen.
-- Standardzüge einschließlich Rochade, En passant und Bauernumwandlung. Der Kern erkennt Schach, Matt, Patt und einige tote Materialstellungen.
-- Remisanspruch bei dreifacher Stellungswiederholung oder nach 50 Zügen, auch mit angekündigtem legalem Zug. Fünffache Wiederholung und die 75-Züge-Regel werden automatisch erkannt.
-- FEN-Import und -Export sowie strikte SAN- und UCI-Zugnotation sind als Kernschnittstellen vorhanden; eine Oberfläche für FEN oder Notation gibt es noch nicht.
-- Ein eigener skalierbarer SVG-Figurensatz sowie ein heller und ein dunkler Brettfarbsatz sind enthalten. Bei deutscher Systemsprache wird die deutsche Oberfläche geladen; ansonsten dient Englisch als Ausgangssprache.
+- Lokale Partie auf einem skalierbaren Brett: Figuren und Zielfeld anklicken oder per Drag-and-drop (mit visueller Vorschau) ziehen; mit Pfeiltasten, Leertaste und Escape spielen, Umwandlungsfigur auswählen, Brett drehen und Züge zurücknehmen oder wiederholen.
+- Brettkoordinaten, die Markierung des letzten Zuges und die Hervorhebung des im Schach stehenden Königs unterstützen die Orientierung; beendete Partien sperren weitere Eingaben auf dem Brett.
+- Standardzüge einschließlich Rochade, En passant und Bauernumwandlung. Der Kern erkennt Schach, Matt, Patt, unzureichendes Material sowie nachweisbare tote Stellungen (blockierte König-und-Bauern-Barrieren und kleine vollständig erschöpfte Zustandsräume).
+- Remisanspruch bei dreifacher Stellungswiederholung oder nach 50 Zügen, auch mit angekündigtem legalem Zug (mit Matt-Vorrang). Fünffache Wiederholung und die 75-Züge-Regel werden automatisch erkannt.
+- Automatische Partiewiederherstellung: Laufende Partien werden atomar als versionierte Sitzungsdatei (`ZELYRA_SESSION_V1`) gesichert und nach einem unerwarteten Abbruch beim nächsten Start zur Wiederherstellung angeboten; Laden und Speichern erfolgen im Hintergrund; eine zweite Instanz kann die gemeinsame Wiederherstellungsdatei nicht gleichzeitig verwenden und zeigt einen Hinweis; nach Freigabe lässt sich die Wiederherstellung bei unveränderter aktueller Partie über das Partie-Menü erneut versuchen; nicht lesbare oder beschädigte Sicherungen bleiben erhalten; in diesem Fall wird die automatische Sicherung für die laufende Sitzung ausgesetzt und der Pfad angezeigt.
+- Eine lokale UCI-Engine lässt sich im Menü „Engine“ starten und für eine Tiefensuche auf der aktuellen Stellung samt Zugfolge verwenden; optionale Startargumente werden direkt, ohne Shell, übergeben. bestmove wird auf Legalität geprüft und angezeigt, aber nicht automatisch gespielt. Engine-Optionen werden dynamisch erkannt, validiert und lokal gespeichert.
+- Eine andockbare Zugliste zeigt die gespielten Züge in SAN. Eine verschiebbare Werkzeugleiste bietet Neue Partie, Undo, Redo und Brett drehen; Fenster-, Dock- und Brettfarb-Einstellungen werden lokal gespeichert. FEN-Import und -Export sowie SAN- und UCI-Notation sind als Kernschnittstellen vorhanden; ein FEN- oder PGN-Dialog fehlt noch.
+- Ein eigener skalierbarer SVG-Figurensatz sowie helle und dunkle Brettfarbsätze sind enthalten. Das Anwendungsdesign (System/Hell/Dunkel) und die Sprache (System/English/Deutsch) lassen sich zur Laufzeit umstellen und werden lokal gespeichert. `--version` gibt die Programmversion aus.
 
-**Noch nicht vorhanden:** Engine-Anbindung, Spiel gegen den Computer, PGN-Dateien, Datenbank, dauerhafte Speicherung, vollständige Erkennung toter Stellungen, Chess960, vollständige Mehrsprachigkeit und Installationspakete. Eine neue Partie verwirft den bisherigen Verlauf ohne Rückfrage.
+**Noch nicht vorhanden:** Engine-Züge im Spielmodus, MultiPV und strukturierte Bewertungsanzeige, PGN-Dateien, Datenbank, vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen, Chess960 und Distributionspakete (DEB/AppImage/Flatpak). Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
 
 ## Voraussetzungen
 
-Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets und Qt SVG ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3 und eine lokal installierte Stockfish-Engine sind optionale Testabhängigkeiten für den unabhängigen Vergleich legaler Züge; sie sind für die Anwendung nicht erforderlich. SQLite ist derzeit noch nicht eingebunden.
+Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets und Qt SVG ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3, eine lokal installierte Stockfish-Engine und python-chess sind optionale Testabhängigkeiten für unabhängige Zug- und SAN-Vergleiche; sie sind für die Anwendung nicht erforderlich. SQLite ist derzeit noch nicht eingebunden.
 
 Unter Debian und Ubuntu prüft das Bootstrap-Skript die benötigten Entwicklungspakete:
 
@@ -52,11 +55,18 @@ cmake --build build/core
 ctest --test-dir build/core --output-on-failure
 ```
 
-Die erzeugte Datei `translations/zelyrachess_de.qm` muss neben dem Programm im Unterordner `translations` bleiben. Es gibt bislang keine veröffentlichten Pakete oder Release-Artefakte. Die obigen Befehle bauen aus dem Quellcode.
+Im Build-Verzeichnis muss `translations/zelyrachess_de.qm` neben dem Programm im Unterordner `translations` bleiben. Optional kann der gebaute Release-Stand ohne Administratorrechte für den eigenen Benutzer installiert werden:
+
+```sh
+./scripts/install.sh               # installiert standardmäßig nach ~/.local
+# Alternativ: ./scripts/install.sh /pfad/zum/praefix
+```
+
+Das Skript installiert Programm, Desktop-Eintrag, Icon, Übersetzung und Lizenzhinweise unter dem gewählten Präfix. Damit der Desktop-Eintrag das Programm findet, muss dessen `bin`-Verzeichnis im `PATH` der Desktop-Sitzung liegen. Es gibt bislang keine veröffentlichten Pakete oder Release-Artefakte; Qt-Laufzeitbibliotheken müssen auf dem Zielsystem vorhanden sein.
 
 ## Qualitätsstand
 
-Die Tests umfassen Referenz-Perftwerte, Sonderzüge, einen begrenzten deterministischen FEN-Mutationstest und, falls Stockfish und Python verfügbar sind, einen Vergleich legaler Züge mit Stockfish. Ein automatisierter Qt-Test prüft Klick, Drag-and-drop, Tastatur sowie Undo/Redo; er lief lokal auch unter X11. Der Stockfish-Test wird ohne seine optionalen Abhängigkeiten nicht registriert; eine erfolgreiche CTest-Zählung allein bestätigt daher nicht, dass er lief.
+Die Tests umfassen Referenz-Perftwerte, Sonderzüge, einen begrenzten deterministischen FEN-Mutationstest und, falls Stockfish und Python verfügbar sind, einen Vergleich legaler Züge mit Stockfish. Ein automatisierter Qt-Test prüft Klick, Drag-and-drop, Tastatur sowie Undo/Redo; er lief lokal auch unter X11. Die Stockfish- und SAN-Differentialtests werden ohne ihre jeweiligen optionalen Abhängigkeiten nicht registriert; eine erfolgreiche CTest-Zählung allein bestätigt daher nicht, dass er lief.
 
 Die vollständige Schachregelkonformität, die Erreichbarkeit importierter Stellungen, reales Wayland-/X11-Verhalten und sämtliche Roadmap-Gates sind noch nicht nachgewiesen. Testbefehle und Grenzen stehen in [TESTING.md](TESTING.md), tatsächliche Ergebnisse in [STATUS.md](docs/development/STATUS.md).
 

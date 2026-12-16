@@ -2,6 +2,21 @@
 
 ## Unveröffentlicht – Ziel 0.1.0
 
+- Lokale UCI-Engine-Auswahl, asynchroner Prozessadapter und einfaches Analyse-Dock ergänzt. Der Adapter prüft FEN, UCI-Züge und bestmove-Form, begrenzt Protokolltext und verwaltet Handshake, Timeout, Suche und Shutdown. Fake-Engine-Basisprüfungen und Stockfish-16-Handschlag-/Tiefensuche liefen erfolgreich; weitergehende Fehler- und Live-GUI-Prüfungen bleiben offen.
+- UCI-Optionen werden dynamisch erkannt und nach Typ und Wertebereich validiert. Ein GUI-Dialog verwendet die von der Engine gemeldeten Check-, Spin-, Combo-, Button- und String-Optionen. Einstellungen werden lokal pro Engine gespeichert und beim Neustart erneut geprüft und angewendet; illegale oder veraltete Engine-Züge werden verworfen.
+- Engine-Prozesse können optionale Startargumente als getrennte Prozessargumente erhalten (ohne Shell); damit wurden GUI-Analysen mit Stockfish 16 und GNU Chess 6.2.7 (`--uci`) erfolgreich geprüft.
+- SVG-Figurensatz auf ein einheitliches 45×45-Ansichtsfenster mit klaren Konturen und besserer Skalierung überarbeitet.
+
+- Die maximale FEN-Eingabegröße wurde von 256 auf 4096 Byte angehoben; der Grenzfall eines Folge-FEN genau am absoluten Maximum bleibt in ADR 0002 dokumentiert.
+- Bei länger als fünf Sekunden laufender Wiederherstellung zeigt die Statusleiste eine Verzögerungsmeldung; laufende Dateioperationen werden dadurch nicht abgebrochen.
+- Prozessabbruchtest für die Wiederherstellung ergänzt: Ein Kindprozess wird mit gehaltener Sperre beendet und die gesicherte Partie anschließend über das Anwendungsfenster wiederhergestellt.
+- Nach einem Sperrkonflikt kann die Wiederherstellung bei unveränderter aktueller Partie manuell erneut angefordert werden.
+- Eine exklusive Sperre schützt die Wiederherstellungsdatei vor gleichzeitigem Zugriff durch weitere Anwendungsinstanzen; bei Konflikt ist die automatische Sicherung bis zum erfolgreichen Wiederholungsversuch deaktiviert.
+- Wiederherstellung lädt, rekonstruiert und speichert über eine geordnete Hintergrundwarteschlange; reguläres Schließen wartet auf das abschließende Löschen. Fuzz-Buildverzeichnisse werden anhand des Compilerpfads getrennt.
+- Nicht lesbare oder ungültige Wiederherstellungsdateien bleiben erhalten; Schreib- und Löschfehler werden angezeigt. Automatische Sicherung wird bei ungültiger Datei für die Sitzung ausgesetzt.
+
+Die folgenden Einträge beschreiben historische Zwischenstände; der aktuelle Zustand steht in `docs/development/STATUS.md`.
+
 - Lokales Projektgerüst, CMake-Kernbibliothek und erste Architektur- und Entwicklungsdokumentation angelegt.
 - Begrenzt syntaktischer FEN-Import/-Export und erster Unit-Test; keine Prüfung der Stellungslegalität.
 - Qt-Startpunkt ist ein nicht spielbarer Platzhalter; vollständiger Debug-Build mit Qt 6 und Ninja erfolgreich.
@@ -21,3 +36,19 @@
 - Deutsche Übersetzungen vorhandener UI-Texte, automatisches Laden bei deutscher Systemlocale und Qt-Test ergänzt.
 - Eigenen skalierbaren SVG-Figurensatz als Qt-Ressource und Renderprüfung für alle zwölf Figuren ergänzt.
 - Projekt und lokale Arbeitskopie auf ZelyraChess umbenannt; GitHub-Repository und lokale Remote-Adresse ebenfalls umbenannt.
+- Grundlegende Anwendungsthemes System/Hell/Dunkel mit lokal gespeicherter Auswahl und Qt-Tests ergänzt.
+- Brettkoordinaten sowie Markierungen für letzten Zug und Schach ergänzt; Zugmarkierung berücksichtigt Undo/Redo und Verzweigung.
+- Bestätigungsdialog vor Verwerfen einer ungespeicherten Partie beim Neustart oder Schließen ergänzt.
+- GUI-Regressionstests für Brettdrehung, Umwandlungsdialog und Schachhervorhebung ergänzt.
+- Andockbare SAN-Zugliste und zugehörigen linearen Notationsverlauf mit Undo-/Redo-Tests ergänzt.
+- Fenstergeometrie und Dockanordnung werden bei bestätigtem Schließen gespeichert und beim Start wiederhergestellt.
+- Unabhängigen SAN-Differentialtest gegen optionales python-chess und entsprechende CI-Konfiguration ergänzt.
+- CMake-Installationsziel mit Desktop-Eintrag, Icon, Übersetzung, Lizenzhinweisen und Testpräfix-Smoke-Test ergänzt.
+- Verschiebbare Werkzeugleiste mit gemeinsamen Menüaktionen und zustandsabhängigem Undo/Redo ergänzt.
+- Coverage-gesteuertes FEN-Fuzzing und Fuzz-CI-Ziel ergänzt; Überlauf großer FEN-Zugzähler behoben und Grenzfälle dokumentiert.
+- Reproduzierbaren isolierten Wayland-Qt-Test mit Weston und optionalen CI-Schritt ergänzt.
+- Erkennung nachweisbar toter Stellungen (`Outcome::DeadPosition`) um blockierte König-und-Bauern-Barrieren und begrenzte vollständige Zustandsraumsuche erweitert; Remisansprüche mit angekündigtem Mattzug werden abgelehnt.
+- Perft-Testsuite um die Standard-Referenzpositionen 4, 5 und 6 (inkl. Tiefenläufen im Release-Build) sowie zusätzliche Sonderzug-Regressionstests (horizontale En-passant-Fesselung, Rochaderechtsverlust durch Turmschlag, Doppel-Schach, Fesselungslinien) erweitert.
+- Versionierte, Qt-unabhängige Sitzungsserialisierung (`ZELYRA_SESSION_V1`, ADR 0003) und atomare automatische Partiewiederherstellung (`QSaveFile`) mit Wiederherstellungsabfrage, Bereinigung und Fehlerbehandlung beschädigter Sicherungen ergänzt.
+- GUI-Fehler behoben: Beendete Partien sperren Figurenauswahl, Zugpunkte und Dialoge; zusätzlich Schutz bei kleiner Geometrie, visuelles Drag-Feedback, Escape-Abbruch, dynamische Barrierefreiheitsbeschreibungen, persistentes dunkles Brett, Laufzeit-Sprachumschaltung (`System`/`English`/`Deutsch`), `--version`-Ausgabe sowie automatisierte Qt-Tests (inkl. Remisanspruchsdialog und Absturzwiederherstellung) ergänzt.
+- Parser-Fuzzing auf SAN, UCI und Sitzungswiederherstellung erweitert (`parser_mutation_tests` und Clang/libFuzzer-Ziel `session_fuzzer`); `parseSan` durch strikt äquivalente Vorfilterung beschleunigt.

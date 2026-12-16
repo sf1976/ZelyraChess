@@ -4,10 +4,13 @@ ZelyraChess selbst: GPL-3.0-only, bestätigt durch den Projektverantwortlichen. 
 
 | Komponente | Verwendung | Lizenz und Prüfstand |
 |---|---|---|
-| Qt 6 Widgets und Qt SVG | Build-/Laufzeitabhängigkeit | Qt wird je Modul unter unterschiedlichen Bedingungen angeboten. Die tatsächlich vertriebenen Module und ihre jeweiligen LGPL-/GPL- oder kommerziellen Bedingungen und Hinweise müssen vor Distribution geprüft werden. [Qt licensing](https://doc.qt.io/qt-6/licensing.html) |
+| Qt 6 Widgets, Qt SVG und Qt Concurrent | Build-/Laufzeitabhängigkeit | Qt wird je Modul unter unterschiedlichen Bedingungen angeboten. Die tatsächlich vertriebenen Module und ihre jeweiligen LGPL-/GPL- oder kommerziellen Bedingungen und Hinweise müssen vor Distribution geprüft werden. [Qt licensing](https://doc.qt.io/qt-6/licensing.html) |
+| Clang/libFuzzer | optionales lokales Build- und Testwerkzeug, kein Bestandteil des Programms | LLVM-Projekt: Apache-2.0 mit LLVM-Ausnahmen; konkrete Distribution separat prüfen. [LLVM Developer Policy](https://llvm.org/docs/DeveloperPolicy.html) |
+| Weston | optionales externes Werkzeug für isolierte Wayland-Tests, nicht mitgeliefert | Weston-Projekt verwendet MIT Expat; konkretes Systempaket samt Abhängigkeiten vor Distribution separat prüfen. [Weston-Lizenzhinweise](https://chromium.googlesource.com/external/anongit.freedesktop.org/git/wayland/weston/+/refs/heads/main/CONTRIBUTING.md) |
 | SQLite | geplant, noch nicht eingebunden | SQLite-Kern ist Public Domain; konkrete Paketbestandteile vor Distribution prüfen. [SQLite copyright](https://www.sqlite.org/copyright.html) |
 | Stockfish | optionale externe Testreferenz; nicht mitgeliefert | GPL-3.0; bei Distribution zugehörigen Quellcode, Lizenztext und Lizenzpflichten für das konkrete Paket prüfen. [Stockfish](https://github.com/official-stockfish/Stockfish) |
+| python-chess (`chess` 1.11.2) | optionale, separat installierte Testreferenz; nicht mitgeliefert | GPL-3.0-or-later; bei einer Distribution separat prüfen. [Projekt und Lizenz](https://github.com/niklasf/python-chess) |
 | Schachbibliothek | keine eingebunden | Vor Integration Lizenz und Herkunft prüfen. |
-| Figuren | Für ZelyraChess erstellter SVG-Satz in `resources/pieces`, unter Projektlizenz GPL-3.0-only | Kein Drittanbieter-Figurensatz eingebunden; Rechte weiterer Assets vor Integration prüfen. |
+| Figuren und Icon | Für ZelyraChess erstellte SVGs in `resources/pieces` und `resources/icons`, unter Projektlizenz GPL-3.0-only | Kein Drittanbieter-Figurensatz eingebunden; Rechte weiterer Assets vor Integration prüfen. |
 
 Dies ist eine vorläufige technische Bestandsaufnahme und keine abschließende Prüfung einer fertigen Distribution.

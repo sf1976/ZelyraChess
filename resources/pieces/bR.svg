@@ -1,7 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-<g fill="#303c36" stroke="#f4e9d2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-<path d="M29 22 L29 37 L34 42 L36 62 L30 70 L30 74 L70 74 L70 70 L64 62 L66 42 L71 37 L71 22 L62 22 L62 30 L54 30 L54 22 L46 22 L46 30 L38 30 L38 22 Z"/>
-<path d="M27 75 Q27 71 32 71 L68 71 Q73 71 73 75 L75 82 L25 82 Z"/>
-<path d="M25 84 L75 84" fill="none"/>
-</g>
+  <defs>
+    <linearGradient id="bg" x1="0.15" y1="0.1" x2="0.85" y2="0.9">
+      <stop offset="0%" stop-color="#3c4147"/>
+      <stop offset="100%" stop-color="#141619"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#bg)" stroke="#101214" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 19H38V26H45V19H55V26H62V19H73V34L66 40V68L72 75V79H28V75L34 68V40L27 34Z"/>
+    <rect x="22" y="79" width="56" height="8" rx="2"/>
+    <path d="M29 34H71M36 40H64M36 68H64M30 75H70M25 80H75" fill="none" stroke="#e5e0d5" stroke-width="2.2"/>
+  </g>
 </svg>

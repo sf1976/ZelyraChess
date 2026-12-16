@@ -1,18 +1,29 @@
 #include "core/chess/position.h"
 #include <charconv>
 #include <sstream>
+#include <limits>
 #include <string>
 
 namespace zelyrachess::chess {
 namespace {
-bool number(const std::string& s, unsigned& result) {
-    if (s.empty()) return false;
-    const auto [end, ec] = std::from_chars(s.data(), s.data() + s.size(), result);
-    return ec == std::errc{} && end == s.data() + s.size();
+bool number(const std::string& value, std::string& result) {
+    if (value.empty()) return false;
+    for (char digit : value) if (digit < '0' || digit > '9') return false;
+    const auto first=value.find_first_not_of('0');
+    result=first==std::string::npos ? "0" : value.substr(first);
+    return true;
+}
+std::string increment(std::string value) {
+    for (auto it=value.rbegin();it!=value.rend();++it) {
+        if (*it!='9') { ++*it; return value; }
+        *it='0';
+    }
+    value.insert(value.begin(),'1');
+    return value;
 }
 }
 std::optional<Position> Position::fromFen(std::string_view fen) {
-    if (fen.size() > 256) return std::nullopt;
+    if (fen.size() > kMaxFenBytes) return std::nullopt;
     std::istringstream input{std::string(fen)};
     std::string board, side, castle, ep, half, full, extra;
     if (!(input >> board >> side >> castle >> ep >> half >> full) || (input >> extra)) return std::nullopt;
@@ -38,7 +49,7 @@ std::optional<Position> Position::fromFen(std::string_view fen) {
         }
     }
     if (ep != "-" && (ep.size() != 2 || ep[0] < 'a' || ep[0] > 'h' || (ep[1] != '3' && ep[1] != '6'))) return std::nullopt;
-    if (!number(half, p.halfmove_) || !number(full, p.fullmove_) || p.fullmove_ == 0) return std::nullopt;
+    if (!number(half, p.halfmove_) || !number(full, p.fullmove_) || p.fullmove_ == "0") return std::nullopt;
     p.side_ = side[0]; p.castling_.clear();
     for (char c : std::string_view("KQkq")) if (castle.find(c) != std::string::npos) p.castling_ += c;
     if (p.castling_.empty()) p.castling_ = "-";
@@ -62,7 +73,13 @@ std::string Position::toFen() const {
         if (empty) out += static_cast<char>('0' + empty);
         if (rank) out += '/';
     }
-    return out + ' ' + side_ + ' ' + castling_ + ' ' + enPassant_ + ' ' + std::to_string(halfmove_) + ' ' + std::to_string(fullmove_);
+    return out + ' ' + side_ + ' ' + castling_ + ' ' + enPassant_ + ' ' + halfmove_ + ' ' + fullmove_;
+}
+unsigned Position::halfmoveClock() const {
+    unsigned value=0;
+    const auto [end,ec]=std::from_chars(halfmove_.data(),halfmove_.data()+halfmove_.size(),value);
+    if (ec==std::errc::result_out_of_range) return std::numeric_limits<unsigned>::max();
+    return ec==std::errc{} && end==halfmove_.data()+halfmove_.size() ? value : 0;
 }
 char Position::at(int file, int rank) const {
     if (file < 0 || file >= 8 || rank < 0 || rank >= 8) return '\0';
@@ -132,8 +149,8 @@ Position Position::applyUnchecked(Move m) const {
     if (p.castling_.empty()) p.castling_ = "-";
     p.enPassant_ = "-";
     if (kind(piece) == 'p' && std::abs(tr - fr) == 2) { p.enPassant_ = std::string(1, static_cast<char>('a' + ff)) + static_cast<char>('1' + (fr + tr) / 2); }
-    p.halfmove_ = kind(piece) == 'p' || captured ? 0 : halfmove_ + 1;
-    if (side_ == 'b') ++p.fullmove_;
+    p.halfmove_ = kind(piece) == 'p' || captured ? "0" : increment(halfmove_);
+    if (side_ == 'b') p.fullmove_ = increment(fullmove_);
     p.side_ = other(side_);
     return p;
 }
@@ -207,7 +224,7 @@ bool Position::structurallyValid() const {
         if (castling_.find(right)!=std::string::npos && (at(4,rank)!=king || at(rookFile,rank)!=rook)) return false;
     if (enPassant_!="-") {
         int f=enPassant_[0]-'a', r=enPassant_[1]-'1';
-        if ((side_=='w' && r!=5) || (side_=='b' && r!=2) || at(f,r) || at(f,r+(side_=='w' ? -1 : 1))!=(side_=='w' ? 'p' : 'P') || at(f,r+(side_=='w' ? 1 : -1)) || halfmove_!=0) return false;
+        if ((side_=='w' && r!=5) || (side_=='b' && r!=2) || at(f,r) || at(f,r+(side_=='w' ? -1 : 1))!=(side_=='w' ? 'p' : 'P') || at(f,r+(side_=='w' ? 1 : -1)) || halfmove_!="0") return false;
     }
     // The side which just moved may not have left its king in check.
     return !inCheck(other(side_));

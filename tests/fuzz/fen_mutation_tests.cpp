@@ -37,6 +37,6 @@ int main() {
         (void)position->structurallyValid();
         (void)position->legalMoves();
     }
-    if (Position::fromFen(std::string(257, 'x'))) return 2;
+    if (Position::fromFen(std::string(zelyrachess::chess::kMaxFenBytes + 1, 'x'))) return 2;
     std::cout << "FEN mutations: " << iterations << ", seed 0xFE4F00D\n";
 }

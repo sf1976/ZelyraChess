@@ -1,0 +1,35 @@
+#include <iostream>
+#include <cstdlib>
+#include <string>
+int main(int argc,char** argv) {
+    const char* configuredMode=std::getenv("ZELYRACHESS_FAKE_UCI_MODE");
+    const std::string mode=argc>1?argv[1]:(configuredMode?configuredMode:"normal");
+    std::string line;
+    int readinessCount=0;
+    while(std::getline(std::cin,line)) {
+        if(line=="uci") {
+            if(mode=="timeout") continue;
+            if(mode=="exit") return 7;
+            if(mode=="huge-output") { std::cout<<std::string(70000,'x')<<std::flush; continue; }
+            std::cout<<"id name Zelyra Fake\n"
+                     <<"option name Threads type spin default 1 min 1 max 512\n"
+                     <<"option name Ponder type check default false\n"
+                     <<"option name Style type combo default Normal var Normal var Aggressive var Very Aggressive\n"
+                     <<"option name Clear Hash type button\n"
+                     <<"option name Book File type string default <empty>\n"
+                     <<"uciok\n"<<std::flush;
+        } else if(line=="isready") {
+            if(mode=="timeout-ready" && ++readinessCount>1) continue;
+            std::cout<<"readyok\n"<<std::flush;
+        } else if(line.rfind("position ",0)==0) {
+            if(mode=="report-position") std::cout<<"info string position accepted\n"<<std::flush;
+        } else if(line.rfind("setoption ",0)==0) {
+            std::cout<<"info string accepted "<<line<<"\n"<<std::flush;
+        } else if(line=="go depth 4" || line.rfind("go depth ",0)==0) {
+            if(mode=="malformed-bestmove") std::cout<<"bestmove a1z9\n"<<std::flush;
+            else if(mode=="illegal-bestmove") std::cout<<"bestmove e2e5\n"<<std::flush;
+            else std::cout<<"info depth 4 score cp 23 nodes 100\nbestmove e2e4 ponder e7e5\n"<<std::flush;
+        } else if(line=="quit" && mode!="ignore-quit") return 0;
+    }
+    return 0;
+}

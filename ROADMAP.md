@@ -30,20 +30,20 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 
 **Abhängigkeiten:** Keine.
 
-- [ ] 0.1.0 Repository, AGENTS.md, CMake-Presets, Debian-Bootstrap, CI, Lizenzinventar
-- [ ] 0.1.1 Position, Zugtypen, legale Zugerzeugung, Rochade, en passant, Umwandlung (in Arbeit; Perft- und Differentialtests vorhanden, Fuzzing offen)
-- [ ] 0.1.2 FEN, SAN, UCI-Notation, Undo/Redo, Remisregeln und tote Stellung (in Arbeit; FEN-Syntax und strukturelle Prüfung erweitert; UCI- und strikte SAN-Standardzugnotation sowie Remisansprüche ergänzt; tote Stellungen noch unvollständig)
-- [ ] 0.1.3 Qt-Hauptfenster, skalierbares SVG-Brett, Drag-and-drop, Tastatur, helle/dunkle Themes (Maus und Tastatur teilweise getestet; eigener SVG-Figurensatz vorhanden, Anwendungsthemes offen)
-- [ ] 0.1.4 Perft, Parser-Fuzzing, Sanitizer, Übersetzungsgrundlagen (begrenzter Mutationstest und ASan/UBSan vorhanden; Langzeit-Fuzzing und vollständige Übersetzungsprüfung offen; deutsche Grundlagen vorhanden)
+- [ ] 0.1.0 Repository, AGENTS.md, CMake-Presets, Debian-Bootstrap, CI, Lizenzinventar (lokal verifiziert; GitHub-Actions-CI für Änderungen nach `d1fac23` und abschließende Distributions-Lizenzprüfung offen)
+- [ ] 0.1.1 Position, Zugtypen, legale Zugerzeugung, Rochade, en passant, Umwandlung (Perft-Referenzen 1–6, Sonderzug- und Stockfish-Differentialtests bestanden; Langzeit-Fuzzing offen)
+- [ ] 0.1.2 FEN, SAN, UCI-Notation, Undo/Redo, Remisregeln und tote Stellung (FEN-Syntax/Strukturprüfung, UCI, strikte SAN mit python-chess-Differentialtest, Remisansprüche inkl. Matt-Vorrang, blockierte Bauernbarrieren/begrenzte tote Stellungen sowie versionierte Sitzungswiederherstellung vorhanden; allgemeine FIDE-5.2.2-Festungen und der Maximalgrößen-Randfall der auf 4096 Byte angehobenen FEN-Grenze (ADR 0002) bleiben dokumentiert offen)
+- [ ] 0.1.3 Qt-Hauptfenster, skalierbares SVG-Brett, Drag-and-drop, Tastatur, helle/dunkle Themes (Maus/Drag-Feedback, Tastatur inkl. Escape, Accessibility-Texte, SVG-Figuren, Koordinaten, SAN-Zugliste, Werkzeugleiste, Fensterlayout, Verlustschutz, automatische Partiewiederherstellung, Sprachumschaltung, lokales Installationsziel, interaktive Qt-Tests unter Offscreen/X11/Weston-Wayland vorhanden; reale Wayland-Desktop-, Screenreader- und visuelle HiDPI-Prüfung offen)
+- [ ] 0.1.4 Perft, Parser-Fuzzing, Sanitizer, Übersetzungsgrundlagen (erweitertes Perft, 75.000 deterministische FEN/SAN/UCI/Session-Mutationen, coverage-gesteuertes Clang-16/libFuzzer-Fuzzing für FEN und Session mit ASan/UBSan, deutsche/englische Laufzeit-Übersetzungen vorhanden; Langzeit-Fuzzing, GUI-Sanitizer und Remote-CI-Lauf offen)
 
-**Release-Gate:** Startposition Perft Tiefe 1–5 (lokal im Release-Build bestanden): 20/400/8902/197281/4865609; Kiwipete und Spezialstellungen; illegale Züge werden abgewiesen; Build und GUI-Smoke-Test unter Linux.
+**Release-Gate:** Startposition Perft Tiefe 1–5 (lokal im Release-Build bestanden): 20/400/8902/197281/4865609; Kiwipete und Standard-Spezialstellungen 3–6 (lokal im Release-Build bestanden); illegale Züge werden abgewiesen; Build und GUI-Smoke-Test unter Linux lokal bestanden (Debug/Release/Core-only/ASan-UBSan/X11/Weston-Wayland). Remote-CI für aktuellen Stand, reale Wayland-/Accessibility-Prüfung und Freigabe offen.
 
 ### 0.2 – Engine Integration
 
 **Abhängigkeiten:** 0.1.
 
-- [ ] 0.2.0 UCI-Handshake, readyok, bestmove, Prozesszustände und Timeouts
-- [ ] 0.2.1 Engine-Erkennung, Profile, dynamische Optionen, Threads/Hash/MultiPV
+- [ ] 0.2.0 UCI-Handshake, readyok, bestmove, Prozesszustände und Timeouts (UCI-Prozessadapter und lokale GUI-Analyse integriert; Fake-Engine deckt Hänger, Absturz, malformed Ausgabe und Shutdown ab; Stockfish 16/GNU Chess 6.2.7 Protokolltest sowie Debug/Release/ASan und X11/Wayland erfolgreich; reale Engine-Dateiauswahl im Desktop noch nicht manuell abgenommen)
+- [ ] 0.2.1 Engine-Erkennung, Profile, dynamische Optionen, Threads/Hash/MultiPV (dynamische UCI-Optionen für fünf Typen, Wertevalidierung, GUI-Dialog, lokale Persistenz und Wiederanwendung verifiziert; benannte Profile, Ressourcenbudget/Threads-/Hash-Verwaltung und MultiPV offen)
 - [ ] 0.2.2 Live-Analyse, Bewertungsanzeige, Engine-Log
 - [ ] 0.2.3 Abbruch, Neustart, Ressourcenlimits, veraltete Antworten verwerfen
 
@@ -294,3 +294,5 @@ Codex darf eigenständig reversible Entscheidungen treffen. Keine Lizenzänderun
 Unverbindliche Planung für einen erfahrenen Entwickler mit KI-Unterstützung: 0.1–0.4 etwa 1–3 Monate, 0.5–1.0 weitere 5–12 Monate, 1.x–2.0 weitere 6–18 Monate, 3.0 weitere 12–24 Monate. Aufwand hängt stark von verfügbarer Arbeitszeit, Bibliotheken, Testhardware und Qualitätsanspruch ab. Keine Termingarantie.
 
 Offen: Markenverfügbarkeit ZelyraChess, konkrete unterstützte Distributionen und Qt-Versionen, Referenzhardware, Auswahl und Lizenz des Chess Core, Rechte an Figurensätzen und Datenbeständen, verfügbare Vergleichslizenzen, DGT-Hardware, Release-Infrastruktur. Diese Punkte vor der jeweils betroffenen Phase klären. Die Roadmap ist Planung und belegt weder Implementierung noch Benchmarks; Ergebnisse sind im Status festzuhalten.
+
+**Aktuelles Qualitätsrisiko:** Die geordnete Wiederherstellung läuft im Hintergrund, verwendet eine prozessübergreifende Sperre für kooperierende Instanzen mit manuellem Wiederholungsversuch bei unveränderter Partie; die Wiederherstellung nach hartem Prozessabbruch wird auf lokalem temporärem Dateisystem getestet; ausstehende Sicherungen können bei abruptem Abbruch verloren gehen und hängende Datei-I/O kann das reguläre Schließen verzögern; eine Statusmeldung weist darauf hin, beendet die Operation aber nicht. Latenzbudgets sind nicht gemessen.

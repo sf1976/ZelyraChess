@@ -1,0 +1,557 @@
+#pragma once
+#include "ui/board/board.h"
+#include "ui/board/session_store.h"
+#include "ui/board/recovery_queue.h"
+#include "ui/board/recovery_status.h"
+#include "engine/uci/uci_process.h"
+#include "core/notation/uci.h"
+#include <QTimer>
+#include <QCloseEvent>
+#include <QDockWidget>
+#include <QListWidget>
+#include <QLabel>
+#include <QStatusBar>
+#include <QMainWindow>
+#include <QMenuBar>
+#include <QMessageBox>
+#include <QSettings>
+#include <QStyle>
+#include <QToolBar>
+#include <QFileDialog>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QVBoxLayout>
+#include <QSpinBox>
+#include <QFileInfo>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QLineEdit>
+#include <QInputDialog>
+#include <QMap>
+#include <QCryptographicHash>
+#include <QUrl>
+#include <QProcess>
+#include <utility>
+
+class GameWindow : public QMainWindow {
+public:
+    explicit GameWindow(QSettings* settings = nullptr, QString recoveryPath = {}, QWidget* parent = nullptr)
+        : QMainWindow(parent), board_(new Board(this)), settings_(settings), sessionStore_(std::move(recoveryPath)),
+          recoveryLease_(std::make_shared<zelyrachess::ui::RecoveryLease>(sessionStore_.filePath())) {
+        setCentralWidget(board_);
+        recoveryStatus_ = new zelyrachess::ui::RecoveryStatus(this);
+        statusBar()->addPermanentWidget(recoveryStatus_);
+        dock_ = new QDockWidget(QObject::tr("Move history"), this);
+        dock_->setObjectName("moveHistoryDock");
+        dock_->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
+        moves_ = new QListWidget(dock_);
+        moves_->setObjectName("moveHistory");
+        moves_->setAccessibleName(QObject::tr("Move history"));
+        moves_->setSelectionMode(QAbstractItemView::NoSelection);
+        moves_->setFocusPolicy(Qt::NoFocus);
+        dock_->setWidget(moves_);
+        addDockWidget(Qt::RightDockWidgetArea, dock_);
+
+        engineDock_ = new QDockWidget(QObject::tr("Engine analysis"), this);
+        engineDock_->setObjectName("engineAnalysisDock");
+        auto* enginePanel = new QWidget(engineDock_);
+        auto* engineLayout = new QVBoxLayout(enginePanel);
+        engineStatus_ = new QLabel(QObject::tr("No engine selected"), enginePanel);
+        engineStatus_->setObjectName("engineStatus");
+        engineOutput_ = new QPlainTextEdit(enginePanel);
+        engineOutput_->setObjectName("engineOutput");
+        engineOutput_->setReadOnly(true);
+        engineOutput_->document()->setMaximumBlockCount(400);
+        auto* engineControls = new QWidget(enginePanel);
+        auto* controlsLayout = new QHBoxLayout(engineControls);
+        controlsLayout->setContentsMargins(0,0,0,0);
+        chooseEngine_ = new QPushButton(QObject::tr("Choose engine…"), engineControls);
+        analyzeEngine_ = new QPushButton(QObject::tr("Analyze position"), engineControls);
+        analyzeEngine_->setObjectName("analyzeEngineButton");
+        stopEngine_ = new QPushButton(QObject::tr("Stop"), engineControls);
+        depth_ = new QSpinBox(engineControls); depth_->setObjectName("analysisDepth"); depth_->setRange(1,64); depth_->setValue(16);
+        depth_->setPrefix(QObject::tr("Depth "));
+        controlsLayout->addWidget(chooseEngine_); controlsLayout->addWidget(depth_);
+        controlsLayout->addWidget(analyzeEngine_); controlsLayout->addWidget(stopEngine_);
+        engineLayout->addWidget(engineStatus_); engineLayout->addWidget(engineOutput_); engineLayout->addWidget(engineControls);
+        engineDock_->setWidget(enginePanel);
+        addDockWidget(Qt::BottomDockWidgetArea,engineDock_);
+        engineDock_->hide();
+        engineMenu_ = menuBar()->addMenu(QObject::tr("Engine"));
+        chooseEngineAction_=engineMenu_->addAction(chooseEngine_->text(),this,[this] { chooseEngine(); });
+        analyzeEngineAction_=engineMenu_->addAction(analyzeEngine_->text(),this,[this] { analyzePosition(); });
+        analyzeEngineAction_->setObjectName("actionAnalyzeEngine");
+        stopEngineAction_=engineMenu_->addAction(stopEngine_->text(),this,[this] { engine_.stopSearch(); });
+        engineOptionsAction_=engineMenu_->addAction(QObject::tr("Engine options…"),this,[this] { showEngineOptions(); });
+        engineOptionsAction_->setObjectName("actionEngineOptions");
+        engineOptionsAction_->setEnabled(false);
+        QObject::connect(chooseEngine_,&QPushButton::clicked,this,[this] { chooseEngine(); });
+        QObject::connect(analyzeEngine_,&QPushButton::clicked,this,[this] { analyzePosition(); });
+        QObject::connect(stopEngine_,&QPushButton::clicked,this,[this] { engine_.stopSearch(); });
+        QObject::connect(&engine_,&zelyrachess::engine::UciProcess::stateChanged,this,[this](auto state) {
+            updateEngineStatus(state);
+            analyzeEngine_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
+            analyzeEngineAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
+            engineOptionsAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
+            stopEngine_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
+            stopEngineAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
+            if(state==zelyrachess::engine::UciProcess::State::Failed) engineOutput_->appendPlainText(engine_.errorString());
+            if(state==zelyrachess::engine::UciProcess::State::Ready && !engineConfigurationInitialized_) applySavedEngineOptions();
+            if(state==zelyrachess::engine::UciProcess::State::Stopped && !pendingEngineProgram_.isEmpty()) {
+                const auto program=std::exchange(pendingEngineProgram_,{});
+                const auto arguments=std::exchange(pendingEngineArguments_,{});
+                const auto argumentText=std::exchange(pendingEngineArgumentsText_,{});
+                startEngineProgram(program,arguments,argumentText);
+            }
+            if(state==zelyrachess::engine::UciProcess::State::Stopped && closeApproved_) {
+                engineShutdownComplete_=true;
+                QTimer::singleShot(0,this,[this] { close(); });
+            }
+        });
+        QObject::connect(&engine_,&zelyrachess::engine::UciProcess::infoReceived,this,[this](const QString& line) { engineOutput_->appendPlainText(line); });
+        QObject::connect(&engine_,&zelyrachess::engine::UciProcess::bestMoveReceived,this,[this](const QString& move,const QString& ponder) {
+            if(!engineAnalyzedPosition_ || engineAnalyzedPosition_->toFen()!=board_->game().position().toFen()) {
+                engineOutput_->appendPlainText(tr("Discarded an engine result for an old position."));
+                return;
+            }
+            if(move==QStringLiteral("0000") && engineAnalyzedPosition_->legalMoves().empty()) {
+                engineOutput_->appendPlainText(tr("The engine found no legal move."));
+                return;
+            }
+            const auto checkedMove=zelyrachess::notation::parseUci(*engineAnalyzedPosition_,move.toStdString());
+            if(!checkedMove) {
+                engineOutput_->appendPlainText(tr("The engine returned an illegal move: %1").arg(move));
+                return;
+            }
+            if(!ponder.isEmpty()) {
+                const auto replyPosition=engineAnalyzedPosition_->played(*checkedMove);
+                if(!replyPosition || !zelyrachess::notation::parseUci(*replyPosition,ponder.toStdString())) {
+                    engineOutput_->appendPlainText(tr("The engine returned an illegal ponder move: %1").arg(ponder));
+                    return;
+                }
+            }
+            engineOutput_->appendPlainText(ponder.isEmpty() ? tr("Best move: %1").arg(move) : tr("Best move: %1 (ponder %2)").arg(move,ponder));
+        });
+        QObject::connect(&engine_,&zelyrachess::engine::UciProcess::protocolError,this,[this](const QString& error) { engineOutput_->appendPlainText(tr("Engine protocol: %1").arg(error)); });
+
+        gameMenu_ = menuBar()->addMenu(QObject::tr("Game"));
+        newGame_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_FileIcon), QObject::tr("New game"));
+        newGame_->setObjectName("actionNewGame"); newGame_->setShortcut(QKeySequence::New);
+        QObject::connect(newGame_, &QAction::triggered, board_, &Board::requestNewGame);
+        undo_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_ArrowBack), QObject::tr("Undo"));
+        undo_->setObjectName("actionUndo"); undo_->setShortcut(QKeySequence::Undo);
+        QObject::connect(undo_, &QAction::triggered, board_, &Board::undo);
+        redo_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_ArrowForward), QObject::tr("Redo"));
+        redo_->setObjectName("actionRedo"); redo_->setShortcut(QKeySequence::Redo);
+        QObject::connect(redo_, &QAction::triggered, board_, &Board::redo);
+        claimDraw_ = gameMenu_->addAction(QObject::tr("Claim draw"));
+        claimDraw_->setObjectName("actionClaimDraw");
+        QObject::connect(claimDraw_, &QAction::triggered, board_, &Board::claimDraw);
+        retryRecovery_ = gameMenu_->addAction(QObject::tr("Retry recovery"));
+        retryRecovery_->setObjectName("actionRetryRecovery");
+        retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
+        retryRecovery_->setVisible(false);
+        QObject::connect(retryRecovery_, &QAction::triggered, this, [this] {
+            if (!recoveryLockFailed_ || board_->game().hasUnsavedChanges()) return;
+            recoveryLockFailed_ = false;
+            recoveryBlocked_ = false;
+            recoveryChecked_ = false;
+            checkRecovery();
+        });
+
+        viewMenu_ = menuBar()->addMenu(QObject::tr("View"));
+        flip_ = viewMenu_->addAction(style()->standardIcon(QStyle::SP_BrowserReload), QObject::tr("Flip board"));
+        flip_->setObjectName("actionFlipBoard");
+        QObject::connect(flip_, &QAction::triggered, board_, &Board::flip);
+        darkBoard_ = viewMenu_->addAction(QObject::tr("Dark board"));
+        darkBoard_->setObjectName("actionDarkBoard");
+        darkBoard_->setCheckable(true);
+        QObject::connect(darkBoard_, &QAction::toggled, this, [this](bool enabled) {
+            board_->dark(enabled);
+            if (settings_) settings_->setValue("appearance/dark_board_v1", enabled);
+        });
+
+        toolbar_ = addToolBar(QObject::tr("Game"));
+        toolbar_->setObjectName("gameToolbar"); toolbar_->setMovable(true);
+        toolbar_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        toolbar_->addAction(newGame_); toolbar_->addAction(undo_); toolbar_->addAction(redo_);
+        toolbar_->addSeparator(); toolbar_->addAction(flip_);
+
+        board_->setGameChangedHandler([this] { updateMoves(); updateActions(); syncRecovery(); });
+        updateActions();
+
+        if (settings_) {
+            const bool savedDark = settings_->value("appearance/dark_board_v1", false).toBool();
+            darkBoard_->setChecked(savedDark);
+            restoredGeometry_ = restoreGeometry(settings_->value("window/geometry_v1").toByteArray());
+            restoreState(settings_->value("window/docks_v1").toByteArray(), 1);
+        }
+    }
+
+    [[nodiscard]] Board* board() const { return board_; }
+    [[nodiscard]] QMenu* viewMenu() const { return viewMenu_; }
+    [[nodiscard]] bool restoredGeometry() const { return restoredGeometry_; }
+    bool startEngineProgram(const QString& program, const QStringList& arguments = {}, const QString& argumentsText = {}) {
+        if(program.isEmpty() || engine_.state()!=zelyrachess::engine::UciProcess::State::Stopped) return false;
+        engineDock_->show();
+        startEngine(program,arguments,argumentsText);
+        return engine_.state()!=zelyrachess::engine::UciProcess::State::Failed;
+    }
+
+    [[nodiscard]] bool recoveryPending() const { return recoveryQueue_.busy() || recoveryLoading_ || closing_; }
+    void checkRecovery() {
+        if (!sessionStore_.enabled() || recoveryChecked_) return;
+        recoveryChecked_ = true;
+        recoveryLoading_ = true;
+        retryRecovery_->setVisible(false);
+        setGameInputEnabled(false);
+        showRecoveryActivity();
+        const auto store = sessionStore_;
+        const auto lease = recoveryLease_;
+        recoveryQueue_.submit([store, lease] {
+            if (!lease->acquire()) return zelyrachess::ui::RecoveryQueue::Result{};
+            return zelyrachess::ui::RecoveryQueue::Result{true, store.load()};
+        },
+            [this](zelyrachess::ui::RecoveryQueue::Result result) {
+                using LoadStatus = zelyrachess::ui::SessionStore::LoadStatus;
+                auto loaded = result.load.value_or(zelyrachess::ui::SessionStore::LoadResult{LoadStatus::ReadError, std::nullopt});
+                if (!result.ok) {
+                    recoveryBlocked_ = true;
+                    recoveryLockFailed_ = true;
+                    retryRecovery_->setVisible(true);
+                    setRecoveryWarningVisible(true);
+                    QMessageBox::warning(this, QObject::tr("Recovery failed"),
+                        QObject::tr("The recovery file could not be locked. Another instance may be using it, or the directory may be inaccessible. Automatic recovery is disabled until you retry successfully.\n%1")
+                            .arg(QDir::toNativeSeparators(sessionStore_.filePath())));
+                } else if (loaded.status == LoadStatus::Corrupted || loaded.status == LoadStatus::ReadError) {
+                    recoveryBlocked_ = true;
+                    setRecoveryWarningVisible(true);
+                    QMessageBox::warning(this, QObject::tr("Recovery failed"),
+                        QObject::tr("The recovery file could not be read or is invalid. It has been preserved at:\n%1\nAutomatic recovery is disabled for this session.")
+                            .arg(QDir::toNativeSeparators(sessionStore_.filePath())));
+                } else if (loaded.status == LoadStatus::Loaded) {
+                    const auto answer = QMessageBox::question(this, QObject::tr("Restore game?"),
+                        QObject::tr("An unsaved game from a previous session was found. Restore it?"),
+                        QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
+                    if (answer == QMessageBox::Yes && loaded.game) board_->loadGame(std::move(*loaded.game));
+                    else queueRecoveryWrite(std::nullopt, false);
+                }
+                recoveryLoading_ = false;
+                setGameInputEnabled(true);
+                if (!recoveryBlocked_ && !recoveryQueue_.hasPending()) recoveryStatus_->clearStatus();
+                if (closeWhenLoaded_) { closeWhenLoaded_ = false; QTimer::singleShot(0, this, [this] { close(); }); }
+            });
+    }
+
+    void retranslateUi() {
+        setWindowTitle(QObject::tr("ZelyraChess"));
+        dock_->setWindowTitle(QObject::tr("Move history"));
+        moves_->setAccessibleName(QObject::tr("Move history"));
+        gameMenu_->setTitle(QObject::tr("Game"));
+        newGame_->setText(QObject::tr("New game"));
+        undo_->setText(QObject::tr("Undo"));
+        redo_->setText(QObject::tr("Redo"));
+        claimDraw_->setText(QObject::tr("Claim draw"));
+        retryRecovery_->setText(QObject::tr("Retry recovery"));
+        retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
+        viewMenu_->setTitle(QObject::tr("View"));
+        flip_->setText(QObject::tr("Flip board"));
+        darkBoard_->setText(QObject::tr("Dark board"));
+        toolbar_->setWindowTitle(QObject::tr("Game"));
+        engineMenu_->setTitle(QObject::tr("Engine"));
+        engineDock_->setWindowTitle(QObject::tr("Engine analysis"));
+        chooseEngine_->setText(QObject::tr("Choose engine…"));
+        analyzeEngine_->setText(QObject::tr("Analyze position"));
+        stopEngine_->setText(QObject::tr("Stop"));
+        chooseEngineAction_->setText(QObject::tr("Choose engine…"));
+        analyzeEngineAction_->setText(QObject::tr("Analyze position"));
+        stopEngineAction_->setText(QObject::tr("Stop"));
+        engineOptionsAction_->setText(QObject::tr("Engine options…"));
+        updateEngineStatus(engine_.state());
+        recoveryStatus_->retranslate();
+        board_->refresh();
+    }
+
+protected:
+    void closeEvent(QCloseEvent* event) override {
+        if (closeApproved_) {
+            if (!engineShutdownComplete_ && engine_.state()!=zelyrachess::engine::UciProcess::State::Stopped) {
+                event->ignore();
+                if (!engineShutdownRequested_) { engineShutdownRequested_=true; engine_.shutdown(); }
+                return;
+            }
+            if (settings_) {
+                settings_->setValue("window/geometry_v1",saveGeometry());
+                settings_->setValue("window/docks_v1",saveState(1));
+            }
+            event->accept(); return;
+        }
+        if (recoveryLoading_) { closeWhenLoaded_ = true; event->ignore(); return; }
+        if (closing_ || !board_->confirmDiscard()) { event->ignore(); return; }
+        if (!sessionStore_.enabled() || !recoveryChecked_ || recoveryBlocked_) { closeApproved_ = true; closeEvent(event); return; }
+        closing_ = true;
+        setGameInputEnabled(false);
+        event->ignore();
+        queueRecoveryWrite(std::nullopt, true);
+    }
+
+private:
+    void updateEngineStatus(zelyrachess::engine::UciProcess::State state) {
+        const auto names=QStringList{tr("Stopped"),tr("Starting"),tr("UCI handshake"),tr("Checking engine"),tr("Ready"),tr("Stopping"),tr("Failed")};
+        engineStatus_->setText(engineProgram_.isEmpty() ? tr("No engine selected") : QFileInfo(engineProgram_).fileName()+QStringLiteral(": ")+names.value(static_cast<int>(state),tr("Unknown")));
+    }
+    void updateActions() {
+        const bool enabled = !recoveryLoading_ && !closing_;
+        newGame_->setEnabled(enabled);
+        claimDraw_->setEnabled(enabled);
+        retryRecovery_->setEnabled(enabled && recoveryLockFailed_ && !board_->game().hasUnsavedChanges());
+        undo_->setEnabled(enabled && board_->canUndo());
+        redo_->setEnabled(enabled && board_->canRedo());
+    }
+    void setGameInputEnabled(bool enabled) { board_->setEnabled(enabled); updateActions(); }
+    void showRecoveryActivity() {
+        recoveryStatus_->showActivity();
+    }
+    void setRecoveryWarningVisible(bool visible) {
+        if (visible) recoveryStatus_->showWarning();
+        else recoveryStatus_->clearStatus();
+    }
+    void reportRecoveryWriteFailure() {
+        setRecoveryWarningVisible(true);
+        if (!recoveryErrorReported_) {
+            recoveryErrorReported_ = true;
+            QMessageBox::warning(this, QObject::tr("Recovery failed"),
+                QObject::tr("The recovery file could not be updated. It may contain an older game."));
+        }
+    }
+    void queueRecoveryWrite(std::optional<zelyrachess::game::SessionSnapshot> snapshot, bool closeAfter) {
+        showRecoveryActivity();
+        const auto store = sessionStore_;
+        const auto lease = recoveryLease_;
+        recoveryQueue_.submit([store, lease, snapshot = std::move(snapshot)] {
+            (void)lease; // Keep ownership until this operation has finished.
+            const bool ok = snapshot ? store.save(*snapshot) : store.clear();
+            return zelyrachess::ui::RecoveryQueue::Result{ok, std::nullopt};
+        }, [this, closeAfter](zelyrachess::ui::RecoveryQueue::Result result) {
+            if (!result.ok) reportRecoveryWriteFailure();
+            else if (!recoveryQueue_.hasPending()) { recoveryErrorReported_ = false; recoveryStatus_->clearStatus(); }
+            if (closeAfter) { closeApproved_ = true; QTimer::singleShot(0, this, [this] { close(); }); }
+        });
+    }
+    void syncRecovery() {
+        if (!sessionStore_.enabled() || !recoveryChecked_ || recoveryBlocked_ || recoveryLoading_ || closing_) return;
+        if (board_->game().hasUnsavedChanges())
+            queueRecoveryWrite(zelyrachess::game::makeSessionSnapshot(board_->game()), false);
+        else queueRecoveryWrite(std::nullopt, false);
+    }
+    void chooseEngine() {
+        const auto program=QFileDialog::getOpenFileName(this,tr("Choose UCI engine"),engineProgram_);
+        if(program.isEmpty()) return;
+        bool accepted=false;
+        const auto initialArguments=settings_?settings_->value("engine/uci_arguments_text_v1").toString():QString();
+        const auto argumentText=QInputDialog::getText(this,tr("Engine arguments"),tr("Optional command-line arguments:"),QLineEdit::Normal,initialArguments,&accepted);
+        if(!accepted) return;
+        const auto arguments=QProcess::splitCommand(argumentText);
+        engineDock_->show();
+        if(engine_.state()!=zelyrachess::engine::UciProcess::State::Stopped) {
+            pendingEngineProgram_=program;
+            pendingEngineArguments_=arguments;
+            pendingEngineArgumentsText_=argumentText;
+            engine_.shutdown();
+            return;
+        }
+        startEngineProgram(program,arguments,argumentText);
+    }
+    void startEngine(const QString& program, const QStringList& arguments, const QString& argumentsText) {
+        engineProgram_=program;
+        engineArguments_=arguments;
+        engineConfigurationInitialized_=false;
+        if(settings_) settings_->setValue("engine/uci_program_v1",engineProgram_);
+        if(settings_) settings_->setValue("engine/uci_arguments_v1",engineArguments_);
+        if(settings_) settings_->setValue("engine/uci_arguments_text_v1",argumentsText.isEmpty()?arguments.join(QLatin1Char(' ')):argumentsText);
+        engineOutput_->clear();
+        if(!engine_.start(engineProgram_,engineArguments_)) engineOutput_->appendPlainText(tr("Could not start engine."));
+    }
+    QString engineOptionSettingKey(const QString& option) const {
+        const auto engineId=QCryptographicHash::hash(engineProgram_.toUtf8(),QCryptographicHash::Sha256).toHex();
+        return QStringLiteral("engine/options/")+QString::fromLatin1(engineId)+QLatin1Char('/')+QString::fromLatin1(QUrl::toPercentEncoding(option));
+    }
+    void applySavedEngineOptions() {
+        engineConfigurationInitialized_=true;
+        if(!settings_) return;
+        bool changed=false;
+        for(auto it=engine_.options().cbegin();it!=engine_.options().cend();++it) {
+            const auto key=engineOptionSettingKey(it.key());
+            if(!settings_->contains(key)) continue;
+            const auto value=settings_->value(key).toString();
+            if(!engine_.setOption(it.key(),value)) {
+                engineOutput_->appendPlainText(tr("Saved engine option %1 is not valid for this engine and was ignored.").arg(it.key()));
+                continue;
+            }
+            changed=true;
+        }
+        if(changed && !engine_.isReady()) engineOutput_->appendPlainText(tr("Could not apply saved engine options."));
+    }
+    void analyzePosition() {
+        if(engine_.state()!=zelyrachess::engine::UciProcess::State::Ready) return;
+        auto position=board_->game().initialPosition();
+        QStringList moves;
+        const auto history=board_->game().allMoves();
+        for(std::size_t i=0;i<board_->game().currentIndex();++i) {
+            auto text=zelyrachess::notation::formatUci(position,history[i]);
+            if(!text) { engineOutput_->appendPlainText(tr("Could not encode current game position.")); return; }
+            moves.push_back(QString::fromStdString(*text));
+            const auto next=position.played(history[i]);
+            if(!next) { engineOutput_->appendPlainText(tr("Current game history is invalid.")); return; }
+            position=*next;
+        }
+        engineAnalyzedPosition_=position;
+        if(!engine_.sendPosition(QString::fromStdString(board_->game().initialPosition().toFen()),moves) || !engine_.goDepth(depth_->value())) {
+            engineAnalyzedPosition_.reset();
+            engineOutput_->appendPlainText(tr("Could not start analysis.")); return;
+        }
+        engineDock_->show();
+    }
+    void showEngineOptions() {
+        if(engine_.state()!=zelyrachess::engine::UciProcess::State::Ready) return;
+        const auto& options=engine_.options();
+        if(options.isEmpty()) {
+            QMessageBox::information(this,tr("Engine options"),tr("This engine did not advertise any configurable UCI options."));
+            return;
+        }
+        QDialog dialog(this);
+        dialog.setObjectName("engineOptionsDialog");
+        dialog.setWindowTitle(tr("Engine options"));
+        auto* layout=new QVBoxLayout(&dialog);
+        auto* form=new QFormLayout;
+        QMap<QString,QWidget*> editors;
+        for(auto it=options.cbegin();it!=options.cend();++it) {
+            const auto& option=it.value();
+            if(option.type==zelyrachess::engine::UciOption::Type::Button) continue;
+            QWidget* editor=nullptr;
+            QString initial=option.defaultValue;
+            if(settings_ && settings_->contains(engineOptionSettingKey(option.name))) initial=settings_->value(engineOptionSettingKey(option.name)).toString();
+            if(option.type==zelyrachess::engine::UciOption::Type::Check) {
+                auto* check=new QCheckBox(&dialog); check->setObjectName(QStringLiteral("uciOption:")+option.name); check->setChecked(initial==QStringLiteral("true")); editor=check;
+            } else if(option.type==zelyrachess::engine::UciOption::Type::Combo) {
+                auto* combo=new QComboBox(&dialog); combo->setObjectName(QStringLiteral("uciOption:")+option.name); combo->addItems(option.choices);
+                const int selected=combo->findText(initial); if(selected>=0) combo->setCurrentIndex(selected); editor=combo;
+            } else {
+                auto* field=new QLineEdit(&dialog); field->setObjectName(QStringLiteral("uciOption:")+option.name); field->setText(initial==QStringLiteral("<empty>")?QString():initial);
+                if(option.type==zelyrachess::engine::UciOption::Type::Spin)
+                    field->setPlaceholderText(tr("Range %1–%2").arg(option.minimum,option.maximum));
+                editor=field;
+            }
+            editors.insert(option.name,editor);
+            form->addRow(option.name,editor);
+        }
+        layout->addLayout(form);
+        for(auto it=options.cbegin();it!=options.cend();++it) {
+            const auto& option=it.value();
+            if(option.type!=zelyrachess::engine::UciOption::Type::Button) continue;
+            auto* button=new QPushButton(option.name,&dialog);
+            QObject::connect(button,&QPushButton::clicked,&dialog,[this,&dialog,name=option.name] {
+                if(!engine_.setOption(name,QString()) || !engine_.isReady())
+                    QMessageBox::warning(&dialog,tr("Engine options"),tr("The engine rejected option %1.").arg(name));
+            });
+            form->addRow(QString(),button);
+        }
+        auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);
+        QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,[this,&dialog,&editors,&options] {
+            QMap<QString,QString> values;
+            for(auto it=editors.cbegin();it!=editors.cend();++it) {
+                if(auto* check=qobject_cast<QCheckBox*>(it.value())) values.insert(it.key(),check->isChecked()?QStringLiteral("true"):QStringLiteral("false"));
+                else if(auto* combo=qobject_cast<QComboBox*>(it.value())) values.insert(it.key(),combo->currentText());
+                else if(auto* field=qobject_cast<QLineEdit*>(it.value())) values.insert(it.key(),field->text());
+            }
+            for(auto it=values.cbegin();it!=values.cend();++it) {
+                const auto& option=options.value(it.key());
+                if(option.type!=zelyrachess::engine::UciOption::Type::Spin) continue;
+                bool valueOk=false,minOk=false,maxOk=false;
+                const auto value=it.value().toLongLong(&valueOk), minimum=option.minimum.toLongLong(&minOk), maximum=option.maximum.toLongLong(&maxOk);
+                if(!valueOk || !minOk || !maxOk || value<minimum || value>maximum) {
+                    QMessageBox::warning(&dialog,tr("Engine options"),tr("Option %1 must be between %2 and %3.").arg(it.key(),option.minimum,option.maximum));
+                    return;
+                }
+            }
+            for(auto it=values.cbegin();it!=values.cend();++it) {
+                if(!engine_.setOption(it.key(),it.value())) {
+                    QMessageBox::warning(&dialog,tr("Engine options"),tr("The engine rejected option %1. Check its value and try again.").arg(it.key()));
+                    return;
+                }
+            }
+            if(!values.isEmpty() && !engine_.isReady()) {
+                QMessageBox::warning(&dialog,tr("Engine options"),tr("The engine did not accept the updated options."));
+                return;
+            }
+            if(settings_) for(auto it=values.cbegin();it!=values.cend();++it)
+                settings_->setValue(engineOptionSettingKey(it.key()),it.value());
+            dialog.accept();
+        });
+        QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
+        layout->addWidget(buttons);
+        dialog.exec();
+    }
+
+    void updateMoves() {
+        moves_->clear();
+        const auto history = board_->sanHistory();
+        for (std::size_t i = 0; i < history.size(); ++i) {
+            const QString prefix = QString::number(i / 2 + 1) + (i % 2 ? "... " : ". ");
+            moves_->addItem(prefix + QString::fromStdString(history[i]));
+        }
+        if (!history.empty()) moves_->scrollToBottom();
+    }
+    Board* board_; // owned by QMainWindow through setCentralWidget
+    QDockWidget* dock_; // owned by QMainWindow
+    QListWidget* moves_; // owned by dock_
+    QSettings* settings_; // non-owning; must outlive the window
+    zelyrachess::ui::SessionStore sessionStore_;
+    std::shared_ptr<zelyrachess::ui::RecoveryLease> recoveryLease_;
+    zelyrachess::ui::RecoveryQueue recoveryQueue_;
+    zelyrachess::ui::RecoveryStatus* recoveryStatus_;
+    zelyrachess::engine::UciProcess engine_;
+    QString engineProgram_;
+    QDockWidget* engineDock_;
+    QMenu* engineMenu_;
+    QLabel* engineStatus_;
+    QPlainTextEdit* engineOutput_;
+    std::optional<zelyrachess::chess::Position> engineAnalyzedPosition_;
+    QPushButton* chooseEngine_;
+    QPushButton* analyzeEngine_;
+    QPushButton* stopEngine_;
+    QSpinBox* depth_;
+    bool recoveryBlocked_ = false;
+    bool recoveryLockFailed_ = false;
+    bool recoveryErrorReported_ = false;
+    bool recoveryChecked_ = false;
+    bool recoveryLoading_ = false;
+    bool closeWhenLoaded_ = false;
+    bool closing_ = false;
+    bool closeApproved_ = false;
+    QMenu* gameMenu_;
+    QMenu* viewMenu_;
+    QToolBar* toolbar_;
+    QAction* newGame_;
+    QAction* undo_;
+    QAction* redo_;
+    QAction* claimDraw_;
+    QAction* retryRecovery_;
+    QAction* flip_;
+    QAction* darkBoard_;
+    QAction* chooseEngineAction_;
+    QAction* analyzeEngineAction_;
+    QAction* stopEngineAction_;
+    QAction* engineOptionsAction_;
+    QString pendingEngineProgram_;
+    QStringList engineArguments_;
+    QStringList pendingEngineArguments_;
+    QString pendingEngineArgumentsText_;
+    bool engineShutdownRequested_ = false;
+    bool engineShutdownComplete_ = false;
+    bool engineConfigurationInitialized_ = false;
+    bool restoredGeometry_ = false;
+};

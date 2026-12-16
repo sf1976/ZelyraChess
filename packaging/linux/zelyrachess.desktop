@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=ZelyraChess
+GenericName=Chess
+GenericName[de]=Schach
+Comment=Play and explore chess offline
+Comment[de]=Schach offline spielen und erkunden
+Exec=zelyrachess
+Icon=zelyrachess
+Terminal=false
+Categories=Game;BoardGame;

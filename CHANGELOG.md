@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0] – 2026-12-16
+
+- Ein Qt-freier PGN-Kern liest und schreibt einzelne Standardpartien mit Tags, legalen SAN-Zügen, Kommentaren, NAGs und verschachtelten RAV-Varianten. Parsergrenzen, Formatregeln und Fehlerverhalten siehe `docs/protocols/pgn.md`.
+- CMake integriert `pgn_tests` mit semantischen Roundtrips, Fehlerfällen, Ressourcengrenzen und deterministischem Mutationslauf. Clang/libFuzzer prüft den Parser in CI.
+- Lokale Debug-, Release/Perft- und Core-ASan/UBSan-Suiten bestanden; 50.000 PGN-Fuzz-Eingaben liefen ohne Fehler. GitHub-CI und Veröffentlichung stehen noch aus.
+
 ## [0.3.3] – 2026-12-16
 
 - Engine-gegen-Engine-Partien laufen über zwei separat gestartete UCI-Prozesse und jeweils eine Suche zur Zeit.
@@ -8,7 +14,7 @@
 - Automatische Recovery-Sicherung bewahrt die Partiezüge und Ergebnisse jeder Engine-Partie atomar.
 - Fake-Engine-Tests spielen eine vollständige Partie bis zum Matt; weitere Tests decken Uhrenlimits, Flagfall mit Verwerfen verspäteter Züge, illegale Züge, Shutdown und UI-Recovery ab.
 
-Lokale Debug-, Release-, Sanitizer-, X11- und Weston-Wayland-Prüfungen bestanden; GitHub-CI und Veröffentlichung stehen aus.
+Lokale Debug-, Release-, Sanitizer-, X11- und Weston-Wayland-Prüfungen bestanden. GitHub Actions Run `49915528443` einschließlich Publish erfolgreich; [v0.3.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.3) veröffentlicht.
 
 ## [0.3.2] – 2026-12-16
 

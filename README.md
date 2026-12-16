@@ -1,8 +1,8 @@
-# ZelyraChess 0.3.3
+# ZelyraChess 0.4.0
 
 **Die erste Foundation-Version einer nativen, offline nutzbaren Schachanwendung für Linux.**
 
-ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.3.3 ergänzt Engine-gegen-Engine-Partien mit zwei getrennten UCI-Prozessen, legal validierten und abwechselnden Zügen sowie automatischer Sitzungssicherung. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt offene Arbeiten.
+ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.4.0 ergänzt einen Qt-freien PGN-Kern, der einzelne Standardpartien samt legalen Zügen, Kommentaren, NAGs und rekursiven Varianten einliest und semantisch erhält. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt offene Arbeiten.
 
 ## Was heute funktioniert
 
@@ -21,10 +21,10 @@ ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unab
 - Engine-Spielstärkeprofile verwenden dynamisch angekündigte `Skill Level`, `UCI_Elo` und `UCI_LimitStrength`-Optionen. Profilstufen sind relativ zum Wertebereich der konkreten Engine und stellen keine FIDE-Elo-Angabe dar. Profile werden pro Engine lokal gespeichert.
 - Optionales Pondering nutzt eine legale Engine-Vorhersage, sofern die Engine die UCI-Option `Ponder` anbietet. Bei passender menschlicher Antwort verwendet ZelyraChess `ponderhit`; bei abweichendem Zug wird die Spekulation gestoppt und auf der aktuellen Stellung neu gesucht.
 - UCI-Optionen werden dynamisch erkannt, validiert und lokal pro Engine gespeichert. Profile, Ressourcenwerte und Einstellungen bleiben im Benutzerprofil; Engines laufen als getrennte Prozesse ohne Shell.
-- Eine andockbare Zugliste zeigt die gespielten Züge in SAN. Eine verschiebbare Werkzeugleiste bietet Neue Partie, Undo, Redo und Brett drehen; Fenster-, Dock- und Brettfarb-Einstellungen werden lokal gespeichert. FEN-Import und -Export sowie SAN- und UCI-Notation sind als Kernschnittstellen vorhanden; ein FEN- oder PGN-Dialog fehlt noch.
+- Eine andockbare Zugliste zeigt die gespielten Züge in SAN. Eine verschiebbare Werkzeugleiste bietet Neue Partie, Undo, Redo und Brett drehen; Fenster-, Dock- und Brettfarb-Einstellungen werden lokal gespeichert. FEN-Import/-Export und SAN/UCI-Notation sind Kernschnittstellen. Der neue Qt-freie PGN-Kern verarbeitet einzelne Partien mit legalen SAN-Zügen, Tags, Kommentaren, NAGs und verschachtelten Varianten; eine PGN-Dateiauswahl und Variantenansicht in der GUI folgen später.
 - Ein eigener skalierbarer SVG-Figurensatz sowie helle und dunkle Brettfarbsätze sind enthalten. Das Anwendungsdesign (System/Hell/Dunkel) und die Sprache (System/English/Deutsch) lassen sich zur Laufzeit umstellen und werden lokal gespeichert. `--version` gibt die Programmversion aus.
 
-**Noch nicht vorhanden:** Turnierplaner und parallele Engine-Partien, Mehrzeilen-MultiPV, PGN-Dateien, Datenbank, vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen, Chess960 und Distributionspakete (DEB/AppImage/Flatpak). Uhrstände werden bei Absturz-Wiederherstellung noch nicht gespeichert. Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
+**Noch nicht vorhanden:** Turnierplaner und parallele Engine-Partien, Mehrzeilen-MultiPV, PGN-Dateiverwaltung in der GUI, Variantenbaum und Navigation, Datenbank, vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen, Chess960 und Distributionspakete (DEB/AppImage/Flatpak). Uhrstände werden bei Absturz-Wiederherstellung noch nicht gespeichert. Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
 
 ## Voraussetzungen
 

@@ -6,7 +6,7 @@ Die Standardzugerzeugung lebt im Kern; die lineare Sitzungshistorie liegt im Gam
 
 Die UCI-Zugnotation liegt in `core/notation`; sie prüft Ein- und Ausgabe gegen legale Standardzüge. Sie ist unabhängig von einem späteren UCI-Prozessadapter und unterstützt weder Nullzüge noch Chess960.
 
-SAN wird für legale Standardschachzüge in `core/notation` kanonisch erzeugt und strikt gelesen. PGN-Import, tolerante Varianten und Darstellung im Spielverlauf sind noch nicht integriert.
+SAN wird für legale Standardschachzüge in `core/notation` kanonisch erzeugt und strikt gelesen. `core/notation/pgn` verarbeitet eine einzelne begrenzte PGN-Partie und erzeugt einen eigenständigen RAV-Baum mit `chess::Move`-Werten, Kommentaren, NAGs, Tags und Ergebnis. Der Parser verwendet kanonisch/legales SAN statt heuristischer Zugannahmen; die GUI-Verknüpfung und interaktive Variantenverwaltung bleiben getrennte Arbeitspakete. Parserformat und Grenzen siehe [PGN-Protokollnotiz](docs/protocols/pgn.md).
 
 Remisansprüche sind temporäre Ereignisse der linearen `Game`-Sitzung. Ein angekündigter Zug wird geprüft, aber nicht ausgeführt. Vereinbarte Remis und Aufgaben werden als externe Partieergebnisse in Session V2 gesichert; vollständige Variantenpersistenz ist noch nicht implementiert.
 

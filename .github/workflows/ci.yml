@@ -24,6 +24,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang
       - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-fen.sh
       - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-session.sh
+      - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-pgn.sh
   publish:
     if: startsWith(github.ref, 'refs/heads/release/v')
     needs: [linux, fuzz]

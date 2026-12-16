@@ -1,0 +1,4 @@
+[Event "nested RAV"]
+[Result "*"]
+
+1. d4 d5 (1... Nf6 2. c4 e6) 2. c4 (2. Nf3 Nf6 (2... e6)) *

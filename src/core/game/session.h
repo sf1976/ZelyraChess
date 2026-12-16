@@ -15,12 +15,12 @@ struct SessionSnapshot {
     std::size_t index;
     std::optional<ClaimSnapshot> claim;
     std::optional<Outcome> finalOutcome;
+    struct TreeNode { std::size_t parent; std::size_t order; std::string uci; std::optional<Outcome> finalOutcome; };
+    bool hasGameTree = false;
+    std::vector<TreeNode> treeNodes;
+    std::size_t selectedNodeId = 0;
+    std::optional<Outcome> rootOutcome;
 };
 // A compact immutable copy can be passed to a worker without copying all board states.
 [[nodiscard]] SessionSnapshot makeSessionSnapshot(const Game& game);
-[[nodiscard]] std::optional<std::string> serializeSession(const SessionSnapshot& snapshot);
-
-// V2 adds final external results; V1 sessions remain readable. Input is treated as untrusted.
-[[nodiscard]] std::optional<std::string> serializeSession(const Game& game);
-[[nodiscard]] std::optional<Game> deserializeSession(std::string_view data);
-}
+[[nodiscard]] std::optional<

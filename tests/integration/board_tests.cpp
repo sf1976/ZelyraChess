@@ -73,6 +73,8 @@ private slots:
         QCOMPARE(QObject::tr("Game"), QString::fromUtf8("Partie"));
         QCOMPARE(QObject::tr("Retry recovery"), QString::fromUtf8("Wiederherstellung erneut versuchen"));
         QCOMPARE(QObject::tr("Recovery is taking longer than expected…"), QString::fromUtf8("Die Wiederherstellung dauert länger als erwartet…"));
+        QCOMPARE(QObject::tr("Start position"), QString::fromUtf8("Ausgangsstellung"));
+        QCOMPARE(QObject::tr(" (variation)"), QString::fromUtf8(" (Variante)"));
         QMainWindow window; auto* board=new Board(&window); window.setCentralWidget(board); board->refresh();
         QCOMPARE(window.statusBar()->currentMessage(), QString::fromUtf8("Weiß am Zug"));
         QCoreApplication::removeTranslator(&translator);
@@ -122,10 +124,12 @@ private slots:
         auto square=[&](int f,int r){return QPoint(ox+f*cell+cell/2,oy+(7-r)*cell+cell/2);};
         QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,1));
         QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,3));
-        auto* history=window.findChild<QListWidget*>("moveHistory"); QVERIFY(history);
-        QCOMPARE(history->count(),1); QCOMPARE(history->item(0)->text(),QString("1. e4"));
-        board->undo(); QCOMPARE(history->count(),0);
-        board->redo(); QCOMPARE(history->count(),1);
+        auto* history=window.findChild<QTreeWidget*>("moveHistory"); QVERIFY(history);
+        QCOMPARE(history->topLevelItemCount(),1);
+        QCOMPARE(history->topLevelItem(0)->childCount(),1);
+        QCOMPARE(history->topLevelItem(0)->child(0)->text(0),QString("1. e4"));
+        board->undo(); QCOMPARE(history->topLevelItem(0)->childCount(),1); // The move remains available as a redo branch.
+        board->redo(); QCOMPARE(history->topLevelItem(0)->childCount(),1);
         auto answer=[](QMessageBox::StandardButton choice) {
             QTimer::singleShot(0,[choice] { if (auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) dialog->button(choice)->click(); });
         };
@@ -136,13 +140,33 @@ private slots:
         QVERIFY(!settings.contains("window/docks_v1"));
         answer(QMessageBox::Yes); board->requestNewGame();
         QCOMPARE(window.statusBar()->currentMessage(),QString("White to move"));
-        QCOMPARE(history->count(),0);
+        QCOMPARE(history->topLevelItem(0)->childCount(),0);
         QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,1));
         QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,3));
         answer(QMessageBox::Yes); QVERIFY(window.close());
         QVERIFY(!window.isVisible());
         QVERIFY(settings.contains("window/geometry_v1"));
         QVERIFY(settings.contains("window/docks_v1"));
+    }
+    void variationTreeNavigation() {
+        GameWindow window; auto* board = window.board();
+        auto* tree = window.findChild<QTreeWidget*>("moveHistory"); QVERIFY(tree);
+        window.resize(900,700); window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QVERIFY(board->playMove({12,28}));
+        QVERIFY(board->playMove({52,36}));
+        board->undo();
+        QVERIFY(board->playMove({51,35}));
+        auto* root = tree->topLevelItem(0); QVERIFY(root);
+        QCOMPARE(root->childCount(), 1);
+        auto* e4 = root->child(0);
+        QCOMPARE(e4->text(0), QString("1. e4"));
+        QCOMPARE(e4->childCount(), 2);
+        QVERIFY(e4->child(1)->text(0).contains(QStringLiteral("variation"), Qt::CaseInsensitive));
+        tree->setCurrentItem(e4);
+        QCOMPARE(board->sanHistory(), (std::vector<std::string>{"e4"}));
+        QCOMPARE(board->currentPosition().sideToMove(), 'b');
+        QVERIFY(board->playMove({51,35}));
+        QCOMPARE(tree->topLevelItem(0)->child(0)->childCount(), 2); // Replaying an existing branch does not duplicate it.
     }
     void toolbarActions() {
         GameWindow window; auto* board=window.board(); window.resize(800,720); window.show();
@@ -345,15 +369,16 @@ private slots:
             window.checkRecovery();
             QTRY_VERIFY_WITH_TIMEOUT(!window.recoveryPending(), 10000);
             answer.stop();
-            auto* history = window.findChild<QListWidget*>("moveHistory");
+            auto* history = window.findChild<QTreeWidget*>("moveHistory");
             QVERIFY(history);
-            QCOMPARE(history->count(), 1);
-            QCOMPARE(history->item(0)->text(), QString("1. e4"));
+            QCOMPARE(history->topLevelItemCount(), 1);
+            QCOMPARE(history->topLevelItem(0)->childCount(), 1);
+            QCOMPARE(history->topLevelItem(0)->child(0)->text(0), QString("1. e4"));
             QVERIFY(window.board()->canUndo());
             QVERIFY(window.board()->canRedo());
             window.board()->redo();
-            QCOMPARE(history->count(), 2);
-            QCOMPARE(history->item(1)->text(), QString("1... e5"));
+            QCOMPARE(history->topLevelItem(0)->child(0)->childCount(), 1);
+            QCOMPARE(history->topLevelItem(0)->child(0)->child(0)->text(0), QString("1... e5"));
             // Confirmed close removes the recovery file cleanly.
             QTimer::singleShot(0, [] {
                 if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
@@ -1024,342 +1049,3 @@ private slots:
             QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
             auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
             QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("accepted setoption name Threads value 2"),3000);
-            QVERIFY(output->toPlainText().contains("accepted setoption name Hash value 512"));
-            QVERIFY(output->toPlainText().contains("accepted setoption name MultiPV value 3"));
-        }
-        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
-    }
-    void engineOptionsPersistAndApplyOnNextStart() {
-        const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
-        if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
-        QTemporaryDir directory; QVERIFY(directory.isValid());
-        QSettings settings(directory.filePath("settings.ini"),QSettings::IniFormat);
-        {
-            GameWindow window(&settings,{}); window.resize(800,800); window.show();
-            QVERIFY(QTest::qWaitForWindowExposed(&window)); QVERIFY(window.startEngineProgram(program));
-            auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
-            QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
-            auto* action=window.findChild<QAction*>("actionEngineOptions"); QVERIFY(action);
-            QTimer::singleShot(0,[] {
-                auto* dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
-                auto* threads=dialog->findChild<QLineEdit*>("uciOption:Threads"); QVERIFY(threads); threads->setText("8");
-                auto* buttons=dialog->findChild<QDialogButtonBox*>(); QVERIFY(buttons); buttons->button(QDialogButtonBox::Ok)->click();
-            });
-            action->trigger();
-            auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
-            QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("accepted setoption name Threads value 8"),3000);
-            window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
-        }
-        QStringList optionKeys;
-        for(const auto& key:settings.allKeys()) if(key.startsWith(QStringLiteral("engine/options/"))) optionKeys.push_back(key);
-        QCOMPARE(optionKeys.size(),9);
-        auto threadKey=std::find_if(optionKeys.cbegin(),optionKeys.cend(),[](const QString& key) { return key.endsWith(QStringLiteral("/Threads")); });
-        QVERIFY(threadKey!=optionKeys.cend()); QCOMPARE(settings.value(*threadKey).toString(),QStringLiteral("8"));
-        {
-            GameWindow window(&settings,{}); window.resize(800,800); window.show();
-            QVERIFY(QTest::qWaitForWindowExposed(&window)); QVERIFY(window.startEngineProgram(program));
-            auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
-            QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("accepted setoption name Threads value 8"),3000);
-            window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
-        }
-    }
-    void realEngineAnalyzesThroughGui() {
-        const auto program=qEnvironmentVariable("ZELYRACHESS_REAL_UCI_ENGINE");
-        if(program.isEmpty()) QSKIP("set ZELYRACHESS_REAL_UCI_ENGINE to run the optional real-engine smoke test");
-        GameWindow window(nullptr,{}); window.resize(800,800); window.show();
-        const auto arguments=QProcess::splitCommand(qEnvironmentVariable("ZELYRACHESS_REAL_UCI_ARGS"));
-        QVERIFY(QTest::qWaitForWindowExposed(&window)); QVERIFY(window.startEngineProgram(program,arguments));
-        auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
-        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),10000);
-        auto* depth=window.findChild<QSpinBox*>("analysisDepth"); QVERIFY(depth); depth->setValue(4);
-        auto* action=window.findChild<QAction*>("actionAnalyzeEngine"); QVERIFY(action); action->trigger();
-        auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
-        QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("Best move:"),15000);
-        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),5000);
-    }
-    void recoveryQueueIsResponsiveAndOrdered() {
-        using Queue = zelyrachess::ui::RecoveryQueue;
-        Queue queue;
-        auto gate = std::make_shared<QSemaphore>();
-        auto started = std::make_shared<std::atomic_bool>(false);
-        struct ReleaseGate { std::shared_ptr<QSemaphore> gate; ~ReleaseGate() { gate->release(); } } releaseOnExit{gate};
-        auto secondRan = std::make_shared<std::atomic_bool>(false);
-        auto lastRan = std::make_shared<std::atomic_bool>(false);
-        QTimer::singleShot(3000, qApp, [gate] { gate->release(); }); // avoid hanging on test failure
-        std::vector<int> completed;
-        queue.submit([gate, started] { *started = true; gate->acquire(); return Queue::Result{true, std::nullopt}; },
-                     [&](Queue::Result result) { if (result.ok) completed.push_back(1); });
-        QTRY_VERIFY_WITH_TIMEOUT(started->load(), 1000);
-        queue.submit([secondRan] { *secondRan = true; return Queue::Result{true, std::nullopt}; },
-                     [&](Queue::Result) { completed.push_back(2); });
-        queue.submit([lastRan] { *lastRan = true; return Queue::Result{true, std::nullopt}; },
-                     [&](Queue::Result result) { if (result.ok) completed.push_back(3); });
-        bool eventDelivered = false;
-        QTimer::singleShot(0, [&] { eventDelivered = true; });
-        QTRY_VERIFY_WITH_TIMEOUT(eventDelivered, 1000);
-        QVERIFY(queue.busy());
-        gate->release();
-        QTRY_VERIFY_WITH_TIMEOUT(!queue.busy(), 5000);
-        QVERIFY(!secondRan->load()); QVERIFY(lastRan->load());
-        QCOMPARE(completed, (std::vector<int>{1,3}));
-    }
-    void queuedClearFollowsActiveSave() {
-        using Queue = zelyrachess::ui::RecoveryQueue;
-        QTemporaryDir directory; QVERIFY(directory.isValid());
-        zelyrachess::ui::SessionStore store(directory.filePath("recovery.zelyra"));
-        auto initial=Position::fromValidatedFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"); QVERIFY(initial);
-        zelyrachess::game::Game game(*initial); QVERIFY(game.play({12,28}));
-        const auto snapshot=zelyrachess::game::makeSessionSnapshot(game);
-        Queue queue;
-        auto gate=std::make_shared<QSemaphore>();
-        auto started=std::make_shared<std::atomic_bool>(false);
-        struct ReleaseGate { std::shared_ptr<QSemaphore> gate; ~ReleaseGate() { gate->release(); } } releaseOnExit{gate};
-        bool saved=false, cleared=false;
-        queue.submit([store,snapshot,gate,started] {
-            *started=true; gate->acquire(); return Queue::Result{store.save(snapshot),std::nullopt};
-        },[&](Queue::Result result) { saved=result.ok; });
-        QTRY_VERIFY_WITH_TIMEOUT(started->load(), 1000);
-        queue.submit([store] { return Queue::Result{store.clear(),std::nullopt}; },
-                     [&](Queue::Result result) { cleared=result.ok; });
-        gate->release();
-        QTRY_VERIFY_WITH_TIMEOUT(!queue.busy(), 10000);
-        QVERIFY(saved && cleared);
-        QVERIFY(!QFile::exists(store.filePath()));
-    }
-    void recoveryLeasePreventsConflictingWindows() {
-        QTemporaryDir directory; QVERIFY(directory.isValid());
-        const auto path = directory.filePath("recovery.zelyra");
-        auto initial=Position::fromValidatedFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"); QVERIFY(initial);
-        zelyrachess::game::Game game(*initial); QVERIFY(game.play({12,28}));
-        zelyrachess::ui::SessionStore store(path); QVERIFY(store.save(game));
-        QFile original(path); QVERIFY(original.open(QIODevice::ReadOnly)); const auto bytes=original.readAll(); original.close();
-        {
-            zelyrachess::ui::RecoveryLease owner(path); QVERIFY(owner.acquire());
-            QProcess probe;
-            auto environment=QProcessEnvironment::systemEnvironment();
-            environment.insert("ZELYRACHESS_TEST_LOCK_PATH",path);
-            environment.insert("ZELYRACHESS_TEST_LOCK_EXPECTED", "blocked");
-            probe.setProcessEnvironment(environment);
-            probe.start(QCoreApplication::applicationFilePath(), {"recoveryLockProbe"});
-            QVERIFY(probe.waitForFinished(10000));
-            QCOMPARE(probe.exitStatus(), QProcess::NormalExit);
-            QCOMPARE(probe.exitCode(), 0);
-            GameWindow window(nullptr,path); window.resize(640,680); window.show();
-            QVERIFY(QTest::qWaitForWindowExposed(&window));
-            bool warned=false;
-            QTimer answer;
-            QObject::connect(&answer,&QTimer::timeout,[&] {
-                if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
-                    warned=box->text().contains("could not be locked"); box->accept();
-                }
-            });
-            answer.start(10); window.checkRecovery();
-            QTRY_VERIFY_WITH_TIMEOUT(warned && !window.recoveryPending(),10000); answer.stop();
-            auto* board=window.board();
-            int cell=std::min(board->width(),board->height())/8;
-            int ox=(board->width()-cell*8)/2, oy=(board->height()-cell*8)/2;
-            QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,QPoint(ox+4*cell+cell/2,oy+6*cell+cell/2));
-            QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,QPoint(ox+4*cell+cell/2,oy+4*cell+cell/2));
-            QCOMPARE(board->currentPosition().at(4,3),'P');
-            QTimer::singleShot(0,[] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); });
-            QVERIFY(window.close());
-            QVERIFY(original.open(QIODevice::ReadOnly)); QCOMPARE(original.readAll(),bytes); original.close();
-        }
-        zelyrachess::ui::RecoveryLease next(path); QVERIFY(next.acquire());
-    }
-    void retryRecoveryAfterLockConflict() {
-        QTemporaryDir directory; QVERIFY(directory.isValid());
-        const auto path=directory.filePath("recovery.zelyra");
-        auto initial=Position::fromValidatedFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"); QVERIFY(initial);
-        zelyrachess::game::Game game(*initial); QVERIFY(game.play({12,28}));
-        zelyrachess::ui::SessionStore store(path); QVERIFY(store.save(game));
-        auto owner=std::make_unique<zelyrachess::ui::RecoveryLease>(path); QVERIFY(owner->acquire());
-        GameWindow window(nullptr,path); window.resize(640,680); window.show();
-        QVERIFY(QTest::qWaitForWindowExposed(&window));
-        int warnings=0; bool restoredPrompt=false;
-        QTimer answer;
-        QObject::connect(&answer,&QTimer::timeout,[&] {
-            if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
-                if (box->text().contains("could not be locked")) { ++warnings; box->accept(); }
-                else if (auto* yes=box->button(QMessageBox::Yes)) { restoredPrompt=true; yes->click(); }
-            }
-        });
-        answer.start(10); window.checkRecovery();
-        QTRY_VERIFY_WITH_TIMEOUT(warnings==1 && !window.recoveryPending(),10000);
-        auto* retry=window.findChild<QAction*>("actionRetryRecovery"); QVERIFY(retry && retry->isVisible() && retry->isEnabled());
-        retry->trigger();
-        QTRY_VERIFY_WITH_TIMEOUT(warnings==2 && !window.recoveryPending(),10000);
-        auto* board=window.board(); int cell=std::min(board->width(),board->height())/8;
-        int ox=(board->width()-cell*8)/2, oy=(board->height()-cell*8)/2;
-        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,QPoint(ox+4*cell+cell/2,oy+6*cell+cell/2));
-        QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,QPoint(ox+4*cell+cell/2,oy+4*cell+cell/2));
-        QVERIFY(!retry->isEnabled());
-        board->undo(); QVERIFY(!retry->isEnabled()); // redo history remains unsaved
-        board->requestNewGame(); QVERIFY(retry->isEnabled());
-        restoredPrompt=false; owner.reset(); retry->trigger();
-        QTRY_VERIFY_WITH_TIMEOUT(restoredPrompt && !window.recoveryPending(),10000);
-        QVERIFY(!retry->isVisible());
-        QCOMPARE(board->currentPosition().at(4,3),'P');
-        answer.stop();
-    }
-    void recoveryAfterOwnerIsKilled() {
-        QTemporaryDir directory; QVERIFY(directory.isValid());
-        const auto path=directory.filePath("recovery.zelyra");
-        const auto marker=directory.filePath("ready");
-        QProcess owner;
-        auto environment=QProcessEnvironment::systemEnvironment();
-        environment.insert("ZELYRACHESS_TEST_LOCK_PATH",path);
-        environment.insert("ZELYRACHESS_TEST_LOCK_EXPECTED","hold");
-        environment.insert("ZELYRACHESS_TEST_LOCK_MARKER",marker);
-        owner.setProcessEnvironment(environment);
-        owner.start(QCoreApplication::applicationFilePath(),{"recoveryLockProbe"});
-        QVERIFY(owner.waitForStarted(10000));
-        QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(marker),10000);
-        QFile saved(path); QVERIFY(saved.open(QIODevice::ReadOnly));
-        const auto bytes=saved.readAll(); saved.close(); QVERIFY(!bytes.isEmpty());
-        {
-            zelyrachess::ui::RecoveryLease competing(path);
-            QVERIFY(!competing.acquire());
-        }
-        owner.kill(); QVERIFY(owner.waitForFinished(10000));
-        QCOMPARE(owner.exitStatus(),QProcess::CrashExit);
-        QVERIFY(saved.open(QIODevice::ReadOnly)); QCOMPARE(saved.readAll(),bytes); saved.close();
-        GameWindow window(nullptr,path); window.resize(640,680); window.show();
-        QVERIFY(QTest::qWaitForWindowExposed(&window));
-        bool restored=false;
-        QTimer answer;
-        QObject::connect(&answer,&QTimer::timeout,[&] {
-            if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
-                if (auto* yes=box->button(QMessageBox::Yes)) { restored=true; yes->click(); }
-                else box->accept();
-            }
-        });
-        answer.start(10); window.checkRecovery();
-        QTRY_VERIFY_WITH_TIMEOUT(restored && !window.recoveryPending(),10000);
-        answer.stop();
-        QCOMPARE(window.board()->currentPosition().at(4,3),'P');
-        QVERIFY(saved.open(QIODevice::ReadOnly)); QCOMPARE(saved.readAll(),bytes);
-    }
-    void recoveryLockProbe() {
-        const auto path=qEnvironmentVariable("ZELYRACHESS_TEST_LOCK_PATH");
-        if (path.isEmpty()) QSKIP("only used by the separate-process lock test");
-        zelyrachess::ui::RecoveryLease lease(path);
-        if (qEnvironmentVariable("ZELYRACHESS_TEST_LOCK_EXPECTED")=="hold") {
-            QVERIFY(lease.acquire());
-            auto initial=Position::fromValidatedFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"); QVERIFY(initial);
-            zelyrachess::game::Game game(*initial); QVERIFY(game.play({12,28}));
-            zelyrachess::ui::SessionStore store(path); QVERIFY(store.save(game));
-            QFile marker(qEnvironmentVariable("ZELYRACHESS_TEST_LOCK_MARKER"));
-            QVERIFY(marker.open(QIODevice::WriteOnly)); QCOMPARE(marker.write("ready"),qint64(5)); marker.close();
-            QEventLoop loop; QTimer::singleShot(15000,&loop,&QEventLoop::quit); loop.exec();
-            QFAIL("owner process was not terminated by the parent test");
-        }
-        QCOMPARE(lease.acquire(),qEnvironmentVariable("ZELYRACHESS_TEST_LOCK_EXPECTED") != "blocked");
-    }
-    void recoveryWriteFailureIsVisible() {
-        QTemporaryDir directory; QVERIFY(directory.isValid());
-        zelyrachess::ui::SessionStore unreadable(directory.path());
-        QCOMPARE(unreadable.load().status, zelyrachess::ui::SessionStore::LoadStatus::ReadError);
-        QSettings settings(directory.filePath("settings.ini"), QSettings::IniFormat);
-        const auto path = directory.filePath("recovery.zelyra");
-        GameWindow window(&settings, path);
-        auto* board = window.board(); window.resize(640, 680); window.show();
-        QVERIFY(QTest::qWaitForWindowExposed(&window));
-        window.checkRecovery();
-        QTRY_VERIFY_WITH_TIMEOUT(!window.recoveryPending(), 10000);
-        QVERIFY(QDir().mkdir(path)); // obstruct the destination after the lock is acquired
-        int cell = std::min(board->width(), board->height()) / 8;
-        int ox = (board->width() - cell * 8) / 2, oy = (board->height() - cell * 8) / 2;
-        auto square = [&](int f, int r) { return QPoint(ox + f * cell + cell / 2, oy + (7 - r) * cell + cell / 2); };
-        QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, square(4, 1));
-        bool sawWarning = false;
-        QTimer answer;
-        QObject::connect(&answer, &QTimer::timeout, [&] {
-            if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
-                sawWarning = box->text().contains("could not be updated"); box->accept();
-            }
-        });
-        answer.start(10);
-        QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, square(4, 3));
-        QTRY_VERIFY_WITH_TIMEOUT(sawWarning && !window.recoveryPending(), 10000);
-        answer.stop();
-        auto* indicator = window.findChild<QLabel*>("recoveryStatus");
-        QVERIFY(indicator && indicator->isVisible());
-        QCOMPARE(indicator->text(), QString("Recovery unavailable"));
-        QVERIFY(QFileInfo(path).isDir());
-    }
-    void languageSelectionAndCompleteness() {
-        QTemporaryDir directory;
-        QVERIFY(directory.isValid());
-        QSettings settings(directory.filePath("lang.ini"), QSettings::IniFormat);
-        {
-            zelyrachess::ui::LanguageController controller(*qApp, settings, QCoreApplication::applicationDirPath());
-            GameWindow window(&settings);
-            controller.setChangedHandler([&] { window.retranslateUi(); });
-            QVERIFY(controller.apply(zelyrachess::ui::LanguageController::Language::German));
-            QVERIFY(controller.germanActive());
-            QCOMPARE(settings.value("appearance/language_v1").toString(), QString("de"));
-            QCOMPARE(window.statusBar()->currentMessage(), QString::fromUtf8("Weiß am Zug"));
-            auto* dock = window.findChild<QDockWidget*>("moveHistoryDock");
-            QVERIFY(dock);
-            QCOMPARE(dock->windowTitle(), QString::fromUtf8("Zugliste"));
-            // Verify key new translations are present in the compiled QM catalog.
-            for (const char* qobjKey : {"Game", "New game", "Undo", "Redo", "Claim draw", "Offer draw", "Resign", "Play against engine…", "Time control…", "Playing strength…", "Pondering", "View",
-                                        "Flip board", "Dark board", "Application theme", "Language",
-                                        "Move history", "Restore game?", "Recovery failed", "Recovery unavailable"}) {
-                QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey) || QString::fromUtf8(qobjKey) == "ZelyraChess", qobjKey);
-            }
-            for (const char* wKey : {"White to move", "Black to move", "Checkmate", "Stalemate", "Draw agreed", "White resigned", "Black resigned", "Both players agree to end this game as a draw?", "%1 resigns. End the game?", "Playing strength", "Beginner", "Casual", "Club", "Strong", "Full strength", "Choose an engine-specific playing profile:", "This engine did not advertise a supported skill or Elo option. Its playing strength cannot be changed here.", "The engine rejected one or more strength settings.", "Could not construct a ponder position.", "Choose your side:", "Local game", "Engine unavailable", "White: %1", "Black: %1", "No clock",
-                                     "Draw: insufficient material", "Draw: dead position", "Chessboard"}) {
-                QVERIFY2(QWidget::tr(wKey) != QString::fromUtf8(wKey), wKey);
-            }
-            QVERIFY(controller.apply(zelyrachess::ui::LanguageController::Language::English));
-            QVERIFY(!controller.germanActive());
-            QCOMPARE(window.statusBar()->currentMessage(), QString("White to move"));
-            QCOMPARE(dock->windowTitle(), QString("Move history"));
-        }
-        // Persistence check on fresh LanguageController.
-        {
-            zelyrachess::ui::LanguageController restored(*qApp, settings, QCoreApplication::applicationDirPath());
-            QCOMPARE(restored.language(), zelyrachess::ui::LanguageController::Language::English);
-            QVERIFY(!restored.germanActive());
-        }
-    }
-    void darkBoardPersistenceAndKeyboard() {
-        QTemporaryDir directory;
-        QVERIFY(directory.isValid());
-        const auto settingsPath = directory.filePath("dark.ini");
-        {
-            QSettings settings(settingsPath, QSettings::IniFormat);
-            GameWindow window(&settings);
-            auto* dark = window.findChild<QAction*>("actionDarkBoard");
-            QVERIFY(dark);
-            QVERIFY(!window.board()->isDark());
-            dark->trigger();
-            QVERIFY(window.board()->isDark());
-            settings.sync();
-        }
-        {
-            QSettings settings(settingsPath, QSettings::IniFormat);
-            GameWindow window(&settings);
-            QVERIFY(window.board()->isDark());
-            auto* board = window.board();
-            window.resize(640, 680);
-            window.show();
-            QVERIFY(QTest::qWaitForWindowExposed(&window));
-            board->setFocus();
-            QVERIFY(board->accessibleDescription().contains("e2"));
-            QTest::keyClick(board, Qt::Key_Space);
-            QCOMPARE(board->selectedSquare(), 12);
-            QVERIFY(board->accessibleDescription().contains("Selected square e2"));
-            QTest::keyClick(board, Qt::Key_Escape);
-            QCOMPARE(board->selectedSquare(), -1);
-            board->flip();
-            // On a flipped board, Key_Up moves toward rank 1 (from e2 to e1).
-            QTest::keyClick(board, Qt::Key_Up);
-            QCOMPARE(board->keyboardSquare(), 4);
-        }
-    }
-};
-QTEST_MAIN(BoardTests)
-#include "board_tests.moc"

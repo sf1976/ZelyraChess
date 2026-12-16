@@ -265,6 +265,14 @@
       <translation>Zugliste</translation>
     </message>
     <message>
+      <source>Start position</source>
+      <translation>Ausgangsstellung</translation>
+    </message>
+    <message>
+      <source> (variation)</source>
+      <translation> (Variante)</translation>
+    </message>
+    <message>
       <source>Language</source>
       <translation>Sprache</translation>
     </message>
@@ -348,145 +356,4 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Bullet — 3 min + 2 sec Fischer</source><translation>Bullet — 3 Minuten + 2 Sekunden Fischer</translation></message>
     <message><source>Blitz — 5 min + 3 sec Fischer</source><translation>Blitz — 5 Minuten + 3 Sekunden Fischer</translation></message>
     <message><source>Rapid — 10 min Fischer</source><translation>Schnellschach — 10 Minuten Fischer</translation></message>
-    <message><source>Classical — 90 min / 40 moves, then 30 min</source><translation>Klassisch — 90 Minuten / 40 Züge, danach 30 Minuten</translation></message>
-    <message><source>Bronstein — 5 min + 2 sec delay</source><translation>Bronstein — 5 Minuten + 2 Sekunden Verzögerung</translation></message>
-    <message><source>Time control selected for the next game.</source><translation>Bedenkzeit für die nächste Partie ausgewählt.</translation></message>
-    <message><source>Clock disabled for the next game.</source><translation>Für die nächste Partie ist die Uhr deaktiviert.</translation></message>
-    <message><source>Recovered game clock starts from the selected time control.</source><translation>Die Uhr der wiederhergestellten Partie startet mit der ausgewählten Bedenkzeit.</translation></message>
-    <message><source>White clock</source><translation>Uhr von Weiß</translation></message>
-    <message><source>Black clock</source><translation>Uhr von Schwarz</translation></message>
-    <message><source>White: %1</source><translation>Weiß: %1</translation></message>
-    <message><source>Black: %1</source><translation>Schwarz: %1</translation></message>
-    <message><source>Draw on time: the opponent cannot mate</source><translation>Remis auf Zeit: Der Gegner kann nicht mattsetzen</translation></message>
-    <message><source>Draw agreed</source><translation>Remis vereinbart</translation></message>
-    <message><source>White resigned</source><translation>Weiß hat aufgegeben</translation></message>
-    <message><source>Black resigned</source><translation>Schwarz hat aufgegeben</translation></message>
-    <message><source>%1 loses on time</source><translation>%1 verliert auf Zeit</translation></message>
-    <message><source>Choose your side:</source><translation>Wähle deine Farbe:</translation></message>
-    <message><source>Local game</source><translation>Lokale Partie</translation></message>
-    <message><source>Engine unavailable</source><translation>Engine nicht verfügbar</translation></message>
-    <message><source>You are White</source><translation>Du spielst Weiß</translation></message>
-    <message><source>You are Black</source><translation>Du spielst Schwarz</translation></message>
-    <message><source>vs. %1 — %2</source><translation>gegen %1 — %2</translation></message>
-    <message><source>Engine is thinking…</source><translation>Engine denkt…</translation></message>
-    <message><source>Could not start the engine move.</source><translation>Der Engine-Zug konnte nicht gestartet werden.</translation></message>
-    <message><source>The engine move could not be applied to the current game.</source><translation>Der Engine-Zug konnte nicht auf die aktuelle Partie angewendet werden.</translation></message>
-    <message><source>The engine stopped responding. The game has been switched to local play.</source><translation>Die Engine antwortet nicht mehr. Die Partie wurde auf lokales Spiel umgestellt.</translation></message>
-    <message>
-      <source> — check</source>
-      <translation> – Schach</translation>
-    </message>
-    <message>
-      <source> — draw may be claimed</source>
-      <translation> – Remis kann beansprucht werden</translation>
-    </message>
-    <message>
-      <source>%1 — intended move %2</source>
-      <translation>%1 – angekündigter Zug %2</translation>
-    </message>
-    <message>
-      <source>50-move rule</source>
-      <translation>50-Züge-Regel</translation>
-    </message>
-    <message>
-      <source>Bishop</source>
-      <translation>Läufer</translation>
-    </message>
-    <message>
-      <source>Black to move</source>
-      <translation>Schwarz am Zug</translation>
-    </message>
-    <message>
-      <source>Checkmate</source>
-      <translation>Schachmatt</translation>
-    </message>
-    <message>
-      <source>Choose the claim:</source>
-      <translation>Anspruch auswählen:</translation>
-    </message>
-    <message>
-      <source>Claim draw</source>
-      <translation>Remis beanspruchen</translation>
-    </message>
-    <message>
-      <source>Draw claimed: 50-move rule</source>
-      <translation>Remis beansprucht: 50-Züge-Regel</translation>
-    </message>
-    <message>
-      <source>Draw claimed: threefold repetition</source>
-      <translation>Remis beansprucht: dreifache Wiederholung</translation>
-    </message>
-    <message>
-      <source>Draw: 75-move rule</source>
-      <translation>Remis: 75-Züge-Regel</translation>
-    </message>
-    <message>
-      <source>Draw: fivefold repetition</source>
-      <translation>Remis: fünffache Wiederholung</translation>
-    </message>
-    <message>
-      <source>Draw: insufficient material</source>
-      <translation>Remis: unzureichendes Material</translation>
-    </message>
-    <message>
-      <source>Draw: dead position</source>
-      <translation>Remis: tote Stellung</translation>
-    </message>
-    <message>
-      <source>Chessboard</source>
-      <translation>Schachbrett</translation>
-    </message>
-    <message>
-      <source>Focus square %1</source>
-      <translation>Fokusfeld %1</translation>
-    </message>
-    <message>
-      <source>Selected square %1</source>
-      <translation>Ausgewähltes Feld %1</translation>
-    </message>
-    <message>
-      <source>Knight</source>
-      <translation>Springer</translation>
-    </message>
-    <message>
-      <source>No valid draw claim is available.</source>
-      <translation>Kein gültiger Remisanspruch verfügbar.</translation>
-    </message>
-    <message>
-      <source>Promote to:</source>
-      <translation>Umwandeln in:</translation>
-    </message>
-    <message>
-      <source>Promotion</source>
-      <translation>Bauernumwandlung</translation>
-    </message>
-    <message>
-      <source>Queen</source>
-      <translation>Dame</translation>
-    </message>
-    <message>
-      <source>Rook</source>
-      <translation>Turm</translation>
-    </message>
-    <message>
-      <source>Stalemate</source>
-      <translation>Patt</translation>
-    </message>
-    <message>
-      <source>Threefold repetition</source>
-      <translation>Dreifache Wiederholung</translation>
-    </message>
-    <message>
-      <source>White to move</source>
-      <translation>Weiß am Zug</translation>
-    </message>
-    <message>
-      <source>Discard game?</source>
-      <translation>Partie verwerfen?</translation>
-    </message>
-    <message>
-      <source>The current game is not saved. Discard it?</source>
-      <translation>Die aktuelle Partie ist nicht gespeichert. Soll sie verworfen werden?</translation>
-    </message>
-  </context>
-</TS>
+    <message><source>Classical — 90 min / 

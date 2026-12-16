@@ -57,6 +57,14 @@ public:
     }
     void undo() { if (game_.undo()) { selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); } }
     void redo() { if (game_.redo()) { selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); } }
+    bool selectGameNode(std::size_t nodeId) {
+        if (!game_.selectNode(nodeId)) return false;
+        selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); return true;
+    }
+    bool reorderGameVariations(std::size_t parentId, const std::vector<std::size_t>& order) {
+        return game_.reorderVariations(parentId, order);
+    }
+    void notifyGameTreeChanged() { refresh(); notifyGameChanged(); }
     bool finishGame(Outcome result) {
         if (!game_.finish(result)) return false;
         selected_ = -1; dragging_ = false; refresh(); notifyGameChanged();
@@ -206,90 +214,4 @@ protected:
                 if (!ok) return;
                 chosen.promotion = "qrbn"[choices.indexOf(choice)];
             }
-            const bool played = game_.play(chosen);
-            selected_ = -1;
-            dragging_ = false;
-            if (played) notifyGameChanged();
-        } else {
-            selected_ = std::any_of(moves.begin(), moves.end(), [&](Move m) { return m.from == sq; }) ? sq : -1;
-        }
-        refresh();
-    }
-    void mouseMoveEvent(QMouseEvent* event) override {
-        if (!dragEnabled_ || selected_ < 0 || !(event->buttons() & Qt::LeftButton)) return;
-        if ((event->position().toPoint() - dragStart_).manhattanLength() >= QApplication::startDragDistance()) {
-            dragging_ = true;
-            dragPos_ = event->position().toPoint();
-            update();
-        }
-    }
-    void mouseReleaseEvent(QMouseEvent* event) override {
-        if (event->button() != Qt::LeftButton || !dragEnabled_) return;
-        dragEnabled_ = false;
-        const bool wasDragging = dragging_;
-        dragging_ = false;
-        if ((event->position().toPoint() - dragStart_).manhattanLength() < QApplication::startDragDistance()) {
-            if (wasDragging) update();
-            return;
-        }
-        QMouseEvent click(QEvent::MouseButtonPress, event->position(), event->globalPosition(), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-        mousePressEvent(&click);
-        dragEnabled_ = false;
-        dragging_ = false;
-    }
-    void keyPressEvent(QKeyEvent* event) override {
-        int file = keyboardSquare_ % 8, rank = keyboardSquare_ / 8;
-        const int direction = flipped_ ? -1 : 1;
-        switch (event->key()) {
-        case Qt::Key_Left: file = std::clamp(file - direction, 0, 7); break;
-        case Qt::Key_Right: file = std::clamp(file + direction, 0, 7); break;
-        case Qt::Key_Up: rank = std::clamp(rank + direction, 0, 7); break;
-        case Qt::Key_Down: rank = std::clamp(rank - direction, 0, 7); break;
-        case Qt::Key_Escape:
-            selected_ = -1;
-            dragging_ = false;
-            updateAccessibility();
-            update();
-            return;
-        case Qt::Key_Space: case Qt::Key_Return: case Qt::Key_Enter: {
-            const int cell = std::min(width(), height()) / 8;
-            if (cell <= 0) return;
-            const int ox = (width() - cell * 8) / 2, oy = (height() - cell * 8) / 2;
-            const int col = flipped_ ? 7 - file : file, row = flipped_ ? rank : 7 - rank;
-            const QPointF point(ox + col * cell + cell / 2, oy + row * cell + cell / 2);
-            QMouseEvent click(QEvent::MouseButtonPress, point, mapToGlobal(point.toPoint()), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-            mousePressEvent(&click);
-            dragEnabled_ = false;
-            dragging_ = false;
-            return;
-        }
-        default: QWidget::keyPressEvent(event); return;
-        }
-        keyboardSquare_ = rank * 8 + file;
-        updateAccessibility();
-        update();
-    }
-private:
-    static QString squareName(int sq) {
-        if (sq < 0 || sq >= 64) return {};
-        return QString("%1%2").arg(QChar::fromLatin1(static_cast<char>('a' + sq % 8))).arg(sq / 8 + 1);
-    }
-    void updateAccessibility() { updateAccessibility(statusText()); }
-    void updateAccessibility(const QString& status) {
-        setAccessibleName(tr("Chessboard"));
-        QString desc = status + QStringLiteral(". ") + tr("Focus square %1").arg(squareName(keyboardSquare_));
-        if (selected_ >= 0) desc += QStringLiteral(". ") + tr("Selected square %1").arg(squareName(selected_));
-        setAccessibleDescription(desc);
-    }
-    void notifyGameChanged() { if (gameChanged_) gameChanged_(); }
-    Game game_;
-    std::function<void()> gameChanged_;
-    std::map<char, std::unique_ptr<QSvgRenderer>> pieces_;
-    int selected_ = -1;
-    int keyboardSquare_ = 12;
-    QPoint dragStart_;
-    QPoint dragPos_;
-    bool dragEnabled_ = false;
-    bool dragging_ = false;
-    bool flipped_ = false, dark_ = false;
-};
+            const boo

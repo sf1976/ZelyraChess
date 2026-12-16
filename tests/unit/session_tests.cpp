@@ -36,6 +36,18 @@ int main() {
     compact.index = compact.moves.size() + 1;
     if (serializeSession(compact)) return 22;
 
+    Game tree(initial);
+    if (!tree.play({12,28}) || !tree.play({52,36}) || !tree.undo() || !tree.play({51,35})) return 29;
+    const auto selectedVariation = tree.currentNodeId();
+    if (!tree.promoteVariation(selectedVariation)) return 32;
+    const auto treeData = serializeSession(makeSessionSnapshot(tree));
+    auto treeRestored = treeData ? deserializeSession(*treeData) : std::nullopt;
+    if (!treeRestored || treeRestored->currentNodeId() != selectedVariation ||
+        treeRestored->sanHistory() != std::vector<std::string>{"e4","d5"}) return 30;
+    const auto e4Node = treeRestored->parentNodeId();
+    if (!e4Node || treeRestored->childrenOf(*e4Node).size() != 2 || !treeRestored->undo() || !treeRestored->redo() ||
+        treeRestored->currentNodeId() != treeRestored->childrenOf(*e4Node).front()) return 31;
+
     // Draw claim with intended move (active and undone states).
     Game fifty(pos("4k3/8/8/8/8/8/8/R3K3 w - - 99 1"));
     if (!fifty.claimDraw(DrawClaim::FiftyMove, Move{0, 8})) return 11;
@@ -65,7 +77,7 @@ int main() {
     if (!resigned.play({12,28}) || !resigned.finish(Outcome::WhiteResigned)) return 24;
     const auto resignedData = serializeSession(resigned);
     const auto resignedRestored = resignedData ? deserializeSession(*resignedData) : std::nullopt;
-    if (!resignedData || resignedData->find("ZELYRA_SESSION_V2") != 0 || !resignedRestored ||
+    if (!resignedData || resignedData->find("ZELYRA_SESSION_V3") != 0 || !resignedRestored ||
         resignedRestored->status().outcome != Outcome::WhiteResigned || resignedRestored->position().toFen() != resigned.position().toFen()) return 25;
     Game draw(pos("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
     if (!draw.finish(Outcome::DrawAgreed)) return 26;
@@ -83,29 +95,4 @@ int main() {
         "ZELYRA_SESSION_V2\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves -\nindex 0\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\nresult checkmate\n",
         "ZELYRA_SESSION_V1\ninitial_fen invalid\nmoves -\nindex 0\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\n",
         // Illegal move e2e5:
-        "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves e2e5\nindex 1\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\n",
-        // Out-of-bounds index:
-        "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves e2e4\nindex 2\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\n",
-        // Forged 50-move draw claim when halfmove clock is 0:
-        "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves e2e4\nindex 1\nclaim fifty\nclaim_index 1\nclaim_active 1\nclaim_intended none\n",
-        // Active claim while index < moveCount (impossible invariant):
-        "ZELYRA_SESSION_V1\ninitial_fen 4k3/8/8/8/8/8/8/R3K3 w - - 99 1\nmoves a1a2\nindex 0\nclaim fifty\nclaim_index 1\nclaim_active 1\nclaim_intended none\n",
-        // Trailing space in moves:
-        "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves e2e4 \nindex 1\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\n",
-        // Duplicate key:
-        "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves -\nindex 0\nindex 0\nclaim none\nclaim_index 0\nclaim_active 0\n",
-    };
-    for (std::size_t i = 0; i < invalidInputs.size(); ++i) {
-        if (deserializeSession(invalidInputs[i])) {
-            std::cerr << "Accepted invalid session input #" << i << '\n';
-            return 21;
-        }
-    }
-    // Embedded NUL byte and oversized input rejected.
-    std::string withNul = *emptyData;
-    withNul[5] = '\0';
-    if (deserializeSession(withNul)) return 22;
-    if (deserializeSession(std::string(kMaxSessionBytes + 1, 'a'))) return 23;
-
-    std::cout << "session serialization passed\n";
-}
+        "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RN

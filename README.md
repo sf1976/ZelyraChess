@@ -1,8 +1,8 @@
-# ZelyraChess 0.4.0
+# ZelyraChess 0.4.1
 
 **Die erste Foundation-Version einer nativen, offline nutzbaren Schachanwendung für Linux.**
 
-ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.4.0 ergänzt einen Qt-freien PGN-Kern, der einzelne Standardpartien samt legalen Zügen, Kommentaren, NAGs und rekursiven Varianten einliest und semantisch erhält. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt offene Arbeiten.
+ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.4.1 ergänzt einen navigierbaren Variantenbaum mit Undo/Redo, Umordnung der Hauptvariante per Drag-and-drop sowie vollständiger Wiederherstellung gespeicherter Varianten. Der Qt-freie PGN-Kern liest einzelne Standardpartien samt legalen Zügen, Kommentaren, NAGs und rekursiven Varianten ein und erhält diese semantisch. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt offene Arbeiten.
 
 ## Was heute funktioniert
 
@@ -21,10 +21,10 @@ ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unab
 - Engine-Spielstärkeprofile verwenden dynamisch angekündigte `Skill Level`, `UCI_Elo` und `UCI_LimitStrength`-Optionen. Profilstufen sind relativ zum Wertebereich der konkreten Engine und stellen keine FIDE-Elo-Angabe dar. Profile werden pro Engine lokal gespeichert.
 - Optionales Pondering nutzt eine legale Engine-Vorhersage, sofern die Engine die UCI-Option `Ponder` anbietet. Bei passender menschlicher Antwort verwendet ZelyraChess `ponderhit`; bei abweichendem Zug wird die Spekulation gestoppt und auf der aktuellen Stellung neu gesucht.
 - UCI-Optionen werden dynamisch erkannt, validiert und lokal pro Engine gespeichert. Profile, Ressourcenwerte und Einstellungen bleiben im Benutzerprofil; Engines laufen als getrennte Prozesse ohne Shell.
-- Eine andockbare Zugliste zeigt die gespielten Züge in SAN. Eine verschiebbare Werkzeugleiste bietet Neue Partie, Undo, Redo und Brett drehen; Fenster-, Dock- und Brettfarb-Einstellungen werden lokal gespeichert. FEN-Import/-Export und SAN/UCI-Notation sind Kernschnittstellen. Der neue Qt-freie PGN-Kern verarbeitet einzelne Partien mit legalen SAN-Zügen, Tags, Kommentaren, NAGs und verschachtelten Varianten; eine PGN-Dateiauswahl und Variantenansicht in der GUI folgen später.
+- Ein andockbarer, verschachtelter Variantenbaum zeigt alle Fortsetzungen und erlaubt Stellungsauswahl sowie das Umordnen von Varianten per Drag-and-drop. Undo erhält vorhandene Fortsetzungen; Redo folgt der Hauptvariante. Autosave stellt den gesamten Spielbaum und ausgewählten Knoten wieder her. Eine verschiebbare Werkzeugleiste bietet Neue Partie, Undo, Redo und Brett drehen; Fenster-, Dock- und Brettfarb-Einstellungen werden lokal gespeichert. FEN-Import/-Export und SAN/UCI-Notation sind Kernschnittstellen. Der Qt-freie PGN-Kern verarbeitet einzelne Partien mit legalen SAN-Zügen, Tags, Kommentaren, NAGs und verschachtelten Varianten; ein PGN-Dateidialog folgt später.
 - Ein eigener skalierbarer SVG-Figurensatz sowie helle und dunkle Brettfarbsätze sind enthalten. Das Anwendungsdesign (System/Hell/Dunkel) und die Sprache (System/English/Deutsch) lassen sich zur Laufzeit umstellen und werden lokal gespeichert. `--version` gibt die Programmversion aus.
 
-**Noch nicht vorhanden:** Turnierplaner und parallele Engine-Partien, Mehrzeilen-MultiPV, PGN-Dateiverwaltung in der GUI, Variantenbaum und Navigation, Datenbank, vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen, Chess960 und Distributionspakete (DEB/AppImage/Flatpak). Uhrstände werden bei Absturz-Wiederherstellung noch nicht gespeichert. Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
+**Noch nicht vorhanden:** Turnierplaner und parallele Engine-Partien, Mehrzeilen-MultiPV, PGN-Dateiverwaltung in der GUI, Datenbank, vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen, Chess960 und Distributionspakete (DEB/AppImage/Flatpak). Uhrstände werden bei Absturz-Wiederherstellung noch nicht gespeichert. Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
 
 ## Voraussetzungen
 
@@ -45,42 +45,4 @@ Falls Pakete fehlen, installiert der ausdrücklich aufgerufene Installationsmodu
 ## Bauen und starten
 
 ```sh
-cmake --preset release
-cmake --build --preset release
-./build/zelyra-release/zelyrachess
-```
-
-Zum Testen:
-
-```sh
-ctest --preset release
-```
-
-Der Release-Testlauf enthält einen längeren Perft-Test der Startstellung bis Tiefe 5. Für einen Debug-Build die drei Befehle mit dem Preset `debug` verwenden. Der Qt-unabhängige Kern lässt sich separat bauen:
-
-```sh
-cmake -S . -B build/core -G Ninja -DZELYRACHESS_BUILD_GUI=OFF
-cmake --build build/core
-ctest --test-dir build/core --output-on-failure
-```
-
-Im Build-Verzeichnis muss `translations/zelyrachess_de.qm` neben dem Programm im Unterordner `translations` bleiben. Optional kann der gebaute Release-Stand ohne Administratorrechte für den eigenen Benutzer installiert werden:
-
-```sh
-./scripts/install.sh               # installiert standardmäßig nach ~/.local
-# Alternativ: ./scripts/install.sh /pfad/zum/praefix
-```
-
-Das Skript installiert Programm, Desktop-Eintrag, Icon, Übersetzung und Lizenzhinweise unter dem gewählten Präfix. Damit der Desktop-Eintrag das Programm findet, muss dessen `bin`-Verzeichnis im `PATH` der Desktop-Sitzung liegen. GitHub veröffentlicht derzeit Quellcodearchive ohne vorgebaute Binärpakete; Qt-Laufzeitbibliotheken müssen auf dem Zielsystem vorhanden sein.
-
-## Qualitätsstand
-
-Die Tests umfassen Referenz-Perftwerte, Sonderzüge, einen begrenzten deterministischen FEN-Mutationstest und, falls Stockfish und Python verfügbar sind, einen Vergleich legaler Züge mit Stockfish. Ein automatisierter Qt-Test prüft Klick, Drag-and-drop, Tastatur sowie Undo/Redo; er lief lokal auch unter X11. Die Stockfish- und SAN-Differentialtests werden ohne ihre jeweiligen optionalen Abhängigkeiten nicht registriert; eine erfolgreiche CTest-Zählung allein bestätigt daher nicht, dass er lief.
-
-Die vollständige Schachregelkonformität, die Erreichbarkeit importierter Stellungen, reales Wayland-/X11-Verhalten und sämtliche Roadmap-Gates sind noch nicht nachgewiesen. Testbefehle und Grenzen stehen in [TESTING.md](TESTING.md), tatsächliche Ergebnisse in [STATUS.md](docs/development/STATUS.md).
-
-## Mitwirken und Dokumentation
-
-[Mitwirken](CONTRIBUTING.md) · [Architektur](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Tests](TESTING.md) · [Sicherheit](SECURITY.md) · [Drittanbieter-Lizenzen](THIRD_PARTY_LICENSES.md)
-
-ZelyraChess steht unter der [GNU General Public License, Version 3.0 only](LICENSE). Rechte und Lizenzbedingungen zusätzlich eingebundener Komponenten werden im Lizenzinventar dokumentiert.
+cmake --p

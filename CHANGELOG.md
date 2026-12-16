@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0] – 2026-12-16
+
+- Installierte UCI-Engines werden in einem Erkennungsverzeichnis angeboten; eigene Engines können mit Namen und getrennten Startargumenten als lokale Profile gespeichert und ausgewählt werden.
+- Konfigurierbare Ressourcenwerte für Threads, Hash und MultiPV werden sicher gespeichert und beim Start nur auf die passenden, tatsächlich von der Engine gemeldeten UCI-Optionen angewendet.
+- UCI-Infozeilen werden begrenzt und typisiert geparst. Analyse-Dock zeigt Tiefe, Knoten, Geschwindigkeit, Zeit, Weißsicht-Bewertungen in Centipawns oder Mattzügen sowie legal validierte Varianten in SAN.
+- Fortlaufende Analyse kann gestoppt werden; ein Positionswechsel fordert den Suchabbruch an. Ergebnisse tragen eine Suchgeneration und veraltete Varianten werden verworfen.
+- Tests ergänzen UCI-Score-/PV-Parsing, Perspektivwechsel, Engine-Erkennung, Profilpersistenz, Ressourceneinstellungen und GUI-Integration.
+
+GitHub-Release folgt nach vollständiger lokaler und Remote-Verifikation.
+
 ## [0.1.0] – 2026-12-16
 
 - Lokale UCI-Engine-Auswahl, asynchroner Prozessadapter und einfaches Analyse-Dock ergänzt. Der Adapter prüft FEN, UCI-Züge und bestmove-Form, begrenzt Protokolltext und verwaltet Handshake, Timeout, Suche und Shutdown. Fake-Engine-Basisprüfungen und Stockfish-16-Handschlag-/Tiefensuche liefen erfolgreich; weitergehende Fehler- und Live-GUI-Prüfungen bleiben offen.

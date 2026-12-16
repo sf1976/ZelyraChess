@@ -42,12 +42,12 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 
 **Abhängigkeiten:** 0.1.
 
-- [ ] 0.2.0 UCI-Handshake, readyok, bestmove, Prozesszustände und Timeouts (UCI-Prozessadapter und lokale GUI-Analyse integriert; Fake-Engine deckt Hänger, Absturz, malformed Ausgabe und Shutdown ab; Stockfish 16/GNU Chess 6.2.7 Protokolltest sowie Debug/Release/ASan und X11/Wayland erfolgreich; reale Engine-Dateiauswahl im Desktop noch nicht manuell abgenommen)
-- [ ] 0.2.1 Engine-Erkennung, Profile, dynamische Optionen, Threads/Hash/MultiPV (dynamische UCI-Optionen für fünf Typen, Wertevalidierung, GUI-Dialog, lokale Persistenz und Wiederanwendung verifiziert; benannte Profile, Ressourcenbudget/Threads-/Hash-Verwaltung und MultiPV offen)
-- [ ] 0.2.2 Live-Analyse, Bewertungsanzeige, Engine-Log
-- [ ] 0.2.3 Abbruch, Neustart, Ressourcenlimits, veraltete Antworten verwerfen
+- [ ] 0.2.0 UCI-Handshake, readyok, bestmove, Prozesszustände und Timeouts (Prozessadapter, getrennte Argumente, Fake-Engine-Fehlerfälle und echte Stockfish-/GNU-Chess-GUI-Smokes verifiziert; vollständige Kandidaten-CI steht aus)
+- [ ] 0.2.1 Engine-Erkennung, Profile, dynamische Optionen, Threads/Hash/MultiPV (bekannte Binaries werden gesucht; lokale Profile/Argumente, fünf dynamische Optionstypen, Ressourcenwerte und UCI-Metadatenvalidierung implementiert; abschließende GUI-/CI-Prüfung steht aus)
+- [ ] 0.2.2 Live-Analyse, Bewertungsanzeige, Engine-Log (Tiefen- und Endlossuche; begrenzter UCI-Info-Parser; Weißperspektive für Centipawn/Matt samt Bounds; legale PV-Konvertierung zu SAN; aktuelle Tests lokal bestanden, Kandidaten-CI steht aus)
+- [ ] 0.2.3 Abbruch, Neustart, Ressourcenlimits, veraltete Antworten verwerfen (Stop, Positionswechsel-Abbruch, Suchgenerationen und Enginewechsel-Queue integriert; GUI-Fake-Tests vorhanden, Kandidaten-CI steht aus)
 
-**Release-Gate:** Stockfish und mindestens eine weitere UCI-Engine; Fake-Engine-Tests für Hänger, Absturz und fehlerhafte Ausgaben; GUI bleibt bedienbar.
+**Release-Gate:** Stockfish und GNU Chess GUI-Smokes lokal bestanden; Fake-Engine-Tests für Hänger, Absturz, fehlerhafte Ausgaben, Stop und Shutdown; lokaler Release-Testlauf 18/18. GitHub Actions für den 0.2.0-Kandidaten muss vor Abschluss ebenfalls erfolgreich sein.
 
 ### 0.3 – Playing Studio
 

@@ -8,6 +8,6 @@
   <g fill="url(#bg)" stroke="#101214" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
     <path d="M27 19H38V26H45V19H55V26H62V19H73V34L66 40V68L72 75V79H28V75L34 68V40L27 34Z"/>
     <rect x="22" y="79" width="56" height="8" rx="2"/>
-    <path d="M29 34H71M36 40H64M36 68H64M30 75H70M25 80H75" fill="none" stroke="#e5e0d5" stroke-width="2.2"/>
+    <path d="M29 34H71M36 40H64M36 68H64M30 75H70M25 79H75" fill="none" stroke="#e5e0d5" stroke-width="2.1"/>
   </g>
 </svg>

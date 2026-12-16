@@ -19,8 +19,14 @@ bool hasControlCharacters(const QString& text) {
 }
 UciProcess::UciProcess(QObject* parent) : QObject(parent) {
     timeout_.setSingleShot(true);
+    stopTimeout_.setSingleShot(true);
     connect(&timeout_, &QTimer::timeout, this, [this] {
         fail(QStringLiteral("UCI protocol timeout in state %1").arg(static_cast<int>(state_)));
+    });
+    connect(&stopTimeout_, &QTimer::timeout, this, [this] {
+        if (searching_ && stopRequested_) {
+            fail(QStringLiteral("Engine failed to stop search within timeout"));
+        }
     });
     connect(&process_, &QProcess::started, this, [this] {
         setState(State::AwaitingUciOk);
@@ -34,7 +40,9 @@ UciProcess::UciProcess(QObject* parent) : QObject(parent) {
     });
     connect(&process_, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus status) {
         timeout_.stop();
+        stopTimeout_.stop();
         searching_ = false;
+        stopRequested_ = false;
         if (state_ == State::Failed) return;
         if (state_ != State::Stopping && state_ != State::Stopped)
             fail(QStringLiteral("Engine exited unexpectedly (code %1, status %2)").arg(exitCode).arg(static_cast<int>(status)));
@@ -44,7 +52,10 @@ UciProcess::UciProcess(QObject* parent) : QObject(parent) {
 bool UciProcess::start(const QString& program, const QStringList& arguments, int timeoutMs) {
     if (program.isEmpty() || process_.state() != QProcess::NotRunning || timeoutMs <= 0) return false;
     timeoutMs_ = timeoutMs;
-    error_.clear(); pendingOutput_.clear(); log_.clear(); options_.clear(); searching_ = false;
+    error_.clear(); pendingOutput_.clear(); log_.clear(); options_.clear();
+    engineName_.clear(); engineAuthor_.clear();
+    searching_ = false; stopRequested_ = false; stopTimeout_.stop();
+    ++searchGeneration_;
     setState(State::Starting);
     process_.setProgram(program);
     process_.setArguments(arguments);
@@ -78,13 +89,38 @@ bool UciProcess::sendPosition(const QString& fen, const QStringList& moves) {
 }
 bool UciProcess::goDepth(int depth) {
     if (state_ != State::Ready || searching_ || depth < 1 || depth > 256) return false;
+    ++searchGeneration_;
     searching_ = true;
+    stopRequested_ = false;
+    stopTimeout_.stop();
     if (writeLine(QStringLiteral("go depth %1").arg(depth))) return true;
     searching_ = false;
     return false;
 }
-bool UciProcess::stopSearch() {
+bool UciProcess::goInfinite() {
+    if (state_ != State::Ready || searching_) return false;
+    ++searchGeneration_;
+    searching_ = true;
+    stopRequested_ = false;
+    stopTimeout_.stop();
+    if (writeLine(QStringLiteral("go infinite"))) return true;
+    searching_ = false;
+    return false;
+}
+bool UciProcess::goMoveTime(int ms) {
+    if (state_ != State::Ready || searching_ || ms < 10 || ms > 3600000) return false;
+    ++searchGeneration_;
+    searching_ = true;
+    stopRequested_ = false;
+    stopTimeout_.stop();
+    if (writeLine(QStringLiteral("go movetime %1").arg(ms))) return true;
+    searching_ = false;
+    return false;
+}
+bool UciProcess::stopSearch(int stopTimeoutMs) {
     if (state_ != State::Ready || !searching_) return false;
+    stopRequested_ = true;
+    if (stopTimeoutMs > 0) stopTimeout_.start(stopTimeoutMs);
     return writeLine(QStringLiteral("stop"));
 }
 bool UciProcess::setOption(const QString& name, const QString& value) {
@@ -120,7 +156,7 @@ bool UciProcess::setOption(const QString& name, const QString& value) {
     return writeLine(command);
 }
 void UciProcess::shutdown(int graceMs) {
-    timeout_.stop(); searching_ = false;
+    timeout_.stop(); stopTimeout_.stop(); searching_ = false; stopRequested_ = false;
     if (process_.state() == QProcess::NotRunning) { setState(State::Stopped); return; }
     setState(State::Stopping);
     writeLine(QStringLiteral("quit"));
@@ -203,6 +239,16 @@ void UciProcess::handleLine(QString line, bool standardError) {
         emit optionDiscovered(option.name);
         return;
     }
+    if (line.startsWith(QStringLiteral("id name "))) {
+        engineName_ = line.mid(8).trimmed().left(256);
+        emit engineIdentityReceived(engineName_, engineAuthor_);
+        return;
+    }
+    if (line.startsWith(QStringLiteral("id author "))) {
+        engineAuthor_ = line.mid(10).trimmed().left(256);
+        emit engineIdentityReceived(engineName_, engineAuthor_);
+        return;
+    }
     if (state_==State::AwaitingUciOk && line==QStringLiteral("uciok")) {
         timeout_.stop(); setState(State::AwaitingReadyOk); timeout_.start(timeoutMs_);
         if (!writeLine(QStringLiteral("isready"))) fail(QStringLiteral("Could not send UCI readiness command"));
@@ -211,15 +257,24 @@ void UciProcess::handleLine(QString line, bool standardError) {
     if (state_==State::AwaitingReadyOk && line==QStringLiteral("readyok")) {
         timeout_.stop(); setState(State::Ready); return;
     }
-    if (line.startsWith(QStringLiteral("info "))) { emit infoReceived(line); return; }
+    if (line.startsWith(QStringLiteral("info "))) {
+        emit infoReceived(line);
+        if (searching_ && !stopRequested_) emit analysisInfo(searchGeneration_, line);
+        return;
+    }
     if (line.startsWith(QStringLiteral("bestmove "))) {
         const auto fields=line.split(QLatin1Char(' '),Qt::SkipEmptyParts);
         if ((fields.size()!=2 && fields.size()!=4) || !kMovePattern.match(fields[1]).hasMatch() || (fields.size()==4 && fields[2]!=QStringLiteral("ponder")) || (fields.size()==4 && !kMovePattern.match(fields[3]).hasMatch())) {
             emit protocolError(QStringLiteral("Malformed bestmove response")); return;
         }
         if (!searching_) { emit protocolError(QStringLiteral("Unexpected bestmove while no search is active")); return; }
+        stopTimeout_.stop();
         searching_=false;
-        emit bestMoveReceived(fields[1], fields.size()>=4 ? fields[3] : QString());
+        stopRequested_=false;
+        const auto gen = searchGeneration_;
+        const QString ponder = fields.size()>=4 ? fields[3] : QString();
+        emit bestMoveReceived(fields[1], ponder);
+        emit searchFinished(gen, fields[1], ponder);
     }
 }
 void UciProcess::setState(State state) {
@@ -227,7 +282,7 @@ void UciProcess::setState(State state) {
     state_=state; emit stateChanged(state_);
 }
 void UciProcess::fail(const QString& message) {
-    timeout_.stop(); error_=message; searching_=false;
+    timeout_.stop(); stopTimeout_.stop(); error_=message; searching_=false; stopRequested_=false;
     setState(State::Failed); emit protocolError(message);
     if (process_.state()!=QProcess::NotRunning) process_.kill();
 }

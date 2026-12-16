@@ -23,6 +23,10 @@ public:
     Q_ENUM(State)
     explicit UciProcess(QObject* parent = nullptr);
     [[nodiscard]] State state() const { return state_; }
+    [[nodiscard]] bool isSearching() const { return searching_; }
+    [[nodiscard]] quint64 searchGeneration() const { return searchGeneration_; }
+    [[nodiscard]] QString engineName() const { return engineName_; }
+    [[nodiscard]] QString engineAuthor() const { return engineAuthor_; }
     [[nodiscard]] QString errorString() const { return error_; }
     [[nodiscard]] QString recentLog() const { return log_; }
     [[nodiscard]] const QMap<QString,UciOption>& options() const { return options_; }
@@ -30,13 +34,18 @@ public:
     bool isReady(int timeoutMs = 5000);
     bool sendPosition(const QString& fen, const QStringList& moves = {});
     bool goDepth(int depth);
-    bool stopSearch();
+    bool goInfinite();
+    bool goMoveTime(int ms);
+    bool stopSearch(int stopTimeoutMs = 2000);
     bool setOption(const QString& name, const QString& value);
     void shutdown(int graceMs = 1000);
 signals:
     void stateChanged(zelyrachess::engine::UciProcess::State state);
+    void engineIdentityReceived(const QString& name, const QString& author);
     void bestMoveReceived(const QString& move, const QString& ponder);
+    void searchFinished(quint64 generation, const QString& move, const QString& ponder);
     void infoReceived(const QString& line);
+    void analysisInfo(quint64 generation, const QString& line);
     void protocolError(const QString& message);
     void logReceived(const QString& line, bool standardError);
     void optionDiscovered(const QString& name);
@@ -49,13 +58,18 @@ private:
     void fail(const QString& message);
     QProcess process_;
     QTimer timeout_;
+    QTimer stopTimeout_;
     State state_ = State::Stopped;
     QString pendingOutput_;
     QString log_;
     QString error_;
+    QString engineName_;
+    QString engineAuthor_;
     QMap<QString,UciOption> options_;
     int timeoutMs_ = 5000;
+    quint64 searchGeneration_ = 0;
     bool searching_ = false;
+    bool stopRequested_ = false;
 };
 }
 Q_DECLARE_METATYPE(zelyrachess::engine::UciProcess::State)

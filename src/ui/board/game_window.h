@@ -4,6 +4,8 @@
 #include "ui/board/recovery_queue.h"
 #include "ui/board/recovery_status.h"
 #include "engine/uci/uci_process.h"
+#include "engine/uci/uci_info.h"
+#include "engine/uci/engine_registry.h"
 #include "core/notation/uci.h"
 #include <QTimer>
 #include <QCloseEvent>
@@ -30,6 +32,7 @@
 #include <QComboBox>
 #include <QLineEdit>
 #include <QInputDialog>
+#include <QLocale>
 #include <QMap>
 #include <QCryptographicHash>
 #include <QUrl>
@@ -61,6 +64,13 @@ public:
         auto* engineLayout = new QVBoxLayout(enginePanel);
         engineStatus_ = new QLabel(QObject::tr("No engine selected"), enginePanel);
         engineStatus_->setObjectName("engineStatus");
+        engineScore_ = new QLabel(QObject::tr("No analysis yet"), enginePanel);
+        engineScore_->setObjectName("engineScore");
+        engineScore_->setAccessibleName(QObject::tr("Engine evaluation"));
+        enginePv_ = new QLabel(enginePanel);
+        enginePv_->setObjectName("enginePrincipalVariation");
+        enginePv_->setWordWrap(true);
+        enginePv_->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
         engineOutput_ = new QPlainTextEdit(enginePanel);
         engineOutput_->setObjectName("engineOutput");
         engineOutput_->setReadOnly(true);
@@ -72,22 +82,29 @@ public:
         analyzeEngine_ = new QPushButton(QObject::tr("Analyze position"), engineControls);
         analyzeEngine_->setObjectName("analyzeEngineButton");
         stopEngine_ = new QPushButton(QObject::tr("Stop"), engineControls);
+        stopEngine_->setObjectName("stopEngineButton");
         depth_ = new QSpinBox(engineControls); depth_->setObjectName("analysisDepth"); depth_->setRange(1,64); depth_->setValue(16);
         depth_->setPrefix(QObject::tr("Depth "));
-        controlsLayout->addWidget(chooseEngine_); controlsLayout->addWidget(depth_);
+        continuousAnalysis_ = new QCheckBox(QObject::tr("Continuous"),engineControls);
+        continuousAnalysis_->setObjectName("continuousAnalysis");
+        controlsLayout->addWidget(chooseEngine_); controlsLayout->addWidget(depth_); controlsLayout->addWidget(continuousAnalysis_);
         controlsLayout->addWidget(analyzeEngine_); controlsLayout->addWidget(stopEngine_);
-        engineLayout->addWidget(engineStatus_); engineLayout->addWidget(engineOutput_); engineLayout->addWidget(engineControls);
+        engineLayout->addWidget(engineStatus_); engineLayout->addWidget(engineScore_); engineLayout->addWidget(enginePv_);
+        engineLayout->addWidget(engineOutput_); engineLayout->addWidget(engineControls);
         engineDock_->setWidget(enginePanel);
         addDockWidget(Qt::BottomDockWidgetArea,engineDock_);
         engineDock_->hide();
         engineMenu_ = menuBar()->addMenu(QObject::tr("Engine"));
         chooseEngineAction_=engineMenu_->addAction(chooseEngine_->text(),this,[this] { chooseEngine(); });
+        chooseEngineAction_->setObjectName("actionChooseEngine");
         analyzeEngineAction_=engineMenu_->addAction(analyzeEngine_->text(),this,[this] { analyzePosition(); });
         analyzeEngineAction_->setObjectName("actionAnalyzeEngine");
         stopEngineAction_=engineMenu_->addAction(stopEngine_->text(),this,[this] { engine_.stopSearch(); });
         engineOptionsAction_=engineMenu_->addAction(QObject::tr("Engine options…"),this,[this] { showEngineOptions(); });
         engineOptionsAction_->setObjectName("actionEngineOptions");
         engineOptionsAction_->setEnabled(false);
+        engineLimitsAction_=engineMenu_->addAction(QObject::tr("Resource limits…"),this,[this] { showResourceLimits(); });
+        engineLimitsAction_->setObjectName("actionEngineLimits");
         QObject::connect(chooseEngine_,&QPushButton::clicked,this,[this] { chooseEngine(); });
         QObject::connect(analyzeEngine_,&QPushButton::clicked,this,[this] { analyzePosition(); });
         QObject::connect(stopEngine_,&QPushButton::clicked,this,[this] { engine_.stopSearch(); });
@@ -96,8 +113,8 @@ public:
             analyzeEngine_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
             analyzeEngineAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
             engineOptionsAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
-            stopEngine_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
-            stopEngineAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
+            stopEngine_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready && engine_.isSearching());
+            stopEngineAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready && engine_.isSearching());
             if(state==zelyrachess::engine::UciProcess::State::Failed) engineOutput_->appendPlainText(engine_.errorString());
             if(state==zelyrachess::engine::UciProcess::State::Ready && !engineConfigurationInitialized_) applySavedEngineOptions();
             if(state==zelyrachess::engine::UciProcess::State::Stopped && !pendingEngineProgram_.isEmpty()) {
@@ -111,8 +128,33 @@ public:
                 QTimer::singleShot(0,this,[this] { close(); });
             }
         });
+        QObject::connect(&engine_,&zelyrachess::engine::UciProcess::analysisInfo,this,[this](quint64 generation,const QString& line) {
+            if(generation!=activeAnalysisGeneration_ || !engineAnalyzedPosition_ ||
+               engineAnalyzedPosition_->toFen()!=board_->game().position().toFen()) return;
+            const auto info=zelyrachess::engine::parseUciInfo(line.toStdString());
+            if(!info) return;
+            if(info->scoreType) {
+                const auto score=zelyrachess::engine::toWhitePerspective(*info->scoreType,info->scoreValue,info->bound,engineAnalyzedPosition_->sideToMove());
+                QString detail;
+                if(info->depth) detail+=tr("Depth %1").arg(*info->depth);
+                if(info->selDepth) detail+=QStringLiteral("  ·  ")+tr("Selective depth %1").arg(*info->selDepth);
+                if(info->nodes) detail+=QStringLiteral("  ·  ")+tr("Nodes %1").arg(QLocale().toString(static_cast<qulonglong>(*info->nodes)));
+                if(info->nps) detail+=QStringLiteral("  ·  ")+tr("NPS %1").arg(QLocale().toString(static_cast<qulonglong>(*info->nps)));
+                if(info->timeMs) detail+=QStringLiteral("  ·  ")+tr("Time %1 ms").arg(*info->timeMs);
+                const auto scoreText=QString::fromStdString(zelyrachess::engine::formatWhiteScore(score));
+                engineScore_->setText(detail.isEmpty()?scoreText:scoreText+QStringLiteral("    ")+detail);
+            }
+            if(!info->pvUci.empty()) {
+                const auto san=zelyrachess::engine::formatPvSan(*engineAnalyzedPosition_,info->pvUci);
+                QStringList moves; moves.reserve(static_cast<qsizetype>(san.size()));
+                for(const auto& move:san) moves.push_back(QString::fromStdString(move));
+                enginePv_->setText(tr("PV %1: %2").arg(info->multiPv).arg(moves.join(QLatin1Char(' '))));
+            }
+        });
         QObject::connect(&engine_,&zelyrachess::engine::UciProcess::infoReceived,this,[this](const QString& line) { engineOutput_->appendPlainText(line); });
-        QObject::connect(&engine_,&zelyrachess::engine::UciProcess::bestMoveReceived,this,[this](const QString& move,const QString& ponder) {
+        QObject::connect(&engine_,&zelyrachess::engine::UciProcess::searchFinished,this,[this](quint64 generation,const QString& move,const QString& ponder) {
+            stopEngine_->setEnabled(false); stopEngineAction_->setEnabled(false);
+            if(generation!=activeAnalysisGeneration_) return;
             if(!engineAnalyzedPosition_ || engineAnalyzedPosition_->toFen()!=board_->game().position().toFen()) {
                 engineOutput_->appendPlainText(tr("Discarded an engine result for an old position."));
                 return;
@@ -180,7 +222,11 @@ public:
         toolbar_->addAction(newGame_); toolbar_->addAction(undo_); toolbar_->addAction(redo_);
         toolbar_->addSeparator(); toolbar_->addAction(flip_);
 
-        board_->setGameChangedHandler([this] { updateMoves(); updateActions(); syncRecovery(); });
+        board_->setGameChangedHandler([this] {
+            updateMoves(); updateActions(); syncRecovery();
+            if(engine_.isSearching() && engineAnalyzedPosition_ &&
+               engineAnalyzedPosition_->toFen()!=board_->game().position().toFen()) (void)engine_.stopSearch();
+        });
         updateActions();
 
         if (settings_) {
@@ -266,10 +312,12 @@ public:
         chooseEngine_->setText(QObject::tr("Choose engine…"));
         analyzeEngine_->setText(QObject::tr("Analyze position"));
         stopEngine_->setText(QObject::tr("Stop"));
+        continuousAnalysis_->setText(QObject::tr("Continuous"));
         chooseEngineAction_->setText(QObject::tr("Choose engine…"));
         analyzeEngineAction_->setText(QObject::tr("Analyze position"));
         stopEngineAction_->setText(QObject::tr("Stop"));
         engineOptionsAction_->setText(QObject::tr("Engine options…"));
+        engineLimitsAction_->setText(QObject::tr("Resource limits…"));
         updateEngineStatus(engine_.state());
         recoveryStatus_->retranslate();
         board_->refresh();
@@ -348,22 +396,57 @@ private:
         else queueRecoveryWrite(std::nullopt, false);
     }
     void chooseEngine() {
+        using zelyrachess::engine::EngineProfile;
+        auto profiles=zelyrachess::engine::detectInstalledEngines();
+        if(settings_) {
+            for(const auto& saved:zelyrachess::engine::loadSavedProfiles(*settings_)) {
+                const auto duplicate=std::find_if(profiles.begin(),profiles.end(),[&](const auto& item) {
+                    return QFileInfo(item.program).canonicalFilePath()==QFileInfo(saved.program).canonicalFilePath();
+                });
+                if(duplicate==profiles.end()) profiles.push_back(saved);
+                else if(!saved.name.isEmpty()) duplicate->name=saved.name;
+            }
+        }
+        QStringList labels;
+        for(const auto& profile:profiles) labels.push_back(QStringLiteral("%1 (%2)").arg(profile.name,QFileInfo(profile.program).fileName()));
+        labels.push_back(tr("Browse for engine…"));
+        bool accepted=false;
+        const auto selected=QInputDialog::getItem(this,tr("Choose UCI engine"),tr("Installed engines and saved profiles:"),labels,0,false,&accepted);
+        if(!accepted) return;
+        const auto index=labels.indexOf(selected);
+        if(index>=0 && index<profiles.size()) {
+            const auto& profile=profiles[index];
+            launchEngine(profile.program,profile.arguments,profile.arguments.join(QLatin1Char(' ')));
+            return;
+        }
         const auto program=QFileDialog::getOpenFileName(this,tr("Choose UCI engine"),engineProgram_);
         if(program.isEmpty()) return;
-        bool accepted=false;
+        bool argumentsAccepted=false;
         const auto initialArguments=settings_?settings_->value("engine/uci_arguments_text_v1").toString():QString();
-        const auto argumentText=QInputDialog::getText(this,tr("Engine arguments"),tr("Optional command-line arguments:"),QLineEdit::Normal,initialArguments,&accepted);
+        const auto argumentText=QInputDialog::getText(this,tr("Engine arguments"),tr("Optional command-line arguments:"),QLineEdit::Normal,initialArguments,&argumentsAccepted);
+        if(!argumentsAccepted) return;
+        const auto profileName=QInputDialog::getText(this,tr("Save engine profile"),tr("Profile name:"),QLineEdit::Normal,QFileInfo(program).completeBaseName(),&accepted);
         if(!accepted) return;
         const auto arguments=QProcess::splitCommand(argumentText);
+        if(settings_) {
+            auto saved=zelyrachess::engine::loadSavedProfiles(*settings_);
+            saved.erase(std::remove_if(saved.begin(),saved.end(),[&](const EngineProfile& item) { return item.program==program || item.name==profileName; }),saved.end());
+            if(saved.size()<64) saved.push_back({profileName.trimmed().isEmpty()?QFileInfo(program).completeBaseName():profileName.trimmed(),program,arguments,false});
+            zelyrachess::engine::saveProfiles(*settings_,saved);
+        }
+        launchEngine(program,arguments,argumentText);
+    }
+    void launchEngine(const QString& program,const QStringList& arguments,const QString& argumentsText) {
         engineDock_->show();
         if(engine_.state()!=zelyrachess::engine::UciProcess::State::Stopped) {
             pendingEngineProgram_=program;
             pendingEngineArguments_=arguments;
-            pendingEngineArgumentsText_=argumentText;
+            pendingEngineArgumentsText_=argumentsText;
+            (void)engine_.stopSearch();
             engine_.shutdown();
             return;
         }
-        startEngineProgram(program,arguments,argumentText);
+        startEngineProgram(program,arguments,argumentsText);
     }
     void startEngine(const QString& program, const QStringList& arguments, const QString& argumentsText) {
         engineProgram_=program;
@@ -393,7 +476,49 @@ private:
             }
             changed=true;
         }
+        const auto limits=zelyrachess::engine::ResourceLimits::load(*settings_);
+        const QMap<QString,int> desired{{QStringLiteral("threads"),limits.maxThreads},
+                                        {QStringLiteral("hash"),limits.maxHashMb},
+                                        {QStringLiteral("multipv"),limits.multiPv}};
+        for(auto option=engine_.options().cbegin();option!=engine_.options().cend();++option) {
+            const auto key=option.key().toLower();
+            const auto desiredValue=desired.constFind(key);
+            if(desiredValue==desired.cend() || option->type!=zelyrachess::engine::UciOption::Type::Spin) continue;
+            bool minOk=false,maxOk=false;
+            const int minimum=option->minimum.toInt(&minOk), maximum=option->maximum.toInt(&maxOk);
+            if(!minOk || !maxOk || minimum>maximum) continue;
+            const int applied=std::clamp(*desiredValue,minimum,maximum);
+            if(engine_.setOption(option.key(),QString::number(applied))) changed=true;
+        }
         if(changed && !engine_.isReady()) engineOutput_->appendPlainText(tr("Could not apply saved engine options."));
+    }
+    void showResourceLimits() {
+        if(!settings_) {
+            QMessageBox::information(this,tr("Engine resource limits"),tr("Resource limits are stored in application settings and are unavailable in this temporary window."));
+            return;
+        }
+        auto limits=zelyrachess::engine::ResourceLimits::load(*settings_);
+        QDialog dialog(this); dialog.setWindowTitle(tr("Engine resource limits"));
+        auto* layout=new QVBoxLayout(&dialog); auto* form=new QFormLayout;
+        QSpinBox threads(&dialog); threads.setRange(1,zelyrachess::engine::ResourceLimits::hardwareThreads()); threads.setValue(limits.maxThreads);
+        threads.setObjectName("engineMaxThreads");
+        QSpinBox hash(&dialog); hash.setRange(1,16384); hash.setValue(limits.maxHashMb); hash.setSuffix(tr(" MB"));
+        hash.setObjectName("engineHashMb");
+        QSpinBox multipv(&dialog); multipv.setRange(1,8); multipv.setValue(limits.multiPv);
+        multipv.setObjectName("engineMultiPv");
+        form->addRow(tr("Maximum engine threads"),&threads); form->addRow(tr("Hash memory"),&hash); form->addRow(tr("MultiPV lines"),&multipv);
+        layout->addLayout(form);
+        auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);
+        QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,[&] {
+            limits.maxThreads=threads.value(); limits.maxHashMb=hash.value(); limits.multiPv=multipv.value();
+            limits.save(*settings_); dialog.accept();
+        });
+        QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject); layout->addWidget(buttons);
+        dialog.exec();
+        if(dialog.result()==QDialog::Accepted && engine_.state()==zelyrachess::engine::UciProcess::State::Ready) {
+            engineConfigurationInitialized_=false;
+            applySavedEngineOptions();
+        }
     }
     void analyzePosition() {
         if(engine_.state()!=zelyrachess::engine::UciProcess::State::Ready) return;
@@ -409,10 +534,14 @@ private:
             position=*next;
         }
         engineAnalyzedPosition_=position;
-        if(!engine_.sendPosition(QString::fromStdString(board_->game().initialPosition().toFen()),moves) || !engine_.goDepth(depth_->value())) {
+        engineScore_->setText(tr("Analyzing…")); enginePv_->clear();
+        if(!engine_.sendPosition(QString::fromStdString(board_->game().initialPosition().toFen()),moves) ||
+           !(continuousAnalysis_->isChecked()?engine_.goInfinite():engine_.goDepth(depth_->value()))) {
             engineAnalyzedPosition_.reset();
             engineOutput_->appendPlainText(tr("Could not start analysis.")); return;
         }
+        activeAnalysisGeneration_=engine_.searchGeneration();
+        stopEngine_->setEnabled(true); stopEngineAction_->setEnabled(true);
         engineDock_->show();
     }
     void showEngineOptions() {
@@ -518,12 +647,16 @@ private:
     QDockWidget* engineDock_;
     QMenu* engineMenu_;
     QLabel* engineStatus_;
+    QLabel* engineScore_;
+    QLabel* enginePv_;
     QPlainTextEdit* engineOutput_;
     std::optional<zelyrachess::chess::Position> engineAnalyzedPosition_;
     QPushButton* chooseEngine_;
     QPushButton* analyzeEngine_;
     QPushButton* stopEngine_;
     QSpinBox* depth_;
+    QCheckBox* continuousAnalysis_;
+    quint64 activeAnalysisGeneration_ = 0;
     bool recoveryBlocked_ = false;
     bool recoveryLockFailed_ = false;
     bool recoveryErrorReported_ = false;
@@ -546,6 +679,7 @@ private:
     QAction* analyzeEngineAction_;
     QAction* stopEngineAction_;
     QAction* engineOptionsAction_;
+    QAction* engineLimitsAction_;
     QString pendingEngineProgram_;
     QStringList engineArguments_;
     QStringList pendingEngineArguments_;

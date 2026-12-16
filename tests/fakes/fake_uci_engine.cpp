@@ -14,6 +14,8 @@ int main(int argc,char** argv) {
             std::cout<<"id name Zelyra Fake\n"
                      <<"option name Threads type spin default 1 min 1 max 512\n"
                      <<"option name Ponder type check default false\n"
+                     <<"option name Hash type spin default 16 min 1 max 4096\n"
+                     <<"option name MultiPV type spin default 1 min 1 max 8\n"
                      <<"option name Style type combo default Normal var Normal var Aggressive var Very Aggressive\n"
                      <<"option name Clear Hash type button\n"
                      <<"option name Book File type string default <empty>\n"
@@ -28,7 +30,11 @@ int main(int argc,char** argv) {
         } else if(line=="go depth 4" || line.rfind("go depth ",0)==0) {
             if(mode=="malformed-bestmove") std::cout<<"bestmove a1z9\n"<<std::flush;
             else if(mode=="illegal-bestmove") std::cout<<"bestmove e2e5\n"<<std::flush;
-            else std::cout<<"info depth 4 score cp 23 nodes 100\nbestmove e2e4 ponder e7e5\n"<<std::flush;
+            else std::cout<<"info depth 4 seldepth 7 score cp 23 nodes 100 nps 4000 time 25 pv e2e4 e7e5\nbestmove e2e4 ponder e7e5\n"<<std::flush;
+        } else if(line=="go infinite") {
+            std::cout<<"info depth 3 score cp 15 nodes 30 nps 900 pv e2e4 e7e5\n"<<std::flush;
+        } else if(line=="stop") {
+            std::cout<<"bestmove e2e4 ponder e7e5\n"<<std::flush;
         } else if(line=="quit" && mode!="ignore-quit") return 0;
     }
     return 0;

@@ -1,8 +1,8 @@
-# ZelyraChess 0.1.0
+# ZelyraChess 0.2.0
 
 **Die erste Foundation-Version einer nativen, offline nutzbaren Schachanwendung für Linux.**
 
-ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.1.0 legt den Grundstein; die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt die noch offenen Arbeiten.
+ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.2.0 erweitert das Fundament um eine bedienbare UCI-Engine-Integration mit laufender Analyse; die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt die noch offenen Arbeiten.
 
 ## Was heute funktioniert
 
@@ -11,11 +11,13 @@ ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unab
 - Standardzüge einschließlich Rochade, En passant und Bauernumwandlung. Der Kern erkennt Schach, Matt, Patt, unzureichendes Material sowie nachweisbare tote Stellungen (blockierte König-und-Bauern-Barrieren und kleine vollständig erschöpfte Zustandsräume).
 - Remisanspruch bei dreifacher Stellungswiederholung oder nach 50 Zügen, auch mit angekündigtem legalem Zug (mit Matt-Vorrang). Fünffache Wiederholung und die 75-Züge-Regel werden automatisch erkannt.
 - Automatische Partiewiederherstellung: Laufende Partien werden atomar als versionierte Sitzungsdatei (`ZELYRA_SESSION_V1`) gesichert und nach einem unerwarteten Abbruch beim nächsten Start zur Wiederherstellung angeboten; Laden und Speichern erfolgen im Hintergrund; eine zweite Instanz kann die gemeinsame Wiederherstellungsdatei nicht gleichzeitig verwenden und zeigt einen Hinweis; nach Freigabe lässt sich die Wiederherstellung bei unveränderter aktueller Partie über das Partie-Menü erneut versuchen; nicht lesbare oder beschädigte Sicherungen bleiben erhalten; in diesem Fall wird die automatische Sicherung für die laufende Sitzung ausgesetzt und der Pfad angezeigt.
-- Eine lokale UCI-Engine lässt sich im Menü „Engine“ starten und für eine Tiefensuche auf der aktuellen Stellung samt Zugfolge verwenden; optionale Startargumente werden direkt, ohne Shell, übergeben. bestmove wird auf Legalität geprüft und angezeigt, aber nicht automatisch gespielt. Engine-Optionen werden dynamisch erkannt, validiert und lokal gespeichert.
+- Installierte UCI-Engines werden erkannt; eigene Engines lassen sich auswählen und als lokale Profile mit getrennten Startargumenten speichern. Standardoptionen wie Threads, Hash und MultiPV werden nur gesetzt, wenn die Engine sie selbst im UCI-Handshake anbietet.
+- Engine-Analyse kann als Tiefensuche oder fortlaufend laufen und lässt sich stoppen. Bewertung wird aus Weißsicht angezeigt (Centipawn- und Mattwerte samt Grenzen), Hauptvarianten werden legal geprüft und in SAN dargestellt. Der begrenzte Engine-Log bleibt verfügbar; alte Ergebnisse nach einem Stellungswechsel werden verworfen. Ein gefundener Zug wird angezeigt, aber nicht automatisch gespielt.
+- UCI-Optionen werden dynamisch erkannt, validiert und lokal pro Engine gespeichert. Profile, Ressourcenwerte und Einstellungen bleiben im Benutzerprofil; Engines laufen als getrennte Prozesse ohne Shell.
 - Eine andockbare Zugliste zeigt die gespielten Züge in SAN. Eine verschiebbare Werkzeugleiste bietet Neue Partie, Undo, Redo und Brett drehen; Fenster-, Dock- und Brettfarb-Einstellungen werden lokal gespeichert. FEN-Import und -Export sowie SAN- und UCI-Notation sind als Kernschnittstellen vorhanden; ein FEN- oder PGN-Dialog fehlt noch.
 - Ein eigener skalierbarer SVG-Figurensatz sowie helle und dunkle Brettfarbsätze sind enthalten. Das Anwendungsdesign (System/Hell/Dunkel) und die Sprache (System/English/Deutsch) lassen sich zur Laufzeit umstellen und werden lokal gespeichert. `--version` gibt die Programmversion aus.
 
-**Noch nicht vorhanden:** Engine-Züge im Spielmodus, MultiPV und strukturierte Bewertungsanzeige, PGN-Dateien, Datenbank, vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen, Chess960 und Distributionspakete (DEB/AppImage/Flatpak). Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
+**Noch nicht vorhanden:** Engine-Züge im Spielmodus, eine gleichzeitige Mehrzeilen-MultiPV-Anzeige, PGN-Dateien, Datenbank, vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen, Chess960 und Distributionspakete (DEB/AppImage/Flatpak). Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
 
 ## Voraussetzungen
 
@@ -62,7 +64,7 @@ Im Build-Verzeichnis muss `translations/zelyrachess_de.qm` neben dem Programm im
 # Alternativ: ./scripts/install.sh /pfad/zum/praefix
 ```
 
-Das Skript installiert Programm, Desktop-Eintrag, Icon, Übersetzung und Lizenzhinweise unter dem gewählten Präfix. Damit der Desktop-Eintrag das Programm findet, muss dessen `bin`-Verzeichnis im `PATH` der Desktop-Sitzung liegen. Es gibt bislang keine veröffentlichten Pakete oder Release-Artefakte; Qt-Laufzeitbibliotheken müssen auf dem Zielsystem vorhanden sein.
+Das Skript installiert Programm, Desktop-Eintrag, Icon, Übersetzung und Lizenzhinweise unter dem gewählten Präfix. Damit der Desktop-Eintrag das Programm findet, muss dessen `bin`-Verzeichnis im `PATH` der Desktop-Sitzung liegen. GitHub veröffentlicht derzeit Quellcodearchive ohne vorgebaute Binärpakete; Qt-Laufzeitbibliotheken müssen auf dem Zielsystem vorhanden sein.
 
 ## Qualitätsstand
 

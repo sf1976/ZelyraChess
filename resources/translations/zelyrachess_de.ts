@@ -2,6 +2,27 @@
 <TS version="2.1" language="de_DE" sourcelanguage="en">
   <context>
     <name>QObject</name>
+    <message><source>Continuous</source><translation>Fortlaufend</translation></message>
+    <message><source>No analysis yet</source><translation>Noch keine Analyse</translation></message>
+    <message><source>Engine evaluation</source><translation>Engine-Bewertung</translation></message>
+    <message><source>Depth %1</source><translation>Tiefe %1</translation></message>
+    <message><source>Selective depth %1</source><translation>Selektive Tiefe %1</translation></message>
+    <message><source>Nodes %1</source><translation>Knoten %1</translation></message>
+    <message><source>NPS %1</source><translation>Knoten/s %1</translation></message>
+    <message><source>Time %1 ms</source><translation>Zeit %1 ms</translation></message>
+    <message><source>PV %1: %2</source><translation>Variante %1: %2</translation></message>
+    <message><source>Analyzing…</source><translation>Analysiere…</translation></message>
+    <message><source>Browse for engine…</source><translation>Engine-Datei auswählen…</translation></message>
+    <message><source>Installed engines and saved profiles:</source><translation>Installierte Engines und gespeicherte Profile:</translation></message>
+    <message><source>Save engine profile</source><translation>Engine-Profil speichern</translation></message>
+    <message><source>Profile name:</source><translation>Profilname:</translation></message>
+    <message><source>Resource limits…</source><translation>Ressourcenlimits…</translation></message>
+    <message><source>Engine resource limits</source><translation>Engine-Ressourcenlimits</translation></message>
+    <message><source>Resource limits are stored in application settings and are unavailable in this temporary window.</source><translation>Ressourcenlimits werden in den Anwendungseinstellungen gespeichert und sind in diesem temporären Fenster nicht verfügbar.</translation></message>
+    <message><source>Maximum engine threads</source><translation>Maximale Engine-Threads</translation></message>
+    <message><source>Hash memory</source><translation>Hash-Speicher</translation></message>
+    <message><source>MultiPV lines</source><translation>MultiPV-Varianten</translation></message>
+    <message><source> MB</source><translation> MB</translation></message>
     <message>
       <source>Engine</source>
       <translation>Engine</translation>

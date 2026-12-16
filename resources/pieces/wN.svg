@@ -6,11 +6,11 @@
     </linearGradient>
   </defs>
   <g fill="url(#wg)" stroke="#181a1c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M26 78C28 65 39 59 46 51C42 50 39 52 34 55C30 57 26 57 23 54C20 51 20 46 23 42L33 29C35 26 37 24 38 20L37 15C40 14 44 17 46 20H50C52 17 54 14 57 14C58 17 57 21 56 23C71 26 80 41 78 78Z"/>
+    <path d="M26 78C27 65 39 59 47 50C44 50 40 52 35 55C31 58 26 57 23 54C20 51 20 46 23 41L33 28C35 25 37 23 38 19L37 14C41 14 45 17 47 20H50C52 17 55 14 58 14C59 17 58 21 57 23C72 26 80 42 78 78Z"/>
     <path d="M23 78H78L80 86H21Z"/>
-    <path d="M46 51C49 46 52 40 52 34" fill="none"/>
-    <path d="M59 27C69 32 73 46 72 72" fill="none" stroke-width="2.2"/>
-    <ellipse cx="38" cy="34" rx="1.8" ry="2.6" transform="rotate(20 38 34)" fill="#181a1c" stroke="none"/>
+    <path d="M47 50C50 45 52 39 52 33" fill="none"/>
+    <path d="M59 27C69 32 74 47 72 72" fill="none" stroke-width="2.2"/>
+    <ellipse cx="38" cy="33.5" rx="1.8" ry="2.6" transform="rotate(20 38 33.5)" fill="#181a1c" stroke="none"/>
     <circle cx="26.5" cy="48" r="1.4" fill="#181a1c" stroke="none"/>
   </g>
 </svg>

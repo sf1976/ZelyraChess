@@ -470,8 +470,71 @@ private slots:
         if(action) action->trigger();
         else QSKIP("engine action object name not exposed");
         QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("Best move: e2e4"),3000);
+        auto* score=window.findChild<QLabel*>("engineScore"); QVERIFY(score);
+        QTRY_VERIFY_WITH_TIMEOUT(score->text().contains("+0.23"),3000);
+        auto* pv=window.findChild<QLabel*>("enginePrincipalVariation"); QVERIFY(pv);
+        QTRY_VERIFY_WITH_TIMEOUT(pv->text().contains("e4 e5"),3000);
         window.close();
         QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+    }
+    void continuousEngineAnalysisStopsCleanly() {
+        const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        GameWindow window(nullptr,{}); window.resize(800,800); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window)); QVERIFY(window.startEngineProgram(program));
+        auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
+        auto* continuous=window.findChild<QCheckBox*>("continuousAnalysis"); QVERIFY(continuous); continuous->setChecked(true);
+        auto* action=window.findChild<QAction*>("actionAnalyzeEngine"); QVERIFY(action); action->trigger();
+        auto* stop=window.findChild<QPushButton*>("stopEngineButton"); QVERIFY(stop);
+        QTRY_VERIFY_WITH_TIMEOUT(stop->isEnabled(),3000);
+        stop->click();
+        auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
+        QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("Best move: e2e4"),3000);
+        QTRY_VERIFY_WITH_TIMEOUT(!stop->isEnabled(),3000);
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+    }
+    void savedEngineProfileCanBeSelected() {
+        const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("profiles.ini"),QSettings::IniFormat);
+        zelyrachess::engine::saveProfiles(settings,{{QStringLiteral("Test profile"),program,{},false}});
+        GameWindow window(&settings,{}); window.resize(800,800); window.show();
+        auto* action=window.findChild<QAction*>("actionChooseEngine"); QVERIFY(action);
+        QTimer::singleShot(0,[] {
+            auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+            auto* combo=dialog->findChild<QComboBox*>(); QVERIFY(combo);
+            int profileIndex=-1;
+            for(int i=0;i<combo->count();++i) if(combo->itemText(i).startsWith(QStringLiteral("Test profile ("))) profileIndex=i;
+            QVERIFY(profileIndex>=0); combo->setCurrentIndex(profileIndex); dialog->accept();
+        });
+        action->trigger();
+        auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+    }
+    void engineResultForOldPositionIsDiscarded() {
+        const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        GameWindow window(nullptr,{}); window.resize(900,800); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window)); QVERIFY(window.startEngineProgram(program));
+        auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
+        auto* continuous=window.findChild<QCheckBox*>("continuousAnalysis"); QVERIFY(continuous); continuous->setChecked(true);
+        auto* action=window.findChild<QAction*>("actionAnalyzeEngine"); QVERIFY(action); action->trigger();
+        auto* pv=window.findChild<QLabel*>("enginePrincipalVariation"); QVERIFY(pv);
+        QTRY_VERIFY_WITH_TIMEOUT(pv->text().contains("e4 e5"),3000);
+        auto* board=window.board();
+        const int cell=std::min(board->width(),board->height())/8;
+        const int ox=(board->width()-cell*8)/2, oy=(board->height()-cell*8)/2;
+        auto click=[&](int file,int rank) { QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,QPoint(ox+file*cell+cell/2,oy+(7-rank)*cell+cell/2)); };
+        click(4,1); click(4,3);
+        QTRY_VERIFY_WITH_TIMEOUT(window.findChild<QPlainTextEdit*>("engineOutput")->toPlainText().contains("old position"),3000);
+        QCOMPARE(board->sanHistory().size(),std::size_t(1));
+        QCOMPARE(board->sanHistory().front(),std::string("e4"));
+        board->reset();
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
     }
     void engineRejectsIllegalChessMove() {
         const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
@@ -511,6 +574,34 @@ private slots:
         action->trigger();
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
     }
+    void engineResourceLimitsPersist() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("engine-limits.ini"),QSettings::IniFormat);
+        GameWindow window(&settings,{}); window.resize(800,800); window.show();
+        auto* action=window.findChild<QAction*>("actionEngineLimits"); QVERIFY(action);
+        QTimer::singleShot(0,[] {
+            auto* dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+            auto* threads=dialog->findChild<QSpinBox*>("engineMaxThreads"); QVERIFY(threads); threads->setValue(2);
+            auto* hash=dialog->findChild<QSpinBox*>("engineHashMb"); QVERIFY(hash); hash->setValue(512);
+            auto* multipv=dialog->findChild<QSpinBox*>("engineMultiPv"); QVERIFY(multipv); multipv->setValue(3);
+            auto* buttons=dialog->findChild<QDialogButtonBox*>(); QVERIFY(buttons); buttons->button(QDialogButtonBox::Ok)->click();
+        });
+        action->trigger();
+        QCOMPARE(settings.value("engine/limits/max_threads_v1").toInt(),2);
+        QCOMPARE(settings.value("engine/limits/max_hash_mb_v1").toInt(),512);
+        QCOMPARE(settings.value("engine/limits/multipv_v1").toInt(),3);
+        const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if(!program.isEmpty()) {
+            QVERIFY(window.startEngineProgram(program));
+            auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+            QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
+            auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
+            QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("accepted setoption name Threads value 2"),3000);
+            QVERIFY(output->toPlainText().contains("accepted setoption name Hash value 512"));
+            QVERIFY(output->toPlainText().contains("accepted setoption name MultiPV value 3"));
+        }
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+    }
     void engineOptionsPersistAndApplyOnNextStart() {
         const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
         if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
@@ -534,7 +625,7 @@ private slots:
         }
         QStringList optionKeys;
         for(const auto& key:settings.allKeys()) if(key.startsWith(QStringLiteral("engine/options/"))) optionKeys.push_back(key);
-        QCOMPARE(optionKeys.size(),4);
+        QCOMPARE(optionKeys.size(),6);
         auto threadKey=std::find_if(optionKeys.cbegin(),optionKeys.cend(),[](const QString& key) { return key.endsWith(QStringLiteral("/Threads")); });
         QVERIFY(threadKey!=optionKeys.cend()); QCOMPARE(settings.value(*threadKey).toString(),QStringLiteral("8"));
         {

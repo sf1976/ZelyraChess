@@ -6,7 +6,7 @@
 - Die Zugliste ist nun ein verschachtelter, auswählbarer Variantenbaum. Ziehen innerhalb derselben Geschwistergruppe ändert die Hauptvariante; Spielbaum-Uhrenstände sind knotenbezogen.
 - Sitzungsformat V3 sichert Varianten, Hauptvariantenreihenfolge und ausgewählten Knoten atomar. V1/V2 bleiben lesbar.
 - Tests für Verzweigungen, Auswahl, Undo/Redo, Sitzungs-Roundtrip und GUI-Navigation. Deutsch/Englisch: 200 Übersetzungseinträge vollständig.
-- Lokal verifiziert: Debug 20/20, Release 21/21 einschließlich `perft_deep`, Core-ASan/UBSan 13/13, X11 49 bestanden (2 optionale Skips), Weston-Wayland 49 bestanden (2 optionale Skips). GitHub-CI/Veröffentlichung ausstehend.
+- Lokal und auf GitHub verifiziert: Debug 20/20, Release 21/21 einschließlich `perft_deep`, Core-ASan/UBSan 13/13, X11 49 bestanden (2 optionale Skips), Weston-Wayland 49 bestanden (2 optionale Skips). GitHub Actions Run `49927932672` (Debug, Release/Perft, Sanitizer, Fuzzing, Weston-Wayland und Publish) erfolgreich; [v0.4.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.1) veröffentlicht.
 
 ## [0.4.0] – 2026-12-16
 

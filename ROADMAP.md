@@ -65,7 +65,7 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 **Abhängigkeiten:** 0.3.
 
 - [x] 0.4.0 PGN-Parser und Export mit Tags, Kommentaren, NAGs und RAV (lokal und auf GitHub verifiziert; veröffentlicht als [v0.4.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.0), Actions Run `49920778801`)
-- [ ] 0.4.1 Variantenbaum, Drag-and-drop von Varianten, Undo/Redo (lokale Debug/Release/Perft/Sanitizer/X11/Wayland-Gates bestanden; Release-Kandidat, GitHub-CI ausstehend)
+- [x] 0.4.1 Variantenbaum, Drag-and-drop von Varianten, Undo/Redo (lokale Release-Gates und GitHub Actions Run `49927932672` erfolgreich; veröffentlicht als [v0.4.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.1))
 - [ ] 0.4.2 Stellungseditor, FEN-Zwischenablage, Partietabs
 - [ ] 0.4.3 Chess960 inklusive Rochade, PGN-Variantentags und UCI_Chess960
 

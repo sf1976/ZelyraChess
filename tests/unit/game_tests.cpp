@@ -78,4 +78,32 @@ int main() {
     if (Game(pos("4kb2/8/8/8/8/8/8/4KB2 w - - 0 1")).status().outcome != Outcome::Ongoing) return 38; // opposite-color bishops can helpmate
     if (Game(pos("4kn2/8/8/8/8/8/8/4KN2 w - - 0 1")).status().outcome != Outcome::Ongoing) return 39; // K+N vs K+N can helpmate
     if (Game(pos("4kn2/8/8/8/8/8/8/4KB2 w - - 0 1")).status().outcome != Outcome::Ongoing) return 40; // K+B vs K+N can helpmate
-    if (Game(pos("4k3/8/8/8/8/8/8/3NKN2 w - - 0 1")).status().outcome != Outcome::Ongoing) return 41; // K+N+N vs K can help
+    if (Game(pos("4k3/8/8/8/8/8/8/3NKN2 w - - 0 1")).status().outcome != Outcome::Ongoing) return 41; // K+N+N vs K can helpmate
+    // Dead positions: locked kings-and-pawns barrier where neither king can capture any pawn.
+    if (Game(pos("4k3/8/p1p1p1p1/P1P1P1P1/1p1p1p1p/1P1P1P1P/8/4K3 w - - 0 1")).status().outcome != Outcome::DeadPosition) return 42;
+    // Locked pawns where a king CAN capture an undefended pawn -> NOT dead!
+    if (Game(pos("4k3/8/p7/P7/8/8/8/4K3 w - - 0 1")).status().outcome != Outcome::Ongoing) return 43;
+    // Pawn blocked only by a king -> NOT dead!
+    if (Game(pos("8/8/4k3/4P3/8/8/8/4K3 w - - 0 1")).status().outcome != Outcome::Ongoing) return 44;
+    // Locked pawns WITH a bishop -> NOT dead (bishop + enemy self-blocking pawns can helpmate!).
+    if (Game(pos("4k3/8/p1p1p1p1/P1P1P1P1/1p1p1p1p/1P1P1P1P/8/3BK3 w - - 0 1")).status().outcome != Outcome::Ongoing) return 45;
+    // Locked pawns with legal en passant capture -> NOT dead!
+    if (Game(pos("4k3/8/p1p1p1p1/P1P1PpP1/1p1p1p1p/1P1P1P1P/8/4K3 w - f6 0 1")).status().outcome != Outcome::Ongoing) return 46;
+    // Bounded complete-graph dead positions: forced capture into K vs K or K+B vs K.
+    if (Game(pos("7k/6Q1/4K3/8/8/8/8/8 b - - 0 1")).status().outcome != Outcome::DeadPosition) return 47;
+    if (Game(pos("7k/8/8/8/8/5B2/6q1/7K w - - 0 1")).status().outcome != Outcome::DeadPosition) return 48;
+    // Not dead: after 1...Kh8 2.Kf5 Kg7 White can promote and checkmate.
+    if (Game(pos("6k1/7P/6K1/8/8/8/8/8 b - - 0 1")).status().outcome != Outcome::Ongoing) return 51;
+    // Intended move delivering checkmate cannot be used for a 50-move draw claim.
+    Game mateClaim(pos("7k/8/5KQ1/8/8/8/8/8 w - - 99 1"));
+    if (mateClaim.canClaim(DrawClaim::FiftyMove, Move{46,54}) || mateClaim.claimDraw(DrawClaim::FiftyMove, Move{46,54})) return 49;
+    if (!mateClaim.canClaim(DrawClaim::FiftyMove, Move{46,47})) return 50;
+    Game agreed(pos("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+    if (!agreed.finish(Outcome::DrawAgreed) || agreed.status().outcome != Outcome::DrawAgreed ||
+        agreed.play({12,28}) || agreed.canUndo() || agreed.undo() || agreed.redo() || !agreed.hasUnsavedChanges()) return 52;
+    if (agreed.finish(Outcome::WhiteResigned) || agreed.finish(Outcome::Checkmate)) return 53;
+    agreed.reset();
+    if (agreed.status().outcome != Outcome::Ongoing || agreed.hasUnsavedChanges()) return 54;
+    if (!agreed.finish(Outcome::BlackResigned) || agreed.status().outcome != Outcome::BlackResigned) return 55;
+    std::cout << "game status passed\n";
+}

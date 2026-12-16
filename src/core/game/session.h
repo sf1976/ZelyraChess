@@ -23,4 +23,9 @@ struct SessionSnapshot {
 };
 // A compact immutable copy can be passed to a worker without copying all board states.
 [[nodiscard]] SessionSnapshot makeSessionSnapshot(const Game& game);
-[[nodiscard]] std::optional<
+[[nodiscard]] std::optional<std::string> serializeSession(const SessionSnapshot& snapshot);
+
+// V3 persists the complete variation tree; V1/V2 linear sessions remain readable.
+[[nodiscard]] std::optional<std::string> serializeSession(const Game& game);
+[[nodiscard]] std::optional<Game> deserializeSession(std::string_view data);
+}

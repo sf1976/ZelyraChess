@@ -247,4 +247,100 @@ std::optional<Game> deserializeSession(std::string_view data) {
             const auto kind = *claimText == "threefold" ? DrawClaim::Threefold : DrawClaim::FiftyMove;
             std::optional<chess::Move> intended;
             if (*intendedText != "none") {
-                intended = notation::parseUci(game.position(),*intendedText)
+                intended = notation::parseUci(game.position(),*intendedText);
+                if (!intended) return std::nullopt;
+            }
+            if (!game.claimDraw(kind,intended)) return std::nullopt;
+            if (*claimActiveText == "0" && !game.undo()) return std::nullopt;
+        }
+        return game;
+    }
+    const bool version1 = lines.size() == 8 && lines[0] == "ZELYRA_SESSION_V1";
+    const bool version2 = lines.size() == 9 && lines[0] == "ZELYRA_SESSION_V2";
+    if (!version1 && !version2) return std::nullopt;
+
+    std::unordered_map<std::string_view, std::string_view> fields;
+    for (std::size_t i = 1; i < lines.size(); ++i) {
+        const auto space = lines[i].find(' ');
+        if (space == std::string_view::npos || space == 0 || space + 1 >= lines[i].size()) return std::nullopt;
+        const auto key = lines[i].substr(0, space);
+        const auto value = lines[i].substr(space + 1);
+        if (!fields.emplace(key, value).second) return std::nullopt;
+    }
+
+    const auto require = [&](std::string_view key) -> std::optional<std::string_view> {
+        const auto it = fields.find(key);
+        if (it == fields.end()) return std::nullopt;
+        return it->second;
+    };
+
+    const auto initialFenText = require("initial_fen");
+    const auto movesText = require("moves");
+    const auto indexText = require("index");
+    const auto claimText = require("claim");
+    const auto claimIndexText = require("claim_index");
+    const auto claimActiveText = require("claim_active");
+    const auto claimIntendedText = require("claim_intended");
+    const auto resultText = version2 ? require("result") : std::optional<std::string_view>("none");
+    if (!initialFenText || !movesText || !indexText || !claimText || !claimIndexText || !claimActiveText || !claimIntendedText)
+        return std::nullopt;
+    if (!resultText) return std::nullopt;
+
+    const auto initial = chess::Position::fromValidatedFen(*initialFenText);
+    if (!initial) return std::nullopt;
+    Game game(*initial);
+
+    std::size_t moveCount = 0;
+    if (*movesText != "-") {
+        std::size_t pos = 0;
+        while (pos < movesText->size()) {
+            const auto nextSpace = movesText->find(' ', pos);
+            const auto token = nextSpace == std::string_view::npos ? movesText->substr(pos) : movesText->substr(pos, nextSpace - pos);
+            if (token.empty()) return std::nullopt;
+            if (++moveCount > kMaxSessionMoves) return std::nullopt;
+            const auto move = notation::parseUci(game.position(), token);
+            if (!move || !game.play(*move)) return std::nullopt;
+            if (nextSpace == std::string_view::npos) break;
+            pos = nextSpace + 1;
+            if (pos == movesText->size()) return std::nullopt;
+        }
+    }
+
+    std::size_t index = 0;
+    std::size_t claimIndex = 0;
+    if (!parseSize(*indexText, index) || index > moveCount) return std::nullopt;
+    if (!parseSize(*claimIndexText, claimIndex)) return std::nullopt;
+    if (*claimActiveText != "0" && *claimActiveText != "1") return std::nullopt;
+    const bool claimActive = (*claimActiveText == "1");
+
+    if (*claimText == "none") {
+        if (claimIndex != 0 || claimActive || *claimIntendedText != "none") return std::nullopt;
+    } else if (*claimText == "threefold" || *claimText == "fifty") {
+        if (claimIndex != moveCount) return std::nullopt;
+        if (claimActive && index != moveCount) return std::nullopt;
+        const auto kind = *claimText == "threefold" ? DrawClaim::Threefold : DrawClaim::FiftyMove;
+        std::optional<chess::Move> intended;
+        if (*claimIntendedText != "none") {
+            intended = notation::parseUci(game.position(), *claimIntendedText);
+            if (!intended) return std::nullopt;
+        }
+        if (!game.claimDraw(kind, intended)) return std::nullopt;
+        if (!claimActive && !game.undo()) return std::nullopt;
+    } else {
+        return std::nullopt;
+    }
+
+    while (game.currentIndex() > index) {
+        if (!game.undo()) return std::nullopt;
+    }
+    if (game.currentIndex() != index) return std::nullopt;
+    if (*resultText != "none") {
+        if (index != moveCount || *claimText != "none") return std::nullopt;
+        const auto result = *resultText == "draw_agreed" ? Outcome::DrawAgreed :
+            *resultText == "white_resigned" ? Outcome::WhiteResigned :
+            *resultText == "black_resigned" ? Outcome::BlackResigned : Outcome::Ongoing;
+        if (result == Outcome::Ongoing || !game.finish(result)) return std::nullopt;
+    }
+    return game;
+}
+}

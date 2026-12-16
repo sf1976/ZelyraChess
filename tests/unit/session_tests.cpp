@@ -95,4 +95,30 @@ int main() {
         "ZELYRA_SESSION_V2\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves -\nindex 0\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\nresult checkmate\n",
         "ZELYRA_SESSION_V1\ninitial_fen invalid\nmoves -\nindex 0\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\n",
         // Illegal move e2e5:
-        "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RN
+        "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves e2e5\nindex 1\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\n",
+        // Out-of-bounds index:
+        "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves e2e4\nindex 2\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\n",
+        // Forged 50-move draw claim when halfmove clock is 0:
+        "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves e2e4\nindex 1\nclaim fifty\nclaim_index 1\nclaim_active 1\nclaim_intended none\n",
+        // Active claim while index < moveCount (impossible invariant):
+        "ZELYRA_SESSION_V1\ninitial_fen 4k3/8/8/8/8/8/8/R3K3 w - - 99 1\nmoves a1a2\nindex 0\nclaim fifty\nclaim_index 1\nclaim_active 1\nclaim_intended none\n",
+        // Trailing space in moves:
+        "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves e2e4 \nindex 1\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\n",
+        // Duplicate key:
+        "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves -\nindex 0\nindex 0\nclaim none\nclaim_index 0\nclaim_active 0\n",
+        "ZELYRA_SESSION_V3\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nselected_node 1\nnode_count 1\nroot_result none\nresult none\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\nnode 1 1 e2e4 none\n",
+    };
+    for (std::size_t i = 0; i < invalidInputs.size(); ++i) {
+        if (deserializeSession(invalidInputs[i])) {
+            std::cerr << "Accepted invalid session input #" << i << '\n';
+            return 21;
+        }
+    }
+    // Embedded NUL byte and oversized input rejected.
+    std::string withNul = *emptyData;
+    withNul[5] = '\0';
+    if (deserializeSession(withNul)) return 22;
+    if (deserializeSession(std::string(kMaxSessionBytes + 1, 'a'))) return 23;
+
+    std::cout << "session serialization passed\n";
+}

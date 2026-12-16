@@ -235,4 +235,69 @@ Status Game::status() const {
         return {*claim_==DrawClaim::Threefold ? Outcome::ClaimedThreefold : Outcome::ClaimedFiftyMove,false,false};
     const auto& p=position(); auto moves=p.legalMoves();
     if (moves.empty()) return {p.inCheck(p.sideToMove()) ? Outcome::Checkmate : Outcome::Stalemate,false,false};
-    
+    if (isInsufficientMaterial(p)) return {Outcome::InsufficientMaterial,false,false};
+    if (isLockedPawnBarrier(p) || isBoundedSearchDeadPosition(p,moves)) return {Outcome::DeadPosition,false,false};
+    int repetitions=0; auto key=p.repetitionKey();
+    for (const auto node : pathToCurrent()) if (history_[node].position.repetitionKey()==key) ++repetitions;
+    if (p.halfmoveClock()>=150) return {Outcome::SeventyFiveMove,false,false};
+    if (repetitions>=5) return {Outcome::FivefoldRepetition,false,false};
+    return {Outcome::Ongoing,p.halfmoveClock()>=100,repetitions>=3};
+}
+bool Game::canClaim(DrawClaim claim, std::optional<chess::Move> intended) const {
+    auto current=status();
+    if (current.outcome != Outcome::Ongoing) return false;
+    if (!intended) return claim==DrawClaim::Threefold ? current.claimThreefold : current.claimFiftyMove;
+    auto next=position().played(*intended);
+    if (!next) return false;
+    // Checkmate ends the game immediately and takes precedence over a draw claim.
+    if (next->legalMoves().empty() && next->inCheck(next->sideToMove())) return false;
+    if (claim==DrawClaim::FiftyMove) return next->halfmoveClock()>=100;
+    auto key=next->repetitionKey();
+    int previous=0;
+    for (const auto node : pathToCurrent()) if (history_[node].position.repetitionKey()==key) ++previous;
+    return previous>=2;
+}
+bool Game::claimDraw(DrawClaim claim, std::optional<chess::Move> intended) {
+    if (!canClaim(claim,intended)) return false;
+    claim_=claim; claimIndex_=currentIndex(); claimActive_=true; claimIntended_=intended;
+    return true;
+}
+bool Game::finish(Outcome result) {
+    if (status().outcome != Outcome::Ongoing) return false;
+    if (result != Outcome::DrawAgreed && result != Outcome::WhiteResigned && result != Outcome::BlackResigned) return false;
+    claim_.reset(); claimActive_=false; claimIntended_.reset();
+    history_[cursor_].finalOutcome=result;
+    return true;
+}
+bool Game::play(chess::Move m) {
+    if (status().outcome!=Outcome::Ongoing) return false;
+    auto next=position().played(m); if (!next) return false;
+    auto san=notation::formatSan(position(),m); if (!san) return false;
+    claim_.reset(); claimActive_=false; claimIntended_.reset();
+    auto& children = history_[cursor_].children;
+    const auto existing = std::find_if(children.begin(), children.end(), [&](std::size_t child) {
+        return history_[child].lastMove == m;
+    });
+    if (existing != children.end()) { cursor_ = *existing; return true; }
+    const auto nodeId = history_.size();
+    history_.push_back(State{*next,m,std::move(*san),cursor_,{},std::nullopt});
+    history_[cursor_].children.push_back(nodeId);
+    cursor_ = nodeId;
+    return true;
+}
+bool Game::undo() {
+    if (finalOutcome()) return false;
+    if (claim_ && claimActive_ && claimIndex_ == currentIndex()) { claimActive_=false; return true; }
+    if (!history_[cursor_].parent) return false;
+    cursor_ = *history_[cursor_].parent;
+    return true;
+}
+bool Game::redo() {
+    if (finalOutcome()) return false;
+    if (claim_ && !claimActive_ && claimIndex_ == currentIndex()) { claimActive_=true; return true; }
+    if (history_[cursor_].children.empty()) return false;
+    cursor_ = history_[cursor_].children.front();
+    return true;
+}
+void Game::reset() { history_.resize(1); history_[0].children.clear(); history_[0].finalOutcome.reset(); cursor_=0; claim_.reset(); claimActive_=false; claimIntended_.reset(); claimIndex_=0; }
+}

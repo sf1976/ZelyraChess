@@ -39,4 +39,28 @@ public:
     [[nodiscard]] bool canRedo() const;
     [[nodiscard]] std::vector<std::string> sanHistory() const;
     [[nodiscard]] Status status() const;
-    [[nodiscard]] bool can
+    [[nodiscard]] bool canClaim(DrawClaim claim, std::optional<chess::Move> intended = std::nullopt) const;
+    bool claimDraw(DrawClaim claim, std::optional<chess::Move> intended = std::nullopt);
+    bool finish(Outcome result);
+    bool play(chess::Move move);
+    bool undo();
+    bool redo();
+    void reset();
+private:
+    struct State {
+        chess::Position position;
+        std::optional<chess::Move> lastMove;
+        std::string san;
+        std::optional<std::size_t> parent;
+        std::vector<std::size_t> children;
+        std::optional<Outcome> finalOutcome;
+    };
+    [[nodiscard]] std::vector<std::size_t> pathToCurrent() const;
+    std::vector<State> history_;
+    std::size_t cursor_ = 0;
+    std::optional<DrawClaim> claim_;
+    std::size_t claimIndex_ = 0;
+    bool claimActive_ = false;
+    std::optional<chess::Move> claimIntended_;
+};
+}

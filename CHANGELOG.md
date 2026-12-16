@@ -94,4 +94,26 @@ Die folgenden Einträge beschreiben historische Zwischenstände; der aktuelle Zu
 - Deterministischen Differentialtest für legale Züge gegen ein lokal verfügbares Stockfish ergänzt; Test und CI-Installation sind optional für die Anwendung.
 - Deterministischen FEN-Mutationstest und optionalen Core-only-ASan/UBSan-Build ergänzt; Coverage-gesteuertes Fuzzing bleibt offen.
 - FEN-Syntaxprüfung lehnt benachbarte Ziffern ab; separater Einstieg zur strukturellen Validierung und zusätzliche Fehlertests ergänzt.
-- UCI-Zugnotation für legale Sta
+- UCI-Zugnotation für legale Standardschachzüge mit Validierung und Sonderzugtests hinzugefügt; keine Engine-Protokollintegration.
+- Strikten kanonischen SAN-Parser und -Formatierer für legale Standardzüge mit Sonderzug- und Mehrdeutigkeitstests ergänzt; keine PGN-Integration.
+- Remisansprüche nach dreifacher Wiederholung und 50-Züge-Regel einschließlich angekündigtem Zug, Undo/Redo und Menüaktion ergänzt; Persistenz und GUI-Interaktionstests fehlen.
+- Brettbedienung um Drag-and-drop und Tastatur erweitert; erster Qt-Interaktionstest läuft offscreen und lokal unter X11.
+- Deutsche Übersetzungen vorhandener UI-Texte, automatisches Laden bei deutscher Systemlocale und Qt-Test ergänzt.
+- Eigenen skalierbaren SVG-Figurensatz als Qt-Ressource und Renderprüfung für alle zwölf Figuren ergänzt.
+- Projekt und lokale Arbeitskopie auf ZelyraChess umbenannt; GitHub-Repository und lokale Remote-Adresse ebenfalls umbenannt.
+- Grundlegende Anwendungsthemes System/Hell/Dunkel mit lokal gespeicherter Auswahl und Qt-Tests ergänzt.
+- Brettkoordinaten sowie Markierungen für letzten Zug und Schach ergänzt; Zugmarkierung berücksichtigt Undo/Redo und Verzweigung.
+- Bestätigungsdialog vor Verwerfen einer ungespeicherten Partie beim Neustart oder Schließen ergänzt.
+- GUI-Regressionstests für Brettdrehung, Umwandlungsdialog und Schachhervorhebung ergänzt.
+- Andockbare SAN-Zugliste und zugehörigen linearen Notationsverlauf mit Undo-/Redo-Tests ergänzt.
+- Fenstergeometrie und Dockanordnung werden bei bestätigtem Schließen gespeichert und beim Start wiederhergestellt.
+- Unabhängigen SAN-Differentialtest gegen optionales python-chess und entsprechende CI-Konfiguration ergänzt.
+- CMake-Installationsziel mit Desktop-Eintrag, Icon, Übersetzung, Lizenzhinweisen und Testpräfix-Smoke-Test ergänzt.
+- Verschiebbare Werkzeugleiste mit gemeinsamen Menüaktionen und zustandsabhängigem Undo/Redo ergänzt.
+- Coverage-gesteuertes FEN-Fuzzing und Fuzz-CI-Ziel ergänzt; Überlauf großer FEN-Zugzähler behoben und Grenzfälle dokumentiert.
+- Reproduzierbaren isolierten Wayland-Qt-Test mit Weston und optionalen CI-Schritt ergänzt.
+- Erkennung nachweisbar toter Stellungen (`Outcome::DeadPosition`) um blockierte König-und-Bauern-Barrieren und begrenzte vollständige Zustandsraumsuche erweitert; Remisansprüche mit angekündigtem Mattzug werden abgelehnt.
+- Perft-Testsuite um die Standard-Referenzpositionen 4, 5 und 6 (inkl. Tiefenläufen im Release-Build) sowie zusätzliche Sonderzug-Regressionstests (horizontale En-passant-Fesselung, Rochaderechtsverlust durch Turmschlag, Doppel-Schach, Fesselungslinien) erweitert.
+- Versionierte, Qt-unabhängige Sitzungsserialisierung (`ZELYRA_SESSION_V1`, ADR 0003) und atomare automatische Partiewiederherstellung (`QSaveFile`) mit Wiederherstellungsabfrage, Bereinigung und Fehlerbehandlung beschädigter Sicherungen ergänzt.
+- GUI-Fehler behoben: Beendete Partien sperren Figurenauswahl, Zugpunkte und Dialoge; zusätzlich Schutz bei kleiner Geometrie, visuelles Drag-Feedback, Escape-Abbruch, dynamische Barrierefreiheitsbeschreibungen, persistentes dunkles Brett, Laufzeit-Sprachumschaltung (`System`/`English`/`Deutsch`), `--version`-Ausgabe sowie automatisierte Qt-Tests (inkl. Remisanspruchsdialog und Absturzwiederherstellung) ergänzt.
+- Parser-Fuzzing auf SAN, UCI und Sitzungswiederherstellung erweitert (`parser_mutation_tests` und Clang/libFuzzer-Ziel `session_fuzzer`); `parseSan` durch strikt äquivalente Vorfilterung beschleunigt.

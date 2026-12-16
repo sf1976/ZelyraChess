@@ -45,4 +45,42 @@ Falls Pakete fehlen, installiert der ausdrücklich aufgerufene Installationsmodu
 ## Bauen und starten
 
 ```sh
-cmake --p
+cmake --preset release
+cmake --build --preset release
+./build/zelyra-release/zelyrachess
+```
+
+Zum Testen:
+
+```sh
+ctest --preset release
+```
+
+Der Release-Testlauf enthält einen längeren Perft-Test der Startstellung bis Tiefe 5. Für einen Debug-Build die drei Befehle mit dem Preset `debug` verwenden. Der Qt-unabhängige Kern lässt sich separat bauen:
+
+```sh
+cmake -S . -B build/core -G Ninja -DZELYRACHESS_BUILD_GUI=OFF
+cmake --build build/core
+ctest --test-dir build/core --output-on-failure
+```
+
+Im Build-Verzeichnis muss `translations/zelyrachess_de.qm` neben dem Programm im Unterordner `translations` bleiben. Optional kann der gebaute Release-Stand ohne Administratorrechte für den eigenen Benutzer installiert werden:
+
+```sh
+./scripts/install.sh               # installiert standardmäßig nach ~/.local
+# Alternativ: ./scripts/install.sh /pfad/zum/praefix
+```
+
+Das Skript installiert Programm, Desktop-Eintrag, Icon, Übersetzung und Lizenzhinweise unter dem gewählten Präfix. Damit der Desktop-Eintrag das Programm findet, muss dessen `bin`-Verzeichnis im `PATH` der Desktop-Sitzung liegen. GitHub veröffentlicht derzeit Quellcodearchive ohne vorgebaute Binärpakete; Qt-Laufzeitbibliotheken müssen auf dem Zielsystem vorhanden sein.
+
+## Qualitätsstand
+
+Die Tests umfassen Referenz-Perftwerte, Sonderzüge, einen begrenzten deterministischen FEN-Mutationstest und, falls Stockfish und Python verfügbar sind, einen Vergleich legaler Züge mit Stockfish. Ein automatisierter Qt-Test prüft Klick, Drag-and-drop, Tastatur sowie Undo/Redo; er lief lokal auch unter X11. Die Stockfish- und SAN-Differentialtests werden ohne ihre jeweiligen optionalen Abhängigkeiten nicht registriert; eine erfolgreiche CTest-Zählung allein bestätigt daher nicht, dass er lief.
+
+Die vollständige Schachregelkonformität, die Erreichbarkeit importierter Stellungen, reales Wayland-/X11-Verhalten und sämtliche Roadmap-Gates sind noch nicht nachgewiesen. Testbefehle und Grenzen stehen in [TESTING.md](TESTING.md), tatsächliche Ergebnisse in [STATUS.md](docs/development/STATUS.md).
+
+## Mitwirken und Dokumentation
+
+[Mitwirken](CONTRIBUTING.md) · [Architektur](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Tests](TESTING.md) · [Sicherheit](SECURITY.md) · [Drittanbieter-Lizenzen](THIRD_PARTY_LICENSES.md)
+
+ZelyraChess steht unter der [GNU General Public License, Version 3.0 only](LICENSE). Rechte und Lizenzbedingungen zusätzlich eingebundener Komponenten werden im Lizenzinventar dokumentiert.

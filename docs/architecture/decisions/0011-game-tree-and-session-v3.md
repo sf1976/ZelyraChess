@@ -17,4 +17,7 @@ The GUI uses a tree widget; an internal drag may reorder only siblings. The mode
 ## Consequences
 
 - Undo/redo no longer removes sibling variations; making an alternative preserves the old continuation.
-- The selected li
+- The selected line remains the only line sent to UCI and used for SAN history.
+- Session files grow with the number of retained branches and stay bounded by existing session byte and node limits.
+- Comments, NAGs, annotations and analysis provenance remain outside the game model until later roadmap work.
+- Session V3 is backward-readable by current code but older application versions will reject it; V1/V2 input remains readable.

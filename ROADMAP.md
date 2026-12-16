@@ -243,4 +243,56 @@ Diese Budgets sind Vorschläge, keine Messwerte. In 0.1 Referenzhardware festleg
 ## 5. Qualitätssicherung und Release-Prozess
 
 - Jeder Pull Request: Build, Unit-Tests, Integrations- und Regressionstests der betroffenen Module; Formatierung und statische Analyse.
-- Debug und Release testen; ASan/U
+- Debug und Release testen; ASan/UBSan, gezielt TSan für nebenläufige Komponenten. Parser-Fuzzing mit Ressourcenlimits.
+- Linux-Matrix: mindestens Debian Stable und Ubuntu LTS; weitere Distributionen nach dokumentiertem Supportumfang. Compiler- und Qt-Versionen vorab prüfen; C++23-Features nur bei verfügbarer Toolchain.
+- GUI-Tests headless sowie reale Wayland-/X11-Tests; Hardwaretests nicht durch Mocks als bestanden ausgeben.
+- Datenbank-Upgrades mit alten Fixtures, Backup, Transaktionsrollback und beschädigten Dateien testen.
+- Releases: signierte Tags/Prüfsummen nach eingerichteter Schlüsselverwaltung, SBOM, Drittanbieterhinweise, Installations- und Upgrade-Anleitung.
+- GPL-Pflichten bei Weitergabe von Binärdateien erfüllen; Quellcode, Build-Skripte und Lizenztexte bereitstellen. Lizenz jeder Figur, Schrift, Datenbank und Engine separat prüfen.
+- Keine kritischen Sicherheits- oder Datenverlustfehler in stabilen Releases. Bekannte nichtkritische Einschränkungen veröffentlichen.
+
+## 6. Risikoregister
+
+| Risiko | Gegenmaßnahme |
+|---|---|
+| Fehlerhafte Schachregeln | Perft, Referenzpositionen, Differentialtests, FIDE-Regelprüfung |
+| UCI-Race-Conditions | Zustandsautomat, Request-Generationen, Prozessisolation, Fake-Engines |
+| Datenverlust | atomare Speicherung, SQL-Transaktionen, Backup/Restore-Tests |
+| Schlechte Datenbankskalierung | frühe Benchmarks, Indexstrategie, Streaming, Profiling |
+| Zu großer Projektumfang | vertikale funktionsfähige Inkremente, Release-Gates, keine Platzhalter als fertig |
+| Lizenzkonflikte | Lizenzinventar, Prüfung vor Integration, keine ungeklärten Assets |
+| Unzuverlässige KI-Erklärungen | legale Varianten prüfen, Evidenz anzeigen, Unsicherheit kennzeichnen |
+| Sicherheitsrisiken durch Engines/Plugins | explizites Vertrauen, isolierte Prozesse, optionale Sandbox, keine Shell-Interpolation |
+| Unfaire Wettbewerbsvergleiche | gleiche Testbedingungen, dokumentierte Versionen, unabhängige Prüfung |
+
+## 7. Dauerhafte Steuerung durch Codex
+
+`AGENTS.md` enthält verbindliche Regeln. `ROADMAP.md` definiert Ziele. `docs/development/STATUS.md` enthält tatsächlichen Zustand und nächste Aufgaben. `CHANGELOG.md` dokumentiert ausgelieferte Änderungen. `docs/architecture/decisions/` enthält ADRs. `TESTING.md`, `PERFORMANCE.md`, `SECURITY.md`, `THIRD_PARTY_LICENSES.md` und `COMPETITIVE_MATRIX.md` werden laufend gepflegt.
+
+Für jedes Arbeitspaket ein Issue mit ID, Ziel, Abhängigkeiten, Akzeptanzkriterien, Testplan, Nicht-Zielen und Status erstellen. Status: geplant / in Arbeit / blockiert / implementiert / verifiziert / veröffentlicht. Nur verifizierte Aufgaben abhaken. Testergebnisse mit Befehl, Umgebung und Ergebnis dokumentieren.
+
+Codex darf eigenständig reversible Entscheidungen treffen. Keine Lizenzänderung, destruktiven Git-Befehle, Remote-Pushes, Veröffentlichung, Root-Installation oder externe Übertragung privater Daten ohne Zustimmung. Keine erfundenen Testergebnisse. Keine funktionslosen Menüpunkte als fertige Features ausgeben.
+
+### Wiederverwendbarer Arbeitsauftrag
+
+> Lies AGENTS.md, ROADMAP.md, ARCHITECTURE.md und docs/development/STATUS.md. Prüfe Repository, Git-Status und vorhandene Tests. Wähle das nächste nicht abgeschlossene Arbeitspaket, dessen Abhängigkeiten erfüllt sind. Definiere konkrete Akzeptanzkriterien, implementiere es vollständig, baue das Projekt, führe die relevanten Tests aus und behebe Regressionen. Aktualisiere Status, Roadmap, Changelog und ADRs. Dokumentiere nicht ausgeführte Tests und Blocker. Beginne keine neue Phase, bevor das Release-Gate erfüllt ist. Keine Veröffentlichung ohne Zustimmung.
+
+## 8. Erster Sprint – sofort ausführbarer Auftrag
+
+1. Repository und Toolchain inventarisieren; vorhandene Dateien erhalten.
+2. AGENTS.md und Architektur-Dokumente erstellen; Lizenztext prüfen.
+3. CMake-Targets für Core, GUI und Tests, Debug/Release-Presets und CI anlegen.
+4. Bootstrap-Script für Debian mit Abhängigkeitsprüfung und optionaler Installation nach Zustimmung.
+5. Position/Move-API, FEN und Zugerzeugung als unabhängigen Core entwickeln.
+6. Perft und Spezialregeln testen, bevor die GUI Schachzüge ausführt.
+7. Interaktives Brett, Undo/Redo, Themes und Übersetzungsgrundlagen integrieren.
+8. Build, Tests und manuelle GUI-Prüfung dokumentieren; offene Regel- oder Plattformlücken nicht verschweigen.
+9. 0.1-Gate prüfen und erst danach 0.2 vorbereiten.
+
+## 9. Zeitplanung und offene Entscheidungen
+
+Unverbindliche Planung für einen erfahrenen Entwickler mit KI-Unterstützung: 0.1–0.4 etwa 1–3 Monate, 0.5–1.0 weitere 5–12 Monate, 1.x–2.0 weitere 6–18 Monate, 3.0 weitere 12–24 Monate. Aufwand hängt stark von verfügbarer Arbeitszeit, Bibliotheken, Testhardware und Qualitätsanspruch ab. Keine Termingarantie.
+
+Offen: Markenverfügbarkeit ZelyraChess, konkrete unterstützte Distributionen und Qt-Versionen, Referenzhardware, Auswahl und Lizenz des Chess Core, Rechte an Figurensätzen und Datenbeständen, verfügbare Vergleichslizenzen, DGT-Hardware, Release-Infrastruktur. Diese Punkte vor der jeweils betroffenen Phase klären. Die Roadmap ist Planung und belegt weder Implementierung noch Benchmarks; Ergebnisse sind im Status festzuhalten.
+
+**Aktuelles Qualitätsrisiko:** Die geordnete Wiederherstellung läuft im Hintergrund, verwendet eine prozessübergreifende Sperre für kooperierende Instanzen mit manuellem Wiederholungsversuch bei unveränderter Partie; die Wiederherstellung nach hartem Prozessabbruch wird auf lokalem temporärem Dateisystem getestet; ausstehende Sicherungen können bei abruptem Abbruch verloren gehen und hängende Datei-I/O kann das reguläre Schließen verzögern; eine Statusmeldung weist darauf hin, beendet die Operation aber nicht. Latenzbudgets sind nicht gemessen.

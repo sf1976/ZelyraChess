@@ -8,7 +8,7 @@
 - Ungültige FEN-Eingaben lassen die aktive Partie unverändert; veränderte Ausgangsstellungen lösen den Verlustschutz aus.
 - Neue Qt-Integrationstests für Tabwechsel, FEN-Aktionen und Wiederherstellung nach simuliertem Programmabbruch.
 - Lokal verifiziert: Debug 20/20, Release 21/21 inklusive `perft_deep`, Core-ASan/UBSan 13/13, X11 53 bestanden (2 erwartete Skips), Weston-Wayland 52 bestanden (3 erwartete Skips). Der Weston-Test hat keinen `wl_seat`; daher lässt sich dort der Clipboard-Test nicht ausführen.
-- Veröffentlichung erfolgt durch den Release-Workflow nur nach erfolgreichen GitHub-Actions-Build-, Test- und Fuzz-Jobs.
+- GitHub Actions Run `49932995212` bestand Debug, Release/Perft, Sanitizer, Fuzzing, Weston-Wayland und Publish; [v0.4.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.2) veröffentlicht.
 
 ## [0.4.1] – 2026-12-17
 

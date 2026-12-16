@@ -1,6 +1,12 @@
 # Entwicklungsstand
 
-Stand: 2026-12-17. **Letzter veröffentlichter Release: 0.4.1. In Arbeit: ZC-0.4.2 (Stellungseditor, FEN-Zwischenablage, Partietabs); Release-Gates offen.** Releases: [v0.1.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.1.0) · [v0.2.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.2.0) · [v0.3.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.0) · [v0.3.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.1) · [v0.3.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.2) · [v0.3.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.3) · [v0.4.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.0) · [v0.4.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.1). GitHub Actions Run `49927932672` verified 0.4.1; the documentation-only follow-up Run `49928694963` also succeeded.
+Stand: 2026-12-17. **Letzter veröffentlichter Release: 0.4.2. Nächstes Arbeitspaket: ZC-0.4.3 (Chess960 mit Rochade, PGN-Variantentags und UCI_Chess960).** Releases: [v0.1.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.1.0) · [v0.2.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.2.0) · [v0.3.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.0) · [v0.3.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.1) · [v0.3.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.2) · [v0.3.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.3) · [v0.4.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.0) · [v0.4.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.1) · [v0.4.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.2). GitHub Actions Run `49932995212` verified the 0.4.2 release and publication.
+
+## Verifizierter Release 0.4.2
+
+FEN-basierter Stellungsdialog mit validierter Übernahme, FEN-Zwischenablage, bis zu 32 unabhängigen Partie-Tabs, separaten asynchronen Recovery-Dateien und fortsetzbaren Tab-Uhren. Tab-Recovery bleibt bei beschädigten Sicherungen geschützt.
+
+Prüfungen (Linux Mint 22.3, GCC 13.2, Qt 6.4.2): Debug **20/20**; Release **21/21** inklusive `perft_deep` (**67,43 s**); Core-ASan/UBSan **13/13** (**65,04 s**); X11 **53 bestanden, 0 Fehler, 2 erwartete Skips**; Weston-Wayland **52 bestanden, 0 Fehler, 3 erwartete Skips** (FEN-Clipboard-Test mangels virtuellem `wl_seat` übersprungen). GitHub Actions Run `49932995212`: Debug, Release, Sanitizer, Fuzz, Weston-Wayland und Publish erfolgreich. Unter `/home/stefan/.local` installiert; `--version` meldet **0.4.2**, Desktop-Datei validiert. Reale Wayland-Sitzung, Screenreader und visuelle HiDPI-Prüfung bleiben offen.
 
 ## Arbeitsstand 0.4.2 (noch nicht veröffentlicht)
 

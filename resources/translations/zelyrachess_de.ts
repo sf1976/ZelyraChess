@@ -5,6 +5,17 @@
     <message><source>Continuous</source><translation>Fortlaufend</translation></message>
     <message><source>Time control…</source><translation>Bedenkzeit…</translation></message>
     <message><source>Play against engine…</source><translation>Gegen Engine spielen…</translation></message>
+    <message><source>Engine vs. engine…</source><translation>Engine gegen Engine…</translation></message>
+    <message><source>Stop engine match</source><translation>Engine-Partie stoppen</translation></message>
+    <message><source>Choose White engine</source><translation>Engine für Weiß auswählen</translation></message>
+    <message><source>Choose Black engine</source><translation>Engine für Schwarz auswählen</translation></message>
+    <message><source>Engine match</source><translation>Engine-Partie</translation></message>
+    <message><source>Engine match stopped</source><translation>Engine-Partie beendet</translation></message>
+    <message><source>The two engines could not be started.</source><translation>Die beiden Engines konnten nicht gestartet werden.</translation></message>
+    <message><source>Engine match stopped because the returned move could not be applied.</source><translation>Die Engine-Partie wurde beendet, weil der Zug nicht angewendet werden konnte.</translation></message>
+    <message><source>Engine match stopped because the saved game history is invalid.</source><translation>Die Engine-Partie wurde beendet, weil der gespeicherte Partieverlauf ungültig ist.</translation></message>
+    <message><source>Engine match could not start the next search.</source><translation>Die Engine-Partie konnte die nächste Suche nicht starten.</translation></message>
+    <message><source>%1 vs. %2</source><translation>%1 gegen %2</translation></message>
     <message><source>Play against engine</source><translation>Gegen Engine spielen</translation></message>
     <message><source>Choose your side:</source><translation>Wähle deine Farbe:</translation></message>
     <message><source>Random</source><translation>Zufällig</translation></message>

@@ -4,6 +4,7 @@
 #include "ui/board/recovery_queue.h"
 #include "ui/board/recovery_status.h"
 #include "engine/uci/uci_process.h"
+#include "engine/uci/engine_match.h"
 #include "engine/uci/uci_info.h"
 #include "engine/uci/engine_registry.h"
 #include "core/notation/uci.h"
@@ -104,6 +105,11 @@ public:
         playEngineAction_ = engineMenu_->addAction(QObject::tr("Play against engine…"), this, [this] { startEngineGame(); });
         playEngineAction_->setObjectName("actionPlayAgainstEngine");
         playEngineAction_->setEnabled(false);
+        engineMatchAction_ = engineMenu_->addAction(QObject::tr("Engine vs. engine…"), this, [this] { chooseEngineMatch(); });
+        engineMatchAction_->setObjectName("actionEngineMatch");
+        stopEngineMatchAction_ = engineMenu_->addAction(QObject::tr("Stop engine match"), this, [this] { stopEngineMatch(); });
+        stopEngineMatchAction_->setObjectName("actionStopEngineMatch");
+        stopEngineMatchAction_->setEnabled(false);
         chooseEngineAction_=engineMenu_->addAction(chooseEngine_->text(),this,[this] { chooseEngine(); });
         chooseEngineAction_->setObjectName("actionChooseEngine");
         analyzeEngineAction_=engineMenu_->addAction(analyzeEngine_->text(),this,[this] { analyzePosition(); });
@@ -217,6 +223,39 @@ public:
             }
         });
         QObject::connect(&engine_,&zelyrachess::engine::UciProcess::protocolError,this,[this](const QString& error) { engineOutput_->appendPlainText(tr("Engine protocol: %1").arg(error)); });
+        QObject::connect(&engineMatch_, &zelyrachess::engine::EngineMatch::readyChanged, this, [this](bool ready) {
+            if (ready && pendingEngineMatchStart_) beginEngineMatch();
+        });
+        QObject::connect(&engineMatch_, &zelyrachess::engine::EngineMatch::moveReady, this,
+                         [this](char side, const QString& move) {
+            if (mode_ != Mode::EngineMatch || side != board_->game().position().sideToMove()) return;
+            const auto checked = zelyrachess::notation::parseUci(board_->game().position(), move.toStdString());
+            if (!checked || !board_->playMove(*checked)) {
+                engineMatch_.stop();
+                mode_ = Mode::Local;
+                board_->setEnabled(true);
+                statusBar()->showMessage(tr("Engine match stopped because the returned move could not be applied."), 8000);
+                updateModeLabel(); updateActions();
+            }
+        });
+        QObject::connect(&engineMatch_, &zelyrachess::engine::EngineMatch::failed, this, [this](const QString& error) {
+            engineOutput_->appendPlainText(error);
+            const bool wasStarting = pendingEngineMatchStart_;
+            pendingEngineMatchStart_ = false;
+            if (mode_ == Mode::EngineMatch || wasStarting) {
+                engineMatch_.shutdown();
+                mode_ = Mode::Local;
+                board_->setEnabled(true);
+                updateModeLabel(); updateActions();
+            }
+            QMessageBox::warning(this, tr("Engine match stopped"), error);
+        });
+        QObject::connect(&engineMatch_, &zelyrachess::engine::EngineMatch::output, this,
+                         [this](const QString& line) { engineOutput_->appendPlainText(line); });
+        QObject::connect(&engineMatch_, &zelyrachess::engine::EngineMatch::stopped, this, [this] {
+            if (pendingEngineMatchStart_ && !closeApproved_) startPendingEngineMatchProcesses();
+            else if (closeApproved_) QTimer::singleShot(0, this, [this] { close(); });
+        });
 
         gameMenu_ = menuBar()->addMenu(QObject::tr("Game"));
         newGame_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_FileIcon), QObject::tr("New game"));
@@ -281,6 +320,11 @@ public:
                 board_->setEnabled(!engineTurn && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
                 if (engineTurn && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing)
                     QTimer::singleShot(0, this, [this] { startEngineTurn(); });
+            } else if (mode_ == Mode::EngineMatch) {
+                board_->setEnabled(false);
+                if (board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty())
+                    QTimer::singleShot(0, this, [this] { startEngineMatchTurn(); });
+                else engineMatch_.stop();
             } else board_->setEnabled(board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty());
         });
         modeLabel_ = new QLabel(this);
@@ -313,6 +357,46 @@ public:
         engineDock_->show();
         startEngine(program,arguments,argumentsText);
         return engine_.state()!=zelyrachess::engine::UciProcess::State::Failed;
+    }
+    bool startEngineMatchProgram(const QString& whiteProgram, const QString& blackProgram,
+                                 const QStringList& whiteArguments = {}, const QStringList& blackArguments = {}) {
+        if (whiteProgram.isEmpty() || blackProgram.isEmpty() || pendingEngineMatchStart_ ||
+            !board_->confirmDiscard()) return false;
+        pendingEngineMatchWhiteProgram_ = whiteProgram;
+        pendingEngineMatchBlackProgram_ = blackProgram;
+        pendingEngineMatchWhiteArguments_ = whiteArguments;
+        pendingEngineMatchBlackArguments_ = blackArguments;
+        pendingEngineMatchStart_ = true;
+        engineDock_->show();
+        board_->setEnabled(false);
+        if (engineMatch_.ready() && (whiteProgram != engineMatchWhiteProgram_ || blackProgram != engineMatchBlackProgram_ ||
+            whiteArguments != engineMatchWhiteArguments_ || blackArguments != engineMatchBlackArguments_)) {
+            engineMatch_.shutdown();
+            updateActions();
+            return true;
+        }
+        if (!engineMatch_.start(whiteProgram, whiteArguments, blackProgram, blackArguments)) {
+            pendingEngineMatchStart_ = false;
+            board_->setEnabled(true);
+            updateActions();
+            return false;
+        }
+        engineMatchWhiteProgram_ = whiteProgram;
+        engineMatchBlackProgram_ = blackProgram;
+        engineMatchWhiteArguments_ = whiteArguments;
+        engineMatchBlackArguments_ = blackArguments;
+        updateActions();
+        if (engineMatch_.ready()) QTimer::singleShot(0, this, [this] { beginEngineMatch(); });
+        return true;
+    }
+    void stopEngineMatch() {
+        const bool wasStarting = pendingEngineMatchStart_;
+        pendingEngineMatchStart_ = false;
+        if (wasStarting) engineMatch_.shutdown();
+        else engineMatch_.stop();
+        if (mode_ == Mode::EngineMatch) mode_ = Mode::Local;
+        board_->setEnabled(board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty());
+        updateModeLabel(); updateActions();
     }
 
     [[nodiscard]] bool recoveryPending() const { return recoveryQueue_.busy() || recoveryLoading_ || closing_; }
@@ -405,6 +489,12 @@ protected:
                 if (!engineShutdownRequested_) { engineShutdownRequested_=true; engine_.shutdown(); }
                 return;
             }
+            if (engineMatch_.whiteState()!=zelyrachess::engine::UciProcess::State::Stopped ||
+                engineMatch_.blackState()!=zelyrachess::engine::UciProcess::State::Stopped) {
+                event->ignore();
+                engineMatch_.shutdown();
+                return;
+            }
             if (settings_) {
                 settings_->setValue("window/geometry_v1",saveGeometry());
                 settings_->setValue("window/docks_v1",saveState(1));
@@ -421,7 +511,7 @@ protected:
     }
 
 private:
-    enum class Mode { Local, Engine };
+    enum class Mode { Local, Engine, EngineMatch };
     std::chrono::milliseconds clockNow() const {
         if (clockSource_) return clockSource_();
         return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch());
@@ -513,11 +603,12 @@ private:
         statusBar()->showMessage(clockResult_);
         board_->setEnabled(false);
         if (engine_.isSearching()) (void)engine_.stopSearch();
+        if (mode_ == Mode::EngineMatch) engineMatch_.stop();
         updateActions();
         updateClockDisplay();
     }
     void offerDraw() {
-        if (mode_ == Mode::Engine || board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing) return;
+        if (mode_ != Mode::Local || board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing) return;
         if (QMessageBox::question(this,tr("Offer draw"),tr("Both players agree to end this game as a draw?"),
                 QMessageBox::Yes|QMessageBox::No,QMessageBox::No) != QMessageBox::Yes) return;
         (void)board_->finishGame(zelyrachess::game::Outcome::DrawAgreed);
@@ -672,13 +763,18 @@ private:
         }
     }
     void updateModeLabel() {
-        if (modeLabel_) modeLabel_->setText(mode_ == Mode::Engine
-            ? tr("vs. %1 — %2").arg(QFileInfo(engineProgram_).fileName(), humanSide_ == 'w' ? tr("You are White") : tr("You are Black"))
-            : tr("Local game"));
+        if (!modeLabel_) return;
+        if (mode_ == Mode::Engine)
+            modeLabel_->setText(tr("vs. %1 — %2").arg(QFileInfo(engineProgram_).fileName(), humanSide_ == 'w' ? tr("You are White") : tr("You are Black")));
+        else if (mode_ == Mode::EngineMatch)
+            modeLabel_->setText(tr("%1 vs. %2").arg(QFileInfo(engineMatchWhiteProgram_).fileName(), QFileInfo(engineMatchBlackProgram_).fileName()));
+        else modeLabel_->setText(tr("Local game"));
     }
     void startLocalGame() {
         if (!board_->confirmDiscard()) return;
         mode_ = Mode::Local;
+        pendingEngineMatchStart_ = false;
+        engineMatch_.stop();
         (void)engine_.stopSearch();
         resetClock('w');
         board_->setEnabled(true);
@@ -758,6 +854,83 @@ private:
         stopEngine_->setEnabled(true); stopEngineAction_->setEnabled(true);
         engineDock_->show();
     }
+    void chooseEngineMatch() {
+        const auto white = QFileDialog::getOpenFileName(this, tr("Choose White engine"), engineProgram_);
+        if (white.isEmpty()) return;
+        const auto black = QFileDialog::getOpenFileName(this, tr("Choose Black engine"), white);
+        if (black.isEmpty()) return;
+        if (!startEngineMatchProgram(white, black))
+            QMessageBox::warning(this, tr("Engine match"), tr("The two engines could not be started."));
+    }
+    void startPendingEngineMatchProcesses() {
+        if (!pendingEngineMatchStart_ || !engineMatch_.start(pendingEngineMatchWhiteProgram_, pendingEngineMatchWhiteArguments_,
+                                                              pendingEngineMatchBlackProgram_, pendingEngineMatchBlackArguments_)) {
+            pendingEngineMatchStart_ = false;
+            board_->setEnabled(true);
+            updateActions();
+            QMessageBox::warning(this, tr("Engine match"), tr("The two engines could not be started."));
+            return;
+        }
+        engineMatchWhiteProgram_ = pendingEngineMatchWhiteProgram_;
+        engineMatchBlackProgram_ = pendingEngineMatchBlackProgram_;
+        engineMatchWhiteArguments_ = pendingEngineMatchWhiteArguments_;
+        engineMatchBlackArguments_ = pendingEngineMatchBlackArguments_;
+        if (engineMatch_.ready()) QTimer::singleShot(0, this, [this] { beginEngineMatch(); });
+    }
+    void beginEngineMatch() {
+        if (!pendingEngineMatchStart_ || !engineMatch_.ready()) return;
+        pendingEngineMatchStart_ = false;
+        mode_ = Mode::EngineMatch;
+        resetClock('w');
+        board_->setEnabled(false);
+        board_->reset();
+        updateModeLabel(); updateActions();
+    }
+    void startEngineMatchTurn() {
+        if (mode_ != Mode::EngineMatch || !engineMatch_.ready() || engineMatch_.active() ||
+            board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing || !clockResult_.isEmpty()) return;
+        auto position = board_->game().initialPosition();
+        QStringList moves;
+        const auto history = board_->game().allMoves();
+        for (std::size_t i = 0; i < board_->game().currentIndex(); ++i) {
+            const auto encoded = zelyrachess::notation::formatUci(position, history[i]);
+            const auto next = position.played(history[i]);
+            if (!encoded || !next) {
+                engineMatch_.stop();
+                statusBar()->showMessage(tr("Engine match stopped because the saved game history is invalid."), 8000);
+                return;
+            }
+            moves.push_back(QString::fromStdString(*encoded));
+            position = *next;
+        }
+        zelyrachess::engine::EngineMatch::SearchLimits limits;
+        limits.depth = depth_->value();
+        limits.useClock = selectedTimeControl_.enabled();
+        if (limits.useClock) {
+            const auto now = clockNow();
+            limits.whiteTimeMs = static_cast<int>(clock_.remaining('w', now).count());
+            limits.blackTimeMs = static_cast<int>(clock_.remaining('b', now).count());
+            const auto increment = selectedTimeControl_.rule == zelyrachess::game::ClockRule::Fischer
+                ? static_cast<int>(selectedTimeControl_.increment.count()) : 0;
+            limits.whiteIncrementMs = increment; limits.blackIncrementMs = increment;
+            if (selectedTimeControl_.rule == zelyrachess::game::ClockRule::Bronstein) {
+                if (position.sideToMove() == 'w') limits.whiteTimeMs += static_cast<int>(selectedTimeControl_.delay.count());
+                else limits.blackTimeMs += static_cast<int>(selectedTimeControl_.delay.count());
+            }
+            if (selectedTimeControl_.rule == zelyrachess::game::ClockRule::Classical && selectedTimeControl_.movesPerPeriod > 0) {
+                const auto snapshot = clock_.snapshot();
+                const auto completed = position.sideToMove() == 'w' ? snapshot.whiteMovesInPeriod : snapshot.blackMovesInPeriod;
+                limits.movesToGo = static_cast<int>(selectedTimeControl_.movesPerPeriod - completed);
+            }
+        }
+        if (!engineMatch_.search(position.sideToMove(), position, moves, limits)) {
+            engineMatch_.stop();
+            mode_ = Mode::Local;
+            board_->setEnabled(true);
+            statusBar()->showMessage(tr("Engine match could not start the next search."), 8000);
+            updateModeLabel(); updateActions();
+        }
+    }
     void updateEngineStatus(zelyrachess::engine::UciProcess::State state) {
         const auto names=QStringList{tr("Stopped"),tr("Starting"),tr("UCI handshake"),tr("Checking engine"),tr("Ready"),tr("Stopping"),tr("Failed")};
         engineStatus_->setText(engineProgram_.isEmpty() ? tr("No engine selected") : QFileInfo(engineProgram_).fileName()+QStringLiteral(": ")+names.value(static_cast<int>(state),tr("Unknown")));
@@ -767,10 +940,12 @@ private:
         newGame_->setEnabled(enabled);
         claimDraw_->setEnabled(enabled && clockResult_.isEmpty() && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
         offerDraw_->setEnabled(enabled && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && mode_ != Mode::Engine);
-        resign_->setEnabled(enabled && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
+        resign_->setEnabled(enabled && mode_ != Mode::EngineMatch && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
+        if (engineMatchAction_) engineMatchAction_->setEnabled(enabled && mode_ != Mode::EngineMatch && !pendingEngineMatchStart_);
+        if (stopEngineMatchAction_) stopEngineMatchAction_->setEnabled(enabled && (mode_ == Mode::EngineMatch || pendingEngineMatchStart_));
         timeControlAction_->setEnabled(enabled);
         retryRecovery_->setEnabled(enabled && recoveryLockFailed_ && !board_->game().hasUnsavedChanges());
-        const bool canNavigate = clockResult_.isEmpty() && (mode_ != Mode::Engine || !engine_.isSearching());
+        const bool canNavigate = clockResult_.isEmpty() && mode_ != Mode::EngineMatch && (mode_ != Mode::Engine || !engine_.isSearching());
         undo_->setEnabled(enabled && canNavigate && board_->canUndo());
         redo_->setEnabled(enabled && canNavigate && board_->canRedo());
     }
@@ -1064,10 +1239,21 @@ private:
     zelyrachess::ui::RecoveryQueue recoveryQueue_;
     zelyrachess::ui::RecoveryStatus* recoveryStatus_;
     zelyrachess::engine::UciProcess engine_;
+    zelyrachess::engine::EngineMatch engineMatch_;
     QString engineProgram_;
+    QString engineMatchWhiteProgram_;
+    QString engineMatchBlackProgram_;
+    QStringList engineMatchWhiteArguments_;
+    QStringList engineMatchBlackArguments_;
+    QString pendingEngineMatchWhiteProgram_;
+    QString pendingEngineMatchBlackProgram_;
+    QStringList pendingEngineMatchWhiteArguments_;
+    QStringList pendingEngineMatchBlackArguments_;
     QDockWidget* engineDock_;
     QMenu* engineMenu_;
     QAction* playEngineAction_;
+    QAction* engineMatchAction_ = nullptr;
+    QAction* stopEngineMatchAction_ = nullptr;
     QLabel* modeLabel_ = nullptr;
     Mode mode_ = Mode::Local;
     char humanSide_ = 'w';
@@ -1117,6 +1303,7 @@ private:
     bool engineShutdownRequested_ = false;
     bool engineShutdownComplete_ = false;
     bool engineConfigurationInitialized_ = false;
+    bool pendingEngineMatchStart_ = false;
     bool restoredGeometry_ = false;
     zelyrachess::game::TimeControl selectedTimeControl_;
     zelyrachess::game::GameClock clock_{selectedTimeControl_};

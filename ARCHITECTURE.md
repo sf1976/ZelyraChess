@@ -8,7 +8,9 @@ Die UCI-Zugnotation liegt in `core/notation`; sie prüft Ein- und Ausgabe gegen 
 
 SAN wird für legale Standardschachzüge in `core/notation` kanonisch erzeugt und strikt gelesen. PGN-Import, tolerante Varianten und Darstellung im Spielverlauf sind noch nicht integriert.
 
-Remisansprüche sind temporäre Ereignisse der linearen `Game`-Sitzung. Ein angekündigter Zug wird geprüft, aber nicht ausgeführt. Persistenz und ein vollständiger Variantenbaum sind noch nicht implementiert.
+Remisansprüche sind temporäre Ereignisse der linearen `Game`-Sitzung. Ein angekündigter Zug wird geprüft, aber nicht ausgeführt. Vereinbarte Remis und Aufgaben werden als externe Partieergebnisse in Session V2 gesichert; vollständige Variantenpersistenz ist noch nicht implementiert.
+
+Engine-gegen-Engine-Partien verwenden `engine::EngineMatch` mit zwei unabhängigen `UciProcess`-Instanzen. Der Controller serialisiert Suchen je Seite und bindet jede Antwort an Suchgeneration und Stellung; erst ein lokal legalisierter Zug wird an den UI/Game Core zurückgegeben. Recovery sichert die Partie, speichert aber keine Engine-Binärpfade als autostartfähige Kommandos. Nach Wiederherstellung bleibt sie pausiert und lokal, bis beide Engines bewusst neu ausgewählt werden. Siehe [ADR 0009](docs/architecture/decisions/0009-engine-match.md).
 
 Der Zeitkontrollkern in `core/game/time_control` hat keine Qt-Abhängigkeit. Er nimmt monotone Millisekundenwerte entgegen, damit Fischer-Zuschlag, Bronstein-Verzögerung, klassische Perioden, Flagfall und Snapshots deterministisch getestet werden. Das Fenster besitzt den Timer und ruft den Kern regelmäßig auf; UCI-Suchen erhalten `wtime`, `btime`, `winc`, `binc` und bei klassischen Perioden `movestogo`. Die Uhrenauswahl wird im Benutzerprofil gespeichert. Beim Wiederherstellen einer Partie werden vergangene Uhrzeiten nicht aus der Sitzungsdatei rekonstruiert; die gewählte Uhr startet neu, mit sichtbarem Hinweis. Siehe [ADR 0007](docs/architecture/decisions/0007-game-clocks.md).
 

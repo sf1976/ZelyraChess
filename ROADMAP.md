@@ -55,8 +55,8 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 
 - [x] 0.3.0 Mensch/Mensch und Mensch/Engine, Seitenwahl, Neustart (implementiert, verifiziert und veröffentlicht als [v0.3.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.0))
 - [x] 0.3.1 Fischer-, Bronstein- und klassische Zeitkontrollen, Zeitüberschreitung (lokal und auf GitHub verifiziert; veröffentlicht als [v0.3.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.1))
-- [ ] 0.3.2 Spielstärkeprofile, Pondering, Remisangebot, Aufgabe (lokal implementiert und verifiziert; wartet auf GitHub-CI und Veröffentlichung)
-- [ ] 0.3.3 Engine/Engine, Autosave, Sitzungswiederherstellung
+- [x] 0.3.2 Spielstärkeprofile, Pondering, Remisangebot, Aufgabe (GitHub Actions Run `49906005869` vollständig erfolgreich; veröffentlicht als [v0.3.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.2))
+- [ ] 0.3.3 Engine/Engine, Autosave, Sitzungswiederherstellung (lokale vollständige Release-Gates bestanden; Remote-CI und Veröffentlichung stehen aus)
 
 **Release-Gate:** Vollständige Partien in allen Modi; deterministische Uhrentests; korrekte Ergebnisse bei Zeitablauf und Remis; Wiederherstellung nach Prozessabbruch.
 

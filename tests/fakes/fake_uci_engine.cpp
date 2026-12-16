@@ -42,7 +42,29 @@ int main(int argc,char** argv) {
                 std::cout<<"info string ponder hit\nbestmove g1f3\n"<<std::flush;
             else std::cout<<"info string ponder hit\nbestmove e7e5\n"<<std::flush;
         } else if(line=="go depth 4" || line.rfind("go depth ",0)==0 || line.rfind("go wtime ",0)==0) {
-            if(mode=="malformed-bestmove") std::cout<<"bestmove a1z9\n"<<std::flush;
+            if(mode=="match-checkmate") {
+                if(positionCommand.find(" moves f2f3 e7e5 g2g4")!=std::string::npos)
+                    std::cout<<"bestmove d8h4\n"<<std::flush;
+                else if(positionCommand.find(" moves f2f3 e7e5")!=std::string::npos)
+                    std::cout<<"bestmove g2g4\n"<<std::flush;
+                else if(positionCommand.find(" moves f2f3")!=std::string::npos)
+                    std::cout<<"bestmove e7e5\n"<<std::flush;
+                else std::cout<<"bestmove f2f3\n"<<std::flush;
+            }
+            else if(mode=="match-clock" && line.rfind("go wtime ",0)==0) {
+                std::cout<<"info string received "<<line<<"\n";
+                if(positionCommand.find(" moves e2e4")!=std::string::npos) std::cout<<"bestmove e7e5\n";
+                else std::cout<<"bestmove e2e4\n";
+                std::cout<<std::flush;
+            }
+            else if(mode=="match" || mode=="match-pause") {
+                if(mode=="match-pause" && positionCommand.find(" moves e2e4 e7e5")!=std::string::npos)
+                    std::cout<<"info string waiting for match cancellation\n"<<std::flush;
+                else if(positionCommand.find(" moves e2e4")!=std::string::npos)
+                    std::cout<<"bestmove e7e5\n"<<std::flush;
+                else std::cout<<"bestmove e2e4\n"<<std::flush;
+            }
+            else if(mode=="malformed-bestmove") std::cout<<"bestmove a1z9\n"<<std::flush;
             else if(mode=="illegal-bestmove") std::cout<<"bestmove e2e5\n"<<std::flush;
             else if(mode=="ponder" && line.rfind("go wtime ",0)==0)
                 std::cout<<"info string ponder clock started "<<line<<"\n"<<std::flush;

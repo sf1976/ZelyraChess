@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.3] – 2026-12-16
+
+- Engine-gegen-Engine-Partien laufen über zwei separat gestartete UCI-Prozesse und jeweils eine Suche zur Zeit.
+- Jeder Engine-Zug wird anhand von Seite, Suchgeneration, Position und legaler UCI-Notation validiert. Ungültige Antworten, Prozessfehler und Abbruch beenden die Partie sicher.
+- Beide Prozesse erhalten identische FEN- und Zugverlaufsdaten sowie passende Zeitkontrollgrenzen. Wiederhergestellte Partien bleiben pausiert und starten Engines nicht automatisch.
+- Automatische Recovery-Sicherung bewahrt die Partiezüge und Ergebnisse jeder Engine-Partie atomar.
+- Fake-Engine-Tests spielen eine vollständige Partie bis zum Matt; weitere Tests decken Uhrenlimits, Flagfall mit Verwerfen verspäteter Züge, illegale Züge, Shutdown und UI-Recovery ab.
+
+Lokale Debug-, Release-, Sanitizer-, X11- und Weston-Wayland-Prüfungen bestanden; GitHub-CI und Veröffentlichung stehen aus.
+
 ## [0.3.2] – 2026-12-16
 
 - Lokale Remisvereinbarung und Aufgabe als typisierte Spielergebnisse im Game Core ergänzt; Ergebnisse werden in der atomaren Wiederherstellung gespeichert.
@@ -8,7 +18,7 @@
 - Optionales UCI-Pondering: korrekte Vorhersage mit `ponderhit`, abweichender Zug mit kontrolliertem Stop und Neusuche; Engine-Antworten auf veraltete Stellungen werden verworfen.
 - Fake-Engine-Tests für angenommene und falsche Ponder-Vorhersagen, Stärkeprofil-Optionen, Ergebniszustände, Session-V1/V2 und GUI-Aktionen ergänzt.
 
-GitHub-CI und Veröffentlichung stehen aus.
+GitHub-Release [v0.3.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.2) veröffentlicht; GitHub Actions Run `49906005869` vollständig erfolgreich.
 
 ## [0.3.1] – 2026-12-16
 

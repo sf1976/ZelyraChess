@@ -511,6 +511,96 @@ private slots:
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
         answer.stop();
     }
+    void twoUciEnginesPlayThroughTheBoard() {
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto recoveryPath = directory.filePath("engine-match.session");
+        QTimer dismissErrors;
+        QObject::connect(&dismissErrors, &QTimer::timeout, [] {
+            if (auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                if (!message->text().contains("not saved")) {
+                    qInfo().noquote() << "engine match modal:" << message->text();
+                    message->accept();
+                }
+            }
+        });
+        dismissErrors.start(20);
+        GameWindow window(nullptr, recoveryPath); window.resize(800, 800); window.show();
+        window.checkRecovery();
+        QTRY_VERIFY_WITH_TIMEOUT(!window.recoveryPending(), 3000);
+        QVERIFY(window.startEngineMatchProgram(program, program, {QStringLiteral("match-pause")}, {QStringLiteral("match-pause")}));
+        auto* mode = window.findChild<QLabel*>("gameModeStatus"); QVERIFY(mode);
+        QTRY_VERIFY_WITH_TIMEOUT(mode->text().contains("vs."), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(window.board()->sanHistory().size(), std::size_t(2), 5000);
+        QCOMPARE(QString::fromStdString(window.board()->sanHistory()[0]), QStringLiteral("e4"));
+        QCOMPARE(QString::fromStdString(window.board()->sanHistory()[1]), QStringLiteral("e5"));
+        QTRY_VERIFY_WITH_TIMEOUT(!window.recoveryPending(), 3000);
+        const auto saved = zelyrachess::ui::SessionStore(recoveryPath).load();
+        QCOMPARE(saved.status, zelyrachess::ui::SessionStore::LoadStatus::Loaded);
+        QVERIFY(saved.game);
+        QCOMPARE(saved.game->currentIndex(), std::size_t(2));
+        QVERIFY(!window.board()->isEnabled());
+        auto* stop = window.findChild<QAction*>("actionStopEngineMatch"); QVERIFY(stop && stop->isEnabled());
+        stop->trigger();
+        QCOMPARE(mode->text(), QStringLiteral("Local game"));
+        QVERIFY(window.board()->isEnabled());
+        QTimer answer;
+        QObject::connect(&answer, &QTimer::timeout, [] {
+            if (auto* dialog = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                if (auto* yes = dialog->button(QMessageBox::Yes)) yes->click();
+        });
+        answer.start(10);
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
+        answer.stop();
+        dismissErrors.stop();
+    }
+    void engineMatchPlaysFullGameToCheckmate() {
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("engine-match.ini"), QSettings::IniFormat);
+        GameWindow window(&settings, {}); window.resize(800, 800); window.show();
+        QVERIFY(window.startEngineMatchProgram(program, program, {QStringLiteral("match-checkmate")},
+                                               {QStringLiteral("match-checkmate")}));
+        QTRY_COMPARE_WITH_TIMEOUT(window.board()->game().status().outcome,
+                                  zelyrachess::game::Outcome::Checkmate, 5000);
+        QCOMPARE(window.board()->game().currentIndex(), std::size_t(4));
+        const auto history = window.board()->sanHistory();
+        QCOMPARE(QString::fromStdString(history[0]), QStringLiteral("f3"));
+        QCOMPARE(QString::fromStdString(history[1]), QStringLiteral("e5"));
+        QCOMPARE(QString::fromStdString(history[2]), QStringLiteral("g4"));
+        QCOMPARE(QString::fromStdString(history[3]), QStringLiteral("Qh4#"));
+        QVERIFY(!window.board()->isEnabled());
+        QTimer answer;
+        QObject::connect(&answer, &QTimer::timeout, [] {
+            if (auto* dialog = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                if (auto* yes = dialog->button(QMessageBox::Yes)) yes->click();
+        });
+        answer.start(10);
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
+        answer.stop();
+    }
+    void engineMatchFlagFallDropsLateResponse() {
+        using namespace std::chrono_literals;
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        auto now = 0ms;
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("engine-clock.ini"), QSettings::IniFormat);
+        settings.setValue("game/time_control_preset_v1", 1);
+        GameWindow window(&settings, {}, nullptr, [&now] { return now; }); window.resize(800, 800); window.show();
+        QVERIFY(window.startEngineMatchProgram(program, program, {QStringLiteral("delay-clock")},
+                                               {QStringLiteral("delay-clock")}));
+        auto* output = window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
+        QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("clock search started"), 3000);
+        now = 180000ms;
+        QTRY_VERIFY_WITH_TIMEOUT(window.statusBar()->currentMessage().contains("White loses on time"), 1000);
+        QTest::qWait(500);
+        QCOMPARE(window.board()->sanHistory().size(), std::size_t(0));
+        QVERIFY(!window.board()->isEnabled());
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
+    }
     void illegalEngineMoveRestoresLocalInput() {
         const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
         if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");

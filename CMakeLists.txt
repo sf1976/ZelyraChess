@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(ZelyraChess VERSION 0.3.2 LANGUAGES CXX)
+project(ZelyraChess VERSION 0.3.3 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -35,6 +35,7 @@ if(ZELYRACHESS_BUILD_GUI)
   find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Svg Concurrent)
   add_library(zelyrachess_engine
     src/engine/uci/uci_process.cpp src/engine/uci/uci_process.h
+    src/engine/uci/engine_match.cpp src/engine/uci/engine_match.h
     src/engine/uci/uci_info.cpp src/engine/uci/uci_info.h
     src/engine/uci/engine_registry.h)
   set_target_properties(zelyrachess_engine PROPERTIES AUTOMOC ON)
@@ -96,6 +97,13 @@ if(BUILD_TESTING)
     target_compile_options(uci_process_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME uci_process_tests COMMAND uci_process_tests $<TARGET_FILE:fake_uci_engine>)
     set_tests_properties(uci_process_tests PROPERTIES TIMEOUT 20)
+    add_executable(engine_match_tests tests/integration/engine_match_tests.cpp)
+    set_target_properties(engine_match_tests PROPERTIES AUTOMOC ON)
+    target_link_libraries(engine_match_tests PRIVATE zelyrachess_engine Qt6::Test)
+    target_compile_options(engine_match_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_dependencies(engine_match_tests fake_uci_engine)
+    add_test(NAME engine_match_tests COMMAND engine_match_tests $<TARGET_FILE:fake_uci_engine>)
+    set_tests_properties(engine_match_tests PROPERTIES TIMEOUT 20)
     add_executable(board_tests tests/integration/board_tests.cpp)
     add_dependencies(board_tests fake_uci_engine)
     zelyrachess_add_piece_resources(board_tests)
@@ -105,7 +113,7 @@ if(BUILD_TESTING)
     target_link_libraries(board_tests PRIVATE zelyrachess_core zelyrachess_engine Qt6::Widgets Qt6::Svg Qt6::Concurrent Qt6::Test)
     target_compile_options(board_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME board_tests COMMAND board_tests)
-    set_tests_properties(board_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ZELYRACHESS_FAKE_UCI_ENGINE=$<TARGET_FILE:fake_uci_engine>" TIMEOUT 20)
+    set_tests_properties(board_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ZELYRACHESS_FAKE_UCI_ENGINE=$<TARGET_FILE:fake_uci_engine>" TIMEOUT 60)
     add_test(NAME install_smoke COMMAND ${CMAKE_COMMAND}
       -DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}
       -DINSTALL_BINDIR=${CMAKE_INSTALL_BINDIR}

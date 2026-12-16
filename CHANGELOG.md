@@ -8,7 +8,7 @@
 - Fortlaufende Analyse kann gestoppt werden; ein Positionswechsel fordert den Suchabbruch an. Ergebnisse tragen eine Suchgeneration und veraltete Varianten werden verworfen.
 - Tests ergänzen UCI-Score-/PV-Parsing, Perspektivwechsel, Engine-Erkennung, Profilpersistenz, Ressourceneinstellungen und GUI-Integration.
 
-GitHub-Release folgt nach vollständiger lokaler und Remote-Verifikation.
+GitHub-Release [v0.2.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.2.0) veröffentlicht nach erfolgreichen lokalen und Remote-Prüfungen.
 
 ## [0.1.0] – 2026-12-16
 

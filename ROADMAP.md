@@ -42,12 +42,12 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 
 **Abhängigkeiten:** 0.1.
 
-- [ ] 0.2.0 UCI-Handshake, readyok, bestmove, Prozesszustände und Timeouts (Prozessadapter, getrennte Argumente, Fake-Engine-Fehlerfälle und echte Stockfish-/GNU-Chess-GUI-Smokes verifiziert; vollständige Kandidaten-CI steht aus)
-- [ ] 0.2.1 Engine-Erkennung, Profile, dynamische Optionen, Threads/Hash/MultiPV (bekannte Binaries werden gesucht; lokale Profile/Argumente, fünf dynamische Optionstypen, Ressourcenwerte und UCI-Metadatenvalidierung implementiert; abschließende GUI-/CI-Prüfung steht aus)
-- [ ] 0.2.2 Live-Analyse, Bewertungsanzeige, Engine-Log (Tiefen- und Endlossuche; begrenzter UCI-Info-Parser; Weißperspektive für Centipawn/Matt samt Bounds; legale PV-Konvertierung zu SAN; aktuelle Tests lokal bestanden, Kandidaten-CI steht aus)
-- [ ] 0.2.3 Abbruch, Neustart, Ressourcenlimits, veraltete Antworten verwerfen (Stop, Positionswechsel-Abbruch, Suchgenerationen und Enginewechsel-Queue integriert; GUI-Fake-Tests vorhanden, Kandidaten-CI steht aus)
+- [x] 0.2.0 UCI-Handshake, readyok, bestmove, Prozesszustände und Timeouts (Prozessadapter, getrennte Argumente, Fake-Engine-Fehlerfälle und echte Stockfish-/GNU-Chess-GUI-Smokes verifiziert; Debug/Release/Sanitizer/Wayland/Fuzz GitHub Actions erfolgreich)
+- [x] 0.2.1 Engine-Erkennung, Profile, dynamische Optionen, Threads/Hash/MultiPV (bekannte Binaries, lokale Profile/Argumente, fünf dynamische Optionstypen, Ressourcenwerte und UCI-Metadatenvalidierung lokal und auf GitHub getestet)
+- [x] 0.2.2 Live-Analyse, Bewertungsanzeige, Engine-Log (Tiefen- und Endlossuche; begrenzter UCI-Info-Parser; Weißperspektive für Centipawn/Matt samt Bounds; legale PV-Konvertierung zu SAN; Parser-/GUI-Tests und echte Engine-Smokes erfolgreich)
+- [x] 0.2.3 Abbruch, Neustart, Ressourcenlimits, veraltete Antworten verwerfen (Stop, Positionswechsel-Abbruch, Suchgenerationen und kontrollierter Enginewechsel implementiert; GUI-Fake-Tests erfolgreich)
 
-**Release-Gate:** Stockfish und GNU Chess GUI-Smokes lokal bestanden; Fake-Engine-Tests für Hänger, Absturz, fehlerhafte Ausgaben, Stop und Shutdown; lokaler Release-Testlauf 18/18. GitHub Actions für den 0.2.0-Kandidaten muss vor Abschluss ebenfalls erfolgreich sein.
+**Release-Gate (erfüllt):** Stockfish und GNU Chess GUI-Smokes lokal bestanden; Fake-Engine-Tests für Hänger, Absturz, fehlerhafte Ausgaben, Stop und Shutdown; lokaler Release-Testlauf 18/18; GitHub Actions Run `49887906701` (Debug, Release, Sanitizer, Weston-Wayland, Fuzz und Publish) erfolgreich. GitHub Release [v0.2.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.2.0) veröffentlicht.
 
 ### 0.3 – Playing Studio
 

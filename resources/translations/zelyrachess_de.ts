@@ -3,6 +3,7 @@
   <context>
     <name>QObject</name>
     <message><source>Continuous</source><translation>Fortlaufend</translation></message>
+    <message><source>Time control…</source><translation>Bedenkzeit…</translation></message>
     <message><source>Play against engine…</source><translation>Gegen Engine spielen…</translation></message>
     <message><source>Play against engine</source><translation>Gegen Engine spielen</translation></message>
     <message><source>Choose your side:</source><translation>Wähle deine Farbe:</translation></message>
@@ -301,6 +302,23 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
   </context>
   <context>
     <name>QWidget</name>
+    <message><source>Choose a time control for the next game:</source><translation>Wähle die Bedenkzeit für die nächste Partie:</translation></message>
+    <message><source>Time control</source><translation>Bedenkzeit</translation></message>
+    <message><source>No clock</source><translation>Ohne Uhr</translation></message>
+    <message><source>Bullet — 3 min + 2 sec Fischer</source><translation>Bullet — 3 Minuten + 2 Sekunden Fischer</translation></message>
+    <message><source>Blitz — 5 min + 3 sec Fischer</source><translation>Blitz — 5 Minuten + 3 Sekunden Fischer</translation></message>
+    <message><source>Rapid — 10 min Fischer</source><translation>Schnellschach — 10 Minuten Fischer</translation></message>
+    <message><source>Classical — 90 min / 40 moves, then 30 min</source><translation>Klassisch — 90 Minuten / 40 Züge, danach 30 Minuten</translation></message>
+    <message><source>Bronstein — 5 min + 2 sec delay</source><translation>Bronstein — 5 Minuten + 2 Sekunden Verzögerung</translation></message>
+    <message><source>Time control selected for the next game.</source><translation>Bedenkzeit für die nächste Partie ausgewählt.</translation></message>
+    <message><source>Clock disabled for the next game.</source><translation>Für die nächste Partie ist die Uhr deaktiviert.</translation></message>
+    <message><source>Recovered game clock starts from the selected time control.</source><translation>Die Uhr der wiederhergestellten Partie startet mit der ausgewählten Bedenkzeit.</translation></message>
+    <message><source>White clock</source><translation>Uhr von Weiß</translation></message>
+    <message><source>Black clock</source><translation>Uhr von Schwarz</translation></message>
+    <message><source>White: %1</source><translation>Weiß: %1</translation></message>
+    <message><source>Black: %1</source><translation>Schwarz: %1</translation></message>
+    <message><source>Draw on time: the opponent cannot mate</source><translation>Remis auf Zeit: Der Gegner kann nicht mattsetzen</translation></message>
+    <message><source>%1 loses on time</source><translation>%1 verliert auf Zeit</translation></message>
     <message><source>Choose your side:</source><translation>Wähle deine Farbe:</translation></message>
     <message><source>Local game</source><translation>Lokale Partie</translation></message>
     <message><source>Engine unavailable</source><translation>Engine nicht verfügbar</translation></message>

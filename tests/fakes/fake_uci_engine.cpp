@@ -1,6 +1,8 @@
 #include <iostream>
 #include <cstdlib>
 #include <string>
+#include <chrono>
+#include <thread>
 int main(int argc,char** argv) {
     const char* configuredMode=std::getenv("ZELYRACHESS_FAKE_UCI_MODE");
     const std::string mode=argc>1?argv[1]:(configuredMode?configuredMode:"normal");
@@ -29,9 +31,17 @@ int main(int argc,char** argv) {
             if(mode=="report-position") std::cout<<"info string position accepted\n"<<std::flush;
         } else if(line.rfind("setoption ",0)==0) {
             std::cout<<"info string accepted "<<line<<"\n"<<std::flush;
-        } else if(line=="go depth 4" || line.rfind("go depth ",0)==0) {
+        } else if(line=="go depth 4" || line.rfind("go depth ",0)==0 || line.rfind("go wtime ",0)==0) {
             if(mode=="malformed-bestmove") std::cout<<"bestmove a1z9\n"<<std::flush;
             else if(mode=="illegal-bestmove") std::cout<<"bestmove e2e5\n"<<std::flush;
+            else if(mode=="report-clock" && line.rfind("go wtime ",0)==0)
+                std::cout<<"info string received "<<line<<"\nbestmove e2e4\n"<<std::flush;
+            else if(mode=="delay-clock" && line.rfind("go wtime ",0)==0) {
+                std::cout<<"info string clock search started\n"<<std::flush;
+                std::this_thread::sleep_for(std::chrono::milliseconds(400));
+                const bool blackToMove=positionCommand.find(" moves e2e4")!=std::string::npos;
+                std::cout<<"bestmove "<<(blackToMove?"e7e5":"e2e4")<<"\n"<<std::flush;
+            }
             else if(mode=="alternating-moves" && positionCommand.find(" moves e2e4")!=std::string::npos)
                 std::cout<<"info depth 4 score cp 12 nodes 100 pv e7e5\nbestmove e7e5\n"<<std::flush;
             else std::cout<<"info depth 4 seldepth 7 score cp 23 nodes 100 nps 4000 time 25 pv e2e4 e7e5\nbestmove e2e4 ponder e7e5\n"<<std::flush;

@@ -529,6 +529,159 @@ private slots:
         QVERIFY(window.board()->isEnabled());
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
     }
+    void timeControlCanBeSelectedForNextGame() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto settingsPath=directory.filePath("clock.ini");
+        {
+            QSettings settings(settingsPath,QSettings::IniFormat);
+            GameWindow window(&settings,{}); window.resize(800,800); window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            auto* action=window.findChild<QAction*>("actionTimeControl"); QVERIFY(action);
+            QTimer::singleShot(0,[] {
+                auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+                auto* combo=dialog->findChild<QComboBox*>(); QVERIFY(combo); combo->setCurrentIndex(1); dialog->accept();
+            });
+            action->trigger();
+            auto* newGame=window.findChild<QAction*>("actionNewGame"); QVERIFY(newGame); newGame->trigger();
+            auto* white=window.findChild<QLabel*>("whiteClock"); auto* black=window.findChild<QLabel*>("blackClock");
+            QVERIFY(white && black); QVERIFY(white->isVisible()); QVERIFY(black->isVisible());
+            QCOMPARE(white->text(),QString("White: 03:00"));
+            QCOMPARE(black->text(),QString("Black: 03:00"));
+            QCOMPARE(settings.value("game/time_control_preset_v1").toInt(),1);
+            window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+        }
+        {
+            QSettings settings(settingsPath,QSettings::IniFormat);
+            GameWindow restored(&settings,{}); restored.show();
+            auto* newGame=restored.findChild<QAction*>("actionNewGame"); QVERIFY(newGame); newGame->trigger();
+            auto* white=restored.findChild<QLabel*>("whiteClock"); QVERIFY(white && white->isVisible());
+            QCOMPARE(white->text(),QString("White: 03:00"));
+            restored.close();
+        }
+    }
+    void uiStopsGameAtClockFlagFall() {
+        using namespace std::chrono_literals;
+        auto now=0ms;
+        GameWindow window(nullptr,{},nullptr,[&now] { return now; }); window.resize(800,800); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTimer::singleShot(0,[] {
+            auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+            auto* combo=dialog->findChild<QComboBox*>(); QVERIFY(combo); combo->setCurrentIndex(1); dialog->accept();
+        });
+        auto* timeControl=window.findChild<QAction*>("actionTimeControl"); QVERIFY(timeControl); timeControl->trigger();
+        auto* newGame=window.findChild<QAction*>("actionNewGame"); QVERIFY(newGame); newGame->trigger();
+        QTest::qWait(150);
+        QVERIFY(window.board()->isEnabled());
+        now=180000ms;
+        QTRY_VERIFY_WITH_TIMEOUT(window.statusBar()->currentMessage().contains("loses on time"),1000);
+        QVERIFY(!window.board()->isEnabled());
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+    }
+    void clockUndoRedoRestoresMoveTime() {
+        using namespace std::chrono_literals;
+        auto now=0ms;
+        GameWindow window(nullptr,{},nullptr,[&now] { return now; }); window.resize(800,800); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTimer::singleShot(0,[] {
+            auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+            auto* combo=dialog->findChild<QComboBox*>(); QVERIFY(combo); combo->setCurrentIndex(1); dialog->accept();
+        });
+        window.findChild<QAction*>("actionTimeControl")->trigger();
+        window.findChild<QAction*>("actionNewGame")->trigger();
+        now=5000ms;
+        QVERIFY(window.board()->playMove({12,28}));
+        auto* white=window.findChild<QLabel*>("whiteClock"); QVERIFY(white);
+        QCOMPARE(white->text(),QString("White: 02:57"));
+        window.board()->undo();
+        QCOMPARE(white->text(),QString("White: 03:00"));
+        now=10000ms;
+        window.board()->redo();
+        QCOMPARE(white->text(),QString("White: 02:57"));
+        now=20000ms;
+        QTimer discard;
+        QObject::connect(&discard,&QTimer::timeout,[] {
+            if (auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) dialog->button(QMessageBox::Yes)->click();
+        });
+        discard.start(10);
+        window.findChild<QAction*>("actionNewGame")->trigger();
+        discard.stop();
+        QCOMPARE(white->text(),QString("White: 03:00"));
+        QVERIFY(window.board()->sanHistory().empty());
+        QTimer answer;
+        QObject::connect(&answer,&QTimer::timeout,[] {
+            if (auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) dialog->button(QMessageBox::Yes)->click();
+        });
+        answer.start(10);
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+        answer.stop();
+    }
+    void clockFlagFallDiscardsLateEngineMove() {
+        using namespace std::chrono_literals;
+        const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        auto now=0ms;
+        GameWindow window(nullptr,{},nullptr,[&now] { return now; }); window.resize(800,800); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QVERIFY(window.startEngineProgram(program,{QStringLiteral("delay-clock")}));
+        auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
+        QTimer::singleShot(0,[] {
+            auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+            auto* combo=dialog->findChild<QComboBox*>(); QVERIFY(combo); combo->setCurrentIndex(1); dialog->accept();
+        });
+        window.findChild<QAction*>("actionTimeControl")->trigger();
+        QTimer::singleShot(0,[] {
+            auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+            auto* combo=dialog->findChild<QComboBox*>(); QVERIFY(combo); combo->setCurrentIndex(0); dialog->accept();
+        });
+        window.findChild<QAction*>("actionPlayAgainstEngine")->trigger();
+        QVERIFY(window.board()->playMove({12,28}));
+        auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
+        QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("clock search started"),3000);
+        now=180000ms;
+        QTRY_VERIFY_WITH_TIMEOUT(window.statusBar()->currentMessage().contains("Black loses on time"),1000);
+        QVERIFY(!window.board()->isEnabled());
+        QTest::qWait(500);
+        QCOMPARE(window.board()->sanHistory().size(),std::size_t(1));
+        QTimer answer;
+        QObject::connect(&answer,&QTimer::timeout,[] {
+            if (auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) dialog->button(QMessageBox::Yes)->click();
+        });
+        answer.start(10);
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+        answer.stop();
+    }
+    void engineReceivesClockLimits() {
+        const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        GameWindow window(nullptr,{}); window.resize(800,800); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QVERIFY(window.startEngineProgram(program,{QStringLiteral("report-clock")}));
+        auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
+        QTimer::singleShot(0,[] {
+            auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+            auto* combo=dialog->findChild<QComboBox*>(); QVERIFY(combo); combo->setCurrentIndex(1); dialog->accept();
+        });
+        auto* timeControl=window.findChild<QAction*>("actionTimeControl"); QVERIFY(timeControl); timeControl->trigger();
+        QTimer::singleShot(0,[] {
+            auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+            auto* combo=dialog->findChild<QComboBox*>(); QVERIFY(combo); combo->setCurrentIndex(1); dialog->accept();
+        });
+        auto* play=window.findChild<QAction*>("actionPlayAgainstEngine"); QVERIFY(play); play->trigger();
+        auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
+        QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("info string received go wtime "),3000);
+        QVERIFY(output->toPlainText().contains("winc 2000 binc 2000"));
+        QTRY_COMPARE_WITH_TIMEOUT(window.board()->sanHistory().size(),std::size_t(1),3000);
+        QCOMPARE(QString::fromStdString(window.board()->sanHistory().front()),QString("e4"));
+        QTimer answer;
+        QObject::connect(&answer,&QTimer::timeout,[] {
+            if (auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) dialog->button(QMessageBox::Yes)->click();
+        });
+        answer.start(10);
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+        answer.stop();
+    }
     void continuousEngineAnalysisStopsCleanly() {
         const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
         if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
@@ -929,12 +1082,12 @@ private slots:
             QVERIFY(dock);
             QCOMPARE(dock->windowTitle(), QString::fromUtf8("Zugliste"));
             // Verify key new translations are present in the compiled QM catalog.
-            for (const char* qobjKey : {"Game", "New game", "Undo", "Redo", "Claim draw", "Play against engine…", "View",
+            for (const char* qobjKey : {"Game", "New game", "Undo", "Redo", "Claim draw", "Play against engine…", "Time control…", "View",
                                         "Flip board", "Dark board", "Application theme", "Language",
                                         "Move history", "Restore game?", "Recovery failed", "Recovery unavailable"}) {
                 QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey) || QString::fromUtf8(qobjKey) == "ZelyraChess", qobjKey);
             }
-            for (const char* wKey : {"White to move", "Black to move", "Checkmate", "Stalemate", "Choose your side:", "Local game", "Engine unavailable",
+            for (const char* wKey : {"White to move", "Black to move", "Checkmate", "Stalemate", "Choose your side:", "Local game", "Engine unavailable", "White: %1", "Black: %1", "No clock",
                                      "Draw: insufficient material", "Draw: dead position", "Chessboard"}) {
                 QVERIFY2(QWidget::tr(wKey) != QString::fromUtf8(wKey), wKey);
             }

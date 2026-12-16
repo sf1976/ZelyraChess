@@ -36,6 +36,7 @@ public:
     bool goDepth(int depth);
     bool goInfinite();
     bool goMoveTime(int ms);
+    bool goClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs = 0, int blackIncrementMs = 0, int movesToGo = 0);
     bool stopSearch(int stopTimeoutMs = 2000);
     bool setOption(const QString& name, const QString& value);
     void shutdown(int graceMs = 1000);

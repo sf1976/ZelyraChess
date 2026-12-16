@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.1] – 2026-12-16
+
+- Fischer-, Bronstein- und klassische 40-Züge-Zeitkontrolle; beide Uhren sind im Statusbereich sichtbar.
+- Zeitkontroll-Preset wird in QSettings gespeichert und beim nächsten Start wiederhergestellt.
+- Flagfall stoppt die Uhr, sperrt weitere Züge und verwirft nachlaufende Engine-Züge.
+- Undo/Redo stellt zugehörige Uhrstände wieder her; eine neue Partie setzt beide Uhren zurück.
+- UCI-Suche erhält `wtime`, `btime`, `winc`, `binc` und bei klassischen Perioden `movestogo`.
+- Deterministische Uhrtests und Qt-/Fake-UCI-Integration für Zeitgrenzen, Wiederherstellung und verspätete Engine-Antworten.
+
+GitHub-Release und Remote-CI stehen aus.
+
 ## [0.3.0] – 2026-12-16
 
 - Engine-Partien: Weiß, Schwarz oder Zufall wählen; die Engine spielt ihre Züge asynchron über UCI.
@@ -8,7 +19,7 @@
 - Neustart, Zugliste, Undo/Redo und Partiewiederherstellung bleiben mit dem bestehenden Partieablauf verbunden.
 - GUI-Integrationstest spielt mit einer deterministischen Fake-Engine die Folge 1. e4 e5.
 
-GitHub-Release [v0.3.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.0) wird nach erfolgreichen lokalen und Remote-Prüfungen verlinkt.
+GitHub-Release [v0.3.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.0) veröffentlicht; GitHub Actions Run `49895837358` erfolgreich.
 
 ## [0.2.0] – 2026-12-16
 

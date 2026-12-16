@@ -117,6 +117,22 @@ bool UciProcess::goMoveTime(int ms) {
     searching_ = false;
     return false;
 }
+bool UciProcess::goClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs, int blackIncrementMs, int movesToGo) {
+    constexpr int maxClockMs = 7 * 24 * 60 * 60 * 1000;
+    if (state_ != State::Ready || searching_ || whiteTimeMs < 0 || blackTimeMs < 0 ||
+        whiteIncrementMs < 0 || blackIncrementMs < 0 || movesToGo < 0 || movesToGo > 10000 || whiteTimeMs > maxClockMs ||
+        blackTimeMs > maxClockMs || whiteIncrementMs > maxClockMs || blackIncrementMs > maxClockMs) return false;
+    ++searchGeneration_;
+    searching_ = true;
+    stopRequested_ = false;
+    stopTimeout_.stop();
+    QString command = QStringLiteral("go wtime %1 btime %2 winc %3 binc %4")
+        .arg(whiteTimeMs).arg(blackTimeMs).arg(whiteIncrementMs).arg(blackIncrementMs);
+    if (movesToGo > 0) command += QStringLiteral(" movestogo %1").arg(movesToGo);
+    if (writeLine(command)) return true;
+    searching_ = false;
+    return false;
+}
 bool UciProcess::stopSearch(int stopTimeoutMs) {
     if (state_ != State::Ready || !searching_) return false;
     stopRequested_ = true;

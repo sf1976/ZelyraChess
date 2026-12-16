@@ -1,8 +1,8 @@
-# ZelyraChess
+# ZelyraChess 0.1.0
 
-**Eine native, offline nutzbare Schachanwendung für Linux – im Aufbau.**
+**Die erste Foundation-Version einer nativen, offline nutzbaren Schachanwendung für Linux.**
 
-ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Das Projekt ist noch nicht veröffentlicht und befindet sich in der Foundation-Phase. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele; der [Entwicklungsstand](docs/development/STATUS.md) unterscheidet implementierte Funktionen von offenen Arbeiten.
+ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.1.0 legt den Grundstein; die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt die noch offenen Arbeiten.
 
 ## Was heute funktioniert
 

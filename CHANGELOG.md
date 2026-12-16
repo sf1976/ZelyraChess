@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht – Ziel 0.1.0
+## [0.1.0] – 2026-12-16
 
 - Lokale UCI-Engine-Auswahl, asynchroner Prozessadapter und einfaches Analyse-Dock ergänzt. Der Adapter prüft FEN, UCI-Züge und bestmove-Form, begrenzt Protokolltext und verwaltet Handshake, Timeout, Suche und Shutdown. Fake-Engine-Basisprüfungen und Stockfish-16-Handschlag-/Tiefensuche liefen erfolgreich; weitergehende Fehler- und Live-GUI-Prüfungen bleiben offen.
 - UCI-Optionen werden dynamisch erkannt und nach Typ und Wertebereich validiert. Ein GUI-Dialog verwendet die von der Engine gemeldeten Check-, Spin-, Combo-, Button- und String-Optionen. Einstellungen werden lokal pro Engine gespeichert und beim Neustart erneut geprüft und angewendet; illegale oder veraltete Engine-Züge werden verworfen.

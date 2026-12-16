@@ -24,3 +24,29 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang
       - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-fen.sh
       - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-session.sh
+  publish:
+    if: startsWith(github.ref, 'refs/heads/release/v')
+    needs: [linux, fuzz]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify release version
+        env:
+          RELEASE_REF: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${RELEASE_REF#release/v}"
+          test "$version" = "$(cat VERSION)"
+          test -f docs/releases/v${version}.md
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_REF: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="v${RELEASE_REF#release/v}"
+          gh release create "$version" --target "$GITHUB_SHA" \
+            --title "ZelyraChess $version" \
+            --notes-file "docs/releases/$version.md"

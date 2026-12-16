@@ -23,7 +23,6 @@
 #include <QStyle>
 #include <QToolBar>
 #include <QFileDialog>
-#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <QSpinBox>
@@ -41,6 +40,10 @@
 #include <QSignalBlocker>
 #include <QUrl>
 #include <QProcess>
+#include <QTabWidget>
+#include <QTabBar>
+#include <QClipboard>
+#include <QPlainTextEdit>
 #include <QRandomGenerator>
 #include <utility>
 #include <chrono>
@@ -73,7 +76,34 @@ public:
     explicit GameWindow(QSettings* settings = nullptr, QString recoveryPath = {}, QWidget* parent = nullptr, ClockSource clockSource = {})
         : QMainWindow(parent), board_(new Board(this)), settings_(settings), sessionStore_(std::move(recoveryPath)),
           recoveryLease_(std::make_shared<zelyrachess::ui::RecoveryLease>(sessionStore_.filePath())), clockSource_(std::move(clockSource)) {
-        setCentralWidget(board_);
+        tabs_ = new QTabWidget(this);
+        tabs_->setObjectName("gameTabs");
+        tabs_->setTabsClosable(true);
+        tabs_->setMovable(true);
+        board_->setProperty("zelyraRecoveryId", 1);
+        tabs_->addTab(board_, tr("Game 1"));
+        setCentralWidget(tabs_);
+        QObject::connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
+            if (index < 0) return;
+            if (board_) pauseClockForTabSwitch(board_);
+            board_ = static_cast<Board*>(tabs_->widget(index));
+            if (!board_) return;
+            installBoardHandler(board_);
+            activateClockForTab(board_);
+            updateMoves(); updateActions(); updateModeLabel();
+        });
+        QObject::connect(tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) {
+            if (index < 0 || tabs_->count() < 2) return;
+            auto* candidate = static_cast<Board*>(tabs_->widget(index));
+            if (!candidate) return;
+            if (candidate->property("zelyraRecoveryLoading").toBool()) return;
+            if (!candidate->confirmDiscard()) return;
+            clearRecoveryFor(candidate);
+            tabClocks_.erase(candidate);
+            auto* removed = tabs_->widget(index);
+            tabs_->removeTab(index);
+            removed->deleteLater();
+        });
         recoveryStatus_ = new zelyrachess::ui::RecoveryStatus(this);
         statusBar()->addPermanentWidget(recoveryStatus_);
         dock_ = new QDockWidget(QObject::tr("Move history"), this);
@@ -289,15 +319,31 @@ public:
         newGame_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_FileIcon), QObject::tr("New game"));
         newGame_->setObjectName("actionNewGame"); newGame_->setShortcut(QKeySequence::New);
         QObject::connect(newGame_, &QAction::triggered, this, [this] { startLocalGame(); });
+        newTab_ = gameMenu_->addAction(QObject::tr("New game tab"));
+        newTab_->setObjectName("actionNewGameTab");
+        newTab_->setShortcut(QKeySequence::AddTab);
+        QObject::connect(newTab_, &QAction::triggered, this, [this] { addGameTab(); });
+        editPosition_ = gameMenu_->addAction(QObject::tr("Edit position…"));
+        editPosition_->setObjectName("actionEditPosition");
+        QObject::connect(editPosition_, &QAction::triggered, this, [this] { editPosition(); });
+        copyFen_ = gameMenu_->addAction(QObject::tr("Copy FEN"));
+        copyFen_->setObjectName("actionCopyFen");
+        QObject::connect(copyFen_, &QAction::triggered, this, [this] {
+            QApplication::clipboard()->setText(QString::fromStdString(board_->game().position().toFen()));
+            statusBar()->showMessage(tr("Position FEN copied to clipboard."), 3000);
+        });
+        pasteFen_ = gameMenu_->addAction(QObject::tr("Paste FEN"));
+        pasteFen_->setObjectName("actionPasteFen");
+        QObject::connect(pasteFen_, &QAction::triggered, this, [this] { loadFen(QApplication::clipboard()->text()); });
         undo_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_ArrowBack), QObject::tr("Undo"));
         undo_->setObjectName("actionUndo"); undo_->setShortcut(QKeySequence::Undo);
-        QObject::connect(undo_, &QAction::triggered, board_, &Board::undo);
+        QObject::connect(undo_, &QAction::triggered, this, [this] { if (board_) board_->undo(); });
         redo_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_ArrowForward), QObject::tr("Redo"));
         redo_->setObjectName("actionRedo"); redo_->setShortcut(QKeySequence::Redo);
-        QObject::connect(redo_, &QAction::triggered, board_, &Board::redo);
+        QObject::connect(redo_, &QAction::triggered, this, [this] { if (board_) board_->redo(); });
         claimDraw_ = gameMenu_->addAction(QObject::tr("Claim draw"));
         claimDraw_->setObjectName("actionClaimDraw");
-        QObject::connect(claimDraw_, &QAction::triggered, board_, &Board::claimDraw);
+        QObject::connect(claimDraw_, &QAction::triggered, this, [this] { if (board_) board_->claimDraw(); });
         offerDraw_ = gameMenu_->addAction(QObject::tr("Offer draw"), this, [this] { offerDraw(); });
         offerDraw_->setObjectName("actionOfferDraw");
         resign_ = gameMenu_->addAction(QObject::tr("Resign"), this, [this] { resign(); });
@@ -309,7 +355,7 @@ public:
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
         retryRecovery_->setVisible(false);
         QObject::connect(retryRecovery_, &QAction::triggered, this, [this] {
-            if (!recoveryLockFailed_ || board_->game().hasUnsavedChanges()) return;
+            if (!recoveryLockFailed_ || board_->hasUnsavedChanges()) return;
             recoveryLockFailed_ = false;
             recoveryBlocked_ = false;
             recoveryChecked_ = false;
@@ -319,12 +365,12 @@ public:
         viewMenu_ = menuBar()->addMenu(QObject::tr("View"));
         flip_ = viewMenu_->addAction(style()->standardIcon(QStyle::SP_BrowserReload), QObject::tr("Flip board"));
         flip_->setObjectName("actionFlipBoard");
-        QObject::connect(flip_, &QAction::triggered, board_, &Board::flip);
+        QObject::connect(flip_, &QAction::triggered, this, [this] { if (board_) board_->flip(); });
         darkBoard_ = viewMenu_->addAction(QObject::tr("Dark board"));
         darkBoard_->setObjectName("actionDarkBoard");
         darkBoard_->setCheckable(true);
         QObject::connect(darkBoard_, &QAction::toggled, this, [this](bool enabled) {
-            board_->dark(enabled);
+            for (int i=0;i<tabs_->count();++i) static_cast<Board*>(tabs_->widget(i))->dark(enabled);
             if (settings_) settings_->setValue("appearance/dark_board_v1", enabled);
         });
 
@@ -334,27 +380,7 @@ public:
         toolbar_->addAction(newGame_); toolbar_->addAction(undo_); toolbar_->addAction(redo_);
         toolbar_->addSeparator(); toolbar_->addAction(flip_);
 
-        board_->setGameChangedHandler([this] {
-            syncClockToGame(); updateMoves(); updateActions(); syncRecovery();
-            if (engine_.isPondering() && engineAnalyzedPosition_ &&
-                engineAnalyzedPosition_->toFen() == board_->game().position().toFen()) {
-                (void)engine_.ponderHit();
-            } else if(engine_.isSearching() && engineAnalyzedPosition_ &&
-               (engineAnalyzedPosition_->toFen()!=board_->game().position().toFen() || board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing)) {
-                (void)engine_.stopSearch();
-            }
-            if (mode_ == Mode::Engine) {
-                const bool engineTurn = board_->game().position().sideToMove() != humanSide_;
-                board_->setEnabled(!engineTurn && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
-                if (engineTurn && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing)
-                    QTimer::singleShot(0, this, [this] { startEngineTurn(); });
-            } else if (mode_ == Mode::EngineMatch) {
-                board_->setEnabled(false);
-                if (board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty())
-                    QTimer::singleShot(0, this, [this] { startEngineMatchTurn(); });
-                else engineMatch_.stop();
-            } else board_->setEnabled(board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty());
-        });
+        installBoardHandler(board_);
         modeLabel_ = new QLabel(this);
         modeLabel_->setObjectName("gameModeStatus");
         statusBar()->addPermanentWidget(modeLabel_);
@@ -378,6 +404,7 @@ public:
     }
 
     [[nodiscard]] Board* board() const { return board_; }
+    [[nodiscard]] QTabWidget* gameTabs() const { return tabs_; }
     [[nodiscard]] QMenu* viewMenu() const { return viewMenu_; }
     [[nodiscard]] bool restoredGeometry() const { return restoredGeometry_; }
     bool startEngineProgram(const QString& program, const QStringList& arguments = {}, const QString& argumentsText = {}) {
@@ -468,6 +495,7 @@ public:
                 recoveryLoading_ = false;
                 setGameInputEnabled(true);
                 if (!recoveryBlocked_ && !recoveryQueue_.hasPending()) recoveryStatus_->clearStatus();
+                restoreSavedTabs();
                 if (closeWhenLoaded_) { closeWhenLoaded_ = false; QTimer::singleShot(0, this, [this] { close(); }); }
             });
     }
@@ -478,6 +506,10 @@ public:
         moves_->setAccessibleName(QObject::tr("Move history"));
         gameMenu_->setTitle(QObject::tr("Game"));
         newGame_->setText(QObject::tr("New game"));
+        newTab_->setText(QObject::tr("New game tab"));
+        editPosition_->setText(QObject::tr("Edit position…"));
+        copyFen_->setText(QObject::tr("Copy FEN"));
+        pasteFen_->setText(QObject::tr("Paste FEN"));
         undo_->setText(QObject::tr("Undo"));
         redo_->setText(QObject::tr("Redo"));
         claimDraw_->setText(QObject::tr("Claim draw"));
@@ -506,6 +538,8 @@ public:
         engineLimitsAction_->setText(QObject::tr("Resource limits…"));
         updateEngineStatus(engine_.state());
         recoveryStatus_->retranslate();
+        for (int i = 0; i < tabs_->count(); ++i)
+            tabs_->setTabText(i, tr("Game %1").arg(static_cast<Board*>(tabs_->widget(i))->property("zelyraRecoveryId").toInt()));
         board_->refresh();
     }
 
@@ -530,16 +564,174 @@ protected:
             event->accept(); return;
         }
         if (recoveryLoading_) { closeWhenLoaded_ = true; event->ignore(); return; }
-        if (closing_ || !board_->confirmDiscard()) { event->ignore(); return; }
+        if (closing_ || !confirmAllTabs()) { event->ignore(); return; }
         if (!sessionStore_.enabled() || !recoveryChecked_ || recoveryBlocked_) { closeApproved_ = true; closeEvent(event); return; }
         closing_ = true;
         setGameInputEnabled(false);
         event->ignore();
-        queueRecoveryWrite(std::nullopt, true);
+        for (int i = 0; i < tabs_->count(); ++i) {
+            auto* candidate = static_cast<Board*>(tabs_->widget(i));
+            if (candidate != board_) queueRecoveryWrite(std::nullopt, false, candidate);
+        }
+        queueRecoveryWrite(std::nullopt, true, board_);
     }
 
 private:
     enum class Mode { Local, Engine, EngineMatch };
+    void addGameTab() {
+        if (mode_ != Mode::Local || engine_.isSearching() || engineMatch_.ready() || tabs_->count() >= 32) return;
+        auto* next = new Board(tabs_);
+        next->dark(darkBoard_->isChecked());
+        int id = 2;
+        for (; id <= 32; ++id) {
+            bool used = false;
+            for (int i = 0; i < tabs_->count(); ++i)
+                if (static_cast<Board*>(tabs_->widget(i))->property("zelyraRecoveryId").toInt() == id) { used = true; break; }
+            if (!used) break;
+        }
+        if (id > 32) { delete next; return; }
+        next->setProperty("zelyraRecoveryId", id);
+        createTabRecovery(id);
+        const auto index = tabs_->addTab(next, tr("Game %1").arg(id));
+        tabs_->setCurrentIndex(index);
+    }
+    void editPosition() {
+        QDialog dialog(this);
+        dialog.setWindowTitle(tr("Edit position"));
+        auto* layout = new QVBoxLayout(&dialog);
+        auto* fen = new QLineEdit(QString::fromStdString(board_->game().position().toFen()), &dialog);
+        fen->setObjectName("positionFenEditor");
+        fen->setAccessibleName(tr("Position FEN"));
+        layout->addWidget(new QLabel(tr("FEN (piece placement, turn, castling, en passant, and move counters):"), &dialog));
+        layout->addWidget(fen);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Apply | QDialogButtonBox::Cancel, &dialog);
+        layout->addWidget(buttons);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        QObject::connect(buttons->button(QDialogButtonBox::Apply), &QPushButton::clicked, &dialog, &QDialog::accept);
+        if (dialog.exec() == QDialog::Accepted) loadFen(fen->text());
+    }
+    void loadFen(const QString& text) {
+        const auto bytes = text.trimmed().toUtf8();
+        const auto position = zelyrachess::chess::Position::fromValidatedFen(
+            std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size())));
+        if (!position) {
+            QMessageBox::warning(this, tr("Invalid FEN"), tr("The FEN is malformed or does not describe a valid chess position. The current game was not changed."));
+            return;
+        }
+        if (!board_->confirmDiscard()) return;
+        board_->loadPosition(*position);
+        resetClock(position->sideToMove());
+    }
+    bool confirmAllTabs() {
+        for (int i = 0; i < tabs_->count(); ++i) {
+            auto* candidate = static_cast<Board*>(tabs_->widget(i));
+            if (candidate && !candidate->confirmDiscard()) return false;
+        }
+        return true;
+    }
+    void installBoardHandler(Board* target) {
+        target->setGameChangedHandler([this, target] {
+            syncRecovery(target);
+            if (target != board_) return;
+            syncClockToGame(); updateMoves(); updateActions();
+            if (engine_.isPondering() && engineAnalyzedPosition_ &&
+                engineAnalyzedPosition_->toFen() == board_->game().position().toFen()) {
+                (void)engine_.ponderHit();
+            } else if(engine_.isSearching() && engineAnalyzedPosition_ &&
+               (engineAnalyzedPosition_->toFen()!=board_->game().position().toFen() || board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing)) {
+                (void)engine_.stopSearch();
+            }
+            if (mode_ == Mode::Engine) {
+                const bool engineTurn = board_->game().position().sideToMove() != humanSide_;
+                board_->setEnabled(!engineTurn && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
+                if (engineTurn && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing)
+                    QTimer::singleShot(0, this, [this] { startEngineTurn(); });
+            } else if (mode_ == Mode::EngineMatch) {
+                board_->setEnabled(false);
+                if (board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty())
+                    QTimer::singleShot(0, this, [this] { startEngineMatchTurn(); });
+                else engineMatch_.stop();
+            } else board_->setEnabled(board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty());
+        });
+    }
+    struct TabRecovery {
+        zelyrachess::ui::SessionStore store;
+        std::shared_ptr<zelyrachess::ui::RecoveryLease> lease;
+        explicit TabRecovery(QString path) : store(std::move(path)), lease(std::make_shared<zelyrachess::ui::RecoveryLease>(store.filePath())) {}
+    };
+    QString recoveryPathFor(int id) const {
+        if (id == 1 || sessionStore_.filePath().isEmpty()) return sessionStore_.filePath();
+        return sessionStore_.filePath() + QStringLiteral(".tab%1").arg(id);
+    }
+    void createTabRecovery(int id) {
+        if (id <= 1 || sessionStore_.filePath().isEmpty() || tabRecovery_.contains(id)) return;
+        tabRecovery_.emplace(id, std::make_unique<TabRecovery>(recoveryPathFor(id)));
+    }
+    void restoreSavedTabs() {
+        if (sessionStore_.filePath().isEmpty() || recoveryBlocked_) return;
+        for (int id = 2; id <= 32; ++id) {
+            const auto path = recoveryPathFor(id);
+            if (!QFileInfo::exists(path)) continue;
+            createTabRecovery(id);
+            auto* tab = new Board(tabs_);
+            tab->setProperty("zelyraRecoveryId", id);
+            tab->setProperty("zelyraRecoveryLoading", true);
+            tab->setEnabled(false);
+            const auto index = tabs_->addTab(tab, tr("Game %1").arg(id));
+            tabs_->setCurrentIndex(index);
+            installBoardHandler(tab);
+            const auto store = tabRecovery_.at(id)->store;
+            const auto lease = tabRecovery_.at(id)->lease;
+            recoveryQueue_.submit([store, lease] {
+                if (!lease->acquire()) return zelyrachess::ui::RecoveryQueue::Result{};
+                return zelyrachess::ui::RecoveryQueue::Result{true, store.load()};
+            }, [this, tab, id](zelyrachess::ui::RecoveryQueue::Result result) {
+                using LoadStatus = zelyrachess::ui::SessionStore::LoadStatus;
+                const auto loaded = result.load.value_or(zelyrachess::ui::SessionStore::LoadResult{LoadStatus::ReadError, std::nullopt});
+                if (result.ok && loaded.status == LoadStatus::Loaded && loaded.game) {
+                    const auto answer = QMessageBox::question(this, tr("Restore game tab?"),
+                        tr("An unsaved game from another tab was found. Restore it?"),
+                        QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
+                    if (answer == QMessageBox::Yes) tab->loadGame(*loaded.game);
+                    else { clearRecoveryFor(tab); createTabRecovery(id); }
+                } else if (!result.ok || loaded.status == LoadStatus::Corrupted || loaded.status == LoadStatus::ReadError) {
+                    tab->setProperty("zelyraRecoveryBlocked", true);
+                    setRecoveryWarningVisible(true);
+                    statusBar()->showMessage(tr("Recovery for game tab %1 could not be read; its file was preserved.").arg(id), 8000);
+                }
+                tab->setProperty("zelyraRecoveryLoading", false);
+                tab->setEnabled(true);
+                if (!recoveryQueue_.hasPending() && !recoveryBlocked_) recoveryStatus_->clearStatus();
+            });
+        }
+    }
+    zelyrachess::ui::SessionStore* recoveryStoreFor(Board* target) {
+        const int id = target->property("zelyraRecoveryId").toInt();
+        if (id <= 1) return &sessionStore_;
+        const auto it = tabRecovery_.find(id);
+        return it == tabRecovery_.end() ? nullptr : &it->second->store;
+    }
+    std::shared_ptr<zelyrachess::ui::RecoveryLease> recoveryLeaseFor(Board* target) {
+        const int id = target->property("zelyraRecoveryId").toInt();
+        if (id <= 1) return recoveryLease_;
+        const auto it = tabRecovery_.find(id);
+        return it == tabRecovery_.end() ? std::shared_ptr<zelyrachess::ui::RecoveryLease>{} : it->second->lease;
+    }
+    void clearRecoveryFor(Board* target) {
+        auto* store = recoveryStoreFor(target);
+        if (!store || !store->enabled() || !recoveryLeaseFor(target)) return;
+        const auto storeCopy = *store;
+        const auto lease = recoveryLeaseFor(target);
+        recoveryQueue_.submit([storeCopy, lease] {
+            if (!lease->acquire()) return zelyrachess::ui::RecoveryQueue::Result{};
+            return zelyrachess::ui::RecoveryQueue::Result{storeCopy.clear(), std::nullopt};
+        }, [this](zelyrachess::ui::RecoveryQueue::Result result) {
+            if (!result.ok) reportRecoveryWriteFailure();
+        });
+        const int id = target->property("zelyraRecoveryId").toInt();
+        if (id > 1) tabRecovery_.erase(id);
+    }
     std::chrono::milliseconds clockNow() const {
         if (clockSource_) return clockSource_();
         return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch());
@@ -582,10 +774,46 @@ private:
         clockTimer_.stop();
         if (selectedTimeControl_.enabled()) clockTimer_.start();
         updateClockDisplay();
+        rememberClockForTab(board_, false);
         updateActions();
     }
+    struct TabClockState {
+        zelyrachess::game::TimeControl control;
+        zelyrachess::game::ClockSnapshot snapshot;
+        std::unordered_map<std::size_t, zelyrachess::game::ClockSnapshot> history;
+        std::size_t nodeId = 0;
+        QString result;
+        bool resumeOnActivation = false;
+    };
+    void rememberClockForTab(Board* tab, bool resumeOnActivation) {
+        if (!tab) return;
+        tabClocks_[tab] = {clock_.control(), clock_.snapshot(), clockHistory_, clockNodeId_, clockResult_, resumeOnActivation};
+    }
+    void pauseClockForTabSwitch(Board* tab) {
+        if (const auto flagged = clock_.flaggedSide(clockNow())) expireClock(*flagged);
+        const bool shouldResume = clock_.snapshot().running && clockResult_.isEmpty();
+        if (clock_.snapshot().running) clock_.stop(clockNow());
+        clockTimer_.stop();
+        rememberClockForTab(tab, shouldResume);
+    }
+    void activateClockForTab(Board* tab) {
+        const auto it = tabClocks_.find(tab);
+        if (it == tabClocks_.end()) {
+            resetClock(board_->game().position().sideToMove());
+            return;
+        }
+        clock_ = zelyrachess::game::GameClock(it->second.control);
+        clock_.restore(it->second.snapshot, clockNow());
+        if (it->second.resumeOnActivation && it->second.result.isEmpty()) clock_.resume(clockNow());
+        clockHistory_ = it->second.history;
+        clockNodeId_ = it->second.nodeId;
+        clockResult_ = it->second.result;
+        if (clock_.snapshot().running) clockTimer_.start();
+        updateClockDisplay(); updateActions();
+        rememberClockForTab(tab, it->second.resumeOnActivation);
+    }
     void syncClockToGame() {
-        if (!selectedTimeControl_.enabled()) return;
+        if (!clock_.control().enabled()) return;
         const auto nodeId = board_->game().currentNodeId();
         const auto now = clockNow();
         if (nodeId == clockNodeId_) {
@@ -611,6 +839,7 @@ private:
             clockTimer_.stop();
         }
         updateClockDisplay();
+        rememberClockForTab(board_, clock_.snapshot().running);
     }
     static QString formatClock(std::chrono::milliseconds remaining) {
         const auto milliseconds = std::max<std::int64_t>(0, remaining.count());
@@ -628,6 +857,7 @@ private:
             ? tr("Draw on time: the opponent cannot mate")
             : tr("%1 loses on time").arg(flaggedSide == 'w' ? tr("White") : tr("Black"));
         statusBar()->showMessage(clockResult_);
+        rememberClockForTab(board_, false);
         board_->setEnabled(false);
         if (engine_.isSearching()) (void)engine_.stopSearch();
         if (mode_ == Mode::EngineMatch) engineMatch_.stop();
@@ -700,7 +930,7 @@ private:
         if (!engine_.sendPosition(QString::fromStdString(board_->game().initialPosition().toFen()),moves)) return;
         engineAnalyzedPosition_=*future;
         bool started=false;
-        if (selectedTimeControl_.enabled()) {
+        if (clock_.control().enabled()) {
             const auto now=clockNow();
             auto white=clock_.remaining('w',now).count(), black=clock_.remaining('b',now).count();
             const auto increment=selectedTimeControl_.rule==zelyrachess::game::ClockRule::Fischer?selectedTimeControl_.increment.count():0;
@@ -778,7 +1008,7 @@ private:
     }
     void updateClockDisplay() {
         if (!whiteClockLabel_ || !blackClockLabel_) return;
-        const bool visible = selectedTimeControl_.enabled();
+        const bool visible = clock_.control().enabled();
         whiteClockLabel_->setVisible(visible);
         blackClockLabel_->setVisible(visible);
         if (!visible) return;
@@ -850,7 +1080,7 @@ private:
         }
         engineAnalyzedPosition_ = position;
         bool searchStarted = engine_.sendPosition(QString::fromStdString(board_->game().initialPosition().toFen()), moves);
-        if (searchStarted && selectedTimeControl_.enabled()) {
+        if (searchStarted && clock_.control().enabled()) {
             const auto now = clockNow();
             auto white = clock_.remaining('w', now).count();
             auto black = clock_.remaining('b', now).count();
@@ -932,7 +1162,7 @@ private:
         }
         zelyrachess::engine::EngineMatch::SearchLimits limits;
         limits.depth = depth_->value();
-        limits.useClock = selectedTimeControl_.enabled();
+        limits.useClock = clock_.control().enabled();
         if (limits.useClock) {
             const auto now = clockNow();
             limits.whiteTimeMs = static_cast<int>(clock_.remaining('w', now).count());
@@ -964,6 +1194,8 @@ private:
     }
     void updateActions() {
         const bool enabled = !recoveryLoading_ && !closing_;
+        newTab_->setEnabled(enabled && mode_ == Mode::Local && tabs_->count() < 32);
+        tabs_->tabBar()->setEnabled(mode_ == Mode::Local && !closing_);
         newGame_->setEnabled(enabled);
         claimDraw_->setEnabled(enabled && clockResult_.isEmpty() && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
         offerDraw_->setEnabled(enabled && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && mode_ != Mode::Engine);
@@ -992,12 +1224,18 @@ private:
                 QObject::tr("The recovery file could not be updated. It may contain an older game."));
         }
     }
-    void queueRecoveryWrite(std::optional<zelyrachess::game::SessionSnapshot> snapshot, bool closeAfter) {
+    void queueRecoveryWrite(std::optional<zelyrachess::game::SessionSnapshot> snapshot, bool closeAfter, Board* target = nullptr) {
         showRecoveryActivity();
-        const auto store = sessionStore_;
-        const auto lease = recoveryLease_;
+        if (!target) target = board_;
+        auto* targetStore = recoveryStoreFor(target);
+        const auto lease = recoveryLeaseFor(target);
+        if (!targetStore || !lease) {
+            if (closeAfter) { closeApproved_ = true; QTimer::singleShot(0, this, [this] { close(); }); }
+            return;
+        }
+        const auto store = *targetStore;
         recoveryQueue_.submit([store, lease, snapshot = std::move(snapshot)] {
-            (void)lease; // Keep ownership until this operation has finished.
+            if (!lease->acquire()) return zelyrachess::ui::RecoveryQueue::Result{};
             const bool ok = snapshot ? store.save(*snapshot) : store.clear();
             return zelyrachess::ui::RecoveryQueue::Result{ok, std::nullopt};
         }, [this, closeAfter](zelyrachess::ui::RecoveryQueue::Result result) {
@@ -1006,11 +1244,12 @@ private:
             if (closeAfter) { closeApproved_ = true; QTimer::singleShot(0, this, [this] { close(); }); }
         });
     }
-    void syncRecovery() {
-        if (!sessionStore_.enabled() || !recoveryChecked_ || recoveryBlocked_ || recoveryLoading_ || closing_) return;
-        if (board_->game().hasUnsavedChanges())
-            queueRecoveryWrite(zelyrachess::game::makeSessionSnapshot(board_->game()), false);
-        else queueRecoveryWrite(std::nullopt, false);
+    void syncRecovery(Board* target) {
+        auto* store = recoveryStoreFor(target);
+        if (!store || !store->enabled() || target->property("zelyraRecoveryBlocked").toBool() || !recoveryChecked_ || recoveryBlocked_ || recoveryLoading_ || closing_) return;
+        if (target->hasUnsavedChanges())
+            queueRecoveryWrite(zelyrachess::game::makeSessionSnapshot(target->game()), false, target);
+        else queueRecoveryWrite(std::nullopt, false, target);
     }
     void chooseEngine() {
         using zelyrachess::engine::EngineProfile;
@@ -1315,7 +1554,9 @@ private:
         if (valid) board_->notifyGameTreeChanged();
         else updateMoves();
     }
-    Board* board_; // owned by QMainWindow through setCentralWidget
+    Board* board_; // current tab's board, owned by tabs_
+    QTabWidget* tabs_ = nullptr;
+    std::map<int, std::unique_ptr<TabRecovery>> tabRecovery_;
     QDockWidget* dock_; // owned by QMainWindow
     VariationTreeWidget* moves_; // owned by dock_
     bool rebuildingMoves_ = false;
@@ -1366,6 +1607,10 @@ private:
     QMenu* viewMenu_;
     QToolBar* toolbar_;
     QAction* newGame_;
+    QAction* newTab_ = nullptr;
+    QAction* editPosition_ = nullptr;
+    QAction* copyFen_ = nullptr;
+    QAction* pasteFen_ = nullptr;
     QAction* undo_;
     QAction* redo_;
     QAction* claimDraw_;
@@ -1397,6 +1642,7 @@ private:
     QLabel* whiteClockLabel_ = nullptr;
     QLabel* blackClockLabel_ = nullptr;
     std::unordered_map<std::size_t, zelyrachess::game::ClockSnapshot> clockHistory_;
+    std::unordered_map<Board*, TabClockState> tabClocks_;
     std::size_t clockNodeId_ = 0;
     QString clockResult_;
     ClockSource clockSource_;

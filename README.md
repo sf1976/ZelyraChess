@@ -1,8 +1,8 @@
-# ZelyraChess 0.4.1
+# ZelyraChess 0.4.2
 
 **Die erste Foundation-Version einer nativen, offline nutzbaren Schachanwendung für Linux.**
 
-ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.4.1 ergänzt einen navigierbaren Variantenbaum mit Undo/Redo, Umordnung der Hauptvariante per Drag-and-drop sowie vollständiger Wiederherstellung gespeicherter Varianten. Der Qt-freie PGN-Kern liest einzelne Standardpartien samt legalen Zügen, Kommentaren, NAGs und rekursiven Varianten ein und erhält diese semantisch. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt offene Arbeiten.
+ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.4.2 ergänzt mehrere unabhängige Partietabs mit eigener Absturzwiederherstellung, FEN-Zwischenablage sowie einen FEN-basierten Stellungseditor mit Positionsvalidierung. Der Variantenbaum mit Undo/Redo, Umordnung per Drag-and-drop und der Qt-freie PGN-Kern bleiben integriert. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt offene Arbeiten.
 
 ## Was heute funktioniert
 

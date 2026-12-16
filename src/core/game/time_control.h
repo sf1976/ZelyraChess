@@ -41,6 +41,7 @@ public:
     [[nodiscard]] std::chrono::milliseconds remaining(char side, std::chrono::milliseconds now) const;
     [[nodiscard]] std::optional<char> flaggedSide(std::chrono::milliseconds now) const;
     bool completeMove(char mover, std::chrono::milliseconds now);
+    void resume(std::chrono::milliseconds now);
     void stop(std::chrono::milliseconds now);
 
 private:

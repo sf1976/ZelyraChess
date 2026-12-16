@@ -4,6 +4,7 @@
 #include "ui/themes/theme_controller.h"
 #include <QAbstractButton>
 #include <QComboBox>
+#include <QDialogButtonBox>
 #include <QFile>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -112,6 +113,120 @@ private slots:
             QVERIFY(!window.restoredGeometry());
             auto* dock=window.findChild<QDockWidget*>("moveHistoryDock"); QVERIFY(dock);
             QCOMPARE(window.dockWidgetArea(dock),Qt::RightDockWidgetArea);
+        }
+    }
+    void gameTabsKeepIndependentGames() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("tabs.ini"), QSettings::IniFormat);
+        GameWindow window(&settings);
+        auto* tabs = window.gameTabs(); QVERIFY(tabs);
+        QCOMPARE(tabs->count(), 1);
+        auto* first = window.board();
+        const auto e4 = zelyrachess::notation::parseUci(first->game().position(), "e2e4"); QVERIFY(e4);
+        QVERIFY(first->playMove(*e4));
+        auto* newTab = window.findChild<QAction*>("actionNewGameTab"); QVERIFY(newTab);
+        newTab->trigger();
+        QCOMPARE(tabs->count(), 2);
+        auto* second = window.board(); QVERIFY(second); QVERIFY(second != first);
+        QCOMPARE(QString::fromStdString(second->game().position().toFen()),
+                 QStringLiteral("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+        const auto d4 = zelyrachess::notation::parseUci(second->game().position(), "d2d4"); QVERIFY(d4);
+        QVERIFY(second->playMove(*d4));
+        tabs->setCurrentWidget(first);
+        QCOMPARE(window.board(), first);
+        QCOMPARE(QString::fromStdString(first->game().position().toFen()),
+                 QStringLiteral("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"));
+        tabs->setCurrentWidget(second);
+        QCOMPARE(window.board(), second);
+        QCOMPARE(QString::fromStdString(second->game().position().toFen()),
+                 QStringLiteral("rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1"));
+    }
+    void clocksPauseAndResumeAcrossTabs() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("clocks.ini"), QSettings::IniFormat);
+        settings.setValue("game/time_control_preset_v1", 1);
+        std::chrono::milliseconds now{0};
+        GameWindow window(&settings, {}, nullptr, [&now] { return now; });
+        auto* whiteClock = window.findChild<QLabel*>("whiteClock"); QVERIFY(whiteClock);
+        QCOMPARE(whiteClock->text().right(4), QStringLiteral("3:00"));
+        now = std::chrono::seconds(10);
+        auto* action = window.findChild<QAction*>("actionNewGameTab"); QVERIFY(action);
+        action->trigger();
+        QCOMPARE(whiteClock->text().right(4), QStringLiteral("3:00"));
+        now = std::chrono::seconds(30);
+        window.gameTabs()->setCurrentIndex(0);
+        QCOMPARE(whiteClock->text().right(4), QStringLiteral("2:50"));
+    }
+    void fenClipboardAndPositionEditor() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("fen.ini"), QSettings::IniFormat);
+        GameWindow window(&settings);
+        auto* copy = window.findChild<QAction*>("actionCopyFen"); QVERIFY(copy);
+        auto* paste = window.findChild<QAction*>("actionPasteFen"); QVERIFY(paste);
+        auto* editorAction = window.findChild<QAction*>("actionEditPosition"); QVERIFY(editorAction);
+        copy->trigger();
+        if (QGuiApplication::platformName() == QStringLiteral("wayland") && QApplication::clipboard()->text().isEmpty())
+            QSKIP("The isolated headless Weston test has no wl_seat, so the Wayland clipboard is unavailable.");
+        QCOMPARE(QApplication::clipboard()->text(), QString::fromStdString(window.board()->game().position().toFen()));
+        const QString customFen = QStringLiteral("4k3/8/8/8/8/8/8/4K3 w - - 0 1");
+        QApplication::clipboard()->setText(customFen);
+        paste->trigger();
+        QCOMPARE(QString::fromStdString(window.board()->game().position().toFen()), customFen);
+        QVERIFY(window.board()->hasUnsavedChanges());
+
+        QApplication::clipboard()->setText(QStringLiteral("not a FEN"));
+        QTimer::singleShot(0, [] {
+            if (auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) message->accept();
+        });
+        paste->trigger();
+        QCOMPARE(QString::fromStdString(window.board()->game().position().toFen()), customFen);
+
+        QTimer::singleShot(0, [] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            QVERIFY(dialog);
+            auto* fen = dialog->findChild<QLineEdit*>("positionFenEditor");
+            QVERIFY(fen);
+            fen->setText(QStringLiteral("4k3/8/8/8/8/8/8/3K4 b - - 7 12"));
+            auto* buttons = dialog->findChild<QDialogButtonBox*>();
+            auto* apply = buttons ? buttons->button(QDialogButtonBox::Apply) : nullptr;
+            QVERIFY(apply);
+            apply->click();
+            QTimer::singleShot(0, [] {
+                if (auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) message->button(QMessageBox::Yes)->click();
+            });
+        });
+        editorAction->trigger();
+        QCOMPARE(QString::fromStdString(window.board()->game().position().toFen()), QStringLiteral("4k3/8/8/8/8/8/8/3K4 b - - 7 12"));
+    }
+    void recoveryRestoresEveryGameTab() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto recovery = directory.filePath("active.zelyra");
+        {
+            GameWindow window(nullptr, recovery);
+            window.checkRecovery();
+            QTRY_VERIFY_WITH_TIMEOUT(!window.recoveryPending(), 3000);
+            auto* action = window.findChild<QAction*>("actionNewGameTab"); QVERIFY(action);
+            action->trigger();
+            auto* second = window.board(); QVERIFY(second);
+            const auto d4 = zelyrachess::notation::parseUci(second->game().position(), "d2d4"); QVERIFY(d4);
+            QVERIFY(second->playMove(*d4));
+            QTRY_VERIFY_WITH_TIMEOUT(!window.recoveryPending(), 3000);
+            QVERIFY(QFileInfo::exists(recovery + QStringLiteral(".tab2")));
+        }
+        {
+            GameWindow restored(nullptr, recovery);
+            QTimer answerRecovery;
+            QObject::connect(&answerRecovery, &QTimer::timeout, &restored, [] {
+                auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+                if (message && message->text().contains(QStringLiteral("another tab"), Qt::CaseInsensitive))
+                    message->button(QMessageBox::Yes)->click();
+            });
+            answerRecovery.start(10);
+            restored.checkRecovery();
+            QTRY_VERIFY_WITH_TIMEOUT(restored.gameTabs()->count() == 2, 3000);
+            QTRY_VERIFY_WITH_TIMEOUT(!restored.recoveryPending(), 3000);
+            QCOMPARE(QString::fromStdString(restored.board()->game().position().toFen()),
+                     QStringLiteral("rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1"));
         }
     }
     void preventAccidentalDiscard() {

@@ -496,5 +496,19 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
       <source>The current game is not saved. Discard it?</source>
       <translation>Die aktuelle Partie ist nicht gespeichert. Soll sie verworfen werden?</translation>
     </message>
+    <message><source>New game tab</source><translation>Neuer Partie-Tab</translation></message>
+    <message><source>Game %1</source><translation>Partie %1</translation></message>
+    <message><source>Edit position…</source><translation>Stellung bearbeiten…</translation></message>
+    <message><source>Copy FEN</source><translation>FEN kopieren</translation></message>
+    <message><source>Paste FEN</source><translation>FEN einfügen</translation></message>
+    <message><source>Position FEN</source><translation>Stellungs-FEN</translation></message>
+    <message><source>FEN (piece placement, turn, castling, en passant, and move counters):</source><translation>FEN (Figuren, Zugrecht, Rochade, en passant und Zugzähler):</translation></message>
+    <message><source>Position FEN copied to clipboard.</source><translation>Stellungs-FEN in die Zwischenablage kopiert.</translation></message>
+    <message><source>Invalid FEN</source><translation>Ungültige FEN</translation></message>
+    <message><source>The FEN is malformed or does not describe a valid chess position. The current game was not changed.</source><translation>Die FEN ist fehlerhaft oder beschreibt keine gültige Schachstellung. Die aktuelle Partie wurde nicht verändert.</translation></message>
+    <message><source>Edit position</source><translation>Stellung bearbeiten</translation></message>
+    <message><source>Restore game tab?</source><translation>Partie-Tab wiederherstellen?</translation></message>
+    <message><source>An unsaved game from another tab was found. Restore it?</source><translation>Eine ungespeicherte Partie aus einem anderen Tab wurde gefunden. Wiederherstellen?</translation></message>
+    <message><source>Recovery for game tab %1 could not be read; its file was preserved.</source><translation>Die Wiederherstellung für Partie-Tab %1 konnte nicht gelesen werden; die Datei wurde beibehalten.</translation></message>
   </context>
 </TS>

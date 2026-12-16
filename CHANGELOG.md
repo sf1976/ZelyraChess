@@ -1,6 +1,16 @@
 # Changelog
 
-## [0.4.1] – Release-Kandidat
+## [0.4.2] – 2026-12-17
+
+- Mehrere unabhängige Partietabs mit je eigener Stellung und Zughistorie; bis zu 32 Tabs.
+- Absturzwiederherstellung speichert und restauriert jede Partie separat und erhält beschädigte Tab-Sicherungen.
+- FEN lässt sich aus der Zwischenablage laden und kopieren; ein Editor übernimmt Stellungen erst nach erfolgreicher Validierung.
+- Ungültige FEN-Eingaben lassen die aktive Partie unverändert; veränderte Ausgangsstellungen lösen den Verlustschutz aus.
+- Neue Qt-Integrationstests für Tabwechsel, FEN-Aktionen und Wiederherstellung nach simuliertem Programmabbruch.
+- Lokal verifiziert: Debug 20/20, Release 21/21 inklusive `perft_deep`, Core-ASan/UBSan 13/13, X11 53 bestanden (2 erwartete Skips), Weston-Wayland 52 bestanden (3 erwartete Skips). Der Weston-Test hat keinen `wl_seat`; daher lässt sich dort der Clipboard-Test nicht ausführen.
+- Veröffentlichung erfolgt durch den Release-Workflow nur nach erfolgreichen GitHub-Actions-Build-, Test- und Fuzz-Jobs.
+
+## [0.4.1] – 2026-12-17
 
 - `game::Game` speichert alternative Zugfolgen als Knotenbaum; Undo bewahrt Abzweigungen, Redo folgt der gewählten Hauptvariante. Pfadbasierte Wiederholungs- und Remisprüfung bleibt erhalten.
 - Die Zugliste ist nun ein verschachtelter, auswählbarer Variantenbaum. Ziehen innerhalb derselben Geschwistergruppe ändert die Hauptvariante; Spielbaum-Uhrenstände sind knotenbezogen.

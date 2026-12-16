@@ -101,4 +101,11 @@ void GameClock::stop(std::chrono::milliseconds now) {
     state_.running = false;
 }
 
+void GameClock::resume(std::chrono::milliseconds now) {
+    if (!control_.enabled() || state_.flagged || state_.running ||
+        (state_.activeSide == 'w' ? state_.white : state_.black).count() <= 0) return;
+    state_.running = true;
+    turnStartedAt_ = now;
+}
+
 } // namespace zelyrachess::game

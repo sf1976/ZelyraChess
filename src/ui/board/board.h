@@ -45,15 +45,25 @@ public:
     [[nodiscard]] bool canUndo() const { return game_.canUndo(); }
     [[nodiscard]] bool canRedo() const { return game_.canRedo(); }
     [[nodiscard]] bool isDark() const { return dark_; }
+    [[nodiscard]] bool hasUnsavedChanges() const {
+        return modifiedStartingPosition_ || game_.hasUnsavedChanges() ||
+            game_.initialPosition().toFen() != "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    }
     [[nodiscard]] int selectedSquare() const { return selected_; }
     [[nodiscard]] int keyboardSquare() const { return keyboardSquare_; }
     void setGameChangedHandler(std::function<void()> handler) { gameChanged_ = std::move(handler); }
     void loadGame(Game game) {
         game_ = std::move(game);
+        modifiedStartingPosition_ = false;
         selected_ = -1;
         dragging_ = false;
         refresh();
         notifyGameChanged();
+    }
+    void loadPosition(Position position) {
+        game_ = Game(std::move(position));
+        modifiedStartingPosition_ = true;
+        selected_ = -1; dragging_ = false; refresh(); notifyGameChanged();
     }
     void undo() { if (game_.undo()) { selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); } }
     void redo() { if (game_.redo()) { selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); } }
@@ -70,7 +80,7 @@ public:
         selected_ = -1; dragging_ = false; refresh(); notifyGameChanged();
         return true;
     }
-    void reset() { game_.reset(); selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); }
+    void reset() { game_.reset(); modifiedStartingPosition_ = false; selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); }
     bool playMove(Move move) {
         if (!game_.play(move)) return false;
         selected_ = -1;
@@ -80,7 +90,7 @@ public:
         return true;
     }
     [[nodiscard]] bool confirmDiscard() {
-        if (!game_.hasUnsavedChanges()) return true;
+        if (!hasUnsavedChanges()) return true;
         return QMessageBox::question(this, tr("Discard game?"),
             tr("The current game is not saved. Discard it?"),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
@@ -291,6 +301,7 @@ private:
     }
     void notifyGameChanged() { if (gameChanged_) gameChanged_(); }
     Game game_;
+    bool modifiedStartingPosition_ = false;
     std::function<void()> gameChanged_;
     std::map<char, std::unique_ptr<QSvgRenderer>> pieces_;
     int selected_ = -1;

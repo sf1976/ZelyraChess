@@ -14,6 +14,10 @@ int main() {
     if (rapid.flaggedSide(5s)) return 4;
     rapid.restore(rapid.snapshot(), 100s);
     if (rapid.remaining('b', 100s) != 10min || rapid.remaining('b', 101s) != 599s) return 5;
+    rapid.stop(103s);
+    const auto paused = rapid.snapshot();
+    rapid.resume(500s);
+    if (!rapid.snapshot().running || rapid.remaining('b', 500s) != paused.black || rapid.remaining('b', 501s) != paused.black - 1s) return 19;
     rapid.reset('w', 0ms);
     if (rapid.flaggedSide(599999ms) || rapid.flaggedSide(600000ms) != std::optional<char>('w')) return 17;
     if (rapid.completeMove('w', 600000ms) || rapid.snapshot().activeSide != 'w') return 18;

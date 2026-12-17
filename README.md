@@ -1,10 +1,10 @@
-# ZelyraChess 0.5.0
+# ZelyraChess 0.5.1
 
 **Die erste Foundation-Version einer nativen, offline nutzbaren Schachanwendung für Linux.**
 
-Aktueller Release: [ZelyraChess 0.5.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.0).
+Aktueller Entwicklungsstand: 0.5.1. Der letzte veröffentlichte Release ist [ZelyraChess 0.5.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.0).
 
-ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.5.0 ergänzt parallele Analyse mit bis zu acht UCI-Engines, dynamischer MultiPV-Konfiguration und der Übernahme legaler Varianten in den Partienbaum. Bewertungen werden aus Weißsicht angezeigt; Engine-Optionen werden dynamisch erkannt. Die Analyseprozesse sind von der Engine einer laufenden Partie getrennt.
+ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Die 0.5.1-Entwicklung ergänzt einen Bewertungsgraphen mit echten Engine-Messpunkten, WDL-Anzeige und klar getrennter Weißperspektive für Centipawn- und Mattwerte. Bis zu acht zusätzliche UCI-Engines können parallel analysieren; Varianten lassen sich in den Partienbaum übernehmen.
 
 Chess960, Variantenbaum, Partietabs, automatische Wiederherstellung, FEN-Editor und Qt-freier PGN-Kern bleiben integriert. Die Zugliste richtet die Hauptvariante bündig aus; Nebenvarianten bleiben erkennbar. Deutsch und Englisch verwenden jeweils passende Beschriftungen sowie Zahlen- und Datumsformate. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt offene Arbeiten.
 

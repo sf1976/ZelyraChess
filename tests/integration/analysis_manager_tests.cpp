@@ -145,6 +145,30 @@ private slots:
             return event.at(0).toULongLong() == *id && event.at(1).toString() == QStringLiteral("MultiPV") &&
                    event.at(2).toString() == QStringLiteral("2");
         }), 2000);
+        QVERIFY(std::any_of(options.begin(), options.end(), [id](const auto& event) {
+            return event.at(0).toULongLong() == *id && event.at(1).toString() == QStringLiteral("UCI_ShowWDL") &&
+                   event.at(2).toString() == QStringLiteral("true");
+        }));
+    }
+
+    void engineWdlIsEnabledAndForwarded() {
+        AnalysisManager manager;
+        const auto id = manager.addEngine({fakePath, {QStringLiteral("wdl")}, QStringLiteral("WDL fake")});
+        QVERIFY(id);
+        QTRY_COMPARE_WITH_TIMEOUT(manager.engineState(*id), UciProcess::State::Ready, 3000);
+        QSignalSpy options(&manager, &AnalysisManager::engineOptionApplied);
+        QSignalSpy infos(&manager, &AnalysisManager::analysisInfo);
+        AnalysisRequest request;
+        request.fen = QStringLiteral("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        request.infinite = false;
+        QVERIFY(manager.analyze(request));
+        QTRY_VERIFY_WITH_TIMEOUT(std::any_of(options.begin(), options.end(), [id](const auto& event) {
+            return event.at(0).toULongLong() == *id && event.at(1).toString() == QStringLiteral("UCI_ShowWDL") &&
+                   event.at(2).toString() == QStringLiteral("true");
+        }), 2000);
+        QTRY_VERIFY_WITH_TIMEOUT(std::any_of(infos.begin(), infos.end(), [](const auto& event) {
+            return event.at(2).toString().contains(QStringLiteral("wdl 320 410 270"));
+        }), 2000);
     }
 
     void engineCrashIsReportedAsynchronously() {

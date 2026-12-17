@@ -15,6 +15,7 @@
 #include <atomic>
 #include <algorithm>
 #include <memory>
+#include <tuple>
 #include <QTranslator>
 #include <QtTest>
 class BoardTests : public QObject {
@@ -291,6 +292,7 @@ private slots:
         QCOMPARE(e4->childCount(), 2);
         auto* e5 = e4->child(0);
         QCOMPARE(e5->text(0), QString("1... e5"));
+        const auto e5Node = static_cast<std::size_t>(e5->data(0, Qt::UserRole).toULongLong());
         QCOMPARE(tree->visualItemRect(root).x(), tree->visualItemRect(e4).x());
         QCOMPARE(tree->visualItemRect(e4).x(), tree->visualItemRect(e5).x());
         QVERIFY(e4->child(1)->text(0).contains(QStringLiteral("variation"), Qt::CaseInsensitive));
@@ -299,6 +301,16 @@ private slots:
         QCOMPARE(board->currentPosition().sideToMove(), 'b');
         QVERIFY(board->playMove({51,35}));
         QCOMPARE(tree->topLevelItem(0)->child(0)->childCount(), 2); // Replaying an existing branch does not duplicate it.
+        QVERIFY(board->selectGameNode(e5Node));
+        for (const auto move : std::vector<zelyrachess::chess::Move>{{6,21},{57,42},{5,26},{62,45}}) {
+            QVERIFY(board->playMove(move));
+        }
+        auto* line = tree->topLevelItem(0);
+        while (line && line->childCount() > 0) {
+            auto* next = line->child(0);
+            QCOMPARE(tree->visualItemRect(line).x(), tree->visualItemRect(next).x());
+            line = next;
+        }
     }
     void toolbarActions() {
         GameWindow window; auto* board=window.board(); window.resize(800,720); window.show();
@@ -1209,7 +1221,7 @@ private slots:
         }
         QStringList optionKeys;
         for(const auto& key:settings.allKeys()) if(key.startsWith(QStringLiteral("engine/options/"))) optionKeys.push_back(key);
-        QCOMPARE(optionKeys.size(),10);
+        QCOMPARE(optionKeys.size(),11);
         auto threadKey=std::find_if(optionKeys.cbegin(),optionKeys.cend(),[](const QString& key) { return key.endsWith(QStringLiteral("/Threads")); });
         QVERIFY(threadKey!=optionKeys.cend()); QCOMPARE(settings.value(*threadKey).toString(),QStringLiteral("8"));
         {
@@ -1466,7 +1478,8 @@ private slots:
             for (const char* qobjKey : {"Game", "New game", "New Chess960 game…", "New Chess960 game", "Scharnagl position (0–959):", "Undo", "Redo", "Claim draw", "Offer draw", "Resign", "Play against engine…", "Time control…", "Playing strength…", "Pondering", "View", "Help", "About ZelyraChess", "Version %1 (GPL-3.0-only)",
                                         "Analysis engine and lines", "Evaluation", "Add analysis engine…", "Remove engine", "Analyze with engines", "Stop analyses", "Lines ", "Starting", "Connecting", "Configuring", "Ready", "Stopping", "Failed", "Add analysis engine", "Choose an engine profile:", "Analysis engine name", "The maximum of eight analysis engines has been reached.", "This engine profile is invalid or already added.", "Could not construct the position for multi-engine analysis.", "Could not start multi-engine analysis.", "Analysis engine %1: %2", "PV %1", "Double-click to add this line to the game tree.",
                                         "Flip board", "Dark board", "Application theme", "Language",
-                                        "Move history", "Restore game?", "Recovery failed", "Recovery unavailable"}) {
+                                        "Move history", "Restore game?", "Recovery failed", "Recovery unavailable",
+                                        "Evaluation graph", "Shows recorded engine evaluations along the selected game line. Click a point to select its position.", "White +", "Black −", "Move number", "Analyze positions to build the graph"}) {
                 QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey) || QString::fromUtf8(qobjKey) == "ZelyraChess", qobjKey);
             }
             QCOMPARE(window.findChild<QAction*>("actionNewChess960Game")->text(), QString::fromUtf8("Neue Chess960-Partie…"));
@@ -1494,7 +1507,8 @@ private slots:
             QVERIFY(aboutVersionShown);
             QCoreApplication::setApplicationVersion(priorVersion);
             for (const char* wKey : {"White to move", "Black to move", "Checkmate", "Stalemate", "Draw agreed", "White resigned", "Black resigned", "Both players agree to end this game as a draw?", "%1 resigns. End the game?", "Playing strength", "Beginner", "Casual", "Club", "Strong", "Full strength", "Choose an engine-specific playing profile:", "This engine did not advertise a supported skill or Elo option. Its playing strength cannot be changed here.", "The engine rejected one or more strength settings.", "Could not construct a ponder position.", "Choose your side:", "Local game", "Engine unavailable", "White: %1", "Black: %1", "No clock",
-                                     "Draw: insufficient material", "Draw: dead position", "Chessboard"}) {
+                                     "Draw: insufficient material", "Draw: dead position", "Chessboard", "Analysis engines", "Black",
+                                     "Choose and start a UCI engine first.", "Game 1", "The engine rejected option %1.", "White"}) {
                 QVERIFY2(QWidget::tr(wKey) != QString::fromUtf8(wKey), wKey);
             }
             QVERIFY(controller.apply(zelyrachess::ui::LanguageController::Language::English));
@@ -1600,6 +1614,53 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(window.board()->game().currentIndex(), std::size_t(2), 3000);
         QCOMPARE(window.board()->sanHistory(), std::vector<std::string>({"d4", "d5"}));
         QCOMPARE(window.board()->game().nodeCount(), std::size_t(3));
+    }
+    void wdlAnalysisBuildsEvaluationGraph() {
+        const auto fake = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        QVERIFY(!fake.isEmpty());
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("wdl.ini"), QSettings::IniFormat);
+        GameWindow window(&settings, {});
+        window.resize(900, 700); window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QVERIFY(window.startEngineProgram(fake, {QStringLiteral("wdl")}));
+        auto* status = window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"), 3000);
+        auto* analyze = window.findChild<QPushButton*>("analyzeEngineButton"); QVERIFY(analyze);
+        analyze->click();
+        auto* score = window.findChild<QLabel*>("engineScore"); QVERIFY(score);
+        QTRY_VERIFY_WITH_TIMEOUT(score->text().contains(QStringLiteral("32.0/41.0/27.0% W/D/L")), 3000);
+        auto* graph = window.findChild<zelyrachess::ui::EvaluationGraph*>("evaluationGraph"); QVERIFY(graph);
+        QTRY_COMPARE_WITH_TIMEOUT(graph->sampleCount(), std::size_t(1), 3000);
+        const auto point = graph->pointForNodeId(0); QVERIFY(point);
+        QTest::mouseClick(graph, Qt::LeftButton, Qt::NoModifier, point->toPoint());
+        QCOMPARE(window.board()->game().currentNodeId(), std::size_t(0));
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
+    }
+    void evaluationGraphKeepsGapsAndSelectsNodes() {
+        zelyrachess::ui::EvaluationGraph graph;
+        graph.resize(420, 180);
+        std::size_t selectedNode = 0;
+        graph.setNodeSelectionHandler([&](std::size_t nodeId) { selectedNode = nodeId; });
+        std::vector<zelyrachess::ui::EvaluationGraphSample> samples;
+        const std::vector<std::tuple<std::size_t, int, int>> points{{0,0,15},{1,1,30},{3,3,-45}};
+        for (const auto& [node, ply, value] : points) {
+            zelyrachess::ui::EvaluationGraphSample sample;
+            sample.nodeId = node; sample.ply = ply; sample.seriesId = 1;
+            sample.seriesName = QStringLiteral("Test engine"); sample.color = QColor(Qt::blue);
+            sample.score = {zelyrachess::engine::ScoreType::Centipawns, value,
+                            zelyrachess::engine::ScoreBound::Exact};
+            samples.push_back(sample);
+        }
+        graph.setSamples(std::move(samples), {0,1,2,3});
+        QCOMPARE(graph.sampleCount(), std::size_t(3));
+        QVERIFY(graph.pointForNodeId(0));
+        QVERIFY(graph.pointForNodeId(1));
+        QVERIFY(!graph.pointForNodeId(2)); // No sample is fabricated across the gap.
+        const auto finalPoint = graph.pointForNodeId(3); QVERIFY(finalPoint);
+        graph.show();
+        QTest::mouseClick(&graph, Qt::LeftButton, Qt::NoModifier, finalPoint->toPoint());
+        QCOMPARE(selectedNode, std::size_t(3));
     }
 };
 QTEST_MAIN(BoardTests)

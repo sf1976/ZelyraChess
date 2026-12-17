@@ -22,6 +22,7 @@ int main(int argc,char** argv) {
                      <<"option name UCI_Elo type spin default 2500 min 800 max 3200\n"
                      <<"option name Hash type spin default 16 min 1 max 4096\n"
                      <<"option name MultiPV type spin default 1 min 1 max "<<(mode=="low-multipv"?2:8)<<"\n"
+                     <<"option name UCI_ShowWDL type check default false\n"
                      <<"option name Style type combo default Normal var Normal var Aggressive var Very Aggressive\n"
                      <<"option name Clear Hash type button\n"
                      <<"option name Book File type string default <empty>\n";
@@ -75,6 +76,9 @@ int main(int argc,char** argv) {
             else if(mode=="multipv")
                 std::cout<<"info depth 4 multipv 1 score cp 23 nodes 100 pv e2e4 e7e5\n"
                          <<"info depth 4 multipv 2 score cp -15 nodes 80 pv d2d4 d7d5\n"
+                         <<"bestmove e2e4 ponder e7e5\n"<<std::flush;
+            else if(mode=="wdl")
+                std::cout<<"info depth 4 score cp -24 wdl 320 410 270 pv e2e4 e7e5\n"
                          <<"bestmove e2e4 ponder e7e5\n"<<std::flush;
             else if(mode=="delay-clock" && line.rfind("go wtime ",0)==0) {
                 std::cout<<"info string clock search started\n"<<std::flush;

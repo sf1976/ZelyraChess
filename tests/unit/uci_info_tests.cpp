@@ -35,6 +35,23 @@ int main() {
         expect(white.value == 3 && white.bound == ScoreBound::UpperBound, "black perspective and bound flip converted");
         expect(formatWhiteScore(white) == "≤#+3", "mate score formatted in white perspective");
     }
+    const auto wdl = parseUciInfo("info depth 20 score cp 24 wdl 320 410 270 pv e2e4");
+    expect(wdl && wdl->scoreType == ScoreType::Centipawns && wdl->wdl.has_value(), "score and WDL parse independently");
+    if (wdl && wdl->wdl) {
+        expect(wdl->wdl->winPerMille == 320 && wdl->wdl->drawPerMille == 410 && wdl->wdl->lossPerMille == 270,
+               "WDL permille values parsed");
+        const auto white = toWhitePerspective(*wdl->wdl, 'b');
+        expect(white.winPerMille == 270 && white.drawPerMille == 410 && white.lossPerMille == 320,
+               "WDL win and loss swap for black-to-move scores");
+        expect(formatWhiteWdl(white) == "27.0/41.0/32.0% W/D/L", "WDL formatted as white-perspective percentages");
+    }
+    const auto badWdl = parseUciInfo("info depth 12 score cp 18 wdl 700 300 1 nodes 80");
+    expect(badWdl && badWdl->depth == 12 && badWdl->scoreValue == 18 && badWdl->nodes == 80 && !badWdl->wdl,
+           "invalid WDL does not discard other valid info fields");
+    const auto negativeWdl = parseUciInfo("info depth 12 wdl 500 -1 500");
+    expect(negativeWdl && !negativeWdl->wdl, "negative WDL values rejected");
+    const auto excessiveWdl = parseUciInfo("info depth 12 wdl 1001 0 0");
+    expect(excessiveWdl && !excessiveWdl->wdl, "WDL values above per-mille bounds rejected");
     const auto cp = toWhitePerspective(ScoreType::Centipawns, -34, ScoreBound::UpperBound, 'w');
     expect(formatWhiteScore(cp) == "≤-0.34", "centipawn score formatted with bound");
     const auto whiteRoot = zelyrachess::chess::Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");

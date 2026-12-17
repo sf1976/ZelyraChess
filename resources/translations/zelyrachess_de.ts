@@ -338,6 +338,12 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Help</source><translation>Hilfe</translation></message>
     <message><source>About ZelyraChess</source><translation>Über ZelyraChess</translation></message>
     <message><source>Version %1 (GPL-3.0-only)</source><translation>Version %1 (Lizenz: GPL-3.0-only)</translation></message>
+    <message><source>Evaluation graph</source><translation>Bewertungsgraph</translation></message>
+    <message><source>Shows recorded engine evaluations along the selected game line. Click a point to select its position.</source><translation>Zeigt gespeicherte Engine-Bewertungen entlang der ausgewählten Partievariante. Klicke auf einen Punkt, um die zugehörige Stellung auszuwählen.</translation></message>
+    <message><source>White +</source><translation>Weiß +</translation></message>
+    <message><source>Black −</source><translation>Schwarz −</translation></message>
+    <message><source>Move number</source><translation>Zugnummer</translation></message>
+    <message><source>Analyze positions to build the graph</source><translation>Analysiere Stellungen, um den Graphen aufzubauen</translation></message>
     <message><source>Analysis engine and lines</source><translation>Analyse-Engine und Varianten</translation></message>
     <message><source>Evaluation</source><translation>Bewertung</translation></message>
     <message><source>Add analysis engine…</source><translation>Analyse-Engine hinzufügen…</translation></message>
@@ -363,6 +369,12 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
   </context>
   <context>
     <name>QWidget</name>
+    <message><source>Analysis engines</source><translation>Analyse-Engines</translation></message>
+    <message><source>Black</source><translation>Schwarz</translation></message>
+    <message><source>Choose and start a UCI engine first.</source><translation>Wähle zuerst eine UCI-Engine aus und starte sie.</translation></message>
+    <message><source>Game 1</source><translation>Partie 1</translation></message>
+    <message><source>The engine rejected option %1.</source><translation>Die Engine hat die Option %1 abgelehnt.</translation></message>
+    <message><source>White</source><translation>Weiß</translation></message>
     <message><source>Offer draw</source><translation>Remis anbieten</translation></message>
     <message><source>Resign</source><translation>Aufgeben</translation></message>
     <message><source>Both players agree to end this game as a draw?</source><translation>Stimmen beide Spieler einem Remis zu?</translation></message>

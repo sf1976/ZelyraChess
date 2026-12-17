@@ -40,6 +40,7 @@ public:
         updateAccessibility();
     }
     [[nodiscard]] const Game& game() const { return game_; }
+    [[nodiscard]] quint64 sessionGeneration() const { return sessionGeneration_; }
     [[nodiscard]] const Position& currentPosition() const { return game_.position(); }
     [[nodiscard]] std::vector<std::string> sanHistory() const { return game_.sanHistory(); }
     [[nodiscard]] bool canUndo() const { return game_.canUndo(); }
@@ -53,6 +54,7 @@ public:
     [[nodiscard]] int keyboardSquare() const { return keyboardSquare_; }
     void setGameChangedHandler(std::function<void()> handler) { gameChanged_ = std::move(handler); }
     void loadGame(Game game) {
+        ++sessionGeneration_;
         game_ = std::move(game);
         modifiedStartingPosition_ = false;
         selected_ = -1;
@@ -61,6 +63,7 @@ public:
         notifyGameChanged();
     }
     void loadPosition(Position position) {
+        ++sessionGeneration_;
         game_ = Game(std::move(position));
         modifiedStartingPosition_ = true;
         selected_ = -1; dragging_ = false; refresh(); notifyGameChanged();
@@ -80,7 +83,7 @@ public:
         selected_ = -1; dragging_ = false; refresh(); notifyGameChanged();
         return true;
     }
-    void reset() { game_.reset(); modifiedStartingPosition_ = false; selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); }
+    void reset() { ++sessionGeneration_; game_.reset(); modifiedStartingPosition_ = false; selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); }
     bool playMove(Move move) {
         if (!game_.play(move)) return false;
         selected_ = -1;
@@ -301,6 +304,7 @@ private:
     }
     void notifyGameChanged() { if (gameChanged_) gameChanged_(); }
     Game game_;
+    quint64 sessionGeneration_ = 0;
     bool modifiedStartingPosition_ = false;
     std::function<void()> gameChanged_;
     std::map<char, std::unique_ptr<QSvgRenderer>> pieces_;

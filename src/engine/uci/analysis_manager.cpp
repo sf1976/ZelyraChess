@@ -23,6 +23,7 @@ struct AnalysisManager::Entry {
     quint64 searchGeneration = 0;
     int appliedMultiPv = 0;
     std::optional<bool> appliedChess960;
+    bool appliedWdl = false;
     bool removalRequested = false;
 };
 
@@ -228,6 +229,21 @@ void AnalysisManager::configureAndStart(Entry& entry) {
         }
         entry.appliedChess960 = false;
         emit engineOptionApplied(entry.id, option.key(), QStringLiteral("false"));
+        changed = true;
+    }
+
+    auto wdlOption = entry.process->options().constFind(QStringLiteral("UCI_ShowWDL"));
+    if (wdlOption == entry.process->options().cend()) {
+        for (auto it = entry.process->options().cbegin(); it != entry.process->options().cend(); ++it)
+            if (it.key().compare(QStringLiteral("UCI_ShowWDL"), Qt::CaseInsensitive) == 0) { wdlOption = it; break; }
+    }
+    if (wdlOption != entry.process->options().cend() && wdlOption->type == UciOption::Type::Check && !entry.appliedWdl) {
+        if (!entry.process->setOption(wdlOption.key(), QStringLiteral("true"))) {
+            emit engineError(entry.id, QStringLiteral("Engine rejected UCI_ShowWDL"));
+            return;
+        }
+        entry.appliedWdl = true;
+        emit engineOptionApplied(entry.id, wdlOption.key(), QStringLiteral("true"));
         changed = true;
     }
 

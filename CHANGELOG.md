@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.1] – 2026-12-17
+
+- Bewertungsgraph für tatsächlich analysierte Knoten der ausgewählten Variantenlinie; fehlende Stellungen bleiben als Lücken sichtbar, Klicks navigieren zum Partieknoten.
+- UCI-WDL-Werte werden validiert, bei unterstützenden Engines aktiviert und getrennt von Centipawn- und Mattbewertungen in Weißperspektive dargestellt.
+- Graph und Multi-Engine-Tabelle zeigen W/D/L-Wahrscheinlichkeiten nur bei echter Engine-Ausgabe. Mattwerte bleiben typisiert und werden nicht in Centipawns umgerechnet.
+- Lange Hauptvarianten bleiben in der Zugliste bündig ausgerichtet; Varianten bleiben verschachtelt und auswählbar.
+- Deutsche Sprachressourcen um fehlende Oberflächestexte ergänzt; Hilfe → Über zeigt Produktname, Laufzeitversion und Lizenz.
+- Tests für WDL-Perspektive, Optionsaktivierung, Graphlücken, Knotennavigation, lange Zuglisten und deutsche Texte ergänzt.
+- Release-Gate und GitHub Actions noch nicht abgeschlossen.
+
 ## [0.5.0] – 2026-12-17
 
 - Neuer AnalysisManager verwaltet bis zu acht zusätzliche UCI-Analyseprozesse getrennt von der Engine einer laufenden Partie.

@@ -15,7 +15,7 @@ private slots:
         QSignalSpy best(&engine,&zelyrachess::engine::UciProcess::bestMoveReceived);
         QVERIFY(engine.start(fake(),{"normal"}));
         QTRY_COMPARE_WITH_TIMEOUT(engine.state(),zelyrachess::engine::UciProcess::State::Ready,3000);
-        QCOMPARE(engine.options().size(),11);
+        QCOMPARE(engine.options().size(),12);
         QCOMPARE(engine.options().value(QStringLiteral("UCI_Chess960")).type,
                  zelyrachess::engine::UciOption::Type::Check);
         QCOMPARE(engine.options().value(QStringLiteral("Threads")).defaultValue,QStringLiteral("1"));

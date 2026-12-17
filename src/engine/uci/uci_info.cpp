@@ -89,6 +89,17 @@ std::optional<UciInfo> parseUciInfo(std::string_view line) {
             int val = 0;
             if (parseInt(tokens[i], val) && val >= 0 && val <= 1000) { info.hashfull = val; hasData = true; }
             ++i;
+        } else if (key == "wdl" && i + 2 < tokens.size()) {
+            int win = 0, draw = 0, loss = 0;
+            if (parseInt(tokens[i], win) && parseInt(tokens[i + 1], draw) && parseInt(tokens[i + 2], loss) &&
+                win >= 0 && draw >= 0 && loss >= 0 && win <= 1000 && draw <= 1000 && loss <= 1000 &&
+                win + draw + loss > 0 && win + draw + loss <= 1000) {
+                info.wdl = WdlScore{win, draw, loss};
+                hasData = true;
+                i += 3;
+            } else {
+                ++i;
+            }
         } else if (key == "score" && i + 1 < tokens.size()) {
             const auto kind = tokens[i];
             int val = 0;
@@ -144,6 +155,20 @@ std::string formatWhiteScore(const WhitePerspectiveScore& score) {
     out << prefix << std::fixed << std::setprecision(2);
     if (score.value > 0) out << '+';
     out << pawns;
+    return out.str();
+}
+
+WdlScore toWhitePerspective(const WdlScore& score, char sideToMove) {
+    if (sideToMove == 'b') return {score.lossPerMille, score.drawPerMille, score.winPerMille};
+    return score;
+}
+
+std::string formatWhiteWdl(const WdlScore& score) {
+    std::ostringstream out;
+    out << std::fixed << std::setprecision(1)
+        << static_cast<double>(score.winPerMille) / 10.0 << "/"
+        << static_cast<double>(score.drawPerMille) / 10.0 << "/"
+        << static_cast<double>(score.lossPerMille) / 10.0 << "% W/D/L";
     return out.str();
 }
 

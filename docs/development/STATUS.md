@@ -2,6 +2,17 @@
 
 Stand: 2026-12-17. **Letzter veröffentlichter Release: 0.5.4.** Releases: [v0.1.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.1.0) · [v0.2.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.2.0) · [v0.3.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.0) · [v0.3.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.1) · [v0.3.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.2) · [v0.3.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.3) · [v0.4.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.0) · [v0.4.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.1) · [v0.4.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.2) · [v0.4.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.3) · [v0.5.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.0) · [v0.5.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.1) · [v0.5.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.2) · [v0.5.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.3) · [v0.5.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.4). GitHub Actions Run [`49997438937`](https://github.com/sf1976/ZelyraChess/actions/runs/49997438937) bestand Debug/Wayland, Release/Perft, Core- und Engine-Manager-Sanitizer, Fuzzing und Publish.
 
+## Arbeitspaket ZC-0.6.0 – lokal verifiziert, GitHub-Release ausstehend
+
+- Implementiert: Qt-freies SQLite-Target mit Schema v1 für Spieler, Ereignisse und Partien; `application_id`/`user_version`, eingebettete nummerierte Migration und transaktionaler Rollback.
+- Implementiert: Online-Backup und Restore über geprüfte Stagingdateien und atomare Umbenennung. Abgewiesene fremde oder unvollständige Dateien bleiben unangetastet.
+- Tests: Migration, fremde/neuere/unvollständige Datenbanken, Schemafehler, Rollback, Integritätsprüfung, Backup/Restore, beschädigte Sicherung und unverändertes Ziel.
+- Verifiziert auf Linux Mint 22.3, GCC 13.3, Qt 6.4.2, SQLite 3.45.1: Debug **22/22** (56,84 s); Release **23/23** (121,80 s), `perft_deep` Tiefe 5 **103,54 s**; Core-ASan/UBSan **14/14** (148,28 s).
+- Weston headless: **59 bestanden, 0 Fehler, 3 erwartete Skips**; der Zwischenablage-Test wurde wegen fehlendem `wl_seat` übersprungen. `bootstrap-debian.sh --check` und `git diff --check` erfolgreich.
+- Optionaler SAN-Vergleich gegen python-chess wurde mangels python-chess lokal nicht registriert; Stockfish-Differentialtest lief in Debug, Release und Core-Sanitizer erfolgreich.
+- Offen: GitHub Actions für 0.6.0, Veröffentlichung und lokale Installation.
+- Nicht im Umfang: PGN-Import/-Export, GUI, Suchfilter und Stellungssuche; folgen in 0.6.1–0.6.3.
+
 ## Verifizierter Release 0.5.4 – Analyse-Cache mit Provenienz
 
 - Implementiert: Engine-Fingerabdruck mit SHA-256 des ausführbaren Programms, Startargumenten, UCI-Optionsschema sowie erkannten externen Dateien/Netzen. Datei-Hashing läuft asynchron.

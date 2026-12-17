@@ -34,6 +34,8 @@ Ein optionaler externer python-chess-Prozess dient ausschließlich als unabhäng
 
 Das lokale CMake-Installationsziel verwendet GNUInstallDirs; die Übersetzungssuche berücksichtigt sowohl den Build-Baum als auch einen relativ zum Programm berechneten Installationsdatenpfad. Installationsziele sind keine fertigen Distributionspakete.
 
+`database::Database` ist ein Qt-freier SQLite-Adapter, getrennt vom Schachkern und der GUI. `PRAGMA application_id` identifiziert ZelyraChess, `PRAGMA user_version` versioniert das Schema. Jede Migration läuft in einer Transaktion und die SQL-Dateien werden beim Build eingebettet. Backup und Restore verwenden `sqlite3_backup`, eine geprüfte temporäre Datei und atomare Dateiersetzung; Restore erwartet ein geschlossenes Zieldokument. Importwerte dürfen nie über `executeSql` interpoliert werden; spätere Import-/Repositorypakete verwenden vorbereitete Statements.
+
 Menü und Werkzeugleiste teilen QAction-Instanzen. Der Game Core liefert die Verfügbarkeit von Undo/Redo einschließlich Remisanspruch; das Fenster aktualisiert den Zustand nach jeder Partieveränderung.
 
 FEN-Halbzug- und Vollzugzähler werden als normalisierte Dezimalstrings ohne Integerüberlauf geführt; die numerische Halbzugansicht sättigt für Regelvergleiche. Siehe ADR 0002 einschließlich Importlängengrenze.
@@ -41,3 +43,5 @@ FEN-Halbzug- und Vollzugzähler werden als normalisierte Dezimalstrings ohne Int
 Ein isoliertes Testskript startet Weston mit Headless-Backend und Qt-Wayland, ohne die bestehende Desktop-Sitzung zu verändern. Der Lauf nutzt Software-Rendering und synthetische Eingaben; reale Desktopintegrationen benötigen eigene Tests.
 
 Die Erkennung toter Stellungen im Game Core unterscheidet `Outcome::InsufficientMaterial` (reine Materialklassen) von `Outcome::DeadPosition` (mathematisch nachweisbare blockierte König-und-Bauern-Barrieren sowie vollständig erschöpfte kleine Zustandsräume <= 64 Zustände). Allgemeine FIDE-5.2.2-Festungen mit beliebigen Figuren bleiben außerhalb dieser nachweisbaren Teilklassen bewusst konservativ `Ongoing`, um falsch-positive Remiswertungen auszuschließen.
+
+Das Qt-freie `zelyrachess_database`-Target kapselt SQLite mit versioniertem Schema, transaktionalen Migrationen und validiertem atomarem Backup/Restore. Details: [ADR 0019](docs/architecture/decisions/0019-sqlite-schema-and-atomic-backups.md). In 0.6.0 ist dieser Kern noch nicht mit PGN-Import oder GUI-Datenbankarbeitsbereich verbunden.

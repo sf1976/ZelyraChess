@@ -42,7 +42,7 @@ ZelyraChess 0.5.4 ist als [GitHub-Release](https://github.com/sf1976/ZelyraChess
 
 ## Voraussetzungen
 
-Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets und Qt SVG ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3, eine lokal installierte Stockfish-Engine und python-chess sind optionale Testabhängigkeiten für unabhängige Zug- und SAN-Vergleiche; sie sind für die Anwendung nicht erforderlich. SQLite ist derzeit noch nicht eingebunden.
+Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets und Qt SVG ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3, eine lokal installierte Stockfish-Engine und python-chess sind optionale Testabhängigkeiten für unabhängige Zug- und SAN-Vergleiche; sie sind für die Anwendung nicht erforderlich. Der veröffentlichte GUI-Release 0.5.4 verwendet SQLite noch nicht. Der Entwicklungsstand 0.6.0 ergänzt SQLite für das Datenbankfundament und benötigt dafür `libsqlite3-dev`; eine Benutzerschnittstelle für Datenbanken folgt in späteren Paketen.
 
 Unter Debian und Ubuntu prüft das Bootstrap-Skript die benötigten Entwicklungspakete:
 

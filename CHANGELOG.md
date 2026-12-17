@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0] – in Arbeit; lokale Release-Gates bestanden
+
+- Qt-freier SQLite-Datenbankkern mit versioniertem Schema v1 und transaktionaler Initialmigration.
+- Atomare SQLite-Online-Backups und geprüfte Restore-Stagingdateien mit Ersetzung erst nach erfolgreicher Integritätsprüfung.
+- Tests für Transaktionsrollback, Fremd-/beschädigte/neuere Datenbanken, Backup-/Restore-Roundtrip und Erhalt des Ziels bei Fehlern.
+- Tests für Schema, Fremd-/Neu-Datenbanken, Migrationsrollback, Integritätsprüfung, Backup/Restore und beschädigte Sicherungen.
+- Release-Gates laufen noch.
+
 ## [0.5.4] – 2026-12-17
 
 - Persistenter Analyse-Cache mit SHA-256-Fingerabdruck von Engine-Binärdatei, UCI-Optionsschema, Startargumenten und erkannten externen Netzdateien.

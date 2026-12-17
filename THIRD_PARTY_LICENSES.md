@@ -1,6 +1,6 @@
 # Lizenzinventar
 
-ZelyraChess selbst: GPL-3.0-only, bestätigt durch den Projektverantwortlichen. Lizenztext: [LICENSE](LICENSE). Die endgültige Prüfung einer konkreten Binärdistribution, ihrer Quellen und Drittanbieterhinweise steht aus.
+ZelyraChess selbst: GPL-3.0-or-later, bestätigt durch den Projektverantwortlichen. Lizenztext: [LICENSE](LICENSE). Die endgültige Prüfung einer konkreten Binärdistribution, ihrer Quellen und Drittanbieterhinweise steht aus.
 
 | Komponente | Verwendung | Lizenz und Prüfstand |
 |---|---|---|
@@ -12,6 +12,6 @@ ZelyraChess selbst: GPL-3.0-only, bestätigt durch den Projektverantwortlichen. 
 | Stockfish | optionale externe Testreferenz; nicht mitgeliefert | GPL-3.0; bei Distribution zugehörigen Quellcode, Lizenztext und Lizenzpflichten für das konkrete Paket prüfen. [Stockfish](https://github.com/official-stockfish/Stockfish) |
 | python-chess (`chess` 1.11.2) | optionale, separat installierte Testreferenz; nicht mitgeliefert | GPL-3.0-or-later; bei einer Distribution separat prüfen. [Projekt und Lizenz](https://github.com/niklasf/python-chess) |
 | Schachbibliothek | keine eingebunden | Vor Integration Lizenz und Herkunft prüfen. |
-| Figuren und Icon | Für ZelyraChess erstellte SVGs in `resources/pieces` und `resources/icons`, unter Projektlizenz GPL-3.0-only | Kein Drittanbieter-Figurensatz eingebunden; Rechte weiterer Assets vor Integration prüfen. |
+| Figuren und Icon | Für ZelyraChess erstellte SVGs in `resources/pieces` und `resources/icons`, unter Projektlizenz GPL-3.0-or-later | Kein Drittanbieter-Figurensatz eingebunden; Rechte weiterer Assets vor Integration prüfen. |
 
 Dies ist eine vorläufige technische Bestandsaufnahme und keine abschließende Prüfung einer fertigen Distribution.

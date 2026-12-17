@@ -604,7 +604,7 @@ public:
         aboutAction_->setObjectName("actionAbout");
         QObject::connect(aboutAction_, &QAction::triggered, this, [this] {
             QMessageBox::about(this, QObject::tr("About ZelyraChess"),
-                QObject::tr("Version %1 (GPL-3.0-only)").arg(QCoreApplication::applicationVersion()));
+                QObject::tr("Version %1 (GPL-3.0-or-later)").arg(QCoreApplication::applicationVersion()));
         });
 
         toolbar_ = addToolBar(QObject::tr("Game"));

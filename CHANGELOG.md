@@ -2,6 +2,7 @@
 
 ## Unreleased – ZC-0.6.4 in Arbeit
 
+- Lizenzangabe für selbst entwickelte ZelyraChess-Bestandteile auf GPL-3.0-or-later geändert; Komponenten und Inhalte Dritter behalten ihre jeweiligen Lizenzen.
 - UI-Korrektur: Themewechsel aktualisiert auch bereits geöffnete Widgets. Das helle Theme verwendet jetzt dunklere, besser lesbare Disabled-Texte.
 - UI-Korrektur: „Copy FEN“/„Paste FEN“ verwenden den passenden QWidget-Übersetzungskontext und erscheinen auf Deutsch als „FEN kopieren“/„FEN einfügen“.
 - Standardarbeitsbereich: Brett und Informationsspalte teilen die Breite ungefähr hälftig; Engine-Informationen und Zugliste stehen rechts übereinander, das Engine-Protokoll in einem unteren zentralen Dock. Das Layout wird unter `docks_v2` gespeichert; frühere benutzerdefinierte `docks_v1`-Anordnungen werden einmalig durch die neue Vorgabe ersetzt.
@@ -14,10 +15,11 @@
 - Der UCI-Batchdienst schreibt Bewertungen, Varianten, normalisierte Weiß-Perspektive und Engine-Provenienz atomar in SQLite; Queue- und Analysearbeit laufen außerhalb des GUI-Threads.
 - Im Engine-Menü sind Datenbankanalyse, Filter nach Spieler, Suchtiefe, MultiPV, Pause, Abbruch und Wiederaufnahme verfügbar.
 - Die Datenbankanalyse verwendet die ausgewählte Datei aus dem dauerhaft gespeicherten Datenbankkatalog.
-- Verifiziert lokal: Debug CTest 29/29; Release CTest 30/30 inklusive tiefem Perft; Core ASan/UBSan 19/19; GUI ASan/UBSan AnalysisManager und Batchdienst 2/2; Wayland GUI 61 bestanden, 0 Fehler, 3 erwartete Skips.
+- Verifiziert lokal: Debug CTest 29/29; Release CTest 30/30 inklusive tiefem Perft; Core ASan/UBSan 19/19; GUI ASan/UBSan 4/4 für AnalysisManager, Planer, Batchdienst und Boardtests; Wayland GUI 61 bestanden, 0 Fehler, 3 erwartete Skips.
 - Mit echtem Stockfish zusätzlich verifiziert: selektierte DB analysiert Startstellung und beide Halbzüge; drei SQLite-Ergebnisse mit einem Engine-Fingerprint gespeichert. Fake-Engine-Tests decken Pause in aktiver Suche und Wiederaufnahme aus gespeicherter Queue ab.
 - Importbenchmarks (je ein synthetischer Release-Lauf): 100.000 Partien in 23,2656 s; 1.000.000 in 309,921 s. Der 10.000.000-Partien-Lauf läuft; Wiederholungsmessungen fehlen.
-- Noch offen für das Release-Gate: 10M-Ergebnis, fünf Wiederholungen und belastbare Pause/Absturz-Wiederaufnahme mit realen/langsamen Engines; außerdem GitHub CI. 0.6.4 bleibt bis dahin unveröffentlicht.
+- GitHub Actions Run [50128138322](https://github.com/sf1976/ZelyraChess/actions/runs/50128138322) bestand Fuzzing, Debug, Release/Perft, Core- und GUI-Sanitizer sowie Wayland; Publish wurde für den Arbeitsbranch übersprungen.
+- Noch offen für das Release-Gate: 10M-Ergebnis, fünf Wiederholungen und belastbare Pause/Absturz-Wiederaufnahme mit realen/langsamen Engines. 0.6.4 bleibt bis dahin unveröffentlicht.
 
 ## [0.6.3] – 2026-12-17
 
@@ -210,7 +212,7 @@ Die folgenden Einträge beschreiben historische Zwischenstände; der aktuelle Zu
 - Skalierbares klickbares Brett mit Auswahl legaler Ziele, Umwandlungsdialog, Drehen und Sitzungsverlauf ergänzt; GUI-Interaktion noch nicht automatisiert geprüft.
 - Linearer Game Core mit Undo/Redo und Anzeige ausgewählter Spielend- und Remiszustände; Remisansprüche sind noch nicht ausführbar.
 - Optionale strukturelle FEN-Prüfung ergänzt; sie beweist keine Erreichbarkeit.
-- Verbindliche Master-Roadmap und GPL-3.0-only nach Bestätigung dokumentiert; Debug-/Release-Presets, Bootstrap-Prüfung, CI-Matrix und Lizenzinventar ergänzt. CI noch nicht ausgeführt.
+- Verbindliche Master-Roadmap und GPL-3.0-or-later nach Bestätigung dokumentiert; Debug-/Release-Presets, Bootstrap-Prüfung, CI-Matrix und Lizenzinventar ergänzt. CI noch nicht ausgeführt.
 - Perft-Referenzen um Startstellung Tiefe 1–5 und Kiwipete Tiefe 3 erweitert; zusätzliche Regressionstests für illegale Züge und Rochaderechte.
 - Deterministischen Differentialtest für legale Züge gegen ein lokal verfügbares Stockfish ergänzt; Test und CI-Installation sind optional für die Anwendung.
 - Deterministischen FEN-Mutationstest und optionalen Core-only-ASan/UBSan-Build ergänzt; Coverage-gesteuertes Fuzzing bleibt offen.

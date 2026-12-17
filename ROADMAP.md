@@ -1,6 +1,6 @@
 # ZelyraChess – Master-Roadmap 0.1 bis 3.0
 
-**Verbindlich:** Produkt- und Entwicklungsziele. Der Projektname lautet ZelyraChess. Die unten stehenden Punkte sind geplant; nur verifizierte Aufgaben werden abgehakt. Der tatsächliche Stand steht in [STATUS.md](docs/development/STATUS.md). **Lizenz:** GPL-3.0-only. **Plattform:** Linux First. **Stack:** C++23, Qt 6 Widgets, CMake/Ninja, SQLite, versionierte SQL-Dateien, UCI. Versionsnummern und Leistungsgrenzen sind Zielwerte.
+**Verbindlich:** Produkt- und Entwicklungsziele. Der Projektname lautet ZelyraChess. Die unten stehenden Punkte sind geplant; nur verifizierte Aufgaben werden abgehakt. Der tatsächliche Stand steht in [STATUS.md](docs/development/STATUS.md). **Lizenz:** GPL-3.0-or-later. **Plattform:** Linux First. **Stack:** C++23, Qt 6 Widgets, CMake/Ninja, SQLite, versionierte SQL-Dateien, UCI. Versionsnummern und Leistungsgrenzen sind Zielwerte.
 
 ## 1. Produktmission
 
@@ -91,9 +91,12 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 - [x] 0.6.1 Streaming-PGN-Import, Batch-Transaktionen, Fehlerprotokoll, Dubletten (lokal und GitHub Actions Run `50009223789` verifiziert; veröffentlicht als [v0.6.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.1); 10k synthetische Spiele: 5 Release-Läufe, median 6.581,70 Partien/s; noch kein 100k/1M/10M-Roadmap-Benchmark)
 - [x] 0.6.2 Filter nach Spielern, Elo, ECO, Datum, Ergebnis und Turnier plus gemeldete GUI-Korrekturen (lokal und GitHub Actions Run `50013675536` verifiziert; veröffentlicht als [v0.6.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2); Abfragepläne auf 100k geprüft, keine Latenzmessung)
 - [x] 0.6.3 Stellungssuche mit Kollisionsprüfung, Material- und Mustersuche (lokale Debug/Release/Perft/ASan/UBSan-/Wayland-Gates und GitHub Actions Run [`50020134116`](https://github.com/sf1976/ZelyraChess/actions/runs/50020134116) bestanden; veröffentlicht als [v0.6.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.3))
-- [/] 0.6.4 Mehrere Datenbanken, gespeicherte Filter, Export und Batch-Analyse (Katalog, Batch-Planer, UCI-Verarbeitung, SQLite-Provenienzspeicherung und UI-Steuerung implementiert; Release-Gate offen wegen Vollprüfung und 10M-/Wiederholungsbenchmarks)
+- [/] 0.6.4 Mehrere Datenbanken, gespeicherte Filter, Export und Batch-Analyse (lokal Debug/Release/Perft, ASan/UBSan, Wayland und GitHub Actions Run [`50128138322`](https://github.com/sf1976/ZelyraChess/actions/runs/50128138322) bestanden; Release-Gate offen wegen 10M- und Wiederholungsbenchmarks)
+- [ ] 0.6.5 Open Chess Database & Package Management: Quellenregister und getrennte Datenlizenzen, offenes signiertes Paketformat, optionale Online-Kataloge, Offline-Installation, Prüfsummen, Update/Rollback, Streaming-Datenpipeline und Datenbankzugang über die Oberfläche ([Issue #5](https://github.com/sf1976/ZelyraChess/issues/5); Spezifikation: [DATABASE_ROADMAP.md](docs/DATABASE_ROADMAP.md))
 
 **Release-Gate:** Benchmarks mit 100k/1M/10M Partien; Abbruch und Wiederanlauf; keine stillen Datenverluste; Treffer gegen Referenzsuche prüfen.
+
+Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Millionen Partien steht in [docs/DATABASE_ROADMAP.md](docs/DATABASE_ROADMAP.md). Paketgrößen und Leistungswerte darin sind Ziele, keine Behauptungen über den heutigen Stand.
 
 ### 0.7 – Opening & Endgame
 

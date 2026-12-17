@@ -342,7 +342,7 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>New Chess960 game…</source><translation>Neue Chess960-Partie…</translation></message>
     <message><source>Help</source><translation>Hilfe</translation></message>
     <message><source>About ZelyraChess</source><translation>Über ZelyraChess</translation></message>
-    <message><source>Version %1 (GPL-3.0-only)</source><translation>Version %1 (Lizenz: GPL-3.0-only)</translation></message>
+    <message><source>Version %1 (GPL-3.0-or-later)</source><translation>Version %1 (Lizenz: GPL-3.0-or-later)</translation></message>
     <message><source>Evaluation graph</source><translation>Bewertungsgraph</translation></message>
     <message><source>Shows recorded engine evaluations along the selected game line. Click a point to select its position.</source><translation>Zeigt gespeicherte Engine-Bewertungen entlang der ausgewählten Partievariante. Klicke auf einen Punkt, um die zugehörige Stellung auszuwählen.</translation></message>
     <message><source>White +</source><translation>Weiß +</translation></message>

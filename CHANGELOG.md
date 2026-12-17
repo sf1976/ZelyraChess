@@ -8,7 +8,8 @@
 - Lange Hauptvarianten bleiben in der Zugliste bündig ausgerichtet; Varianten bleiben verschachtelt und auswählbar.
 - Deutsche Sprachressourcen um fehlende Oberflächestexte ergänzt; Hilfe → Über zeigt Produktname, Laufzeitversion und Lizenz.
 - Tests für WDL-Perspektive, Optionsaktivierung, Graphlücken, Knotennavigation, lange Zuglisten und deutsche Texte ergänzt.
-- Release-Gate und GitHub Actions noch nicht abgeschlossen.
+- Debug 20/20, Release 21/21 inklusive `perft_deep`, Core-ASan/UBSan 12/12, GUI-ASan/UBSan 2/2, X11 57/0/2 Skips, Weston-Wayland 56/0/3 Skips sowie FEN-/Sitzungs-/PGN-Fuzzing bestanden.
+- GitHub Actions Run [49974150933](https://github.com/sf1976/ZelyraChess/actions/runs/49974150933) bestand Debug, Release/Perft, Sanitizer, Fuzzing, Weston-Wayland und Publish; veröffentlicht als [v0.5.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.1).
 
 ## [0.5.0] – 2026-12-17
 

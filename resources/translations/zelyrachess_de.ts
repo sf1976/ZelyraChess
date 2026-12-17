@@ -351,6 +351,18 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Analyze with engines</source><translation>Mit Engines analysieren</translation></message>
     <message><source>Analyze full game</source><translation>Gesamte Partie analysieren</translation></message>
     <message><source>Stop analyses</source><translation>Analysen stoppen</translation></message>
+    <message><source>Pause analysis</source><translation>Analyse pausieren</translation></message>
+    <message><source>Resume full-game analysis</source><translation>Partieanalyse fortsetzen</translation></message>
+    <message><source>Cancel full-game analysis</source><translation>Partieanalyse abbrechen</translation></message>
+    <message><source>Could not save the analysis queue.</source><translation>Die Analysewarteschlange konnte nicht gespeichert werden.</translation></message>
+    <message><source>Could not validate a position for the analysis queue.</source><translation>Eine Stellung für die Analysewarteschlange konnte nicht überprüft werden.</translation></message>
+    <message><source>The saved analysis queue is invalid and was left untouched.</source><translation>Die gespeicherte Analysewarteschlange ist ungültig und wurde nicht verändert.</translation></message>
+    <message><source>The saved analysis queue does not match this game.</source><translation>Die gespeicherte Analysewarteschlange gehört nicht zu dieser Partie.</translation></message>
+    <message><source>The saved analysis queue belongs to a different game.</source><translation>Die gespeicherte Analysewarteschlange gehört zu einer anderen Partie.</translation></message>
+    <message><source>Could not save analysis queue progress.</source><translation>Der Fortschritt der Analysewarteschlange konnte nicht gespeichert werden.</translation></message>
+    <message><source>Could not persist the paused analysis queue.</source><translation>Die pausierte Analysewarteschlange konnte nicht dauerhaft gespeichert werden.</translation></message>
+    <message><source>A saved full-game analysis can be resumed.</source><translation>Eine gespeicherte Partieanalyse kann fortgesetzt werden.</translation></message>
+    <message><source>Full-game analysis paused and saved.</source><translation>Partieanalyse pausiert und gespeichert.</translation></message>
     <message><source>Lines </source><translation>Varianten </translation></message>
     <message><source>Connecting</source><translation>Verbindung wird hergestellt</translation></message>
     <message><source>Configuring</source><translation>Wird eingerichtet</translation></message>
@@ -362,6 +374,7 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Could not construct the position for multi-engine analysis.</source><translation>Die Stellung für die Mehr-Engine-Analyse konnte nicht erstellt werden.</translation></message>
     <message><source>Could not start multi-engine analysis.</source><translation>Die Mehr-Engine-Analyse konnte nicht gestartet werden.</translation></message>
     <message><source>Wait until every analysis engine is ready.</source><translation>Warte, bis alle Analyse-Engines bereit sind.</translation></message>
+    <message><source>Add an analysis engine before resuming the saved queue.</source><translation>Füge eine Analyse-Engine hinzu, bevor du die gespeicherte Warteschlange fortsetzt.</translation></message>
     <message><source>Could not read the complete game tree.</source><translation>Der vollständige Variantenbaum konnte nicht gelesen werden.</translation></message>
     <message><source>The game tree contains an invalid path.</source><translation>Der Variantenbaum enthält einen ungültigen Pfad.</translation></message>
     <message><source>Could not reconstruct a legal game-tree line.</source><translation>Eine legale Partievariante konnte nicht rekonstruiert werden.</translation></message>

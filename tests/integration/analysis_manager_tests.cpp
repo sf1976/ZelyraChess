@@ -1,6 +1,9 @@
 #include "engine/uci/analysis_manager.h"
+#include "engine/uci/analysis_queue.h"
 #include <QCoreApplication>
+#include <QFile>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 #include <algorithm>
 
@@ -10,6 +13,49 @@ static QString fakePath;
 class AnalysisManagerTests final : public QObject {
     Q_OBJECT
 private slots:
+    void analysisQueuePersistsProgressAndPausesAfterRestart() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto path = directory.filePath(QStringLiteral("analysis.json"));
+        const QString root = QStringLiteral("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        const QString afterE4 = QStringLiteral("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1");
+        AnalysisQueue queue(path);
+        QVERIFY(queue.replace({{0, 0, root, root, {}, false}, {1, 1, root, afterE4, {QStringLiteral("e2e4")}, false}}));
+        QCOMPARE(queue.state(), AnalysisQueue::State::Running);
+        QVERIFY(queue.completeCurrent());
+        QCOMPARE(queue.cursor(), std::size_t(1));
+        QVERIFY(queue.pause());
+        {
+            AnalysisQueue recovered(path);
+            QVERIFY(recovered.load());
+            QCOMPARE(recovered.state(), AnalysisQueue::State::Paused);
+            QCOMPARE(recovered.cursor(), std::size_t(1));
+            QVERIFY(recovered.current());
+            QCOMPARE(recovered.current()->fen, afterE4);
+            QVERIFY(recovered.resume());
+            QVERIFY(recovered.completeCurrent());
+            QCOMPARE(recovered.state(), AnalysisQueue::State::Completed);
+            QCOMPARE(recovered.cursor(), std::size_t(2));
+        }
+        AnalysisQueue completed(path);
+        QVERIFY(completed.load());
+        QCOMPARE(completed.state(), AnalysisQueue::State::Completed);
+    }
+
+    void analysisQueueRejectsCorruptInputWithoutReplacingIt() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto path = directory.filePath(QStringLiteral("analysis.json"));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(file.write("{broken"), qint64(7));
+        file.close();
+        AnalysisQueue queue(path);
+        QVERIFY(!queue.load());
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), QByteArray("{broken"));
+    }
+
     void multipleEnginesAndMultiPv() {
         AnalysisManager manager;
         const auto first = manager.addEngine({fakePath, {QStringLiteral("multipv")}, QStringLiteral("Multi fake")});

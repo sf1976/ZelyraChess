@@ -1661,10 +1661,49 @@ private slots:
         analyze->click();
         QVERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("Analyzing position")));
         stop->click();
-        QVERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("cancelled")));
+        QVERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("paused")));
         QTest::qWait(150);
         QVERIFY(analyze->isEnabled());
         QVERIFY(window.findChild<QDialog*>("fullGameAnalysisDialog") == nullptr);
+        auto* resume = window.findChild<QPushButton*>("resumeFullGameAnalysisButton"); QVERIFY(resume);
+        QVERIFY(resume->isEnabled());
+        resume->click();
+        QVERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("Analyzing position")));
+        auto* cancel = window.findChild<QAction*>("actionCancelAnalysisQueue"); QVERIFY(cancel);
+        cancel->trigger();
+        QVERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("cancelled")));
+    }
+    void pausedFullGameAnalysisResumesAfterRestart() {
+        const auto fake = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        QVERIFY(!fake.isEmpty());
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto queuePath = directory.filePath(QStringLiteral("analysis-queue.json"));
+        {
+            QSettings settings(directory.filePath("before.ini"), QSettings::IniFormat);
+            GameWindow window(&settings, {}, nullptr, {}, queuePath);
+            QVERIFY(window.addAnalysisEngineProfile({fake, {}, QStringLiteral("Persist fake")}));
+            auto* tree = window.findChild<QTreeWidget*>("multiEngineAnalysis"); QVERIFY(tree);
+            QTRY_VERIFY_WITH_TIMEOUT(tree->topLevelItemCount() == 1 &&
+                tree->topLevelItem(0)->text(0).contains(QStringLiteral("Ready")), 3000);
+            window.findChild<QPushButton*>("analyzeFullGameButton")->click();
+            auto* pause = window.findChild<QPushButton*>("stopAnalysesButton"); QVERIFY(pause);
+            pause->click();
+            QVERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("paused")));
+        }
+        QVERIFY(QFileInfo::exists(queuePath));
+        {
+            QSettings settings(directory.filePath("after.ini"), QSettings::IniFormat);
+            GameWindow window(&settings, {}, nullptr, {}, queuePath);
+            QVERIFY(window.addAnalysisEngineProfile({fake, {}, QStringLiteral("Persist fake")}));
+            auto* tree = window.findChild<QTreeWidget*>("multiEngineAnalysis"); QVERIFY(tree);
+            QTRY_VERIFY_WITH_TIMEOUT(tree->topLevelItemCount() == 1 &&
+                tree->topLevelItem(0)->text(0).contains(QStringLiteral("Ready")), 3000);
+            auto* resume = window.findChild<QPushButton*>("resumeFullGameAnalysisButton"); QVERIFY(resume);
+            QVERIFY(resume->isEnabled());
+            resume->click();
+            QTRY_VERIFY_WITH_TIMEOUT(window.findChild<QDialog*>("fullGameAnalysisDialog") != nullptr, 5000);
+        }
+        QVERIFY(QFile::remove(queuePath));
     }
     void wdlAnalysisBuildsEvaluationGraph() {
         const auto fake = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");

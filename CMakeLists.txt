@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(ZelyraChess VERSION 0.5.2 LANGUAGES CXX)
+project(ZelyraChess VERSION 0.5.3 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -40,6 +40,7 @@ if(ZELYRACHESS_BUILD_GUI)
   add_library(zelyrachess_engine
     src/engine/uci/uci_process.cpp src/engine/uci/uci_process.h
     src/engine/uci/analysis_manager.cpp src/engine/uci/analysis_manager.h
+    src/engine/uci/analysis_queue.cpp src/engine/uci/analysis_queue.h
     src/engine/uci/engine_match.cpp src/engine/uci/engine_match.h
     src/engine/uci/uci_info.cpp src/engine/uci/uci_info.h
     src/engine/uci/engine_registry.h)

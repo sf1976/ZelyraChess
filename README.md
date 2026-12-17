@@ -1,10 +1,10 @@
-# ZelyraChess 0.6.2
+# ZelyraChess 0.6.3
 
 **Die erste Foundation-Version einer nativen, offline nutzbaren Schachanwendung für Linux.**
 
-Aktueller Release: [ZelyraChess 0.6.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2). Die fortlaufende Entwicklung folgt der [Roadmap](ROADMAP.md).
+Aktueller Release: [ZelyraChess 0.6.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.3). Die fortlaufende Entwicklung folgt der [Roadmap](ROADMAP.md).
 
-ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.6.0 ergänzte ein Qt-freies SQLite-Datenbankfundament mit Schema-Versionierung und atomarem Backup/Restore; 0.6.1 fügte streamingfähigen PGN-Import mit begrenzten Transaktionen und Dublettenerkennung hinzu. 0.6.2 ergänzt kombinierbare Datenbank-Metadatenfilter mit stabiler Pagination. Ein GUI-Datenbankbrowser folgt später. Version 0.5.4 ergänzt einen persistenten Analyse-Cache, der endliche Tiefensuchen nur bei passendem Engine-, Netzwerk-, Options-, Positions- und Suchbudget-Fingerabdruck wiederverwendet. Version 0.5.3 führte die persistente Vollpartie-Analysewarteschlange ein: Pause, Fortsetzung nach Neustart und Abbruch bleiben nachvollziehbar; ein gespeicherter Auftrag wird nur mit dem passenden Variantenbaum fortgesetzt. Bis zu acht zusätzliche UCI-Engines können parallel analysieren; Varianten lassen sich in den Partienbaum übernehmen.
+ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.6.0 ergänzte ein Qt-freies SQLite-Datenbankfundament mit Schema-Versionierung und atomarem Backup/Restore; 0.6.1 fügte streamingfähigen PGN-Import mit begrenzten Transaktionen und Dublettenerkennung hinzu. 0.6.2 brachte kombinierbare Metadatenfilter, 0.6.3 einen kollisionsgeprüften Stellungsindex und Materialfilter für importierte PGN-Partien. Diese Datenbankdienste sind derzeit APIs ohne GUI-Datenbankbrowser. Version 0.5.4 ergänzt einen persistenten Analyse-Cache, der endliche Tiefensuchen nur bei passendem Engine-, Netzwerk-, Options-, Positions- und Suchbudget-Fingerabdruck wiederverwendet. Version 0.5.3 führte die persistente Vollpartie-Analysewarteschlange ein: Pause, Fortsetzung nach Neustart und Abbruch bleiben nachvollziehbar; ein gespeicherter Auftrag wird nur mit dem passenden Variantenbaum fortgesetzt. Bis zu acht zusätzliche UCI-Engines können parallel analysieren; Varianten lassen sich in den Partienbaum übernehmen.
 
 Chess960, Variantenbaum, Partietabs, automatische Wiederherstellung, FEN-Editor und Qt-freier PGN-Kern bleiben integriert. Die Zugliste richtet die Hauptvariante bündig aus; Nebenvarianten bleiben erkennbar. Deutsch und Englisch verwenden jeweils passende Beschriftungen sowie Zahlen- und Datumsformate. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt offene Arbeiten.
 
@@ -36,13 +36,13 @@ Chess960, Variantenbaum, Partietabs, automatische Wiederherstellung, FEN-Editor 
 
 ## Veröffentlicht und geprüft
 
-ZelyraChess 0.6.2 ist als [GitHub-Release](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2) verfügbar. Prüfergebnisse und bekannte Grenzen stehen in [docs/development/STATUS.md](docs/development/STATUS.md).
+ZelyraChess 0.6.3 ist als [GitHub-Release](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.3) verfügbar. Prüfergebnisse und bekannte Grenzen stehen in [docs/development/STATUS.md](docs/development/STATUS.md).
 
 **Noch nicht in der GUI vorhanden:** Datenbankfenster, PGN-Dateidialoge, Turnierplaner und Distributionspakete (DEB/AppImage/Flatpak). Außerdem fehlen vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen. Uhrstände werden bei Absturz-Wiederherstellung noch nicht gespeichert. Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
 
 ## Voraussetzungen
 
-Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets und Qt SVG ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3, eine lokal installierte Stockfish-Engine und python-chess sind optionale Testabhängigkeiten für unabhängige Zug- und SAN-Vergleiche; sie sind für die Anwendung nicht erforderlich. Für den Build des SQLite-Datenbankkerns werden `libsqlite3-dev` und OpenSSL 3 (`libssl-dev`) benötigt. ZelyraChess 0.6.2 enthält Schema, Migrationen, Backup/Restore, PGN-Import und die Metadaten-Suche als Qt-freien Quellcodekern. Ein GUI-Datenbankbrowser ist noch nicht integriert.
+Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets und Qt SVG ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3, eine lokal installierte Stockfish-Engine und python-chess sind optionale Testabhängigkeiten für unabhängige Zug- und SAN-Vergleiche; sie sind für die Anwendung nicht erforderlich. Für den Build des SQLite-Datenbankkerns werden `libsqlite3-dev` und OpenSSL 3 (`libssl-dev`) benötigt. ZelyraChess 0.6.3 enthält Schema, Migrationen, Backup/Restore, PGN-Import, Metadaten- und Stellungssuche sowie Materialfilter als Qt-freie Quellcode-APIs. Ein GUI-Datenbankbrowser ist noch nicht integriert.
 
 Unter Debian und Ubuntu prüft das Bootstrap-Skript die benötigten Entwicklungspakete:
 

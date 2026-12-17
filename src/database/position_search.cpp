@@ -1,0 +1,343 @@
+#include "database/position_search.h"
+
+#include "core/chess/position.h"
+#include "core/notation/pgn.h"
+#include "database/position_index_internal.h"
+
+#include <sqlite3.h>
+
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <charconv>
+#include <exception>
+#include <limits>
+#include <string_view>
+#include <utility>
+
+namespace zelyrachess::database {
+namespace {
+
+class Statement final {
+public:
+    Statement(sqlite3* db, const std::string& sql) : db_(db) {
+        code_ = sqlite3_prepare_v3(db, sql.c_str(), static_cast<int>(sql.size()),
+                                   SQLITE_PREPARE_PERSISTENT, &statement_, nullptr);
+    }
+    ~Statement() { sqlite3_finalize(statement_); }
+    Statement(const Statement&) = delete;
+    Statement& operator=(const Statement&) = delete;
+    [[nodiscard]] bool ready() const { return code_ == SQLITE_OK && statement_; }
+    [[nodiscard]] sqlite3_stmt* get() const { return statement_; }
+    [[nodiscard]] DatabaseError error(std::string action) const {
+        action += ": ";
+        action += db_ ? sqlite3_errmsg(db_) : "SQLite operation failed";
+        return {ErrorCode::Sqlite, db_ ? sqlite3_errcode(db_) : SQLITE_ERROR, std::move(action)};
+    }
+    void reset() { sqlite3_reset(statement_); sqlite3_clear_bindings(statement_); }
+private:
+    sqlite3* db_ = nullptr;
+    sqlite3_stmt* statement_ = nullptr;
+    int code_ = SQLITE_ERROR;
+};
+
+std::optional<DatabaseError> execute(sqlite3* db, const char* sql) {
+    char* message = nullptr;
+    const int code = sqlite3_exec(db, sql, nullptr, nullptr, &message);
+    if (code == SQLITE_OK) return std::nullopt;
+    std::string detail = message ? message : sqlite3_errmsg(db);
+    sqlite3_free(message);
+    return DatabaseError{ErrorCode::Sqlite, code, std::move(detail)};
+}
+
+bool bindText(Statement& statement, int index, std::string_view text) {
+    return sqlite3_bind_text64(statement.get(), index, text.data(), text.size(), SQLITE_TRANSIENT, SQLITE_UTF8) == SQLITE_OK;
+}
+
+std::string columnText(sqlite3_stmt* statement, int column) {
+    const auto* text = sqlite3_column_text(statement, column);
+    const int size = sqlite3_column_bytes(statement, column);
+    if (!text || size <= 0) return {};
+    return {reinterpret_cast<const char*>(text), static_cast<std::size_t>(size)};
+}
+
+std::optional<std::string> optionalText(sqlite3_stmt* statement, int column) {
+    if (sqlite3_column_type(statement, column) == SQLITE_NULL) return std::nullopt;
+    return columnText(statement, column);
+}
+
+bool bindPagination(Statement& statement, int index, std::size_t limit, std::size_t offset) {
+    return sqlite3_bind_int64(statement.get(), index, static_cast<sqlite3_int64>(limit)) == SQLITE_OK &&
+           sqlite3_bind_int64(statement.get(), index + 1, static_cast<sqlite3_int64>(offset)) == SQLITE_OK;
+}
+
+bool validPagination(std::size_t limit, std::size_t offset) {
+    return limit > 0 && limit <= 10'000 && offset <= static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max());
+}
+
+std::optional<std::string> validateMaterial(const MaterialSearchOptions& options) {
+    if (!validPagination(options.limit, options.offset)) return "Search limit or offset is outside supported bounds.";
+    bool hasFilter = options.exactSignature.has_value();
+    if (options.exactSignature) {
+        if (options.exactSignature->size() != 24 ||
+            !std::all_of(options.exactSignature->begin(), options.exactSignature->end(), [](unsigned char ch) { return std::isxdigit(ch); }))
+            return "Exact material signature must be 24 hexadecimal characters.";
+    }
+    for (std::size_t i = 0; i < options.minimum.size(); ++i) {
+        const auto min = options.minimum[i];
+        const auto max = options.maximum[i];
+        if (min || max) hasFilter = true;
+        if ((min && *min > 64) || (max && *max > 64) || (min && max && *min > *max))
+            return "Material counts must be ordered values between 0 and 64.";
+    }
+    if (!hasFilter) return "At least one material filter is required.";
+    return std::nullopt;
+}
+
+std::string bytePair(std::uint8_t value) {
+    static constexpr char hex[] = "0123456789abcdef";
+    return {hex[value >> 4], hex[value & 0x0f]};
+}
+
+std::string buildMaterialWhere(const MaterialSearchOptions& options, std::vector<std::string>& values) {
+    std::string where = " WHERE 1=1";
+    if (options.exactSignature) {
+        where += " AND gp.material_signature=?";
+        auto signature = *options.exactSignature;
+        std::transform(signature.begin(), signature.end(), signature.begin(), [](unsigned char ch) {
+            return static_cast<char>(std::tolower(ch));
+        });
+        values.push_back(std::move(signature));
+    }
+    for (std::size_t i = 0; i < options.minimum.size(); ++i) {
+        const auto offset = static_cast<int>(i * 2 + 1);
+        if (options.minimum[i]) {
+            where += " AND substr(gp.material_signature," + std::to_string(offset) + ",2)>=?";
+            values.push_back(bytePair(*options.minimum[i]));
+        }
+        if (options.maximum[i]) {
+            where += " AND substr(gp.material_signature," + std::to_string(offset) + ",2)<=?";
+            values.push_back(bytePair(*options.maximum[i]));
+        }
+    }
+    return where;
+}
+
+std::optional<DatabaseError> bindStrings(Statement& statement, const std::vector<std::string>& values) {
+    int index = 1;
+    for (const auto& value : values) {
+        if (!bindText(statement, index++, value)) return statement.error("Could not bind position search filter");
+    }
+    return std::nullopt;
+}
+
+void readPositionRows(PositionSearchReport& report, Statement& statement) {
+    while (true) {
+        const int code = sqlite3_step(statement.get());
+        if (code == SQLITE_DONE) return;
+        if (code != SQLITE_ROW) {
+            report.error = statement.error("Could not read position matches");
+            report.games.clear();
+            return;
+        }
+        PositionMatch match;
+        match.gameId = sqlite3_column_int64(statement.get(), 0);
+        match.playedOn = optionalText(statement.get(), 1);
+        match.white = optionalText(statement.get(), 2);
+        match.black = optionalText(statement.get(), 3);
+        if (sqlite3_column_type(statement.get(), 4) != SQLITE_NULL) match.whiteElo = sqlite3_column_int(statement.get(), 4);
+        if (sqlite3_column_type(statement.get(), 5) != SQLITE_NULL) match.blackElo = sqlite3_column_int(statement.get(), 5);
+        match.eco = optionalText(statement.get(), 6);
+        match.event = optionalText(statement.get(), 7);
+        match.round = optionalText(statement.get(), 8);
+        match.result = columnText(statement.get(), 9);
+        match.firstPly = static_cast<std::size_t>(sqlite3_column_int64(statement.get(), 10));
+        report.games.push_back(std::move(match));
+    }
+}
+
+std::string matchSelect(std::string_view where) {
+    return "SELECT g.id,g.played_on,wp.name,bp.name,g.white_elo,g.black_elo,g.eco,e.name,g.round,g.result,MIN(gp.first_ply) "
+           "FROM game_positions gp JOIN games g ON g.id=gp.game_id "
+           "LEFT JOIN players wp ON wp.id=g.white_player_id LEFT JOIN players bp ON bp.id=g.black_player_id "
+           "LEFT JOIN events e ON e.id=g.event_id" + std::string(where) +
+           " GROUP BY g.id ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC LIMIT ? OFFSET ?";
+}
+
+bool insertPosition(Statement& statement, std::int64_t gameId, const chess::PositionKey& key,
+                    const chess::MaterialSignature& material, std::size_t ply) {
+    const auto hash = detail::positionHashHex(key.zobrist);
+    if (sqlite3_bind_int64(statement.get(), 1, gameId) != SQLITE_OK || !bindText(statement, 2, hash) ||
+        !bindText(statement, 3, key.canonical) || !bindText(statement, 4, material.toString()) ||
+        sqlite3_bind_int64(statement.get(), 5, static_cast<sqlite3_int64>(ply)) != SQLITE_OK) return false;
+    const int code = sqlite3_step(statement.get());
+    statement.reset();
+    return code == SQLITE_DONE;
+}
+
+} // namespace
+
+namespace detail {
+
+std::string positionHashHex(std::uint64_t hash) {
+    static constexpr char digits[] = "0123456789abcdef";
+    std::string result(16, '0');
+    for (std::size_t i = 0; i < result.size(); ++i) {
+        result[result.size() - i - 1] = digits[hash & 0x0f];
+        hash >>= 4;
+    }
+    return result;
+}
+
+bool visitGamePositions(const notation::PgnGame& game, const PositionVisitor& visitor, std::string& error) {
+    const auto visit = [&](const chess::Position& position, std::size_t ply) {
+        const auto key = chess::makePositionKey(position);
+        if (!key) { error = "Could not make a canonical position key."; return false; }
+        return visitor(*key, chess::materialSignature(position), ply);
+    };
+    if (!visit(game.initialPosition, 0)) return false;
+    std::function<bool(const notation::PgnLine&, chess::Position, std::size_t)> visitLine;
+    visitLine = [&](const notation::PgnLine& line, chess::Position position, std::size_t ply) {
+        for (const auto& pgnPly : line.plies) {
+            for (const auto& variation : pgnPly.variations)
+                if (!visitLine(variation, position, ply)) return false;
+            const auto next = position.played(pgnPly.move);
+            if (!next) { error = "PGN game tree contains an illegal move while indexing positions."; return false; }
+            ++ply;
+            if (!visit(*next, ply)) return false;
+            position = *next;
+        }
+        return true;
+    };
+    return visitLine(game.mainline, game.initialPosition, 0);
+}
+
+} // namespace detail
+
+PositionIndexReport Database::rebuildPositionIndex(const PositionIndexOptions& options) {
+    PositionIndexReport report;
+    if (!handle_) { report.error = DatabaseError{ErrorCode::InvalidState, SQLITE_MISUSE, "Database is not open."}; return report; }
+    if (options.batchSize == 0 || options.batchSize > 1000) {
+        report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Position-index batch size must be between 1 and 1000."};
+        return report;
+    }
+
+    Statement pending(handle_, "SELECT g.id FROM games g WHERE g.id>?1 AND NOT EXISTS "
+                              "(SELECT 1 FROM game_positions p WHERE p.game_id=g.id) ORDER BY g.id LIMIT ?2");
+    Statement readGame(handle_, "SELECT pgn FROM games WHERE id=?1");
+    Statement insert(handle_, "INSERT OR IGNORE INTO game_positions(game_id,position_hash,position_key,material_signature,first_ply) VALUES (?1,?2,?3,?4,?5)");
+    for (const auto* statement : {&pending, &readGame, &insert}) {
+        if (!statement->ready()) { report.error = statement->error("Could not prepare position index"); return report; }
+    }
+
+    std::int64_t lastId = 0;
+    bool transaction = false;
+    std::size_t pendingIndexed = 0;
+    const auto rollback = [&] {
+        if (transaction) (void)execute(handle_, "ROLLBACK");
+        transaction = false;
+        pendingIndexed = 0;
+    };
+    while (true) {
+        pending.reset();
+        if (sqlite3_bind_int64(pending.get(), 1, lastId) != SQLITE_OK ||
+            sqlite3_bind_int64(pending.get(), 2, static_cast<sqlite3_int64>(options.batchSize)) != SQLITE_OK) {
+            report.error = pending.error("Could not bind pending game range");
+            return report;
+        }
+        std::vector<std::int64_t> ids;
+        while (true) {
+            const int code = sqlite3_step(pending.get());
+            if (code == SQLITE_DONE) break;
+            if (code != SQLITE_ROW) { report.error = pending.error("Could not enumerate unindexed games"); return report; }
+            ids.push_back(sqlite3_column_int64(pending.get(), 0));
+        }
+        pending.reset();
+        if (ids.empty()) break;
+        if (const auto failure = execute(handle_, "BEGIN IMMEDIATE")) { report.error = failure; return report; }
+        transaction = true;
+        for (const auto gameId : ids) {
+            if (options.shouldCancel) {
+                bool cancel = false;
+                try { cancel = options.shouldCancel(report.gamesScanned); }
+                catch (...) { report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_ABORT, "Position-index cancellation callback threw an exception."}; rollback(); return report; }
+                if (cancel) { report.cancelled = true; rollback(); return report; }
+            }
+            ++report.gamesScanned;
+            readGame.reset();
+            if (sqlite3_bind_int64(readGame.get(), 1, gameId) != SQLITE_OK || sqlite3_step(readGame.get()) != SQLITE_ROW) {
+                report.error = readGame.error("Could not read PGN for position indexing"); rollback(); return report;
+            }
+            const auto pgn = columnText(readGame.get(), 0);
+            readGame.reset();
+            const auto parsed = notation::parsePgn(pgn);
+            if (!parsed.game) { ++report.gamesRejected; lastId = gameId; continue; }
+            bool sqlFailure = false;
+            std::string indexError;
+            const bool indexed = detail::visitGamePositions(*parsed.game, [&](const chess::PositionKey& key,
+                const chess::MaterialSignature& material, std::size_t ply) {
+                if (!insertPosition(insert, gameId, key, material, ply)) { sqlFailure = true; return false; }
+                return true;
+            }, indexError);
+            if (!indexed) {
+                if (sqlFailure) { report.error = insert.error("Could not store position index row"); rollback(); return report; }
+                ++report.gamesRejected;
+            } else {
+                ++pendingIndexed;
+            }
+            lastId = gameId;
+        }
+        if (const auto failure = execute(handle_, "COMMIT")) { report.error = failure; rollback(); return report; }
+        transaction = false;
+        report.gamesIndexed += pendingIndexed;
+        pendingIndexed = 0;
+    }
+    return report;
+}
+
+PositionSearchReport Database::searchPosition(const PositionSearchOptions& options) const {
+    PositionSearchReport report;
+    if (!handle_) { report.error = DatabaseError{ErrorCode::InvalidState, SQLITE_MISUSE, "Database is not open."}; return report; }
+    if (!validPagination(options.limit, options.offset) || options.fen.empty() || options.fen.size() > chess::kMaxFenBytes) {
+        report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Position FEN or page limits are invalid."}; return report;
+    }
+    const auto position = chess::Position::fromValidatedFen(options.fen, options.chess960);
+    const auto key = position ? chess::makePositionKey(*position) : std::nullopt;
+    if (!key) { report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Position FEN is invalid."}; return report; }
+    const auto hash = detail::positionHashHex(key->zobrist);
+    const std::string where = " WHERE gp.position_hash=?1 AND gp.position_key=?2";
+    Statement count(handle_, "SELECT count(DISTINCT gp.game_id) FROM game_positions gp" + where);
+    Statement query(handle_, matchSelect(where) + " ");
+    if (!count.ready() || !query.ready()) { report.error = !count.ready() ? count.error("Could not prepare position count") : query.error("Could not prepare position query"); return report; }
+    if (!bindText(count, 1, hash) || !bindText(count, 2, key->canonical) || sqlite3_step(count.get()) != SQLITE_ROW) {
+        report.error = count.error("Could not count matching positions"); return report;
+    }
+    report.totalMatches = sqlite3_column_int64(count.get(), 0);
+    if (!bindText(query, 1, hash) || !bindText(query, 2, key->canonical) ||
+        !bindPagination(query, 3, options.limit, options.offset)) { report.error = query.error("Could not bind position query"); return report; }
+    readPositionRows(report, query);
+    return report;
+}
+
+PositionSearchReport Database::searchMaterial(const MaterialSearchOptions& options) const {
+    PositionSearchReport report;
+    if (!handle_) { report.error = DatabaseError{ErrorCode::InvalidState, SQLITE_MISUSE, "Database is not open."}; return report; }
+    if (const auto invalid = validateMaterial(options)) {
+        report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, *invalid}; return report;
+    }
+    std::vector<std::string> values;
+    const auto where = buildMaterialWhere(options, values);
+    Statement count(handle_, "SELECT count(DISTINCT gp.game_id) FROM game_positions gp" + where);
+    Statement query(handle_, matchSelect(where));
+    if (!count.ready() || !query.ready()) { report.error = !count.ready() ? count.error("Could not prepare material count") : query.error("Could not prepare material search"); return report; }
+    if (const auto failure = bindStrings(count, values)) { report.error = failure; return report; }
+    if (sqlite3_step(count.get()) != SQLITE_ROW) { report.error = count.error("Could not count material matches"); return report; }
+    report.totalMatches = sqlite3_column_int64(count.get(), 0);
+    if (const auto failure = bindStrings(query, values)) { report.error = failure; return report; }
+    const int paginationIndex = static_cast<int>(values.size()) + 1;
+    if (!bindPagination(query, paginationIndex, options.limit, options.offset)) { report.error = query.error("Could not bind material pagination"); return report; }
+    readPositionRows(report, query);
+    return report;
+}
+
+} // namespace zelyrachess::database

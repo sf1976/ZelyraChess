@@ -74,12 +74,20 @@ std::optional<DatabaseError> checkIntegrity(sqlite3* db) {
 std::optional<DatabaseError> checkSchema(sqlite3* db, int version) {
     std::int64_t tables = 0;
     auto result = scalar(db,
-        "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN "
-        "('database_metadata','players','events','games')", tables);
+        version >= 3
+            ? "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN "
+              "('database_metadata','players','events','games','game_positions')"
+            : "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN "
+              "('database_metadata','players','events','games')", tables);
     if (result) return result;
     std::int64_t indexes = 0;
     result = scalar(db,
-        version >= 2
+        version >= 3
+            ? "SELECT count(*) FROM sqlite_master WHERE type='index' AND name IN "
+              "('games_played_on_idx','games_white_player_date_idx','games_black_player_date_idx',"
+              "'games_event_round_idx','games_result_idx','games_eco_idx','games_source_sha256_idx',"
+              "'players_name_nocase_idx','events_identity_idx','game_positions_hash_idx','game_positions_material_idx')"
+            : version >= 2
             ? "SELECT count(*) FROM sqlite_master WHERE type='index' AND name IN "
               "('games_played_on_idx','games_white_player_date_idx','games_black_player_date_idx',"
               "'games_event_round_idx','games_result_idx','games_eco_idx','games_source_sha256_idx',"
@@ -89,7 +97,7 @@ std::optional<DatabaseError> checkSchema(sqlite3* db, int version) {
               "'games_event_round_idx','games_result_idx','games_eco_idx','games_source_sha256_idx')",
         indexes);
     if (result) return result;
-    if (tables != 4 || indexes != (version >= 2 ? 9 : 7))
+    if (tables != (version >= 3 ? 5 : 4) || indexes != (version >= 3 ? 11 : version >= 2 ? 9 : 7))
         return error(ErrorCode::CorruptDatabase, "Database is missing required schema objects.");
     return std::nullopt;
 }
@@ -104,6 +112,8 @@ std::optional<DatabaseError> migrate(sqlite3* db, int& version) {
             if (!failure) failure = execute(db, "PRAGMA application_id=1514358854");
         } else if (nextVersion == 2) {
             failure = execute(db, migrations::kMigration0002);
+        } else if (nextVersion == 3) {
+            failure = execute(db, migrations::kMigration0003);
         } else {
             failure = error(ErrorCode::UnsupportedSchema, "No migration is available for the requested schema version.");
         }

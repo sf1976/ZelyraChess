@@ -2,6 +2,14 @@
 
 Stand: 2026-12-17. **Letzter veröffentlichter Release: [0.6.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2).** Releases: [v0.1.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.1.0) · [v0.2.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.2.0) · [v0.3.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.0) · [v0.3.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.1) · [v0.3.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.2) · [v0.3.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.3) · [v0.4.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.0) · [v0.4.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.1) · [v0.4.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.2) · [v0.4.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.3) · [v0.5.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.0) · [v0.5.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.1) · [v0.5.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.2) · [v0.5.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.3) · [v0.5.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.4) · [v0.6.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.0) · [v0.6.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.1) · [v0.6.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2). GitHub Actions Run [`50013675536`](https://github.com/sf1976/ZelyraChess/actions/runs/50013675536) bestand Debug/Release, Core- und GUI-Sanitizer, Wayland und Fuzzing; [v0.6.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2) ist veröffentlicht.
 
+## Aktives Arbeitspaket ZC-0.6.3 – Stellungssuche
+
+- **Status:** Implementiert; lokale Release-Gates bestanden; Remote-CI und Veröffentlichung stehen aus.
+- **Änderungen:** Schema v3 mit atomarer Migration, Positionsindex für importierte PGNs und Variationen, wiederaufnehmbarer Batch-Rebuild, kollisionsgeprüfte FEN-Suche und Materialfilter.
+- **Lokale Tests (final nach Schlüsselkanonisierung):** Debug 26/26 (38,33 s); Release 27/27 (76,71 s, `perft_deep` 56,65 s); Core-ASan/UBSan 18/18 (66,19 s); Weston-Wayland 59 bestanden, 0 Fehler, 3 erwartete Skips.
+- **Testlücken:** `python-chess` war nicht verfügbar; optionaler SAN-Differentialtest wurde nicht registriert. Keine Positionssuche-Latenz auf 100k/1M/10M Partien gemessen; Phasenbenchmark bleibt für das Database-Studio-Gate offen.
+- **Nächster Schritt:** Remote-Workflow auf `release/v0.6.3` bestehen lassen, Release veröffentlichen und `main` fortschreiben; danach ZC-0.6.4 (mehrere Datenbanken, gespeicherte Filter, Export und Batch-Analyse).
+
 ## Verifizierter Release ZC-0.6.2 – Metadatenfilter und GUI-Regressionen
 
 - Implementiert: kombinierbare, Qt-freie Metadatenfilter, stabile sortierte Pagination, Gesamttrefferzahl, validierte Grenzen und ausschließlich gebundene SQL-Parameter.

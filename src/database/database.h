@@ -14,6 +14,11 @@ struct PgnImportOptions;
 struct PgnImportReport;
 struct GameSearchOptions;
 struct GameSearchReport;
+struct PositionIndexReport;
+struct PositionIndexOptions;
+struct PositionSearchOptions;
+struct PositionSearchReport;
+struct MaterialSearchOptions;
 
 enum class ErrorCode {
     InvalidState,
@@ -34,7 +39,7 @@ struct DatabaseError {
 
 class Database final {
 public:
-    static constexpr int kSchemaVersion = 2;
+    static constexpr int kSchemaVersion = 3;
 
     Database() = default;
     ~Database();
@@ -61,6 +66,9 @@ public:
     [[nodiscard]] PgnImportReport importPgnFile(const std::filesystem::path& path,
                                                 const PgnImportOptions& options);
     [[nodiscard]] GameSearchReport searchGames(const GameSearchOptions& options) const;
+    [[nodiscard]] PositionIndexReport rebuildPositionIndex(const PositionIndexOptions& options);
+    [[nodiscard]] PositionSearchReport searchPosition(const PositionSearchOptions& options) const;
+    [[nodiscard]] PositionSearchReport searchMaterial(const MaterialSearchOptions& options) const;
 
 private:
     sqlite3* handle_ = nullptr;

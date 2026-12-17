@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.3] – in Vorbereitung
+
+- Schema v3 ergänzt einen transaktional migrierten Index für kanonische Schachstellungen und Materialsignaturen; bestehende Partiedaten bleiben erhalten.
+- Import indexiert Startstellungen, Hauptvarianten und verschachtelte PGN-Varianten im selben Batch wie die Partie. Ein begrenzter, abbrechbarer Rebuild indiziert ältere Datenbanken nach.
+- Stellungssuche verwendet einen deterministischen Zobrist-Kandidatenindex und vergleicht danach den vollständigen kanonischen Stellungsschlüssel, sodass Hash-Kollisionen keine falschen Treffer liefern.
+- Materialsuche unterstützt exakte Signaturen und begrenzte Figurenanzahlen; SQL-Werte werden gebunden, Pagination ist begrenzt und stabil.
+- Lokale Verifikation: Debug 26/26, Release 27/27 inklusive `perft_deep`, Core-ASan/UBSan 18/18 und Weston-Wayland 59/0/3 erwartete Skips. GitHub-Release-Gate steht noch aus.
+
 ## [0.6.2] – 2026-12-17
 
 - SQLite-Metadatenfilter nach Spielern, Elo, ECO, Datum, Ergebnis und Turnier mit stabiler Pagination.

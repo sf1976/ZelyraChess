@@ -1,6 +1,7 @@
 #include "database/pgn_import.h"
 
 #include "core/notation/pgn.h"
+#include "database/position_index_internal.h"
 
 #include <openssl/evp.h>
 #include <sqlite3.h>
@@ -294,7 +295,8 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
     Statement findGame(handle_, "SELECT pgn FROM games WHERE source_sha256=?1");
     Statement findExactGame(handle_, "SELECT 1 FROM games WHERE pgn=?1 LIMIT 1");
     Statement insertGame(handle_, "INSERT INTO games(event_id,white_player_id,black_player_id,played_on,round,result,white_elo,black_elo,eco,variant,start_fen,ply_count,pgn,source_sha256) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)");
-    for (const auto* statement : {&findPlayer, &insertPlayer, &findEvent, &insertEvent, &findGame, &findExactGame, &insertGame}) {
+    Statement insertPosition(handle_, "INSERT OR IGNORE INTO game_positions(game_id,position_hash,position_key,material_signature,first_ply) VALUES (?1,?2,?3,?4,?5)");
+    for (const auto* statement : {&findPlayer, &insertPlayer, &findEvent, &insertEvent, &findGame, &findExactGame, &insertGame, &insertPosition}) {
         if (!statement->ready()) {
             report.fatalError = statement->error("Could not prepare PGN import statement");
             return report;
@@ -422,7 +424,34 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
             insertGame.reset();
             return false;
         }
+        const auto gameId = sqlite3_last_insert_rowid(handle_);
         insertGame.reset();
+        std::string positionError;
+        const bool positionsIndexed = detail::visitGamePositions(parsed, [&](const chess::PositionKey& key,
+            const chess::MaterialSignature& material, std::size_t ply) {
+            const auto positionHash = detail::positionHashHex(key.zobrist);
+            if (sqlite3_bind_int64(insertPosition.get(), 1, gameId) != SQLITE_OK ||
+                !bindText(insertPosition, 2, positionHash) || !bindText(insertPosition, 3, key.canonical) ||
+                !bindText(insertPosition, 4, material.toString()) ||
+                sqlite3_bind_int64(insertPosition.get(), 5, static_cast<sqlite3_int64>(ply)) != SQLITE_OK) {
+                report.fatalError = insertPosition.error("Could not bind indexed PGN position");
+                insertPosition.reset();
+                return false;
+            }
+            if (sqlite3_step(insertPosition.get()) != SQLITE_DONE) {
+                report.fatalError = insertPosition.error("Could not store indexed PGN position");
+                insertPosition.reset();
+                return false;
+            }
+            insertPosition.reset();
+            return true;
+        }, positionError);
+        if (!positionsIndexed) {
+            if (!report.fatalError)
+                report.fatalError = DatabaseError{ErrorCode::Sqlite, SQLITE_CORRUPT,
+                    "Could not index a validated imported game: " + positionError};
+            return false;
+        }
         ++pendingImported;
         if (collision) {
             ++report.fingerprintCollisions;

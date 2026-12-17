@@ -1,6 +1,6 @@
 # Datenpaketverwaltung
 
-**Status:** geplant; keine Paketdownloads sind in 0.6.3 oder dem derzeitigen 0.6.4-Branch integriert.
+**Status:** für 0.6.5 geplant; ZelyraChess 0.6.4 enthält noch keinen Paketkatalog und keine Paketdownloads.
 
 ## Oberfläche
 

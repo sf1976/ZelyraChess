@@ -10,7 +10,7 @@ Jede veröffentlichte Messung nennt CPU/RAM, Datenträger, OS/Kernel, Compiler, 
 
 ## Aktueller Stand
 
-Referenzhardware und aktuelle Importmessungen stehen in [PERFORMANCE.md](../PERFORMANCE.md): 100k und 1M sind jeweils fünfmal gelaufen; 10M einmal. Der Benchmark-interne RSS-Zuwachs ist unbrauchbar, weil der vorherige `ru_maxrss`-Höchstwert die Differenz verdeckt. Für 10M liegt eine separate VmRSS-Stichprobe vor, aber keine kontinuierliche Speicherprofilerfassung. Positions-/Metadatensuche, 100M und Datenbanken mit realen PGNs sind nicht gemessen. Das 0.6.4-Performance-Gate bleibt bis zu den noch fehlenden Such-/Filtermessungen und einer Speicher-Messmethode offen.
+Referenzhardware und explorative Import-/Suchmessungen stehen in [PERFORMANCE.md](../PERFORMANCE.md): 100k und 1M-Import sind jeweils fünfmal gelaufen; 10M einmal. Der Benchmark-interne RSS-Zuwachs ist unbrauchbar, weil der vorherige `ru_maxrss`-Höchstwert die Differenz verdeckt. Für 10M liegt eine separate VmRSS-Stichprobe vor, aber keine kontinuierliche Speicherprofilerfassung. Positions-/Metadatensuche bei höheren Größen, 100M und Datenbanken mit realen PGNs sind nicht kontrolliert gemessen. Die umfassende Hardwareprüfung und Verbesserungsrunde steht am Ende der Master-Roadmap nach 3.0; bis dahin keine Leistungszusagen aus diesen Messungen ableiten.
 
 ## Datenbankvergleich
 

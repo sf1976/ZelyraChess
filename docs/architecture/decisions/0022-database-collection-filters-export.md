@@ -17,5 +17,5 @@ ZC-0.6.3 stellte Metadaten- und Stellungssuche bereit, aber es fehlten APIs für
 ## Folgen und offene Punkte
 
 - Filter und Katalog werden nicht zwischen Anwendungsstarts wiederhergestellt.
-- Batch-Analyse aus Datenbankpartien samt persistenten, mit Engine-Provenienz versehenen Ergebnissen muss die bestehende AnalysisQueue mit Datenbankzugriff verbinden; die Funktion ist noch offen und blockiert die Freigabe von 0.6.4.
+- Batch-Analyse aus Datenbankpartien verbindet die bestehende AnalysisQueue mit Datenbankzugriff; persistente Ergebnisse enthalten Engine-Provenienz. Implementierung und Verifikation sind in ZC-0.6.4 dokumentiert. Release-Gate und Status stehen in [ZC-0.6.4](../../development/issues/0.6.4.md).
 - Implementierung, Tests und Status: [ZC-0.6.4](../../development/issues/0.6.4.md).

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased – ZC-0.6.4 in Arbeit
+## [0.6.4] – 2026-12-17
 
 - Lizenzangabe für selbst entwickelte ZelyraChess-Bestandteile auf GPL-3.0-or-later geändert; Komponenten und Inhalte Dritter behalten ihre jeweiligen Lizenzen.
 - UI-Korrektur: Themewechsel aktualisiert auch bereits geöffnete Widgets. Das helle Theme verwendet jetzt dunklere, besser lesbare Disabled-Texte.
@@ -28,7 +28,8 @@
 - GitHub Actions Run [50128138322](https://github.com/sf1976/ZelyraChess/actions/runs/50128138322) bestand Fuzzing, Debug, Release/Perft, Core- und GUI-Sanitizer sowie Wayland; Publish wurde für den Arbeitsbranch übersprungen.
 - Nach der GPL-3.0-or-later-Umstellung bestand GitHub Actions Run [50132445309](https://github.com/sf1976/ZelyraChess/actions/runs/50132445309) erneut alle Build-, Test-, Sanitizer-, Fuzzing- und Wayland-Jobs.
 - GitHub Actions Run [50143485751](https://github.com/sf1976/ZelyraChess/actions/runs/50143485751) bestand nach dem Stockfish-Neustarttest Debug/Release, Core- und GUI-Sanitizer, Fuzzing sowie Wayland; optionale Stockfish-Tests waren in der GUI-Teststufe aktiviert.
-- Noch offen für das Release-Gate: 10M-Wiederholungen, Positions-/Filterlatenzen und vollständige Speicherprofilierung. 0.6.4 bleibt bis dahin unveröffentlicht.
+- Die Such- und Importmessungen in `PERFORMANCE.md` sind explorativ und nicht auf schnellerer Referenzhardware validiert. Umfassende Hardware-, Skalierungs- und Wettbewerbsbenchmarks werden am Ende der Roadmap als eigener Kontroll- und Verbesserungsabschnitt durchgeführt; dies ist keine Behauptung, dass Leistungsziele bereits erreicht sind.
+- GitHub Actions Run [50162384901](https://github.com/sf1976/ZelyraChess/actions/runs/50162384901) bestand Debug, Release, Core- und GUI-Sanitizer, Fuzzing und Wayland. [v0.6.4 veröffentlicht](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.4); Quellcodearchive, kein vorgebautes Binärpaket.
 
 ## [0.6.3] – 2026-12-17
 

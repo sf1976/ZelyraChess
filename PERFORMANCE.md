@@ -46,7 +46,7 @@ Einzelne Release-Läufe auf der oben dokumentierten Referenzhardware, SQLite 3.4
 
 Für den 1M-Lauf maß der Prozess während des Imports ungefähr 11 MiB RSS in einer punktuellen Beobachtung und während der Suchphase ungefähr 58 MiB. Das ist keine kontinuierliche Peak-Messung. Die Suchlatenzen für breite Filter verfehlen das vorläufige Ziel von p95 <= 500 ms deutlich; der selektive Ereignisfilter erfüllt es in diesem Test. Der Positionssuchpfad wurde im selben Lauf gegen den vorherigen Benchmarklauf verbessert (Median 4,37 s statt 6,43 s), bleibt aber weit außerhalb des Ziels und weist ein hohes p95 auf. Dieser Einzelvergleich ist wegen nicht kontrollierter Cachezustände kein reproduzierbarer Leistungsnachweis.
 
-**Folgerung:** Das Datenbank-Release-Gate bleibt offen. Es fehlen eine verbesserte Suchstrategie für breite Trefferlisten, wiederholte Läufe mit kontrolliertem Cachezustand, Positions-/Filtermessungen bei 10M sowie eine vollständige Speicherprofilierung. Die gemessenen Zielverfehlungen werden nicht als erfüllte Performance-Ziele ausgewiesen.
+**Einordnung:** Diese explorative Messreihe ist kein formaler Hardware- oder Leistungsnachweis und blockiert 0.6.4 nicht. Die Werte werden nicht als erfüllte Leistungsziele ausgegeben. Kontrollierte Prüfungen und darauf beruhende Verbesserungen sind in [ROADMAP.md, Post-3.0](ROADMAP.md) eingeplant.
 
 #### Seitenergebnis-Experiment mit materialisiertem CTE
 

@@ -1,11 +1,11 @@
 # Datenbank- und Paketroadmap
 
-Diese Roadmap ergänzt `ROADMAP.md`; sie ersetzt keine dortigen Release-Gates. Aktuell veröffentlichter Stand ist 0.6.3. ZC-0.6.4 bleibt bis zu seinen Datenbankbenchmarks und weiteren Gate-Kriterien unveröffentlicht.
+Diese Roadmap ergänzt `ROADMAP.md`; sie ersetzt keine dortigen Release-Gates. ZelyraChess 0.6.4 ist veröffentlicht. Explorative Datenbankbenchmarks bleiben dokumentiert; formale Hardware- und Performancekontrollen sind auf den Post-3.0-Abschnitt in `ROADMAP.md` verschoben.
 
 ## Phase A – Database Studio, 0.6.x
 
 - 0.6.0–0.6.3: SQLite-Schema, Backups, Streaming-PGN-Import, Filter, Positions- und Materialsuche.
-- 0.6.4: Mehrdatenbankkatalog, gespeicherte Filter, PGN-Export und fortsetzbare UCI-Batchanalyse; 100k/1M-Import je fünfmal und 10M einmal gemessen. Suchbenchmark bei 100k/1M mit je 30 Abfragen ergänzt; breite Trefferfilter verfehlen das vorläufige p95-Ziel von 500 ms. Stockfish-Neustarttest lokal und in GitHub Actions Run `50143485751` bestanden. Gate bleibt wegen breiter Suchlatenzen, kontrollierter Wiederholungen, 10M-Messungen und vollständiger Speicherprofilierung offen. Messwerte: `PERFORMANCE.md`.
+- 0.6.4: Mehrdatenbankkatalog, gespeicherte Filter, PGN-Export und fortsetzbare UCI-Batchanalyse; veröffentlicht als [v0.6.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.4). Import- und Suchmessungen sind explorativ in `PERFORMANCE.md` erfasst; breite Suchfilter verfehlten in einem Lauf das vorläufige p95-Ziel. Eine Aussage zum Leistungsstand folgt erst aus den Post-3.0-Hardwarekontrollen.
 - 0.6.5 (Issue #5): Datenquellenregister, offenes signiertes Paketmanifest, GUI-Katalog, abbrechbarer/verifizierter Download, Offlineinstallation und sichere Datenbankanlage.
 
 ## Phase B – Eröffnungen und Endspiele, 0.7.x

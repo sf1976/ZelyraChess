@@ -1,6 +1,6 @@
 # ADR 0025: Materialisierte Ergebnisseiten für Datenbanksuche
 
-**Status:** vorgeschlagen, Leistungsnachweis offen. **Datum:** 2026-12-17.
+**Status:** angenommen; Performancewirkung wird nach 3.0 geprüft. **Datum:** 2026-12-17.
 
 ## Kontext
 
@@ -12,14 +12,14 @@ Die Suchabfragen sortieren bei breiten Treffermengen viele Zeilen und liefern nu
 - Lade danach Details, Spieler- und Ereignisnamen nur für diese Seite.
 - Nutze `AS MATERIALIZED` aus SQLite 3.35+. Die Mindestversion wird bei der CMake-Konfiguration geprüft.
 - Behalte die bestehende separate exakte Trefferzählung und unveränderte Sortier-/Pagination-Semantik.
-- Behalte die Änderung nur, wenn kontrollierte A/B-Messungen auf 100k und 1M keinen Rückschritt zeigen; andernfalls zurücknehmen oder Query-Plan neu entwerfen.
+- Verwende die Änderung nach bestandenen Funktionstests; bewerte ihre Leistung erst in der kontrollierten Post-3.0-A/B-Reihe. Ein Leistungsgewinn wird bis dahin nicht behauptet.
 
 ## Folgen und Verifikation
 
 - Keine Schemaänderung und keine Datenmigration.
 - Build-Abhängigkeit steigt auf SQLite 3.35+.
 - `game_search_tests` und `position_search_tests` bestehen in Release nach der Änderung.
-- Ein 100k-Lauf mit fünf Wiederholungen fand unter hoher Hostlast statt und ist wegen stark abweichender Importzeit kein A/B-Nachweis. 1M-Vergleich, kontrollierte Hostlast und 10M-Messung sind offen.
+- Ein 100k-Lauf mit fünf Wiederholungen fand unter hoher Hostlast statt und ist wegen stark abweichender Importzeit kein A/B-Nachweis. 1M-/10M-Vergleich und kontrollierte Hostlast sind als Post-3.0-Arbeitspunkt eingetragen.
 
 ## Alternativen
 

@@ -1,12 +1,12 @@
 # Changelog
 
-## [0.6.0] – in Arbeit; lokale Release-Gates bestanden
+## [0.6.0] – 2026-12-17
 
 - Qt-freier SQLite-Datenbankkern mit versioniertem Schema v1 und transaktionaler Initialmigration.
 - Atomare SQLite-Online-Backups und geprüfte Restore-Stagingdateien mit Ersetzung erst nach erfolgreicher Integritätsprüfung.
 - Tests für Transaktionsrollback, Fremd-/beschädigte/neuere Datenbanken, Backup-/Restore-Roundtrip und Erhalt des Ziels bei Fehlern.
 - Tests für Schema, Fremd-/Neu-Datenbanken, Migrationsrollback, Integritätsprüfung, Backup/Restore und beschädigte Sicherungen.
-- Release-Gates laufen noch.
+- GitHub Actions Run [50002748371](https://github.com/sf1976/ZelyraChess/actions/runs/50002748371) bestand Debug/Wayland, Release/Perft, Core- und GUI-Engine-Manager-ASan/UBSan, Fuzzing und Publish; [v0.6.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.0) veröffentlicht.
 
 ## [0.5.4] – 2026-12-17
 

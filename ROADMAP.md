@@ -87,7 +87,7 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 
 **Abhängigkeiten:** 0.4, 0.5.
 
-- [ ] 0.6.0 SQL-Schema, Schema-Versionen, Backup/Restore, atomare Upgrades (**lokal verifiziert; GitHub Actions und Veröffentlichung ausstehend**; Debug 22/22, Release/Perft 23/23, Core-ASan/UBSan 14/14, Weston bestanden)
+- [x] 0.6.0 SQL-Schema, Schema-Versionen, Backup/Restore, atomare Upgrades (Debug 22/22, Release/Perft 23/23, Core-ASan/UBSan 14/14; GitHub Actions Run `50002748371`; veröffentlicht als [v0.6.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.0))
 - [ ] 0.6.1 Streaming-PGN-Import, Batch-Transaktionen, Fehlerprotokoll, Dubletten
 - [ ] 0.6.2 Filter nach Spielern, Elo, ECO, Datum, Ergebnis und Turnier
 - [ ] 0.6.3 Stellungssuche mit Kollisionsprüfung, Material- und Mustersuche

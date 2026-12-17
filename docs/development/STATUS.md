@@ -11,7 +11,7 @@ Stand: 2026-12-17. **Letzter veröffentlichter Release: 0.6.0.** Releases: [v0.1
 - Weston headless: **59 bestanden, 0 Fehler, 3 erwartete Skips**; der Zwischenablage-Test wurde wegen fehlendem `wl_seat` übersprungen. `bootstrap-debian.sh --check` und `git diff --check` erfolgreich.
 - Optionaler SAN-Vergleich gegen python-chess wurde mangels python-chess lokal nicht registriert; Stockfish-Differentialtest lief in Debug, Release und Core-Sanitizer erfolgreich.
 - GitHub Actions Run [`50002748371`](https://github.com/sf1976/ZelyraChess/actions/runs/50002748371) bestand alle Jobs; [v0.6.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.0) ist veröffentlicht und `main` enthält den Release-Commit.
-- GitHub-Release enthält Quellcodearchive ohne Binärpakete. Lokale Installation aktualisiere ich nach der Veröffentlichung.
+- GitHub-Release enthält Quellcodearchive ohne Binärpakete. Release-Build lokal nach `/home/stefan/.local` installiert; `/home/stefan/.local/bin/zelyrachess --version` meldet **0.6.0**.
 - Nicht im Umfang: PGN-Import/-Export, GUI, Suchfilter und Stellungssuche; folgen in 0.6.1–0.6.3.
 
 ## Verifizierter Release 0.5.4 – Analyse-Cache mit Provenienz
@@ -26,7 +26,7 @@ Stand: 2026-12-17. **Letzter veröffentlichter Release: 0.6.0.** Releases: [v0.1
 - Cache-Integrationstests prüfen persistente Treffer, identische Ergebniszeilen und Provenienz; Miss bei geändertem Netz, Tiefe oder Stellung; unvollständiges MultiPV, Abbruch, Endlossuche, beschädigte JSON und manipulierte Zeilen. `lrelease` erzeugte **291 vollständige Übersetzungen**, `desktop-file-validate` und `git diff --check` erfolgreich.
 - Optionaler SAN-Differentialtest gegen python-chess wurde lokal mangels dieser Testreferenz nicht registriert; GitHub Actions installierte python-chess und bestand den vollständigen Debug-/Release-Gate. Stockfish-Differentialtest war lokal in Debug, Release und Core-Sanitizer erfolgreich.
 - GitHub Actions Run [`49997438937`](https://github.com/sf1976/ZelyraChess/actions/runs/49997438937) bestand alle Jobs und veröffentlichte [v0.5.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.4). Der Release-Commit wurde fast-forward auf `main` gesetzt.
-- Nach `/home/stefan/.local` installiert; `/home/stefan/.local/bin/zelyrachess --version` meldet **0.5.4**. Nächster Release-Schritt: ZC-0.6.1 – speicherschonender PGN-Import mit Batch-Transaktionen, Fehlerprotokoll und Dublettenerkennung.
+- Nach `/home/stefan/.local` installiert; `/home/stefan/.local/bin/zelyrachess --version` meldet **0.5.4**. Nächster Release-Schritt: [ZC-0.6.1, Issue #1](https://github.com/sf1976/ZelyraChess/issues/1) – speicherschonender PGN-Import mit Batch-Transaktionen, Fehlerprotokoll und Dublettenerkennung.
 
 ## Verifizierter Release 0.5.3 – persistente Analysewarteschlange
 

@@ -312,6 +312,14 @@ public:
                          [this](quint64 id, quint64 requestId, const QString& line) { updateAnalysisLine(id, requestId, line); });
         QObject::connect(&analysisManager_, &zelyrachess::engine::AnalysisManager::analysisFinished, this,
                          [this](quint64 id, quint64 requestId) { fullGameEngineFinished(id, requestId); });
+        QObject::connect(&analysisManager_, &zelyrachess::engine::AnalysisManager::analysisCacheHit, this,
+                         [this](quint64 id, quint64, const QJsonObject& provenance) {
+            engineOutput_->appendPlainText(tr("Reused cached analysis for %1 (engine %2, depth %3, PV %4).")
+                .arg(analysisManager_.engineName(id),
+                     provenance.value(QStringLiteral("engineFingerprint")).toString().left(16),
+                     QString::number(provenance.value(QStringLiteral("depth")).toInt()),
+                     QString::number(provenance.value(QStringLiteral("multiPv")).toInt())));
+        });
         QObject::connect(&analysisManager_, &zelyrachess::engine::AnalysisManager::engineError, this,
                          [this](quint64 id, const QString& message) {
             if (auto* item = analysisEngineItem(id)) item->setToolTip(0, message);

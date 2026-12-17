@@ -1,6 +1,8 @@
 #pragma once
 
 #include "engine/uci/uci_process.h"
+#include "analysis/analysis_cache.h"
+#include <QJsonObject>
 #include <QObject>
 #include <QStringList>
 #include <cstdint>
@@ -29,7 +31,7 @@ class AnalysisManager final : public QObject {
     Q_OBJECT
 public:
     static constexpr std::size_t kMaxEngines = 8;
-    explicit AnalysisManager(QObject* parent = nullptr);
+    explicit AnalysisManager(QObject* parent = nullptr, QString cacheDirectory = {});
     ~AnalysisManager() override;
 
     [[nodiscard]] std::optional<quint64> addEngine(const AnalysisEngineProfile& profile);
@@ -51,6 +53,7 @@ signals:
     void engineStateChanged(quint64 id, zelyrachess::engine::UciProcess::State state);
     void analysisInfo(quint64 id, quint64 requestId, const QString& line);
     void analysisFinished(quint64 id, quint64 requestId);
+    void analysisCacheHit(quint64 id, quint64 requestId, const QJsonObject& provenance);
     void engineOptionApplied(quint64 id, const QString& name, const QString& value);
     void engineError(quint64 id, const QString& message);
     void allEnginesStopped();
@@ -60,12 +63,14 @@ private:
     struct PendingRequest;
     Entry* find(quint64 id) const;
     void configureAndStart(Entry& entry);
+    void prepareEngineFingerprint(Entry& entry);
     void onStateChanged(Entry& entry, UciProcess::State state);
     void onSearchFinished(Entry& entry, quint64 generation);
     void startReadyEngines();
     void removeStoppedEntries();
 
     std::vector<std::unique_ptr<Entry>> engines_;
+    zelyrachess::analysis::AnalysisCache cache_;
     std::unique_ptr<PendingRequest> pending_;
     quint64 nextEngineId_ = 1;
     quint64 nextRequestId_ = 1;

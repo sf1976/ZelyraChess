@@ -353,6 +353,7 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Stop analyses</source><translation>Analysen stoppen</translation></message>
     <message><source>Pause analysis</source><translation>Analyse pausieren</translation></message>
     <message><source>Resume full-game analysis</source><translation>Partieanalyse fortsetzen</translation></message>
+    <message><source>Reused cached analysis for %1 (engine %2, depth %3, PV %4).</source><translation>Gespeicherte Analyse für %1 wiederverwendet (Engine %2, Tiefe %3, PV %4).</translation></message>
     <message><source>Cancel full-game analysis</source><translation>Partieanalyse abbrechen</translation></message>
     <message><source>Could not save the analysis queue.</source><translation>Die Analysewarteschlange konnte nicht gespeichert werden.</translation></message>
     <message><source>Could not validate a position for the analysis queue.</source><translation>Eine Stellung für die Analysewarteschlange konnte nicht überprüft werden.</translation></message>

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.4] – 2026-12-17
+
+- Persistenter Analyse-Cache mit SHA-256-Fingerabdruck von Engine-Binärdatei, UCI-Optionsschema, Startargumenten und erkannten externen Netzdateien.
+- Cache-Schlüssel binden Stellungs-FEN, vollständigen UCI-Pfad, Variante, effektive Analyseoptionen, MultiPV und endliche Suchtiefe ein.
+- Treffer liefern dieselben UCI-Infozeilen zurück und laufen durch vorhandene Parser und Score-Anzeige; unendliche und vorzeitig beendete Suchen werden nicht gespeichert.
+- Cache-Provenienz wird mit der Analyse gespeichert und bei Treffern in der Engine-Ausgabe ausgewiesen.
+- Cache-Einträge sind versioniert, an SHA-256-Provenienz und Inhaltsdigest gebunden, atomar und mengenmäßig begrenzt; beschädigte oder unvollständige Einträge werden als Miss behandelt.
+- Nur vollständige endliche Tiefensuchen mit exaktem Score je erwartetem MultiPV-Rang werden gespeichert. Abbruch, Endlossuche, gebundene Scores und unvollständige Varianten werden ausgeschlossen.
+- Lokal verifiziert auf Linux Mint 22.3: Debug 21/21, Release 22/22 inklusive `perft_deep`, Core-ASan/UBSan 13/13, Engine-Manager-ASan/UBSan 1/1; X11 60/0/2 Skips, headless Weston-Wayland 59/0/3 Skips. GitHub-Actions-Gate läuft mit dem Release-Branch.
+
 ## [0.5.3] – 2026-12-17
 
 - Vollpartieanalyse als versionierte, atomar gespeicherte Warteschlange mit Fortschrittsstand und legal validierten Stellungsaufträgen.

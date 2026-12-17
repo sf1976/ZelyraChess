@@ -2,10 +2,106 @@
 
 #include "core/chess/position.h"
 #include "core/notation/uci.h"
+#include "engine/uci/uci_info.h"
+#include <QCryptographicHash>
+#include <QFile>
 #include <QFileInfo>
+#include <QFutureWatcher>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QStandardPaths>
+#include <QSet>
+#include <QTimer>
+#include <QtConcurrent/QtConcurrentRun>
 #include <algorithm>
 
 namespace zelyrachess::engine {
+namespace {
+QString hashFile(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    while (!file.atEnd()) {
+        const auto block = file.read(1024 * 1024);
+        if (block.isEmpty() && file.error() != QFileDevice::NoError) return {};
+        hash.addData(block);
+    }
+    return QString::fromLatin1(hash.result().toHex());
+}
+
+struct EngineFingerprint {
+    QString digest;
+    QJsonObject provenance;
+};
+
+EngineFingerprint calculateEngineFingerprint(QString program, QStringList arguments, QString name, QString author,
+                                              QMap<QString, UciOption> options) {
+    const QFileInfo programInfo(program);
+    const auto canonicalProgram = programInfo.canonicalFilePath();
+    const auto binaryHash = canonicalProgram.isEmpty() ? QString() : hashFile(canonicalProgram);
+    if (binaryHash.isEmpty()) return {};
+    QJsonArray args;
+    QJsonArray externalFiles;
+    for (const auto& argument : arguments) {
+        args.append(argument);
+        const QFileInfo info(argument);
+        if (info.isFile()) {
+            const auto digest = hashFile(info.canonicalFilePath());
+            if (digest.isEmpty()) return {};
+            externalFiles.append(QJsonObject{{QStringLiteral("path"), info.canonicalFilePath()},
+                                             {QStringLiteral("sha256"), digest}});
+        }
+    }
+    QJsonArray schema;
+    for (auto it = options.cbegin(); it != options.cend(); ++it) {
+        QJsonArray choices;
+        for (const auto& choice : it->choices) choices.append(choice);
+        schema.append(QJsonObject{
+            {QStringLiteral("name"), it.key()}, {QStringLiteral("type"), static_cast<int>(it->type)},
+            {QStringLiteral("default"), it->defaultValue}, {QStringLiteral("min"), it->minimum},
+            {QStringLiteral("max"), it->maximum}, {QStringLiteral("choices"), choices}});
+        const auto lowered = it.key().toLower();
+        if (!lowered.contains(QStringLiteral("eval")) && !lowered.contains(QStringLiteral("network")) &&
+            !lowered.contains(QStringLiteral("nnue"))) continue;
+        const QFileInfo network(it->defaultValue);
+        if (network.isFile()) {
+            const auto digest = hashFile(network.canonicalFilePath());
+            if (digest.isEmpty()) return {};
+            externalFiles.append(QJsonObject{{QStringLiteral("path"), network.canonicalFilePath()},
+                                             {QStringLiteral("sha256"), digest}});
+        } else if (network.isDir()) {
+            externalFiles.append(QJsonObject{{QStringLiteral("path"), network.canonicalFilePath()},
+                {QStringLiteral("mtime"), network.lastModified().toUTC().toString(Qt::ISODateWithMs)}});
+        }
+    }
+    const QJsonObject provenance{
+        {QStringLiteral("binary"), canonicalProgram}, {QStringLiteral("binarySha256"), binaryHash},
+        {QStringLiteral("arguments"), args}, {QStringLiteral("externalFiles"), externalFiles},
+        {QStringLiteral("engineName"), name}, {QStringLiteral("engineAuthor"), author},
+        {QStringLiteral("uciOptions"), schema}};
+    const auto payload = QJsonDocument(provenance).toJson(QJsonDocument::Compact);
+    return {QString::fromLatin1(QCryptographicHash::hash(payload, QCryptographicHash::Sha256).toHex()), provenance};
+}
+
+QString optionName(const QMap<QString, UciOption>& options, const QString& requested) {
+    for (auto it = options.cbegin(); it != options.cend(); ++it)
+        if (it.key().compare(requested, Qt::CaseInsensitive) == 0) return it.key();
+    return {};
+}
+
+bool validCachedInfo(const QStringList& lines, int requestedDepth, int expectedMultiPv) {
+    if (expectedMultiPv < 1 || expectedMultiPv > 8 || lines.size() != expectedMultiPv) return false;
+    QSet<int> ranks;
+    for (const auto& line : lines) {
+        const auto parsed = parseUciInfo(line.toStdString());
+        if (!parsed || !parsed->depth || *parsed->depth < requestedDepth || !parsed->scoreType ||
+            parsed->bound != ScoreBound::Exact || parsed->multiPv < 1 || parsed->multiPv > expectedMultiPv ||
+            ranks.contains(parsed->multiPv)) return false;
+        ranks.insert(parsed->multiPv);
+    }
+    return ranks.size() == expectedMultiPv;
+}
+}
 
 struct AnalysisManager::PendingRequest {
     AnalysisRequest request;
@@ -24,10 +120,22 @@ struct AnalysisManager::Entry {
     int appliedMultiPv = 0;
     std::optional<bool> appliedChess960;
     bool appliedWdl = false;
+    QString engineAuthor;
+    QString engineFingerprint;
+    QJsonObject engineProvenance;
+    bool fingerprintPending = false;
+    bool fingerprintReady = false;
+    QMap<int, QString> scoredInfo;
+    QMap<int, int> scoredInfoDepth;
+    QString activeCacheKey;
+    QJsonObject activeCacheProvenance;
     bool removalRequested = false;
 };
 
-AnalysisManager::AnalysisManager(QObject* parent) : QObject(parent) {}
+AnalysisManager::AnalysisManager(QObject* parent, QString cacheDirectory)
+    : QObject(parent), cache_(cacheDirectory.isEmpty()
+          ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/analysis-cache-v1")
+          : std::move(cacheDirectory)) {}
 
 AnalysisManager::~AnalysisManager() {
     for (auto& entry : engines_) {
@@ -55,13 +163,24 @@ std::optional<quint64> AnalysisManager::addEngine(const AnalysisEngineProfile& p
     connect(entry->process, &UciProcess::stateChanged, this, [this, raw](UciProcess::State state) {
         onStateChanged(*raw, state);
     });
-    connect(entry->process, &UciProcess::engineIdentityReceived, this, [this, raw](const QString& name, const QString&) {
+    connect(entry->process, &UciProcess::engineIdentityReceived, this, [this, raw](const QString& name, const QString& author) {
         if (name.isEmpty()) return;
         raw->displayName = name.left(256);
+        raw->engineAuthor = author.left(256);
         emit engineAdded(raw->id, raw->displayName);
     });
     connect(entry->process, &UciProcess::analysisInfo, this, [this, raw](quint64 generation, const QString& line) {
         if (!pending_ || generation != raw->searchGeneration || raw->activeRequest != pending_->id) return;
+        const auto parsed = parseUciInfo(line.toStdString());
+        if (parsed && parsed->scoreType && parsed->depth && parsed->bound == ScoreBound::Exact &&
+            !pending_->request.infinite &&
+            !raw->activeCacheKey.isEmpty()) {
+            const int rank = std::clamp(parsed->multiPv, 1, 8);
+            if (*parsed->depth >= raw->scoredInfoDepth.value(rank, 0)) {
+                raw->scoredInfoDepth.insert(rank, *parsed->depth);
+                raw->scoredInfo.insert(rank, line);
+            }
+        }
         emit analysisInfo(raw->id, raw->activeRequest, line);
     });
     connect(entry->process, &UciProcess::searchFinished, this, [this, raw](quint64 generation, const QString&, const QString&) {
@@ -164,6 +283,7 @@ AnalysisManager::Entry* AnalysisManager::find(quint64 id) const {
 void AnalysisManager::onStateChanged(Entry& entry, UciProcess::State state) {
     emit engineStateChanged(entry.id, state);
     if (state == UciProcess::State::Failed) emit engineError(entry.id, entry.process->errorString());
+    if (state == UciProcess::State::Ready) prepareEngineFingerprint(entry);
     if (state == UciProcess::State::Ready || state == UciProcess::State::Failed) startReadyEngines();
     if (state == UciProcess::State::Stopped) {
         removeStoppedEntries();
@@ -174,6 +294,22 @@ void AnalysisManager::onStateChanged(Entry& entry, UciProcess::State state) {
 void AnalysisManager::onSearchFinished(Entry& entry, quint64 generation) {
     if (generation != entry.searchGeneration) return;
     const auto completedRequest = entry.activeRequest;
+    bool hasEveryPv = false;
+    if (pending_ && completedRequest == pending_->id && !pending_->request.infinite &&
+        !entry.activeCacheKey.isEmpty()) {
+        hasEveryPv = true;
+        const int expectedPv = entry.appliedMultiPv > 0 ? entry.appliedMultiPv : 1;
+        for (int rank = 1; rank <= expectedPv; ++rank)
+            if (!entry.scoredInfo.contains(rank) || entry.scoredInfoDepth.value(rank) < pending_->request.depth) {
+                hasEveryPv = false;
+                break;
+            }
+    }
+    if (hasEveryPv) {
+        zelyrachess::analysis::CachedAnalysis cached{entry.activeCacheKey, entry.activeCacheProvenance, {}};
+        for (auto it = entry.scoredInfo.cbegin(); it != entry.scoredInfo.cend(); ++it) cached.infoLines.push_back(it.value());
+        (void)cache_.store(cached);
+    }
     entry.activeRequest = 0;
     entry.lastCompletedRequest = completedRequest;
     if (completedRequest) emit analysisFinished(entry.id, completedRequest);
@@ -193,8 +329,37 @@ void AnalysisManager::startReadyEngines() {
     }
 }
 
+void AnalysisManager::prepareEngineFingerprint(Entry& entry) {
+    if (entry.fingerprintReady || entry.fingerprintPending || entry.process->state() != UciProcess::State::Ready) return;
+    entry.fingerprintPending = true;
+    const auto id = entry.id;
+    const auto program = entry.program;
+    const auto arguments = entry.arguments;
+    const auto name = entry.displayName;
+    const auto author = entry.engineAuthor;
+    const auto options = entry.process->options();
+    auto* watcher = new QFutureWatcher<EngineFingerprint>(this);
+    connect(watcher, &QFutureWatcher<EngineFingerprint>::finished, this, [this, id, watcher] {
+        if (auto* current = find(id)) {
+            const auto result = watcher->result();
+            current->engineFingerprint = result.digest;
+            current->engineProvenance = result.provenance;
+            current->fingerprintPending = false;
+            current->fingerprintReady = true;
+            // Fingerprinting only enables an optional cache. If it fails, run the
+            // normal engine search without caching; do not report an engine failure.
+            startReadyEngines();
+        }
+        watcher->deleteLater();
+    });
+    watcher->setFuture(QtConcurrent::run([program, arguments, name, author, options] {
+        return calculateEngineFingerprint(program, arguments, name, author, options);
+    }));
+}
+
 void AnalysisManager::configureAndStart(Entry& entry) {
     if (!pending_ || entry.process->state() != UciProcess::State::Ready || entry.process->isSearching()) return;
+    if (!entry.fingerprintReady) return;
     if (entry.lastCompletedRequest == pending_->id) return;
     const auto request = pending_->request;
     bool changed = false;
@@ -274,6 +439,55 @@ void AnalysisManager::configureAndStart(Entry& entry) {
         return;
     }
     const auto currentRequest = pending_->id;
+    entry.scoredInfo.clear();
+    entry.scoredInfoDepth.clear();
+    entry.activeCacheKey.clear();
+    entry.activeCacheProvenance = {};
+    if (!request.infinite && !entry.engineFingerprint.isEmpty()) {
+        QJsonArray moves;
+        for (const auto& move : request.moves) moves.append(move);
+        QJsonObject effectiveOptions;
+        for (auto it = entry.process->options().cbegin(); it != entry.process->options().cend(); ++it)
+            effectiveOptions.insert(it.key(), it->defaultValue);
+        const auto wdlName = optionName(entry.process->options(), QStringLiteral("UCI_ShowWDL"));
+        const auto chess960Name = optionName(entry.process->options(), QStringLiteral("UCI_Chess960"));
+        const auto multiPvName = optionName(entry.process->options(), QStringLiteral("MultiPV"));
+        if (!wdlName.isEmpty() && entry.appliedWdl) effectiveOptions.insert(wdlName, true);
+        if (!chess960Name.isEmpty() && entry.appliedChess960.has_value())
+            effectiveOptions.insert(chess960Name, *entry.appliedChess960);
+        if (!multiPvName.isEmpty() && entry.appliedMultiPv > 0) effectiveOptions.insert(multiPvName, entry.appliedMultiPv);
+        const int effectivePv = entry.appliedMultiPv > 0 ? entry.appliedMultiPv : 1;
+        entry.activeCacheProvenance = QJsonObject{
+            {QStringLiteral("engineFingerprint"), entry.engineFingerprint},
+            {QStringLiteral("engine"), entry.engineProvenance},
+            {QStringLiteral("engineName"), entry.displayName},
+            {QStringLiteral("engineAuthor"), entry.engineAuthor},
+            {QStringLiteral("effectiveOptions"), effectiveOptions},
+            {QStringLiteral("rootFen"), request.fen},
+            {QStringLiteral("moves"), moves},
+            {QStringLiteral("chess960"), request.chess960},
+            {QStringLiteral("depth"), request.depth},
+            {QStringLiteral("multiPv"), effectivePv},
+            {QStringLiteral("scorePerspective"), QStringLiteral("side-to-move; normalized by consumer")}};
+        const auto keyData = QJsonDocument(entry.activeCacheProvenance).toJson(QJsonDocument::Compact);
+        entry.activeCacheKey = QString::fromLatin1(QCryptographicHash::hash(keyData, QCryptographicHash::Sha256).toHex());
+        if (const auto hit = cache_.lookup(entry.activeCacheKey);
+            hit && validCachedInfo(hit->infoLines, request.depth, effectivePv)) {
+            entry.lastCompletedRequest = currentRequest;
+            entry.activeRequest = currentRequest;
+            QTimer::singleShot(0, this, [this, id = entry.id, currentRequest, hit = *hit] {
+                if (!pending_ || pending_->id != currentRequest) return;
+                auto* current = find(id);
+                if (!current || current->removalRequested || current->activeRequest != currentRequest) return;
+                emit analysisCacheHit(id, currentRequest, hit.provenance);
+                for (const auto& line : hit.infoLines) emit analysisInfo(id, currentRequest, line);
+                current->activeRequest = 0;
+                emit analysisFinished(id, currentRequest);
+                startReadyEngines();
+            });
+            return;
+        }
+    }
     if (!entry.process->sendPosition(request.fen, request.moves)) {
         emit engineError(entry.id, QStringLiteral("Engine rejected analysis position"));
         return;

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(ZelyraChess VERSION 0.5.3 LANGUAGES CXX)
+project(ZelyraChess VERSION 0.5.4 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -38,6 +38,7 @@ option(ZELYRACHESS_BUILD_GUI "Build the Qt desktop application" ON)
 if(ZELYRACHESS_BUILD_GUI)
   find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Svg Concurrent)
   add_library(zelyrachess_engine
+    src/analysis/analysis_cache.cpp src/analysis/analysis_cache.h
     src/engine/uci/uci_process.cpp src/engine/uci/uci_process.h
     src/engine/uci/analysis_manager.cpp src/engine/uci/analysis_manager.h
     src/engine/uci/analysis_queue.cpp src/engine/uci/analysis_queue.h
@@ -46,7 +47,7 @@ if(ZELYRACHESS_BUILD_GUI)
     src/engine/uci/engine_registry.h)
   set_target_properties(zelyrachess_engine PROPERTIES AUTOMOC ON)
   target_include_directories(zelyrachess_engine PUBLIC src)
-  target_link_libraries(zelyrachess_engine PUBLIC zelyrachess_core Qt6::Core)
+  target_link_libraries(zelyrachess_engine PUBLIC zelyrachess_core Qt6::Core Qt6::Concurrent)
   target_compile_options(zelyrachess_engine PRIVATE -Wall -Wextra -Wpedantic)
   file(RELATIVE_PATH ZELYRACHESS_INSTALLED_TRANSLATIONS_RELATIVE
     "${CMAKE_INSTALL_FULL_BINDIR}" "${CMAKE_INSTALL_FULL_DATADIR}/zelyrachess/translations")

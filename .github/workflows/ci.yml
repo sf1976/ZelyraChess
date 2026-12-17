@@ -14,6 +14,12 @@ jobs:
       - run: cmake --build --preset ${{ matrix.preset }}
       - run: ctest --preset ${{ matrix.preset }}
       - if: matrix.preset == 'debug'
+        run: cmake -S . -B build/gui-sanitizers -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DZELYRACHESS_BUILD_GUI=ON -DZELYRACHESS_SANITIZERS=ON
+      - if: matrix.preset == 'debug'
+        run: cmake --build build/gui-sanitizers --parallel 2 --target analysis_manager_tests
+      - if: matrix.preset == 'debug'
+        run: ctest --test-dir build/gui-sanitizers --output-on-failure -R '^analysis_manager_tests$'
+      - if: matrix.preset == 'debug'
         run: sudo apt-get install -y --no-install-recommends weston qt6-wayland
       - if: matrix.preset == 'debug'
         run: scripts/test-wayland.sh

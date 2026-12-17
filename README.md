@@ -1,10 +1,10 @@
-# ZelyraChess 0.5.3
+# ZelyraChess 0.5.4
 
 **Die erste Foundation-Version einer nativen, offline nutzbaren Schachanwendung für Linux.**
 
-Aktueller Release: [ZelyraChess 0.5.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.3). Die fortlaufende Entwicklung folgt der [Roadmap](ROADMAP.md).
+Aktueller Release: [ZelyraChess 0.5.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.4). Die fortlaufende Entwicklung folgt der [Roadmap](ROADMAP.md).
 
-ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.5.3 ergänzt eine persistente Vollpartie-Analysewarteschlange: Pause, Fortsetzung nach Neustart und Abbruch bleiben nachvollziehbar; ein gespeicherter Auftrag wird nur mit dem passenden Variantenbaum fortgesetzt. Bis zu acht zusätzliche UCI-Engines können parallel analysieren; Varianten lassen sich in den Partienbaum übernehmen.
+ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.5.4 ergänzt einen persistenten Analyse-Cache, der endliche Tiefensuchen nur bei passendem Engine-, Netzwerk-, Options-, Positions- und Suchbudget-Fingerabdruck wiederverwendet. Version 0.5.3 führte die persistente Vollpartie-Analysewarteschlange ein: Pause, Fortsetzung nach Neustart und Abbruch bleiben nachvollziehbar; ein gespeicherter Auftrag wird nur mit dem passenden Variantenbaum fortgesetzt. Bis zu acht zusätzliche UCI-Engines können parallel analysieren; Varianten lassen sich in den Partienbaum übernehmen.
 
 Chess960, Variantenbaum, Partietabs, automatische Wiederherstellung, FEN-Editor und Qt-freier PGN-Kern bleiben integriert. Die Zugliste richtet die Hauptvariante bündig aus; Nebenvarianten bleiben erkennbar. Deutsch und Englisch verwenden jeweils passende Beschriftungen sowie Zahlen- und Datumsformate. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt offene Arbeiten.
 
@@ -20,7 +20,8 @@ Chess960, Variantenbaum, Partietabs, automatische Wiederherstellung, FEN-Editor 
 - Engine-Analyse kann als Tiefensuche oder fortlaufend laufen und lässt sich stoppen. Bewertung wird aus Weißsicht angezeigt (Centipawn- und Mattwerte samt Grenzen), Hauptvarianten werden legal geprüft und in SAN dargestellt. Der begrenzte Engine-Log bleibt verfügbar; alte Ergebnisse nach einem Stellungswechsel werden verworfen. Ein gefundener Zug wird angezeigt, aber nicht automatisch gespielt.
 - Mehrere unabhängige UCI-Engines analysieren dieselbe Stellung gleichzeitig. MultiPV wird je Engine anhand ihrer UCI-Optionen und Wertebereiche gesetzt. Die Anzeige enthält Engine, Rang, legale SAN-Variante, Tiefe und Weißsicht-Bewertung; ein Doppelklick übernimmt die Variante in den Partienbaum. Für Chess960 wird `UCI_Chess960` nur aktiviert, wenn die Engine die Option anbietet. Bis zu acht zusätzliche Analyseprozesse sind möglich.
 - Der Bewertungsgraph zeigt tatsächlich gelieferte Werte entlang der ausgewählten Variantenlinie. Fehlende Messpunkte bleiben als Lücken sichtbar; ein Klick auf einen Messpunkt wählt die zugehörige Stellung. WDL-Werte werden aus der Engine übernommen und in Weißperspektive angezeigt; Mattwerte bleiben von Centipawnwerten getrennt.
-- Vollpartieanalysen speichern die Warteschlange und den bestätigten Fortschritt atomar. Nach einem Neustart wird ein laufender Auftrag pausiert wiederhergestellt und kann mit demselben Partiebaum sowie erneut gestarteten Engines fortgesetzt werden. Analysewerte bleiben bis zu einem späteren Persistenzpaket flüchtig.
+- Vollpartieanalysen speichern die Warteschlange und den bestätigten Fortschritt atomar. Nach einem Neustart wird ein laufender Auftrag pausiert wiederhergestellt und kann mit demselben Partiebaum sowie erneut gestarteten Engines fortgesetzt werden. Die Analysewerte des Vollpartie-Berichts bleiben flüchtig; abgeschlossene Einzelstellungs-Tiefensuchen können über den separaten Cache wiederverwendet werden.
+- Abgeschlossene endliche Engine-Tiefensuchen können nach einem Neustart wiederverwendet werden, wenn Engine-Binärdatei, erkennbare Netzdateien, effektive Optionen, Ausgangsstellung, Zugpfad, MultiPV und Tiefe übereinstimmen. Endlos-, abgebrochene und unvollständige Suchen werden nicht gecacht; der begrenzte Cache ist lokal und wird bei Fehlern ignoriert.
 - Neue Engine-Partien lassen sich nach der Auswahl einer verfügbaren UCI-Engine starten. Wähle Weiß, Schwarz oder eine zufällige Seite. Die Engine berechnet ihre Antwort in einem separaten Prozess; der Zug wird erneut gegen die unveränderte Partie und das Regelwerk geprüft. Bei Engine-Fehlern wird die Eingabe wieder freigegeben und die Partie in den lokalen Modus zurückgesetzt.
 - Engine-gegen-Engine-Partien starten zwei getrennte UCI-Prozesse und verwenden sie streng abwechselnd. Züge werden an der gesicherten Stellung legal geprüft; veraltete oder ungültige Antworten werden nicht übernommen. Ein Stopp beendet die Suche kontrolliert. Beide Engines erhalten dieselbe FEN, vollständige Zugfolge und bei aktivierter Uhr die passenden Zeitdaten.
 - Engine-Partien werden nach jedem Zug mit dem bestehenden atomaren Recovery-Mechanismus gesichert. Eine wiederhergestellte Partie öffnet lokal und pausiert; ausführbare Engine-Programme werden nach einem Neustart nie automatisch gestartet. Vor dem Fortsetzen müssen beide Programme erneut ausgewählt werden.
@@ -35,7 +36,7 @@ Chess960, Variantenbaum, Partietabs, automatische Wiederherstellung, FEN-Editor 
 
 ## Veröffentlicht und geprüft
 
-ZelyraChess 0.5.3 ist als [GitHub-Release](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.3) verfügbar. Prüfergebnisse und bekannte Grenzen stehen in [docs/development/STATUS.md](docs/development/STATUS.md).
+ZelyraChess 0.5.4 ist als [GitHub-Release](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.4) verfügbar. Prüfergebnisse und bekannte Grenzen stehen in [docs/development/STATUS.md](docs/development/STATUS.md).
 
 **Noch nicht vorhanden:** Turnierplaner, parallele Engine-Partien, PGN-Dateiverwaltung in der GUI, Datenbank, vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen und Distributionspakete (DEB/AppImage/Flatpak). Uhrstände werden bei Absturz-Wiederherstellung noch nicht gespeichert. Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
 

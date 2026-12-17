@@ -77,6 +77,11 @@ int main(int argc,char** argv) {
                 std::cout<<"info depth 4 multipv 1 score cp 23 nodes 100 pv e2e4 e7e5\n"
                          <<"info depth 4 multipv 2 score cp -15 nodes 80 pv d2d4 d7d5\n"
                          <<"bestmove e2e4 ponder e7e5\n"<<std::flush;
+            else if(mode=="analysis-delay") {
+                std::cout<<"info depth 4 score cp 23 nodes 100 pv e2e4 e7e5\n"<<std::flush;
+                std::this_thread::sleep_for(std::chrono::milliseconds(250));
+                std::cout<<"bestmove e2e4 ponder e7e5\n"<<std::flush;
+            }
             else if(mode=="wdl")
                 std::cout<<"info depth 4 score cp -24 wdl 320 410 270 pv e2e4 e7e5\n"
                          <<"bestmove e2e4 ponder e7e5\n"<<std::flush;

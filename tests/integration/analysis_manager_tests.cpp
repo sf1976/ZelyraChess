@@ -1,7 +1,10 @@
 #include "engine/uci/analysis_manager.h"
 #include "engine/uci/analysis_queue.h"
 #include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QJsonDocument>
 #include <QFile>
+#include <QJsonArray>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -13,6 +16,209 @@ static QString fakePath;
 class AnalysisManagerTests final : public QObject {
     Q_OBJECT
 private slots:
+    void analysisCachePersistsValidatedProvenance() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        zelyrachess::analysis::AnalysisCache cache(directory.path());
+        const QJsonObject provenance{
+            {QStringLiteral("engineFingerprint"), QStringLiteral("binary-and-network-sha256")},
+            {QStringLiteral("depth"), 8}, {QStringLiteral("multiPv"), 2}};
+        const auto key = QString::fromLatin1(QCryptographicHash::hash(
+            QJsonDocument(provenance).toJson(QJsonDocument::Compact), QCryptographicHash::Sha256).toHex());
+        const zelyrachess::analysis::CachedAnalysis entry{
+            key,
+            provenance,
+            {QStringLiteral("info depth 8 multipv 1 score cp 20 pv e2e4"),
+             QStringLiteral("info depth 8 multipv 2 score cp 10 pv d2d4")}};
+        QVERIFY(cache.store(entry));
+        const auto loaded = cache.lookup(key);
+        QVERIFY(loaded);
+        QCOMPARE(loaded->provenance, entry.provenance);
+        QCOMPARE(loaded->infoLines, entry.infoLines);
+        auto invalid = entry;
+        invalid.infoLines = {QStringLiteral("bestmove e2e4")};
+        QVERIFY(!cache.store(invalid));
+        invalid = entry;
+        invalid.infoLines = {QStringLiteral("info depth 8 score cp 20 pv e2e4\nbestmove e2e4")};
+        QVERIFY(!cache.store(invalid));
+        invalid = entry;
+        invalid.key = QString(64, QLatin1Char('a'));
+        QVERIFY(!cache.store(invalid));
+
+        const auto entryPath = directory.filePath(key + QStringLiteral(".json"));
+        QFile corrupt(entryPath);
+        QVERIFY(corrupt.open(QIODevice::ReadOnly));
+        auto corruptedDocument = QJsonDocument::fromJson(corrupt.readAll());
+        corrupt.close();
+        auto corruptedRoot = corruptedDocument.object();
+        auto corruptedInfo = corruptedRoot.value(QStringLiteral("info")).toArray();
+        corruptedInfo[0] = QStringLiteral("info depth 8 multipv 1 score cp 999 pv e2e4");
+        corruptedRoot.insert(QStringLiteral("info"), corruptedInfo);
+        QVERIFY(corrupt.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        const auto corruptedBytes = QJsonDocument(corruptedRoot).toJson(QJsonDocument::Compact);
+        QCOMPARE(corrupt.write(corruptedBytes), static_cast<qint64>(corruptedBytes.size()));
+        corrupt.close();
+        QVERIFY(!cache.lookup(key));
+        QVERIFY(corrupt.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        QCOMPARE(corrupt.write("{\"version\":1"), qint64(12));
+        corrupt.close();
+        QVERIFY(!cache.lookup(key));
+        QVERIFY(corrupt.open(QIODevice::ReadOnly));
+        QCOMPARE(corrupt.readAll(), QByteArray("{\"version\":1"));
+    }
+
+    void completedFiniteSearchIsReusedFromPersistentCache() {
+        const auto fake = fakePath;
+        QVERIFY(!fake.isEmpty());
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto networkPath = directory.filePath(QStringLiteral("test.nnue"));
+        QFile network(networkPath);
+        QVERIFY(network.open(QIODevice::WriteOnly));
+        QCOMPARE(network.write("network-v1"), qint64(10));
+        network.close();
+        AnalysisRequest request;
+        request.fen = QStringLiteral("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        request.depth = 4;
+        request.infinite = false;
+        QStringList liveLines;
+        {
+            AnalysisManager manager(nullptr, directory.path());
+            const auto id = manager.addEngine({fake, {networkPath}, QStringLiteral("Cached fake")});
+            QVERIFY(id);
+            QTRY_COMPARE_WITH_TIMEOUT(manager.engineState(*id), UciProcess::State::Ready, 3000);
+            QSignalSpy infos(&manager, &AnalysisManager::analysisInfo);
+            QSignalSpy finished(&manager, &AnalysisManager::analysisFinished);
+            QVERIFY(manager.analyze(request));
+            QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
+            for (const auto& event : infos) liveLines.push_back(event.at(2).toString());
+            QVERIFY(!liveLines.isEmpty());
+        }
+        {
+            AnalysisManager manager(nullptr, directory.path());
+            const auto id = manager.addEngine({fake, {networkPath}, QStringLiteral("Cached fake")});
+            QVERIFY(id);
+            QTRY_COMPARE_WITH_TIMEOUT(manager.engineState(*id), UciProcess::State::Ready, 3000);
+            QSignalSpy infos(&manager, &AnalysisManager::analysisInfo);
+            QSignalSpy finished(&manager, &AnalysisManager::analysisFinished);
+            QSignalSpy hits(&manager, &AnalysisManager::analysisCacheHit);
+            QVERIFY(manager.analyze(request));
+            QTRY_COMPARE_WITH_TIMEOUT(hits.count(), 1, 5000);
+            QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
+            QStringList cachedLines;
+            for (const auto& event : infos) cachedLines.push_back(event.at(2).toString());
+            QCOMPARE(cachedLines, liveLines);
+            const auto provenance = hits.constFirst().at(2).toJsonObject();
+            QVERIFY(provenance.value(QStringLiteral("engine")).toObject().value(QStringLiteral("binarySha256")).isString());
+            QCOMPARE(provenance.value(QStringLiteral("depth")).toInt(), 4);
+        }
+        {
+            AnalysisManager manager(nullptr, directory.path());
+            const auto id = manager.addEngine({fake, {networkPath}, QStringLiteral("Cached fake")});
+            QVERIFY(id);
+            QTRY_COMPARE_WITH_TIMEOUT(manager.engineState(*id), UciProcess::State::Ready, 3000);
+            QSignalSpy hits(&manager, &AnalysisManager::analysisCacheHit);
+            QSignalSpy finished(&manager, &AnalysisManager::analysisFinished);
+            auto changed = request;
+            changed.depth = 5;
+            QVERIFY(manager.analyze(changed));
+            QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
+            QCOMPARE(hits.count(), 0);
+        }
+        {
+            AnalysisManager manager(nullptr, directory.path());
+            const auto id = manager.addEngine({fake, {networkPath}, QStringLiteral("Cached fake")});
+            QVERIFY(id);
+            QTRY_COMPARE_WITH_TIMEOUT(manager.engineState(*id), UciProcess::State::Ready, 3000);
+            QSignalSpy hits(&manager, &AnalysisManager::analysisCacheHit);
+            QSignalSpy finished(&manager, &AnalysisManager::analysisFinished);
+            auto changed = request;
+            changed.fen = QStringLiteral("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1");
+            QVERIFY(manager.analyze(changed));
+            QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
+            QCOMPARE(hits.count(), 0);
+        }
+        {
+            QVERIFY(network.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            QCOMPARE(network.write("network-v2"), qint64(10));
+            network.close();
+            AnalysisManager manager(nullptr, directory.path());
+            const auto id = manager.addEngine({fake, {networkPath}, QStringLiteral("Cached fake")});
+            QVERIFY(id);
+            QTRY_COMPARE_WITH_TIMEOUT(manager.engineState(*id), UciProcess::State::Ready, 3000);
+            QSignalSpy hits(&manager, &AnalysisManager::analysisCacheHit);
+            QSignalSpy finished(&manager, &AnalysisManager::analysisFinished);
+            QVERIFY(manager.analyze(request));
+            QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
+            QCOMPARE(hits.count(), 0);
+        }
+        {
+            AnalysisManager manager(nullptr, directory.path());
+            const auto id = manager.addEngine({fake, {networkPath}, QStringLiteral("Cached fake")});
+            QVERIFY(id);
+            QTRY_COMPARE_WITH_TIMEOUT(manager.engineState(*id), UciProcess::State::Ready, 3000);
+            QSignalSpy hits(&manager, &AnalysisManager::analysisCacheHit);
+            QSignalSpy infos(&manager, &AnalysisManager::analysisInfo);
+            QSignalSpy finished(&manager, &AnalysisManager::analysisFinished);
+            request.infinite = true;
+            QVERIFY(manager.analyze(request));
+            QTRY_VERIFY_WITH_TIMEOUT(!infos.isEmpty(), 5000);
+            manager.stop();
+            QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 3000);
+            QCOMPARE(hits.count(), 0);
+        }
+    }
+
+    void incompleteMultiPvSearchIsNotCached() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        AnalysisManager manager(nullptr, directory.path());
+        const auto id = manager.addEngine({fakePath, {QStringLiteral("multipv")}, QStringLiteral("Incomplete fake")});
+        QVERIFY(id);
+        QTRY_COMPARE_WITH_TIMEOUT(manager.engineState(*id), UciProcess::State::Ready, 3000);
+        AnalysisRequest request;
+        request.fen = QStringLiteral("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        request.depth = 4;
+        request.multiPv = 3;
+        request.infinite = false;
+        QSignalSpy infos(&manager, &AnalysisManager::analysisInfo);
+        QSignalSpy finished(&manager, &AnalysisManager::analysisFinished);
+        QSignalSpy hits(&manager, &AnalysisManager::analysisCacheHit);
+        QVERIFY(manager.analyze(request));
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
+        QCOMPARE(infos.count(), 2);
+        infos.clear();
+        QVERIFY(manager.analyze(request));
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 2, 5000);
+        QCOMPARE(infos.count(), 2);
+        QCOMPARE(hits.count(), 0);
+    }
+
+    void stoppedFiniteSearchIsNotCached() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        AnalysisManager manager(nullptr, directory.path());
+        const auto id = manager.addEngine({fakePath, {QStringLiteral("analysis-delay")}, QStringLiteral("Delayed fake")});
+        QVERIFY(id);
+        QTRY_COMPARE_WITH_TIMEOUT(manager.engineState(*id), UciProcess::State::Ready, 3000);
+        AnalysisRequest request;
+        request.fen = QStringLiteral("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        request.depth = 4;
+        request.infinite = false;
+        QSignalSpy infos(&manager, &AnalysisManager::analysisInfo);
+        QSignalSpy finished(&manager, &AnalysisManager::analysisFinished);
+        QSignalSpy hits(&manager, &AnalysisManager::analysisCacheHit);
+        QVERIFY(manager.analyze(request));
+        QTRY_VERIFY_WITH_TIMEOUT(!infos.isEmpty(), 5000);
+        manager.stop();
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 3000);
+        infos.clear();
+        QVERIFY(manager.analyze(request));
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 2, 5000);
+        QVERIFY(!infos.isEmpty());
+        QCOMPARE(hits.count(), 0);
+    }
+
     void analysisQueuePersistsProgressAndPausesAfterRestart() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());

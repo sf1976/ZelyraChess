@@ -1,9 +1,10 @@
 # Changelog
 
-## [0.6.2] – in Arbeit
+## [0.6.2] – 2026-12-17
 
 - SQLite-Metadatenfilter nach Spielern, Elo, ECO, Datum, Ergebnis und Turnier mit stabiler Pagination.
-- Regressionstests für bündige Zugliste, vollständige deutsche/englische Beschriftung sowie Über-Dialog mit Versionsnummer.
+- Release-Suiten prüfen zusätzlich die bündige Zugliste, deutsche/englische Beschriftungen sowie „Hilfe → Über“ mit Versionsnummer.
+- Debug 24/24, Release 25/25, Core-ASan/UBSan 16/16, Weston-Wayland 59/0/3 erwartete Skips und GitHub Actions Run [50013675536](https://github.com/sf1976/ZelyraChess/actions/runs/50013675536) bestanden; [v0.6.2 veröffentlicht](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2).
 
 ## [0.6.1] – 2026-12-17
 

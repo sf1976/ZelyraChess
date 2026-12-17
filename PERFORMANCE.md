@@ -27,6 +27,27 @@ Median: **1,51936 s** bzw. **6.581,70 Partien/s**; Median des vom Benchmark ausg
 
 Der Import-Regressionstest verarbeitet zusätzlich 1.500 PGN-Partien und prüft, dass der Partie-Puffer auf die konfigurierte Höchstgröße begrenzt bleibt.
 
+### Datenbank-Suchbenchmark (ZC-0.6.4)
+
+`database_search_benchmark` erzeugt synthetische PGNs, importiert sie in eine frische SQLite-Datei und misst je 30 Aufrufe einschließlich exakter Gesamttrefferzahl und der standardmäßig begrenzten Ergebnisseite. Erfasst werden exakte Spielersuche, ein selektives Ereignis, ECO und die Stellung nach 1.e4. Reproduktion: `cmake --preset release && cmake --build --preset release --target database_search_benchmark --parallel 2`, danach `build/zelyra-release/database_search_benchmark 100000` oder `1000000`.
+
+Einzelne Release-Läufe auf der oben dokumentierten Referenzhardware, SQLite 3.45.1, Linux Mint 22.3 und GCC 13.3.0. Abfragen wurden direkt nacheinander ausgeführt; Cachezustand nicht separat kontrolliert. Die Eingaben sind synthetisch und enthalten kurze Zweizug-Partien, einen gemeinsamen Spieler und ECO-Code sowie je Partie ein eigenes Ereignis. Die angegebenen p95-Werte sind empirische Werte aus 30 Wiederholungen und keine Stabilitätsgarantie.
+
+| Partien | DB-Größe | Import (s) | Abfrage | Median (ms) | p95 (ms) | Treffer |
+|---:|---:|---:|---|---:|---:|---:|
+| 100.000 | 158.732.288 Byte | 22,956 | Spieler exakt | 147,4 | 194,9 | 100.000 |
+| 100.000 | 158.732.288 Byte | 22,956 | Ereignis exakt | 0,112 | 0,319 | 1 |
+| 100.000 | 158.732.288 Byte | 22,956 | ECO exakt | 138,9 | 262,2 | 100.000 |
+| 100.000 | 158.732.288 Byte | 22,956 | Stellung nach 1.e4 | 433,9 | 654,6 | 100.000 |
+| 1.000.000 | 1.597.530.112 Byte | 403,558 | Spieler exakt | 2.341,4 | 10.097,1 | 1.000.000 |
+| 1.000.000 | 1.597.530.112 Byte | 403,558 | Ereignis exakt | 0,093 | 0,143 | 1 |
+| 1.000.000 | 1.597.530.112 Byte | 403,558 | ECO exakt | 1.482,6 | 1.662,2 | 1.000.000 |
+| 1.000.000 | 1.597.530.112 Byte | 403,558 | Stellung nach 1.e4 | 4.372,7 | 11.189,6 | 1.000.000 |
+
+Für den 1M-Lauf maß der Prozess während des Imports ungefähr 11 MiB RSS in einer punktuellen Beobachtung und während der Suchphase ungefähr 58 MiB. Das ist keine kontinuierliche Peak-Messung. Die Suchlatenzen für breite Filter verfehlen das vorläufige Ziel von p95 <= 500 ms deutlich; der selektive Ereignisfilter erfüllt es in diesem Test. Der Positionssuchpfad wurde im selben Lauf gegen den vorherigen Benchmarklauf verbessert (Median 4,37 s statt 6,43 s), bleibt aber weit außerhalb des Ziels und weist ein hohes p95 auf. Dieser Einzelvergleich ist wegen nicht kontrollierter Cachezustände kein reproduzierbarer Leistungsnachweis.
+
+**Folgerung:** Das Datenbank-Release-Gate bleibt offen. Es fehlen eine verbesserte Suchstrategie für breite Trefferlisten, wiederholte Läufe mit kontrolliertem Cachezustand, Positions-/Filtermessungen bei 10M sowie eine vollständige Speicherprofilierung. Die gemessenen Zielverfehlungen werden nicht als erfüllte Performance-Ziele ausgewiesen.
+
 ### Skalierungsläufe für ZC-0.6.4
 
 Release-Benchmark mit synthetischen Zweizug-Partien, Batchgröße 500 und frischem Prozess/SQLite-Datei pro Lauf. Die fünf Wiederholungen je Größe liefen nacheinander; die OS-Cache-Zustände wurden nicht getrennt und nicht kontrolliert.

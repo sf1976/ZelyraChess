@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.4.3] – unveröffentlicht
+## [0.4.3] – 2026-12-17
 
 - Chess960-Startstellungen nach Scharnagl-Index 0–959; Index 518 bildet die orthodoxe Aufstellung mit expliziter Chess960-Variante ab.
 - Chess960-Rochade behandelt überlappende König-/Turmfelder. Shredder-FEN-Dateirechte sowie SAN- und UCI_Chess960-Notation werden unterstützt.
@@ -10,7 +10,8 @@
 - Hauptvarianten-Zugliste bleibt linksbündig; Einrückung zeigt Abzweigungen statt Partietiefe.
 - Die Sprachwahl steuert auch Zahlen- und Datumsformat; die Oberfläche wird beim Wechsel vollständig neu beschriftet und per GUI-Test auf konsistente deutsche/englische Kernmenüs geprüft.
 - Hilfe-Menü mit „Über ZelyraChess“ zeigt die aus der Build-Version stammende Versionsnummer.
-- Tests für Rochade-Spezialstellungen, PGN/Sitzungs-Roundtrip, Engine-Option und GUI-Einstieg ergänzt. Der Qt-Test für Sprachkonsistenz und den Versionsdialog besteht; die vollständige Release-Verifikation läuft.
+- Tests für Rochade-Spezialstellungen, PGN/Sitzungs-Roundtrip, Engine-Option und GUI-Einstieg ergänzt; Debug, Release/Perft, Core-ASan/UBSan, Fuzzing, X11 und Weston-Wayland bestanden.
+- Veröffentlicht auf GitHub als [v0.4.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.3); GitHub Actions Run [49960281748](https://github.com/sf1976/ZelyraChess/actions/runs/49960281748) erfolgreich.
 
 ## [0.4.2] – 2026-12-17
 

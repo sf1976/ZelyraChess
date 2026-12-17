@@ -2,6 +2,8 @@
 
 **Die erste Foundation-Version einer nativen, offline nutzbaren Schachanwendung für Linux.**
 
+Aktueller Release: [ZelyraChess 0.4.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.3).
+
 ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.4.3 ergänzt Chess960 mit legaler Rochade, Scharnagl-Aufstellungen, Shredder-FEN, PGN-Variantentags und Engine-Unterstützung über UCI_Chess960. Die Zugliste richtet die Hauptvariante bündig aus; Nebenvarianten bleiben erkennbar. Deutsch und Englisch verwenden jeweils passende Beschriftungen sowie Zahlen- und Datumsformate. Partietabs, Variantenbaum, Recovery, FEN-Editor und Qt-freier PGN-Kern bleiben integriert. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt offene Arbeiten.
 
 ## Was heute funktioniert

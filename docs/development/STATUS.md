@@ -14,7 +14,7 @@ Stand: 2026-12-17. **Letzter veröffentlichter Release: [0.6.4](https://github.c
 
 ## Verifizierter Release ZC-0.6.4 – Mehrdatenbank- und Exportgrundlagen
 
-- **Status:** Release-Kandidat vorbereitet; Tag und GitHub-Release werden nach erfolgreichem Release-Workflow erstellt.
+- **Status:** veröffentlicht als [v0.6.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.4); GitHub Actions Run [50168454568](https://github.com/sf1976/ZelyraChess/actions/runs/50168454568) bestand alle Jobs einschließlich Publish.
 - **Implementiert:** SQLite-Schema v4 mit Migration 0004 für gespeicherte Partiefilter und Engine-Analysen; Filter lassen sich je Verbindung validiert speichern, aktualisieren, auflisten und löschen.
 - **Implementiert:** `DatabaseCollection` für mehrere gleichzeitig geöffnete SQLite-Dateien mit Auswahl/Schließen. Das Datenbankmenü speichert zusätzlich einen Katalog mit Hinzufügen, Auswählen und Entfernen von Datenbankdateien.
 - **Implementiert:** gefilterter, speicherschonender PGN-Export mit Größenlimit, Abbruch, privater temporärer Datei, fsync und atomarer Installation.

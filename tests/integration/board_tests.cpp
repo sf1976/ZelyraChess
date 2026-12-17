@@ -1476,13 +1476,14 @@ private slots:
             QCOMPARE(dock->windowTitle(), QString::fromUtf8("Zugliste"));
             // Verify key new translations are present in the compiled QM catalog.
             for (const char* qobjKey : {"Game", "New game", "New Chess960 game…", "New Chess960 game", "Scharnagl position (0–959):", "Undo", "Redo", "Claim draw", "Offer draw", "Resign", "Play against engine…", "Time control…", "Playing strength…", "Pondering", "View", "Help", "About ZelyraChess", "Version %1 (GPL-3.0-only)",
-                                        "Analysis engine and lines", "Evaluation", "Add analysis engine…", "Remove engine", "Analyze with engines", "Stop analyses", "Lines ", "Starting", "Connecting", "Configuring", "Ready", "Stopping", "Failed", "Add analysis engine", "Choose an engine profile:", "Analysis engine name", "The maximum of eight analysis engines has been reached.", "This engine profile is invalid or already added.", "Could not construct the position for multi-engine analysis.", "Could not start multi-engine analysis.", "Analysis engine %1: %2", "PV %1", "Double-click to add this line to the game tree.",
+                                        "Analysis engine and lines", "Evaluation", "Add analysis engine…", "Remove engine", "Analyze with engines", "Analyze full game", "Stop analyses", "Lines ", "Starting", "Connecting", "Configuring", "Ready", "Stopping", "Failed", "Add analysis engine", "Choose an engine profile:", "Analysis engine name", "The maximum of eight analysis engines has been reached.", "This engine profile is invalid or already added.", "Could not construct the position for multi-engine analysis.", "Could not start multi-engine analysis.", "Wait until every analysis engine is ready.", "Could not read the complete game tree.", "The game tree contains an invalid path.", "Could not reconstruct a legal game-tree line.", "Analysis stopped because a position was invalid.", "The analysis engine rejected a full-game analysis request.", "The game changed during full-game analysis.", "Analyzing position %1 of %2…", "Best", "Good", "Inaccuracy", "Mistake", "Blunder", "Full-game analysis", "Move quality uses expected-score loss (centipawns mapped by a logistic curve, or engine WDL when available). Thresholds are heuristic.", "Ply", "Move", "Quality / expected-score loss", "No score", "%1 (%2%)", "Full-game analysis complete.", "Full-game analysis cancelled.", "Analysis engine %1: %2", "PV %1", "Double-click to add this line to the game tree.",
                                         "Flip board", "Dark board", "Application theme", "Language",
                                         "Move history", "Restore game?", "Recovery failed", "Recovery unavailable",
                                         "Evaluation graph", "Shows recorded engine evaluations along the selected game line. Click a point to select its position.", "White +", "Black −", "Move number", "Analyze positions to build the graph"}) {
                 QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey) || QString::fromUtf8(qobjKey) == "ZelyraChess", qobjKey);
             }
             QCOMPARE(window.findChild<QAction*>("actionNewChess960Game")->text(), QString::fromUtf8("Neue Chess960-Partie…"));
+            QCOMPARE(window.findChild<QPushButton*>("analyzeFullGameButton")->text(), QString::fromUtf8("Gesamte Partie analysieren"));
             auto menuTitles = [&window] {
                 QStringList titles;
                 for (const auto* action : window.menuBar()->actions())
@@ -1516,6 +1517,7 @@ private slots:
             QCOMPARE(QLocale().language(), QLocale::English);
             QCOMPARE(QLocale().toString(1234.5, 'f', 1), QString("1,234.5"));
             QCOMPARE(window.findChild<QAction*>("actionNewChess960Game")->text(), QString::fromUtf8("New Chess960 game…"));
+            QCOMPARE(window.findChild<QPushButton*>("analyzeFullGameButton")->text(), QStringLiteral("Analyze full game"));
             QCOMPARE(window.findChild<QAction*>("actionAbout")->text(), QStringLiteral("About ZelyraChess"));
             QCOMPARE(window.statusBar()->currentMessage(), QString("White to move"));
             QCOMPARE(dock->windowTitle(), QString("Move history"));
@@ -1614,6 +1616,55 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(window.board()->game().currentIndex(), std::size_t(2), 3000);
         QCOMPARE(window.board()->sanHistory(), std::vector<std::string>({"d4", "d5"}));
         QCOMPARE(window.board()->game().nodeCount(), std::size_t(3));
+    }
+    void fullGameAnalysisCoversBranchesAndReportsResults() {
+        const auto fake = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        QVERIFY(!fake.isEmpty());
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("full-analysis.ini"), QSettings::IniFormat);
+        GameWindow window(&settings, {});
+        QVERIFY(window.addAnalysisEngineProfile({fake, {}, QStringLiteral("Full-game fake")}));
+        auto* tree = window.findChild<QTreeWidget*>("multiEngineAnalysis"); QVERIFY(tree);
+        QTRY_COMPARE_WITH_TIMEOUT(tree->topLevelItemCount(), 1, 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(tree->topLevelItem(0)->text(0).contains(QStringLiteral("Ready")), 3000);
+        auto& game = window.board()->game();
+        const auto e4 = zelyrachess::notation::parseUci(game.position(), "e2e4"); QVERIFY(e4);
+        QVERIFY(window.board()->playMove(*e4));
+        const auto e5 = zelyrachess::notation::parseUci(game.position(), "e7e5"); QVERIFY(e5);
+        QVERIFY(window.board()->playMove(*e5));
+        window.board()->undo();
+        const auto c5 = zelyrachess::notation::parseUci(game.position(), "c7c5"); QVERIFY(c5);
+        QVERIFY(window.board()->playMove(*c5));
+        QCOMPARE(game.nodeCount(), std::size_t(4));
+        auto* analyze = window.findChild<QPushButton*>("analyzeFullGameButton"); QVERIFY(analyze);
+        analyze->click();
+        QTRY_VERIFY_WITH_TIMEOUT(window.findChild<QDialog*>("fullGameAnalysisDialog") != nullptr, 5000);
+        auto* results = window.findChild<QTableWidget*>("fullGameAnalysisResults"); QVERIFY(results);
+        QTRY_COMPARE_WITH_TIMEOUT(results->rowCount(), 3, 1000);
+        QCOMPARE(results->item(0, 0)->text(), QStringLiteral("1"));
+        QCOMPARE(results->item(2, 0)->text(), QStringLiteral("2"));
+        QVERIFY(!results->item(0, 4)->text().isEmpty());
+        QVERIFY(analyze->isEnabled());
+    }
+    void fullGameAnalysisCanBeCancelled() {
+        const auto fake = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        QVERIFY(!fake.isEmpty());
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("cancel-analysis.ini"), QSettings::IniFormat);
+        GameWindow window(&settings, {});
+        QVERIFY(window.addAnalysisEngineProfile({fake, {}, QStringLiteral("Cancel fake")}));
+        auto* tree = window.findChild<QTreeWidget*>("multiEngineAnalysis"); QVERIFY(tree);
+        QTRY_COMPARE_WITH_TIMEOUT(tree->topLevelItemCount(), 1, 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(tree->topLevelItem(0)->text(0).contains(QStringLiteral("Ready")), 3000);
+        auto* analyze = window.findChild<QPushButton*>("analyzeFullGameButton"); QVERIFY(analyze);
+        auto* stop = window.findChild<QPushButton*>("stopAnalysesButton"); QVERIFY(stop);
+        analyze->click();
+        QVERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("Analyzing position")));
+        stop->click();
+        QVERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("cancelled")));
+        QTest::qWait(150);
+        QVERIFY(analyze->isEnabled());
+        QVERIFY(window.findChild<QDialog*>("fullGameAnalysisDialog") == nullptr);
     }
     void wdlAnalysisBuildsEvaluationGraph() {
         const auto fake = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");

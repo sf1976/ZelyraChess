@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.2] – 2026-12-17
+
+- Mehr-Engine-Vollpartieanalyse über den vollständigen Variantenbaum, mit asynchronem Fortschritt und Abbruch.
+- Zugqualität vergleicht erwartete Punkte aus Spielerperspektive; UCI-WDL wird nur bei beiden Stellungen gemeinsam verwendet, sonst eine dokumentierte Centipawn-Heuristik. Mattwerte und ungenaue Grenzen bleiben typisiert.
+- Bericht zeigt Engine, Halbzug, Bewertung, geschätzten Punktverlust und heuristische Einordnung; fehlende Bewertungen bleiben als nicht verfügbar gekennzeichnet.
+- Unit- und GUI-Regressionen für Score-Perspektive, Matt, WDL, Bounds und Analyse mehrerer Varianten ergänzt.
+- Lokal verifiziert auf Linux Mint 22.3, GCC 13.3, Qt 6.4.2: Debug 21/21, Release 22/22 inkl. `perft_deep`, Core-ASan/UBSan 13/13. Nach der letzten GUI-Speicheroptimierung bestanden die gezielten Debug- und Release-Tests (Board, AnalysisManager, MoveQuality) jeweils 3/3 sowie GUI-ASan/UBSan 2/2. X11: 59 bestanden/2 erwartete Skips; Weston-Wayland: 58 bestanden/3 erwartete Skips. FEN 100.000, Sitzung 50.000 und PGN 50.000 libFuzzer-Eingaben ohne Fund. 277 deutsche Übersetzungen vollständig. GitHub-Releaseworkflow steht noch aus.
+
 ## [0.5.1] – 2026-12-17
 
 - Bewertungsgraph für tatsächlich analysierte Knoten der ausgewählten Variantenlinie; fehlende Stellungen bleiben als Lücken sichtbar, Klicks navigieren zum Partieknoten.

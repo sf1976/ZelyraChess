@@ -1,10 +1,10 @@
-# ZelyraChess 0.5.1
+# ZelyraChess 0.5.2
 
 **Die erste Foundation-Version einer nativen, offline nutzbaren Schachanwendung für Linux.**
 
-Aktueller Release: [ZelyraChess 0.5.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.1). Die fortlaufende Entwicklung folgt der [Roadmap](ROADMAP.md).
+Aktueller Release: [ZelyraChess 0.5.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.2). Die fortlaufende Entwicklung folgt der [Roadmap](ROADMAP.md).
 
-ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.5.1 ergänzt einen Bewertungsgraphen mit echten Engine-Messpunkten, WDL-Anzeige und klar getrennter Weißperspektive für Centipawn- und Mattwerte. Bis zu acht zusätzliche UCI-Engines können parallel analysieren; Varianten lassen sich in den Partienbaum übernehmen.
+ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.5.2 ergänzt eine vollständige Analyse von Haupt- und Nebenvarianten, eine sichtbare Zugqualitätsheuristik sowie einen Bericht zu Bewertung und erwarteten Punkten. Bis zu acht zusätzliche UCI-Engines können parallel analysieren; Varianten lassen sich in den Partienbaum übernehmen.
 
 Chess960, Variantenbaum, Partietabs, automatische Wiederherstellung, FEN-Editor und Qt-freier PGN-Kern bleiben integriert. Die Zugliste richtet die Hauptvariante bündig aus; Nebenvarianten bleiben erkennbar. Deutsch und Englisch verwenden jeweils passende Beschriftungen sowie Zahlen- und Datumsformate. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt offene Arbeiten.
 
@@ -34,7 +34,7 @@ Chess960, Variantenbaum, Partietabs, automatische Wiederherstellung, FEN-Editor 
 
 ## Veröffentlicht und geprüft
 
-ZelyraChess 0.5.1 ist als [GitHub-Release](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.1) verfügbar. Debug, Release/Perft, Sanitizer, Parser-Fuzzing, Weston-Wayland und der Publish-Job bestanden in [GitHub Actions](https://github.com/sf1976/ZelyraChess/actions/runs/49974150933). Detaillierte Befehle und bekannte Prüflücken stehen in [docs/development/STATUS.md](docs/development/STATUS.md).
+ZelyraChess 0.5.2 ist als [GitHub-Release](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.2) verfügbar. Prüfergebnisse und bekannte Grenzen stehen in [docs/development/STATUS.md](docs/development/STATUS.md).
 
 **Noch nicht vorhanden:** Turnierplaner, parallele Engine-Partien, PGN-Dateiverwaltung in der GUI, Datenbank, vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen und Distributionspakete (DEB/AppImage/Flatpak). Uhrstände werden bei Absturz-Wiederherstellung noch nicht gespeichert. Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
 

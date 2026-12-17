@@ -349,6 +349,7 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Add analysis engine…</source><translation>Analyse-Engine hinzufügen…</translation></message>
     <message><source>Remove engine</source><translation>Engine entfernen</translation></message>
     <message><source>Analyze with engines</source><translation>Mit Engines analysieren</translation></message>
+    <message><source>Analyze full game</source><translation>Gesamte Partie analysieren</translation></message>
     <message><source>Stop analyses</source><translation>Analysen stoppen</translation></message>
     <message><source>Lines </source><translation>Varianten </translation></message>
     <message><source>Connecting</source><translation>Verbindung wird hergestellt</translation></message>
@@ -360,6 +361,29 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>This engine profile is invalid or already added.</source><translation>Dieses Engine-Profil ist ungültig oder bereits hinzugefügt.</translation></message>
     <message><source>Could not construct the position for multi-engine analysis.</source><translation>Die Stellung für die Mehr-Engine-Analyse konnte nicht erstellt werden.</translation></message>
     <message><source>Could not start multi-engine analysis.</source><translation>Die Mehr-Engine-Analyse konnte nicht gestartet werden.</translation></message>
+    <message><source>Wait until every analysis engine is ready.</source><translation>Warte, bis alle Analyse-Engines bereit sind.</translation></message>
+    <message><source>Could not read the complete game tree.</source><translation>Der vollständige Variantenbaum konnte nicht gelesen werden.</translation></message>
+    <message><source>The game tree contains an invalid path.</source><translation>Der Variantenbaum enthält einen ungültigen Pfad.</translation></message>
+    <message><source>Could not reconstruct a legal game-tree line.</source><translation>Eine legale Partievariante konnte nicht rekonstruiert werden.</translation></message>
+    <message><source>Analysis stopped because a position was invalid.</source><translation>Die Analyse wurde wegen einer ungültigen Stellung angehalten.</translation></message>
+    <message><source>The analysis engine rejected a full-game analysis request.</source><translation>Die Analyse-Engine hat den Auftrag zur vollständigen Partienanalyse abgelehnt.</translation></message>
+    <message><source>No analysis engines remain available.</source><translation>Es ist keine Analyse-Engine mehr verfügbar.</translation></message>
+    <message><source>The game changed during full-game analysis.</source><translation>Die Partie wurde während der Vollpartieanalyse geändert.</translation></message>
+    <message><source>Analyzing position %1 of %2…</source><translation>Stellung %1 von %2 wird analysiert…</translation></message>
+    <message><source>Best</source><translation>Optimal</translation></message>
+    <message><source>Good</source><translation>Gut</translation></message>
+    <message><source>Inaccuracy</source><translation>Ungenauigkeit</translation></message>
+    <message><source>Mistake</source><translation>Fehler</translation></message>
+    <message><source>Blunder</source><translation>Grober Fehler</translation></message>
+    <message><source>Full-game analysis</source><translation>Partieanalyse</translation></message>
+    <message><source>Move quality uses expected-score loss (centipawns mapped by a logistic curve, or engine WDL when available). Thresholds are heuristic.</source><translation>Die Zugqualität basiert auf dem Verlust der erwarteten Punkte (Centipawns werden über eine logistische Kurve umgerechnet; verfügbare Engine-WDL-Werte werden bevorzugt). Die Grenzwerte sind Näherungen.</translation></message>
+    <message><source>Ply</source><translation>Halbzug</translation></message>
+    <message><source>Move</source><translation>Zug</translation></message>
+    <message><source>Quality / expected-score loss</source><translation>Zugqualität / Verlust erwarteter Punkte</translation></message>
+    <message><source>No score</source><translation>Keine Bewertung</translation></message>
+    <message><source>%1 (%2%)</source><translation>%1 (%2 %)</translation></message>
+    <message><source>Full-game analysis complete.</source><translation>Partieanalyse abgeschlossen.</translation></message>
+    <message><source>Full-game analysis cancelled.</source><translation>Partieanalyse abgebrochen.</translation></message>
     <message><source>Analysis engine %1: %2</source><translation>Analyse-Engine %1: %2</translation></message>
     <message><source>PV %1</source><translation>Variante %1</translation></message>
     <message><source>Double-click to add this line to the game tree.</source><translation>Doppelklicken, um diese Variante in den Partienbaum zu übernehmen.</translation></message>

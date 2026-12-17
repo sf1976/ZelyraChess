@@ -1630,7 +1630,8 @@ private slots:
         analyze->click();
         auto* score = window.findChild<QLabel*>("engineScore"); QVERIFY(score);
         QTRY_VERIFY_WITH_TIMEOUT(score->text().contains(QStringLiteral("32.0/41.0/27.0% W/D/L")), 3000);
-        auto* graph = window.findChild<zelyrachess::ui::EvaluationGraph*>("evaluationGraph"); QVERIFY(graph);
+        auto* graphWidget = window.findChild<QWidget*>("evaluationGraph"); QVERIFY(graphWidget);
+        auto* graph = static_cast<zelyrachess::ui::EvaluationGraph*>(graphWidget);
         QTRY_COMPARE_WITH_TIMEOUT(graph->sampleCount(), std::size_t(1), 3000);
         const auto point = graph->pointForNodeId(0); QVERIFY(point);
         QTest::mouseClick(graph, Qt::LeftButton, Qt::NoModifier, point->toPoint());

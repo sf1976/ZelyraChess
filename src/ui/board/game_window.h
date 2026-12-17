@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 30600)
-Total output lines: 2107
-
 #pragma once
 #include "ui/board/board.h"
 #include "ui/board/evaluation_graph.h"
@@ -1019,7 +1016,44 @@ private:
     void expireClock(char flaggedSide) {
         clock_.stop(clockNow());
         const auto outcome = board_->game().status().outcome;
-        clockResult_ = outcome == zelyrachess::game::Outcome::InsufficientMateria…600 tokens truncated… option.has_value();
+        clockResult_ = outcome == zelyrachess::game::Outcome::InsufficientMaterial || outcome == zelyrachess::game::Outcome::DeadPosition
+            ? tr("Draw on time: the opponent cannot mate")
+            : tr("%1 loses on time").arg(flaggedSide == 'w' ? tr("White") : tr("Black"));
+        statusBar()->showMessage(clockResult_);
+        rememberClockForTab(board_, false);
+        board_->setEnabled(false);
+        if (engine_.isSearching()) (void)engine_.stopSearch();
+        if (mode_ == Mode::EngineMatch) engineMatch_.stop();
+        updateActions();
+        updateClockDisplay();
+    }
+    void offerDraw() {
+        if (mode_ != Mode::Local || board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing) return;
+        if (QMessageBox::question(this,tr("Offer draw"),tr("Both players agree to end this game as a draw?"),
+                QMessageBox::Yes|QMessageBox::No,QMessageBox::No) != QMessageBox::Yes) return;
+        (void)board_->finishGame(zelyrachess::game::Outcome::DrawAgreed);
+        board_->setEnabled(false); updateActions();
+    }
+    void resign() {
+        if (board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing) return;
+        const char side = mode_ == Mode::Engine ? humanSide_ : board_->game().position().sideToMove();
+        const auto color = side == 'w' ? tr("White") : tr("Black");
+        if (QMessageBox::question(this,tr("Resign"),tr("%1 resigns. End the game?").arg(color),
+                QMessageBox::Yes|QMessageBox::No,QMessageBox::No) != QMessageBox::Yes) return;
+        (void)board_->finishGame(side == 'w' ? zelyrachess::game::Outcome::WhiteResigned : zelyrachess::game::Outcome::BlackResigned);
+        board_->setEnabled(false);
+        if (engine_.isSearching()) (void)engine_.stopSearch();
+        mode_ = Mode::Local; updateModeLabel(); updateActions();
+    }
+    std::optional<QString> advertisedOption(const QString& wantedName, zelyrachess::engine::UciOption::Type type) const {
+        for (auto it=engine_.options().cbegin();it!=engine_.options().cend();++it)
+            if (it.key().compare(wantedName,Qt::CaseInsensitive)==0 && it->type==type) return it.key();
+        return std::nullopt;
+    }
+    void updatePonderAvailability() {
+        if (!ponderAction_) return;
+        const auto option=advertisedOption(QStringLiteral("Ponder"),zelyrachess::engine::UciOption::Type::Check);
+        const bool available=engine_.state()==zelyrachess::engine::UciProcess::State::Ready && option.has_value();
         ponderAction_->setEnabled(available && !engine_.isSearching());
         if (available && !engine_.isSearching()) {
             const auto key=engineOptionSettingKey(*option);

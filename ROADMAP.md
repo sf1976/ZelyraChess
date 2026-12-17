@@ -75,7 +75,7 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 
 **Abhängigkeiten:** 0.4.
 
-- [ ] 0.5.0 MultiPV, mehrere Engines, klickbare Hauptvarianten
+- [x] 0.5.0 MultiPV, mehrere Engines, klickbare Hauptvarianten (lokale Debug/Release/Perft/GUI-ASan/UBSan-, X11- und Wayland-Gates sowie GitHub Actions Run `49968047823` erfolgreich; veröffentlicht als [v0.5.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.0))
 - [ ] 0.5.1 Bewertungsgraph, WDL, Mattwerte, eindeutige Weißperspektive
 - [ ] 0.5.2 Vollpartieanalyse, kritische Stellungen, Fehlerklassifikation
 - [ ] 0.5.3 persistente Analysewarteschlange, Pause/Abbruch/Fortsetzung

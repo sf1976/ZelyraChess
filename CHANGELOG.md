@@ -9,7 +9,7 @@
 - Hinzufügen/Entfernen mehrerer Engines, maximal acht zusätzliche Prozesse, Chess960-Optionsprüfung und kontrolliertes Prozessende.
 - Wiederholte UCI-Stop-Anforderungen werden unterdrückt, damit ein direkt folgender Suchauftrag nicht durch ein verspätetes `bestmove` beendet wird.
 - Fake-Engine-Tests für MultiPV-Grenzen, mehrere Prozesse, Abbruch, veraltete Ergebnisse, ungültige Aufträge und Engine-Absturz ergänzt.
-- Der Release-Workflow veröffentlicht den GitHub-Tag erst nach erfolgreichem vollständigem CI-Lauf.
+- Veröffentlicht als [v0.5.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.0); GitHub Actions Run [49968047823](https://github.com/sf1976/ZelyraChess/actions/runs/49968047823) einschließlich Publish erfolgreich.
 
 ## [0.4.3] – 2026-12-17
 

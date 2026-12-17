@@ -88,6 +88,6 @@ Die vollständige Schachregelkonformität, die Erreichbarkeit importierter Stell
 
 ## Mitwirken und Dokumentation
 
-[Mitwirken](CONTRIBUTING.md) · [Architektur](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Tests](TESTING.md) · [Sicherheit](SECURITY.md) · [Drittanbieter-Lizenzen](THIRD_PARTY_LICENSES.md)
+[Benutzerhandbuch: Mehrere Engines analysieren](docs/user-guide/analysis.md) · [Mitwirken](CONTRIBUTING.md) · [Architektur](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Tests](TESTING.md) · [Sicherheit](SECURITY.md) · [Drittanbieter-Lizenzen](THIRD_PARTY_LICENSES.md)
 
 ZelyraChess steht unter der [GNU General Public License, Version 3.0 only](LICENSE). Rechte und Lizenzbedingungen zusätzlich eingebundener Komponenten werden im Lizenzinventar dokumentiert.

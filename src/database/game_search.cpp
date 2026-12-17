@@ -3,10 +3,17 @@
 #include <sqlite3.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
+#include <cerrno>
 #include <chrono>
+#include <cstdio>
+#include <fcntl.h>
 #include <limits>
+#include <system_error>
 #include <string_view>
+#include <unistd.h>
+#include <utility>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -39,7 +46,7 @@ private:
     int code_ = SQLITE_ERROR;
 };
 
-std::optional<DatabaseError> bind(Statement& statement, const std::vector<Parameter>& parameters) {
+std::optional<DatabaseError> bindParameters(Statement& statement, const std::vector<Parameter>& parameters) {
     int index = 1;
     for (const auto& parameter : parameters) {
         const int result = std::visit([&](const auto& value) {
@@ -82,6 +89,34 @@ bool validDate(const std::string& value) {
     return std::chrono::year_month_day{std::chrono::year{year},
         std::chrono::month{static_cast<unsigned>(month)}, std::chrono::day{static_cast<unsigned>(day)}}.ok();
 }
+
+bool samePath(const std::filesystem::path& left, const std::filesystem::path& right) {
+    std::error_code ec;
+    if (std::filesystem::exists(left, ec) && !ec && std::filesystem::exists(right, ec) && !ec)
+        return std::filesystem::equivalent(left, right, ec) && !ec;
+    const auto absoluteLeft = std::filesystem::absolute(left, ec).lexically_normal();
+    if (ec) return left.lexically_normal() == right.lexically_normal();
+    const auto absoluteRight = std::filesystem::absolute(right, ec).lexically_normal();
+    return ec ? absoluteLeft == right.lexically_normal() : absoluteLeft == absoluteRight;
+}
+
+struct StagedExport final {
+    std::filesystem::path path;
+    int descriptor = -1;
+
+    ~StagedExport() { discard(); }
+    void discard() noexcept {
+        if (descriptor >= 0) {
+            ::close(descriptor);
+            descriptor = -1;
+        }
+        if (!path.empty()) {
+            std::error_code ignored;
+            std::filesystem::remove(path, ignored);
+            path.clear();
+        }
+    }
+};
 
 std::optional<std::string> validate(const GameSearchOptions& options) {
     if (options.limit == 0 || options.limit > 10'000 || options.offset > static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max()))
@@ -141,6 +176,279 @@ std::string makeWhere(const GameSearchOptions& options, std::vector<Parameter>& 
 
 } // namespace
 
+std::optional<DatabaseError> Database::saveGameFilter(std::string_view name, const GameSearchOptions& options) {
+    if (!handle_) return DatabaseError{ErrorCode::InvalidState, SQLITE_MISUSE, "Database is not open."};
+    if (name.empty() || name.size() > 128 || name.find('\0') != std::string_view::npos)
+        return DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Filter name must contain 1 to 128 bytes."};
+    if (const auto invalid = validate(options))
+        return DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, *invalid};
+    constexpr const char* sql =
+        "INSERT INTO saved_game_filters(name,player_name,minimum_elo,maximum_elo,eco,date_from,date_to,result,event_name) "
+        "VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(name) DO UPDATE SET player_name=excluded.player_name,"
+        "minimum_elo=excluded.minimum_elo,maximum_elo=excluded.maximum_elo,eco=excluded.eco,"
+        "date_from=excluded.date_from,date_to=excluded.date_to,result=excluded.result,event_name=excluded.event_name";
+    sqlite3_stmt* statement = nullptr;
+    if (sqlite3_prepare_v2(handle_, sql, -1, &statement, nullptr) != SQLITE_OK)
+        return DatabaseError{ErrorCode::Sqlite, sqlite3_errcode(handle_), "Could not prepare saved-filter update: " + std::string(sqlite3_errmsg(handle_))};
+    const auto bindText = [&](int index, const std::optional<std::string>& value) {
+        return value ? sqlite3_bind_text64(statement, index, value->data(), value->size(), SQLITE_TRANSIENT, SQLITE_UTF8)
+                     : sqlite3_bind_null(statement, index);
+    };
+    const auto bindInt = [&](int index, const std::optional<int>& value) {
+        return value ? sqlite3_bind_int(statement, index, *value) : sqlite3_bind_null(statement, index);
+    };
+    std::string ownedName(name);
+    int code = sqlite3_bind_text64(statement, 1, ownedName.data(), ownedName.size(), SQLITE_TRANSIENT, SQLITE_UTF8);
+    if (code == SQLITE_OK) code = bindText(2, options.playerName);
+    if (code == SQLITE_OK) code = bindInt(3, options.minimumElo);
+    if (code == SQLITE_OK) code = bindInt(4, options.maximumElo);
+    if (code == SQLITE_OK) code = bindText(5, options.eco);
+    if (code == SQLITE_OK) code = bindText(6, options.dateFrom);
+    if (code == SQLITE_OK) code = bindText(7, options.dateTo);
+    if (code == SQLITE_OK) code = bindText(8, options.result);
+    if (code == SQLITE_OK) code = bindText(9, options.eventName);
+    if (code == SQLITE_OK) code = sqlite3_step(statement);
+    sqlite3_finalize(statement);
+    if (code != SQLITE_DONE)
+        return DatabaseError{ErrorCode::Sqlite, code, "Could not save search filter: " + std::string(sqlite3_errmsg(handle_))};
+    return std::nullopt;
+}
+
+SavedGameFilterReport Database::savedGameFilters() const {
+    SavedGameFilterReport report;
+    if (!handle_) {
+        report.error = DatabaseError{ErrorCode::InvalidState, SQLITE_MISUSE, "Database is not open."};
+        return report;
+    }
+    constexpr const char* sql = "SELECT id,name,player_name,minimum_elo,maximum_elo,eco,date_from,date_to,result,event_name "
+                                "FROM saved_game_filters ORDER BY name COLLATE NOCASE,id";
+    sqlite3_stmt* statement = nullptr;
+    if (sqlite3_prepare_v2(handle_, sql, -1, &statement, nullptr) != SQLITE_OK) {
+        report.error = DatabaseError{ErrorCode::Sqlite, sqlite3_errcode(handle_), "Could not read saved filters: " + std::string(sqlite3_errmsg(handle_))};
+        return report;
+    }
+    auto text = [statement](int index) -> std::optional<std::string> {
+        if (sqlite3_column_type(statement, index) == SQLITE_NULL) return std::nullopt;
+        const auto* value = sqlite3_column_text(statement, index);
+        const int length = sqlite3_column_bytes(statement, index);
+        return std::string(reinterpret_cast<const char*>(value), static_cast<std::size_t>(std::max(length, 0)));
+    };
+    while (true) {
+        const int code = sqlite3_step(statement);
+        if (code == SQLITE_DONE) break;
+        if (code != SQLITE_ROW) {
+            report.filters.clear();
+            report.error = DatabaseError{ErrorCode::Sqlite, code, "Could not read saved filters: " + std::string(sqlite3_errmsg(handle_))};
+            break;
+        }
+        SavedGameFilter filter;
+        filter.id = sqlite3_column_int64(statement, 0);
+        const auto filterName = text(1);
+        filter.name = filterName.value_or("");
+        filter.options.playerName = text(2);
+        if (sqlite3_column_type(statement, 3) != SQLITE_NULL) filter.options.minimumElo = sqlite3_column_int(statement, 3);
+        if (sqlite3_column_type(statement, 4) != SQLITE_NULL) filter.options.maximumElo = sqlite3_column_int(statement, 4);
+        filter.options.eco = text(5);
+        filter.options.dateFrom = text(6);
+        filter.options.dateTo = text(7);
+        filter.options.result = text(8);
+        filter.options.eventName = text(9);
+        if (const auto invalid = validate(filter.options); invalid || filter.id <= 0 || filter.name.empty()) {
+            report.filters.clear();
+            report.error = DatabaseError{ErrorCode::CorruptDatabase, SQLITE_CORRUPT, "Saved filter contains invalid criteria."};
+            break;
+        }
+        report.filters.push_back(std::move(filter));
+    }
+    sqlite3_finalize(statement);
+    return report;
+}
+
+std::optional<DatabaseError> Database::deleteGameFilter(std::int64_t id) {
+    if (!handle_) return DatabaseError{ErrorCode::InvalidState, SQLITE_MISUSE, "Database is not open."};
+    if (id <= 0) return DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Saved-filter ID must be positive."};
+    Statement statement(handle_, "DELETE FROM saved_game_filters WHERE id=?");
+    if (!statement.ready()) return statement.error("Could not prepare saved-filter deletion");
+    if (sqlite3_bind_int64(statement.get(), 1, id) != SQLITE_OK || sqlite3_step(statement.get()) != SQLITE_DONE)
+        return statement.error("Could not delete saved filter");
+    if (sqlite3_changes(handle_) == 0)
+        return DatabaseError{ErrorCode::InvalidArgument, SQLITE_NOTFOUND, "Saved filter does not exist."};
+    return std::nullopt;
+}
+
+PgnExportReport Database::exportPgnFile(const std::filesystem::path& destination,
+                                        const GameSearchOptions& options,
+                                        const PgnExportOptions& exportOptions) {
+    PgnExportReport report;
+    const auto fail = [&](ErrorCode code, int sqliteCode, std::string message) {
+        report.error = DatabaseError{code, sqliteCode, std::move(message)};
+    };
+    if (!handle_) { fail(ErrorCode::InvalidState, SQLITE_MISUSE, "Database is not open."); return report; }
+    if (destination.empty() || samePath(path_, destination)) {
+        fail(ErrorCode::InvalidPath, SQLITE_MISUSE, "PGN export destination must be a non-empty path distinct from the database.");
+        return report;
+    }
+    if (exportOptions.maximumOutputBytes == 0) {
+        fail(ErrorCode::InvalidArgument, SQLITE_MISUSE, "PGN export size limit must be positive.");
+        return report;
+    }
+    if (const auto invalid = validate(options)) { fail(ErrorCode::InvalidArgument, SQLITE_MISUSE, *invalid); return report; }
+
+    std::vector<Parameter> parameters;
+    const auto where = makeWhere(options, parameters);
+    Statement query(handle_, "SELECT g.pgn FROM games g LEFT JOIN players wp ON wp.id=g.white_player_id "
+                             "LEFT JOIN players bp ON bp.id=g.black_player_id LEFT JOIN events e ON e.id=g.event_id" + where +
+                             " ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC");
+    if (!query.ready()) { fail(ErrorCode::Sqlite, sqlite3_errcode(handle_), "Could not prepare PGN export query: " + std::string(sqlite3_errmsg(handle_))); return report; }
+    if (const auto bindError = bindParameters(query, parameters)) { report.error = bindError; return report; }
+
+    const auto parent = destination.has_parent_path() ? destination.parent_path() : std::filesystem::current_path();
+    std::error_code fsError;
+    if (!std::filesystem::is_directory(parent, fsError) || fsError) {
+        fail(ErrorCode::InvalidPath, fsError.value(), "PGN export directory does not exist."); return report;
+    }
+    static std::atomic<std::uint64_t> temporarySequence{0};
+    StagedExport staged;
+    for (int attempt = 0; attempt < 100; ++attempt) {
+        auto temporary = destination;
+        temporary += ".zelyra-export-" + std::to_string(static_cast<long long>(::getpid())) + "-" +
+                     std::to_string(temporarySequence.fetch_add(1, std::memory_order_relaxed));
+        const int descriptor = ::open(temporary.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+        if (descriptor >= 0) {
+            staged.path = std::move(temporary);
+            staged.descriptor = descriptor;
+            break;
+        }
+        if (errno != EEXIST) break;
+    }
+    if (staged.descriptor < 0) { fail(ErrorCode::Backup, errno, "Could not create a private temporary PGN file."); return report; }
+    const auto writeAll = [&](std::string_view bytes) -> bool {
+        std::size_t offset = 0;
+        while (offset < bytes.size()) {
+            const auto written = ::write(staged.descriptor, bytes.data() + offset, bytes.size() - offset);
+            if (written < 0 && errno == EINTR) continue;
+            if (written <= 0) return false;
+            offset += static_cast<std::size_t>(written);
+        }
+        return true;
+    };
+    std::uint64_t total = 0;
+    bool previousEndsWithNewline = false;
+    while (true) {
+        bool cancel = false;
+        try {
+            cancel = exportOptions.shouldCancel && exportOptions.shouldCancel(report.gamesWritten);
+        } catch (...) {
+            fail(ErrorCode::InvalidArgument, SQLITE_ABORT, "PGN export cancellation callback failed.");
+            return report;
+        }
+        if (cancel) {
+            report.cancelled = true;
+            return report;
+        }
+        const int code = sqlite3_step(query.get());
+        if (code == SQLITE_DONE) break;
+        if (code != SQLITE_ROW) {
+            fail(ErrorCode::Sqlite, code, "Could not read PGN export data: " + std::string(sqlite3_errmsg(handle_)));
+            return report;
+        }
+        const auto* data = sqlite3_column_text(query.get(), 0);
+        const int length = sqlite3_column_bytes(query.get(), 0);
+        if (!data || length <= 0) continue;
+        const std::string_view pgn(reinterpret_cast<const char*>(data), static_cast<std::size_t>(length));
+        const std::uint64_t separatorBytes = report.gamesWritten == 0 ? 0 : (previousEndsWithNewline ? 1 : 2);
+        if (pgn.size() > exportOptions.maximumOutputBytes - total ||
+            separatorBytes > exportOptions.maximumOutputBytes - total - pgn.size()) {
+            fail(ErrorCode::InvalidArgument, SQLITE_TOOBIG, "PGN export exceeds the configured output size limit.");
+            return report;
+        }
+        if (report.gamesWritten > 0) {
+            const std::string_view separator = previousEndsWithNewline ? "\n" : "\n\n";
+            if (!writeAll(separator)) { fail(ErrorCode::Backup, errno, "Could not write PGN export separator."); return report; }
+            total += separator.size();
+        }
+        if (!writeAll(pgn)) { fail(ErrorCode::Backup, errno, "Could not write PGN export data."); return report; }
+        total += pgn.size();
+        previousEndsWithNewline = pgn.back() == '\n';
+        ++report.gamesWritten;
+    }
+    if (report.gamesWritten > 0 && !previousEndsWithNewline) {
+        if (total >= exportOptions.maximumOutputBytes || !writeAll("\n")) {
+            fail(total >= exportOptions.maximumOutputBytes ? ErrorCode::InvalidArgument : ErrorCode::Backup,
+                 total >= exportOptions.maximumOutputBytes ? SQLITE_TOOBIG : errno,
+                 total >= exportOptions.maximumOutputBytes ? "PGN export exceeds the configured output size limit."
+                                                           : "Could not terminate final PGN record.");
+            return report;
+        }
+        ++total;
+    }
+    if (::fsync(staged.descriptor) != 0) { fail(ErrorCode::Backup, errno, "Could not flush PGN export data."); return report; }
+    if (::close(staged.descriptor) != 0) { staged.descriptor = -1; fail(ErrorCode::Backup, errno, "Could not close PGN export data."); return report; }
+    staged.descriptor = -1;
+    if (::rename(staged.path.c_str(), destination.c_str()) != 0) {
+        fail(ErrorCode::Backup, errno, "Could not atomically install PGN export."); return report;
+    }
+    staged.path.clear();
+    report.bytesWritten = total;
+    return report;
+}
+
+PgnVisitReport Database::visitGamePgns(const GameSearchOptions& options,
+    const std::function<bool(std::int64_t gameId, std::string_view pgn)>& visitor) const {
+    PgnVisitReport report;
+    if (!handle_) {
+        report.error = DatabaseError{ErrorCode::InvalidState, SQLITE_MISUSE, "Database is not open."};
+        return report;
+    }
+    if (!visitor) {
+        report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "PGN visitor callback is empty."};
+        return report;
+    }
+    if (const auto invalid = validate(options)) {
+        report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, *invalid};
+        return report;
+    }
+    std::vector<Parameter> parameters;
+    const auto where = makeWhere(options, parameters);
+    Statement query(handle_, "SELECT g.id,g.pgn FROM games g LEFT JOIN players wp ON wp.id=g.white_player_id "
+                             "LEFT JOIN players bp ON bp.id=g.black_player_id LEFT JOIN events e ON e.id=g.event_id" + where +
+                             " ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC");
+    if (!query.ready()) {
+        report.error = query.error("Could not prepare PGN visitor query");
+        return report;
+    }
+    if (const auto failure = bindParameters(query, parameters)) {
+        report.error = failure;
+        return report;
+    }
+    while (true) {
+        const int code = sqlite3_step(query.get());
+        if (code == SQLITE_DONE) break;
+        if (code != SQLITE_ROW) {
+            report.error = query.error("Could not read PGN visitor result");
+            return report;
+        }
+        const auto* data = sqlite3_column_text(query.get(), 1);
+        const int length = sqlite3_column_bytes(query.get(), 1);
+        const std::string_view pgn = data && length > 0
+            ? std::string_view(reinterpret_cast<const char*>(data), static_cast<std::size_t>(length))
+            : std::string_view{};
+        bool keepGoing = false;
+        try {
+            keepGoing = visitor(sqlite3_column_int64(query.get(), 0), pgn);
+        } catch (...) {
+            report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_ABORT, "PGN visitor callback failed."};
+            return report;
+        }
+        if (!keepGoing) {
+            report.cancelled = true;
+            return report;
+        }
+        ++report.gamesVisited;
+    }
+    return report;
+}
+
 GameSearchReport Database::searchGames(const GameSearchOptions& options) const {
     GameSearchReport report;
     if (!handle_) {
@@ -156,7 +464,7 @@ GameSearchReport Database::searchGames(const GameSearchOptions& options) const {
     const auto where = makeWhere(options, parameters);
     Statement count(handle_, "SELECT count(*) FROM games g" + where);
     if (!count.ready()) { report.error = count.error("Could not prepare game count query"); return report; }
-    if (const auto failure = bind(count, parameters)) { report.error = failure; return report; }
+    if (const auto failure = bindParameters(count, parameters)) { report.error = failure; return report; }
     if (sqlite3_step(count.get()) != SQLITE_ROW) { report.error = count.error("Could not count matching games"); return report; }
     report.totalMatches = sqlite3_column_int64(count.get(), 0);
 
@@ -167,7 +475,7 @@ GameSearchReport Database::searchGames(const GameSearchOptions& options) const {
         " ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC LIMIT ? OFFSET ?";
     Statement query(handle_, sql);
     if (!query.ready()) { report.error = query.error("Could not prepare game search"); return report; }
-    if (const auto failure = bind(query, parameters)) { report.error = failure; return report; }
+    if (const auto failure = bindParameters(query, parameters)) { report.error = failure; return report; }
     const int firstPaginationIndex = static_cast<int>(parameters.size()) + 1;
     if (sqlite3_bind_int64(query.get(), firstPaginationIndex, static_cast<sqlite3_int64>(options.limit)) != SQLITE_OK ||
         sqlite3_bind_int64(query.get(), firstPaginationIndex + 1, static_cast<sqlite3_int64>(options.offset)) != SQLITE_OK) {

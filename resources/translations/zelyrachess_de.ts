@@ -4,6 +4,11 @@
     <name>QObject</name>
     <message><source>Continuous</source><translation>Fortlaufend</translation></message>
     <message><source>Time control…</source><translation>Bedenkzeit…</translation></message>
+    <message><source>Database</source><translation>Datenbank</translation></message>
+    <message><source>Add database to library…</source><translation>Datenbank zur Sammlung hinzufügen…</translation></message>
+    <message><source>Add database to library</source><translation>Datenbank zur Sammlung hinzufügen</translation></message>
+    <message><source>Remove selected database from library</source><translation>Ausgewählte Datenbank aus der Sammlung entfernen</translation></message>
+    <message><source>Selected database: %1</source><translation>Ausgewählte Datenbank: %1</translation></message>
     <message><source>Play against engine…</source><translation>Gegen Engine spielen…</translation></message>
     <message><source>Engine vs. engine…</source><translation>Engine gegen Engine…</translation></message>
     <message><source>Stop engine match</source><translation>Engine-Partie stoppen</translation></message>
@@ -578,6 +583,7 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Edit position…</source><translation>Stellung bearbeiten…</translation></message>
     <message><source>Copy FEN</source><translation>FEN kopieren</translation></message>
     <message><source>Paste FEN</source><translation>FEN einfügen</translation></message>
+    <message><source>Engine log</source><translation>Engine-Protokoll</translation></message>
     <message><source>Position FEN</source><translation>Stellungs-FEN</translation></message>
     <message><source>FEN (piece placement, turn, castling, en passant, and move counters):</source><translation>FEN (Figuren, Zugrecht, Rochade, en passant und Zugzähler):</translation></message>
     <message><source>Position FEN copied to clipboard.</source><translation>Stellungs-FEN in die Zwischenablage kopiert.</translation></message>
@@ -587,5 +593,41 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Restore game tab?</source><translation>Partie-Tab wiederherstellen?</translation></message>
     <message><source>An unsaved game from another tab was found. Restore it?</source><translation>Eine ungespeicherte Partie aus einem anderen Tab wurde gefunden. Wiederherstellen?</translation></message>
     <message><source>Recovery for game tab %1 could not be read; its file was preserved.</source><translation>Die Wiederherstellung für Partie-Tab %1 konnte nicht gelesen werden; die Datei wurde beibehalten.</translation></message>
+    <message><source>Select a chess database</source><translation>Schachdatenbank auswählen</translation></message>
+    <message><source>Select the original database to resume</source><translation>Ursprüngliche Datenbank zum Fortsetzen auswählen</translation></message>
+    <message><source>ZelyraChess databases (*.sqlite *.db);;All files (*)</source><translation>ZelyraChess-Datenbanken (*.sqlite *.db);;Alle Dateien (*)</translation></message>
+    <message><source>Analyze database</source><translation>Datenbank analysieren</translation></message>
+    <message><source>Leave empty to analyze all games</source><translation>Leer lassen, um alle Partien zu analysieren</translation></message>
+    <message><source>Player (either color)</source><translation>Spieler (beide Farben)</translation></message>
+    <message><source>Search depth</source><translation>Suchtiefe</translation></message>
+    <message><source>Principal variations</source><translation>Hauptvarianten</translation></message>
+    <message><source>Database analysis</source><translation>Datenbankanalyse</translation></message>
+    <message><source>Add a ready analysis engine and choose valid analysis settings before starting.</source><translation>Füge eine bereite Analyse-Engine hinzu und wähle gültige Einstellungen.</translation></message>
+    <message><source>Database analysis: %1 of %2 positions</source><translation>Datenbankanalyse: %1 von %2 Stellungen</translation></message>
+    <message><source>The saved queue could not be resumed. Add a ready analysis engine and verify the database.</source><translation>Die gespeicherte Warteschlange konnte nicht fortgesetzt werden. Füge eine bereite Analyse-Engine hinzu und prüfe die Datenbank.</translation></message>
+    <message><source>Pause database analysis</source><translation>Datenbankanalyse pausieren</translation></message>
+    <message><source>Resume database analysis</source><translation>Datenbankanalyse fortsetzen</translation></message>
+    <message><source>Cancel database analysis</source><translation>Datenbankanalyse abbrechen</translation></message>
+  </context>
+  <context>
+    <name>DatabaseBatchAnalyzer</name>
+    <message><source>Every analysis engine failed.</source><translation>Alle Analyse-Engines sind ausgefallen.</translation></message>
+    <message><source>Every analysis engine was removed.</source><translation>Alle Analyse-Engines wurden entfernt.</translation></message>
+    <message><source>Batch analysis paused.</source><translation>Stapelanalyse pausiert.</translation></message>
+    <message><source>Batch analysis cancelled.</source><translation>Stapelanalyse abgebrochen.</translation></message>
+    <message><source>Could not save cancellation state.</source><translation>Der Abbruchstatus konnte nicht gespeichert werden.</translation></message>
+    <message><source>Batch analysis cancelled before engine work began.</source><translation>Die Stapelanalyse wurde vor Beginn der Engine-Arbeit abgebrochen.</translation></message>
+    <message><source>Could not persist the database analysis queue.</source><translation>Die Datenbank-Analysewarteschlange konnte nicht gespeichert werden.</translation></message>
+    <message><source>Could not pause the persisted analysis queue.</source><translation>Die gespeicherte Analysewarteschlange konnte nicht pausiert werden.</translation></message>
+    <message><source>No analysis engines are available.</source><translation>Keine Analyse-Engines verfügbar.</translation></message>
+    <message><source>The analysis manager rejected a database position.</source><translation>Der Analysemanager hat eine Datenbankstellung abgelehnt.</translation></message>
+    <message><source>A queued database position is invalid.</source><translation>Eine Stellung in der Warteschlange ist ungültig.</translation></message>
+    <message><source>The engines returned no persistable analysis for this position.</source><translation>Die Engines lieferten für diese Stellung keine speicherbare Analyse.</translation></message>
+    <message><source>Could not persist analysis queue progress.</source><translation>Der Fortschritt der Analysewarteschlange konnte nicht gespeichert werden.</translation></message>
+    <message><source>Batch analysis cancelled after saving the current position.</source><translation>Die Stapelanalyse wurde nach dem Speichern der aktuellen Stellung abgebrochen.</translation></message>
+    <message><source>The saved analysis queue could not be resumed.</source><translation>Die gespeicherte Analysewarteschlange konnte nicht fortgesetzt werden.</translation></message>
+    <message><source>The saved analysis queue could not be resumed for this database.</source><translation>Die gespeicherte Analysewarteschlange kann nicht mit dieser Datenbank fortgesetzt werden.</translation></message>
+    <message><source>Database batch analysis completed.</source><translation>Die Datenbank-Stapelanalyse wurde abgeschlossen.</translation></message>
+    <message><source>Database batch analysis completed; %1 invalid games were skipped.</source><translation>Die Datenbank-Stapelanalyse ist abgeschlossen; %1 ungültige Partien wurden übersprungen.</translation></message>
   </context>
 </TS>

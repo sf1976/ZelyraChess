@@ -8,6 +8,7 @@
 #include "engine/uci/engine_match.h"
 #include "engine/uci/analysis_manager.h"
 #include "engine/uci/analysis_queue.h"
+#include "engine/uci/database_batch_analyzer.h"
 #include "engine/uci/uci_info.h"
 #include "engine/uci/engine_registry.h"
 #include "analysis/move_quality.h"
@@ -50,6 +51,7 @@
 #include <QTabBar>
 #include <QClipboard>
 #include <QPlainTextEdit>
+#include <QScrollArea>
 #include <QProgressDialog>
 #include <QTableWidget>
 #include <QHeaderView>
@@ -94,6 +96,11 @@ public:
               : std::move(analysisQueuePath)),
           sessionStore_(std::move(recoveryPath)),
           recoveryLease_(std::make_shared<zelyrachess::ui::RecoveryLease>(sessionStore_.filePath())), clockSource_(std::move(clockSource)) {
+        databaseBatchAnalyzer_ = std::make_unique<zelyrachess::engine::DatabaseBatchAnalyzer>(analysisManager_, this);
+        if (settings_) {
+            databaseCatalog_ = settings_->value(QStringLiteral("database/catalog")).toStringList();
+            selectedDatabasePath_ = settings_->value(QStringLiteral("database/selectedPath")).toString();
+        }
         tabs_ = new QTabWidget(this);
         tabs_->setObjectName("gameTabs");
         tabs_->setTabsClosable(true);
@@ -174,10 +181,13 @@ public:
         QObject::connect(analysisTree_, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item, int) {
             playAnalysisVariation(item);
         });
-        engineOutput_ = new QPlainTextEdit(enginePanel);
+        engineOutputDock_ = new QDockWidget(QWidget::tr("Engine log"), this);
+        engineOutputDock_->setObjectName("engineOutputDock");
+        engineOutput_ = new QPlainTextEdit(engineOutputDock_);
         engineOutput_->setObjectName("engineOutput");
         engineOutput_->setReadOnly(true);
         engineOutput_->document()->setMaximumBlockCount(400);
+        engineOutputDock_->setWidget(engineOutput_);
         auto* engineControls = new QWidget(enginePanel);
         auto* controlsLayout = new QHBoxLayout(engineControls);
         controlsLayout->setContentsMargins(0,0,0,0);
@@ -223,10 +233,20 @@ public:
         engineLayout->addWidget(engineStatus_); engineLayout->addWidget(engineScore_); engineLayout->addWidget(enginePv_);
         engineLayout->addWidget(evaluationGraph_);
         engineLayout->addWidget(analysisTree_); engineLayout->addWidget(analysisControls);
-        engineLayout->addWidget(engineOutput_); engineLayout->addWidget(engineControls);
-        engineDock_->setWidget(enginePanel);
-        addDockWidget(Qt::BottomDockWidgetArea,engineDock_);
-        engineDock_->hide();
+        engineLayout->addWidget(engineControls);
+        auto* engineScroll = new QScrollArea(engineDock_);
+        engineScroll->setWidgetResizable(true);
+        engineScroll->setFrameShape(QFrame::NoFrame);
+        engineScroll->setMinimumSize(0, 0);
+        enginePanel->setMinimumSize(0, 0);
+        engineScroll->setWidget(enginePanel);
+        engineDock_->setWidget(engineScroll);
+        addDockWidget(Qt::RightDockWidgetArea, engineDock_);
+        splitDockWidget(engineDock_, dock_, Qt::Vertical);
+        addDockWidget(Qt::BottomDockWidgetArea, engineOutputDock_);
+        databaseMenu_ = menuBar()->addMenu(QObject::tr("Database"));
+        databaseMenu_->setObjectName("databaseMenu");
+        updateDatabaseMenu();
         engineMenu_ = menuBar()->addMenu(QObject::tr("Engine"));
         playEngineAction_ = engineMenu_->addAction(QObject::tr("Play against engine…"), this, [this] { startEngineGame(); });
         playEngineAction_->setObjectName("actionPlayAgainstEngine");
@@ -249,6 +269,54 @@ public:
         });
         cancelAnalysisQueueAction_->setObjectName("actionCancelAnalysisQueue");
         cancelAnalysisQueueAction_->setEnabled(false);
+        engineMenu_->addSeparator();
+        analyzeDatabaseAction_ = engineMenu_->addAction(QObject::tr("Analyze database…"), this, [this] { analyzeDatabase(); });
+        analyzeDatabaseAction_->setObjectName("actionAnalyzeDatabase");
+        analyzeDatabaseAction_->setEnabled(analysisManager_.engineCount() > 0);
+        pauseDatabaseAnalysisAction_ = engineMenu_->addAction(QObject::tr("Pause database analysis"), this, [this] {
+            if (databaseBatchAnalyzer_ && databaseBatchAnalyzer_->pause()) {
+                pauseDatabaseAnalysisAction_->setEnabled(false);
+                resumeDatabaseAnalysisAction_->setEnabled(true);
+            }
+        });
+        pauseDatabaseAnalysisAction_->setObjectName("actionPauseDatabaseAnalysis");
+        pauseDatabaseAnalysisAction_->setEnabled(false);
+        resumeDatabaseAnalysisAction_ = engineMenu_->addAction(QObject::tr("Resume database analysis"), this, [this] { resumeDatabaseAnalysis(); });
+        resumeDatabaseAnalysisAction_->setObjectName("actionResumeDatabaseAnalysis");
+        resumeDatabaseAnalysisAction_->setEnabled(false);
+        cancelDatabaseAnalysisAction_ = engineMenu_->addAction(QObject::tr("Cancel database analysis"), this, [this] {
+            if (databaseBatchAnalyzer_ && databaseBatchAnalyzer_->cancel()) {
+                cancelDatabaseAnalysisAction_->setEnabled(false);
+                pauseDatabaseAnalysisAction_->setEnabled(false);
+                resumeDatabaseAnalysisAction_->setEnabled(false);
+            }
+        });
+        cancelDatabaseAnalysisAction_->setObjectName("actionCancelDatabaseAnalysis");
+        cancelDatabaseAnalysisAction_->setEnabled(false);
+        QObject::connect(databaseBatchAnalyzer_.get(), &zelyrachess::engine::DatabaseBatchAnalyzer::progressChanged,
+                         this, [this](std::size_t completed, std::size_t total) {
+            statusBar()->showMessage(tr("Database analysis: %1 of %2 positions")
+                .arg(static_cast<qulonglong>(completed)).arg(static_cast<qulonglong>(total)));
+        });
+        QObject::connect(databaseBatchAnalyzer_.get(), &zelyrachess::engine::DatabaseBatchAnalyzer::finished,
+                         this, [this](bool success, const QString& message) {
+            analyzeDatabaseAction_->setEnabled(analysisManager_.engineCount() > 0);
+            pauseDatabaseAnalysisAction_->setEnabled(false);
+            cancelDatabaseAnalysisAction_->setEnabled(false);
+            resumeDatabaseAnalysisAction_->setEnabled(databaseBatchAnalyzer_->state() == zelyrachess::engine::AnalysisQueue::State::Paused);
+            if (closeAfterDatabaseAnalysis_) {
+                closeAfterDatabaseAnalysis_ = false;
+                closeApproved_ = true;
+                QTimer::singleShot(0, this, [this] { close(); });
+                return;
+            }
+            statusBar()->showMessage(message, 8000);
+            if (!success) QMessageBox::warning(this, tr("Database analysis"), message);
+        });
+        resumeDatabaseAnalysisAction_->setEnabled(false);
+        QObject::connect(databaseBatchAnalyzer_.get(), &zelyrachess::engine::DatabaseBatchAnalyzer::savedQueueLoaded,
+                         this, [this](bool available) { resumeDatabaseAnalysisAction_->setEnabled(available); });
+        (void)databaseBatchAnalyzer_->loadSavedQueue(databaseAnalysisQueuePath());
         strengthAction_=engineMenu_->addAction(QObject::tr("Playing strength…"),this,[this] { chooseStrengthProfile(); });
         strengthAction_->setObjectName("actionStrengthProfile"); strengthAction_->setEnabled(false);
         ponderAction_=engineMenu_->addAction(QObject::tr("Pondering"));
@@ -287,6 +355,7 @@ public:
             item->setText(0, name);
             analyzeWithEngines_->setEnabled(analysisManager_.engineCount() > 0);
             analyzeFullGame_->setEnabled(analysisManager_.engineCount() > 0);
+            analyzeDatabaseAction_->setEnabled(analysisManager_.engineCount() > 0);
         });
         QObject::connect(&analysisManager_, &zelyrachess::engine::AnalysisManager::engineRemoved, this, [this](quint64 id) {
             if (auto* item = analysisEngineItem(id)) delete item;
@@ -294,6 +363,7 @@ public:
             refreshEvaluationGraph();
             analyzeWithEngines_->setEnabled(analysisManager_.engineCount() > 0);
             analyzeFullGame_->setEnabled(analysisManager_.engineCount() > 0);
+            analyzeDatabaseAction_->setEnabled(analysisManager_.engineCount() > 0);
             std::erase(fullGameEngineIds_, id);
             if (fullGameAnalysisRunning_ && fullGamePendingEngines_.erase(id) > 0 && fullGamePendingEngines_.empty())
                 QTimer::singleShot(0, this, [this] { advanceFullGameAnalysis(); });
@@ -480,13 +550,15 @@ public:
         editPosition_ = gameMenu_->addAction(QObject::tr("Edit position…"));
         editPosition_->setObjectName("actionEditPosition");
         QObject::connect(editPosition_, &QAction::triggered, this, [this] { editPosition(); });
-        copyFen_ = gameMenu_->addAction(QObject::tr("Copy FEN"));
+        copyFen_ = gameMenu_->addAction(QWidget::tr("Copy FEN"));
+        copyFen_->setObjectName("actionCopyFen");
         copyFen_->setObjectName("actionCopyFen");
         QObject::connect(copyFen_, &QAction::triggered, this, [this] {
             QApplication::clipboard()->setText(QString::fromStdString(board_->game().position().toFen()));
             statusBar()->showMessage(tr("Position FEN copied to clipboard."), 3000);
         });
-        pasteFen_ = gameMenu_->addAction(QObject::tr("Paste FEN"));
+        pasteFen_ = gameMenu_->addAction(QWidget::tr("Paste FEN"));
+        pasteFen_->setObjectName("actionPasteFen");
         pasteFen_->setObjectName("actionPasteFen");
         QObject::connect(pasteFen_, &QAction::triggered, this, [this] { loadFen(QApplication::clipboard()->text()); });
         undo_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_ArrowBack), QObject::tr("Undo"));
@@ -561,8 +633,15 @@ public:
             const bool savedDark = settings_->value("appearance/dark_board_v1", false).toBool();
             darkBoard_->setChecked(savedDark);
             restoredGeometry_ = restoreGeometry(settings_->value("window/geometry_v1").toByteArray());
-            restoreState(settings_->value("window/docks_v1").toByteArray(), 1);
+            const auto dockState = settings_->value("window/docks_v2").toByteArray();
+            restoredDockLayout_ = !dockState.isEmpty() && restoreState(dockState, 2);
         }
+        if (!restoredDockLayout_) QTimer::singleShot(0, this, [this] {
+            if (width() <= 0 || height() <= 0) return;
+            resizeDocks({engineDock_}, {width() / 2}, Qt::Horizontal);
+            resizeDocks({engineDock_, dock_}, {height() / 3, height() / 3}, Qt::Vertical);
+            resizeDocks({engineOutputDock_}, {height() / 4}, Qt::Vertical);
+        });
     }
 
     [[nodiscard]] Board* board() const { return board_; }
@@ -666,14 +745,15 @@ public:
     void retranslateUi() {
         setWindowTitle(QObject::tr("ZelyraChess"));
         dock_->setWindowTitle(QObject::tr("Move history"));
+        engineOutputDock_->setWindowTitle(QWidget::tr("Engine log"));
         moves_->setAccessibleName(QObject::tr("Move history"));
         gameMenu_->setTitle(QObject::tr("Game"));
         newGame_->setText(QObject::tr("New game"));
         newChess960Game_->setText(QObject::tr("New Chess960 game…"));
         newTab_->setText(QObject::tr("New game tab"));
         editPosition_->setText(QObject::tr("Edit position…"));
-        copyFen_->setText(QObject::tr("Copy FEN"));
-        pasteFen_->setText(QObject::tr("Paste FEN"));
+        copyFen_->setText(QWidget::tr("Copy FEN"));
+        pasteFen_->setText(QWidget::tr("Paste FEN"));
         undo_->setText(QObject::tr("Undo"));
         redo_->setText(QObject::tr("Redo"));
         claimDraw_->setText(QObject::tr("Claim draw"));
@@ -689,6 +769,8 @@ public:
         aboutAction_->setText(QObject::tr("About ZelyraChess"));
         toolbar_->setWindowTitle(QObject::tr("Game"));
         engineMenu_->setTitle(QObject::tr("Engine"));
+        databaseMenu_->setTitle(QObject::tr("Database"));
+        updateDatabaseMenu();
         engineDock_->setWindowTitle(QObject::tr("Engine analysis"));
         chooseEngine_->setText(QObject::tr("Choose engine…"));
         playEngineAction_->setText(QObject::tr("Play against engine…"));
@@ -710,6 +792,10 @@ public:
         stopAnalyses_->setText(QObject::tr("Pause analysis"));
         resumeFullGame_->setText(QObject::tr("Resume full-game analysis"));
         cancelAnalysisQueueAction_->setText(QObject::tr("Cancel full-game analysis"));
+        analyzeDatabaseAction_->setText(QObject::tr("Analyze database…"));
+        pauseDatabaseAnalysisAction_->setText(QObject::tr("Pause database analysis"));
+        resumeDatabaseAnalysisAction_->setText(QObject::tr("Resume database analysis"));
+        cancelDatabaseAnalysisAction_->setText(QObject::tr("Cancel database analysis"));
         analysisMultiPv_->setPrefix(QObject::tr("Lines "));
         updateEngineStatus(engine_.state());
         recoveryStatus_->retranslate();
@@ -728,6 +814,12 @@ public:
 protected:
     void closeEvent(QCloseEvent* event) override {
         if (closeApproved_) {
+            if (databaseBatchAnalyzer_ && databaseBatchAnalyzer_->busy()) {
+                event->ignore();
+                closeAfterDatabaseAnalysis_ = true;
+                (void)databaseBatchAnalyzer_->cancel();
+                return;
+            }
             if (!analysisManager_.allStopped()) {
                 event->ignore();
                 if (!analysisShutdownRequested_) {
@@ -749,7 +841,7 @@ protected:
             }
             if (settings_) {
                 settings_->setValue("window/geometry_v1",saveGeometry());
-                settings_->setValue("window/docks_v1",saveState(1));
+                settings_->setValue("window/docks_v2",saveState(2));
             }
             event->accept(); return;
         }
@@ -1507,6 +1599,121 @@ private:
         if (target->hasUnsavedChanges())
             queueRecoveryWrite(zelyrachess::game::makeSessionSnapshot(target->game()), false, target);
         else queueRecoveryWrite(std::nullopt, false, target);
+    }
+    void updateDatabaseMenu() {
+        if (!databaseMenu_) return;
+        databaseMenu_->clear();
+        databaseMenu_->addAction(QObject::tr("Add database to library…"), this, [this] {
+            const auto path = QFileDialog::getOpenFileName(this, tr("Add database to library"),
+                selectedDatabasePath_, tr("ZelyraChess databases (*.sqlite *.db);;All files (*)"));
+            if (!path.isEmpty()) addDatabaseToCatalog(path);
+        });
+        databaseMenu_->addSeparator();
+        for (const auto& path : databaseCatalog_) {
+            auto* action = databaseMenu_->addAction(QFileInfo(path).fileName().isEmpty() ? path : QFileInfo(path).fileName());
+            action->setCheckable(true);
+            action->setChecked(path == selectedDatabasePath_);
+            action->setToolTip(path);
+            QObject::connect(action, &QAction::triggered, this, [this, path] {
+                selectedDatabasePath_ = path;
+                if (settings_) settings_->setValue(QStringLiteral("database/selectedPath"), path);
+                for (auto* item : databaseMenu_->actions())
+                    if (item->isCheckable()) item->setChecked(item->toolTip() == selectedDatabasePath_);
+                statusBar()->showMessage(tr("Selected database: %1").arg(path), 5000);
+            });
+        }
+        if (!databaseCatalog_.isEmpty()) {
+            databaseMenu_->addSeparator();
+            databaseMenu_->addAction(QObject::tr("Remove selected database from library"), this, [this] {
+                if (selectedDatabasePath_.isEmpty()) return;
+                databaseCatalog_.removeAll(selectedDatabasePath_);
+                selectedDatabasePath_ = databaseCatalog_.isEmpty() ? QString() : databaseCatalog_.last();
+                if (settings_) {
+                    settings_->setValue(QStringLiteral("database/catalog"), databaseCatalog_);
+                    settings_->setValue(QStringLiteral("database/selectedPath"), selectedDatabasePath_);
+                }
+                QTimer::singleShot(0, this, [this] { updateDatabaseMenu(); });
+            });
+        }
+    }
+    void addDatabaseToCatalog(const QString& path) {
+        const auto normalized = QFileInfo(path).canonicalFilePath().isEmpty()
+            ? QFileInfo(path).absoluteFilePath() : QFileInfo(path).canonicalFilePath();
+        if (!databaseCatalog_.contains(normalized)) databaseCatalog_.push_back(normalized);
+        selectedDatabasePath_ = normalized;
+        if (settings_) {
+            settings_->setValue(QStringLiteral("database/catalog"), databaseCatalog_);
+            settings_->setValue(QStringLiteral("database/selectedPath"), selectedDatabasePath_);
+        }
+        updateDatabaseMenu();
+    }
+    QString databaseAnalysisQueuePath() const {
+        return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/database-analysis-queue.json");
+    }
+    void analyzeDatabase() {
+        if (!databaseBatchAnalyzer_ || databaseBatchAnalyzer_->busy()) return;
+        auto databasePath = selectedDatabasePath_;
+        if (databasePath.isEmpty() || !QFileInfo::exists(databasePath)) {
+            databasePath = QFileDialog::getOpenFileName(this, tr("Select a chess database"), selectedDatabasePath_,
+                tr("ZelyraChess databases (*.sqlite *.db);;All files (*)"));
+            if (databasePath.isEmpty()) return;
+            addDatabaseToCatalog(databasePath);
+        }
+        QDialog dialog(this);
+        dialog.setWindowTitle(tr("Analyze database"));
+        auto* form = new QFormLayout(&dialog);
+        auto* player = new QLineEdit(&dialog);
+        player->setPlaceholderText(tr("Leave empty to analyze all games"));
+        auto* searchDepth = new QSpinBox(&dialog);
+        searchDepth->setRange(1, 128);
+        searchDepth->setValue(depth_ ? depth_->value() : 16);
+        auto* lines = new QSpinBox(&dialog);
+        lines->setRange(1, 8);
+        lines->setValue(analysisMultiPv_ ? analysisMultiPv_->value() : 1);
+        form->addRow(tr("Player (either color)"), player);
+        form->addRow(tr("Search depth"), searchDepth);
+        form->addRow(tr("Principal variations"), lines);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+        form->addRow(buttons);
+        QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        if (dialog.exec() != QDialog::Accepted) return;
+        zelyrachess::database::GameSearchOptions filter;
+        if (!player->text().trimmed().isEmpty()) filter.playerName = player->text().trimmed().toStdString();
+        if (settings_) settings_->setValue(QStringLiteral("database/lastBatchPath"), databasePath);
+        if (!databaseBatchAnalyzer_->start(databasePath, databaseAnalysisQueuePath(), std::move(filter),
+                                           searchDepth->value(), lines->value())) {
+            QMessageBox::warning(this, tr("Database analysis"),
+                tr("Add a ready analysis engine and choose valid analysis settings before starting."));
+            return;
+        }
+        if (settings_) {
+            settings_->setValue(QStringLiteral("database/batchDepth"), searchDepth->value());
+            settings_->setValue(QStringLiteral("database/batchMultiPv"), lines->value());
+        }
+        analyzeDatabaseAction_->setEnabled(false);
+        pauseDatabaseAnalysisAction_->setEnabled(true);
+        cancelDatabaseAnalysisAction_->setEnabled(true);
+        resumeDatabaseAnalysisAction_->setEnabled(false);
+    }
+    void resumeDatabaseAnalysis() {
+        if (!databaseBatchAnalyzer_ || databaseBatchAnalyzer_->busy()) return;
+        auto path = selectedDatabasePath_;
+        if (path.isEmpty() || !QFileInfo::exists(path))
+            path = QFileDialog::getOpenFileName(this, tr("Select the original database to resume"), {},
+                tr("ZelyraChess databases (*.sqlite *.db);;All files (*)"));
+        if (path.isEmpty()) return;
+        if (settings_) settings_->setValue(QStringLiteral("database/lastBatchPath"), path);
+        const auto depth = settings_ ? settings_->value(QStringLiteral("database/batchDepth"), 16).toInt() : 16;
+        const auto multiPv = settings_ ? settings_->value(QStringLiteral("database/batchMultiPv"), 1).toInt() : 1;
+        if (!databaseBatchAnalyzer_->resumeSaved(path, databaseAnalysisQueuePath(), depth, multiPv)) {
+            QMessageBox::warning(this, tr("Database analysis"), tr("The saved queue could not be resumed. Add a ready analysis engine and verify the database."));
+            return;
+        }
+        analyzeDatabaseAction_->setEnabled(false);
+        pauseDatabaseAnalysisAction_->setEnabled(true);
+        cancelDatabaseAnalysisAction_->setEnabled(true);
+        resumeDatabaseAnalysisAction_->setEnabled(false);
     }
     void chooseEngine() {
         using zelyrachess::engine::EngineProfile;
@@ -2449,6 +2656,7 @@ private:
     QTabWidget* tabs_ = nullptr;
     std::map<int, std::unique_ptr<TabRecovery>> tabRecovery_;
     QDockWidget* dock_; // owned by QMainWindow
+    QDockWidget* engineOutputDock_ = nullptr;
     VariationTreeWidget* moves_; // owned by dock_
     bool rebuildingMoves_ = false;
     QSettings* settings_; // non-owning; must outlive the window
@@ -2460,6 +2668,7 @@ private:
     zelyrachess::engine::UciProcess engine_;
     zelyrachess::engine::EngineMatch engineMatch_;
     zelyrachess::engine::AnalysisManager analysisManager_;
+    std::unique_ptr<zelyrachess::engine::DatabaseBatchAnalyzer> databaseBatchAnalyzer_;
     QString engineProgram_;
     QString engineMatchWhiteProgram_;
     QString engineMatchBlackProgram_;
@@ -2470,7 +2679,11 @@ private:
     QStringList pendingEngineMatchWhiteArguments_;
     QStringList pendingEngineMatchBlackArguments_;
     QDockWidget* engineDock_;
+    bool restoredDockLayout_ = false;
     QMenu* engineMenu_;
+    QMenu* databaseMenu_ = nullptr;
+    QStringList databaseCatalog_;
+    QString selectedDatabasePath_;
     QAction* playEngineAction_;
     QAction* engineMatchAction_ = nullptr;
     QAction* stopEngineMatchAction_ = nullptr;
@@ -2545,6 +2758,10 @@ private:
     QAction* stopEngineAction_;
     QAction* engineOptionsAction_;
     QAction* cancelAnalysisQueueAction_ = nullptr;
+    QAction* analyzeDatabaseAction_ = nullptr;
+    QAction* pauseDatabaseAnalysisAction_ = nullptr;
+    QAction* resumeDatabaseAnalysisAction_ = nullptr;
+    QAction* cancelDatabaseAnalysisAction_ = nullptr;
     QAction* engineLimitsAction_;
     QAction* strengthAction_;
     QAction* ponderAction_;
@@ -2555,6 +2772,7 @@ private:
     bool engineShutdownRequested_ = false;
     bool engineShutdownComplete_ = false;
     bool analysisShutdownRequested_ = false;
+    bool closeAfterDatabaseAnalysis_ = false;
     bool engineConfigurationInitialized_ = false;
     bool pendingEngineMatchStart_ = false;
     bool restoredGeometry_ = false;

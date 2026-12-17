@@ -91,7 +91,7 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 - [x] 0.6.1 Streaming-PGN-Import, Batch-Transaktionen, Fehlerprotokoll, Dubletten (lokal und GitHub Actions Run `50009223789` verifiziert; veröffentlicht als [v0.6.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.1); 10k synthetische Spiele: 5 Release-Läufe, median 6.581,70 Partien/s; noch kein 100k/1M/10M-Roadmap-Benchmark)
 - [x] 0.6.2 Filter nach Spielern, Elo, ECO, Datum, Ergebnis und Turnier plus gemeldete GUI-Korrekturen (lokal und GitHub Actions Run `50013675536` verifiziert; veröffentlicht als [v0.6.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2); Abfragepläne auf 100k geprüft, keine Latenzmessung)
 - [x] 0.6.3 Stellungssuche mit Kollisionsprüfung, Material- und Mustersuche (lokale Debug/Release/Perft/ASan/UBSan-/Wayland-Gates und GitHub Actions Run [`50020134116`](https://github.com/sf1976/ZelyraChess/actions/runs/50020134116) bestanden; veröffentlicht als [v0.6.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.3))
-- [ ] 0.6.4 Mehrere Datenbanken, gespeicherte Filter, Export und Batch-Analyse
+- [/] 0.6.4 Mehrere Datenbanken, gespeicherte Filter, Export und Batch-Analyse (Katalog, Batch-Planer, UCI-Verarbeitung, SQLite-Provenienzspeicherung und UI-Steuerung implementiert; Release-Gate offen wegen Vollprüfung und 10M-/Wiederholungsbenchmarks)
 
 **Release-Gate:** Benchmarks mit 100k/1M/10M Partien; Abbruch und Wiederanlauf; keine stillen Datenverluste; Treffer gegen Referenzsuche prüfen.
 

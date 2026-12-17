@@ -25,14 +25,19 @@ private slots:
         QTemporaryDir directory; QVERIFY(directory.isValid());
         QSettings settings(directory.filePath("settings.ini"),QSettings::IniFormat);
         const auto original=qApp->palette();
+        QWidget paletteProbe;
         {
             ThemeController controller(*qApp,settings);
             QCOMPARE(controller.theme(),ThemeController::Theme::System);
             controller.apply(ThemeController::Theme::Dark);
             QCOMPARE(settings.value("appearance/theme").toString(),QString("dark"));
             QVERIFY(qApp->palette().color(QPalette::Window).lightness() < 100);
+            QCOMPARE(paletteProbe.palette().color(QPalette::Window), qApp->palette().color(QPalette::Window));
             controller.apply(ThemeController::Theme::Light);
             QVERIFY(qApp->palette().color(QPalette::Window).lightness() > 200);
+            QCOMPARE(paletteProbe.palette().color(QPalette::Window), qApp->palette().color(QPalette::Window));
+            QCOMPARE(qApp->palette().color(QPalette::Disabled, QPalette::Text), QColor("#505a53"));
+            QCOMPARE(paletteProbe.palette().color(QPalette::Disabled, QPalette::Text), QColor("#505a53"));
             QCOMPARE(settings.value("appearance/theme").toString(),QString("light"));
             controller.apply(ThemeController::Theme::System);
             QCOMPARE(qApp->palette(),original);
@@ -89,13 +94,18 @@ private slots:
             GameWindow window(&settings);
             QVERIFY(!window.restoredGeometry());
             auto* dock=window.findChild<QDockWidget*>("moveHistoryDock"); QVERIFY(dock);
+            auto* engineDock=window.findChild<QDockWidget*>("engineAnalysisDock"); QVERIFY(engineDock);
+            auto* outputDock=window.findChild<QDockWidget*>("engineOutputDock"); QVERIFY(outputDock);
             window.addDockWidget(Qt::LeftDockWidgetArea,dock);
             auto* toolbar=window.findChild<QToolBar*>("gameToolbar"); QVERIFY(toolbar);
             window.addToolBar(Qt::BottomToolBarArea,toolbar);
             window.resize(820,680); window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
+            QTRY_COMPARE(window.dockWidgetArea(engineDock), Qt::RightDockWidgetArea);
+            QCOMPARE(window.dockWidgetArea(dock), Qt::LeftDockWidgetArea);
+            QCOMPARE(window.dockWidgetArea(outputDock), Qt::BottomDockWidgetArea);
             QVERIFY(window.close()); settings.sync(); QCOMPARE(settings.status(),QSettings::NoError);
             QVERIFY(!settings.value("window/geometry_v1").toByteArray().isEmpty());
-            QVERIFY(!settings.value("window/docks_v1").toByteArray().isEmpty());
+            QVERIFY(!settings.value("window/docks_v2").toByteArray().isEmpty());
         }
         {
             QSettings settings(path,QSettings::IniFormat);
@@ -109,12 +119,35 @@ private slots:
         {
             QSettings settings(path,QSettings::IniFormat);
             settings.setValue("window/geometry_v1",QByteArray("invalid"));
-            settings.setValue("window/docks_v1",QByteArray("invalid"));
+            settings.setValue("window/docks_v2",QByteArray("invalid"));
             GameWindow window(&settings);
             QVERIFY(!window.restoredGeometry());
             auto* dock=window.findChild<QDockWidget*>("moveHistoryDock"); QVERIFY(dock);
             QCOMPARE(window.dockWidgetArea(dock),Qt::RightDockWidgetArea);
         }
+    }
+    void defaultStudioLayoutRatios() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("default-layout.ini"), QSettings::IniFormat);
+        GameWindow window(&settings);
+        window.resize(1440, 900);
+        auto* board = window.board(); QVERIFY(board);
+        auto* engine = window.findChild<QDockWidget*>("engineAnalysisDock"); QVERIFY(engine);
+        auto* moves = window.findChild<QDockWidget*>("moveHistoryDock"); QVERIFY(moves);
+        auto* lower = window.findChild<QDockWidget*>("engineOutputDock"); QVERIFY(lower);
+        window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTRY_VERIFY(engine->isVisible() && moves->isVisible() && lower->isVisible());
+        QCOMPARE(window.dockWidgetArea(engine), Qt::RightDockWidgetArea);
+        QCOMPARE(window.dockWidgetArea(moves), Qt::RightDockWidgetArea);
+        QCOMPARE(window.dockWidgetArea(lower), Qt::BottomDockWidgetArea);
+        QVERIFY(engine->geometry().top() < moves->geometry().top());
+        const int boardWidth = board->width();
+        const int informationWidth = engine->width();
+        const double boardShare = static_cast<double>(boardWidth) / (boardWidth + informationWidth);
+        QVERIFY2(boardShare >= 0.35 && boardShare <= 0.65, qPrintable(QString::number(boardShare)));
+        const int rightHeight = engine->height() + moves->height();
+        const double engineShare = static_cast<double>(engine->height()) / rightHeight;
+        QVERIFY2(engineShare >= 0.30 && engineShare <= 0.70, qPrintable(QString::number(engineShare)));
     }
     void gameTabsKeepIndependentGames() {
         QTemporaryDir directory; QVERIFY(directory.isValid());
@@ -265,7 +298,7 @@ private slots:
         QCOMPARE(window.statusBar()->currentMessage(),QString("Black to move"));
         answer(QMessageBox::No); QVERIFY(!window.close()); QVERIFY(window.isVisible());
         QVERIFY(!settings.contains("window/geometry_v1"));
-        QVERIFY(!settings.contains("window/docks_v1"));
+        QVERIFY(!settings.contains("window/docks_v2"));
         answer(QMessageBox::Yes); board->requestNewGame();
         QCOMPARE(window.statusBar()->currentMessage(),QString("White to move"));
         QCOMPARE(history->topLevelItem(0)->childCount(),0);
@@ -274,7 +307,7 @@ private slots:
         answer(QMessageBox::Yes); QVERIFY(window.close());
         QVERIFY(!window.isVisible());
         QVERIFY(settings.contains("window/geometry_v1"));
-        QVERIFY(settings.contains("window/docks_v1"));
+        QVERIFY(settings.contains("window/docks_v2"));
     }
     void variationTreeNavigation() {
         GameWindow window; auto* board = window.board();
@@ -316,7 +349,16 @@ private slots:
         GameWindow window; auto* board=window.board(); window.resize(800,720); window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         auto* undo=window.findChild<QAction*>("actionUndo"); auto* redo=window.findChild<QAction*>("actionRedo");
+        auto* databaseAnalysis=window.findChild<QAction*>("actionAnalyzeDatabase");
+        auto* pauseDatabaseAnalysis=window.findChild<QAction*>("actionPauseDatabaseAnalysis");
+        auto* resumeDatabaseAnalysis=window.findChild<QAction*>("actionResumeDatabaseAnalysis");
+        auto* databaseMenu=window.findChild<QMenu*>("databaseMenu");
         auto* toolbar=window.findChild<QToolBar*>("gameToolbar"); QVERIFY(undo && redo && toolbar);
+        QVERIFY(databaseAnalysis && pauseDatabaseAnalysis && resumeDatabaseAnalysis && databaseMenu);
+        QVERIFY(!databaseMenu->actions().isEmpty());
+        QVERIFY(!databaseAnalysis->isEnabled());
+        QVERIFY(!pauseDatabaseAnalysis->isEnabled());
+        QVERIFY(!resumeDatabaseAnalysis->isEnabled());
         QVERIFY(toolbar->actions().contains(undo)); QVERIFY(toolbar->actions().contains(redo));
         QVERIFY(!undo->isEnabled()); QVERIFY(!redo->isEnabled());
         int cell=std::min(board->width(),board->height())/8;
@@ -329,6 +371,32 @@ private slots:
         QVERIFY(!undo->isEnabled()); QVERIFY(redo->isEnabled());
         redo->trigger(); QCOMPARE(board->currentPosition().sideToMove(),'b');
         QVERIFY(undo->isEnabled()); QVERIFY(!redo->isEnabled());
+    }
+    void databaseCatalogPersistsSelectionAndRemoval() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto first = directory.filePath(QStringLiteral("first.sqlite"));
+        const auto second = directory.filePath(QStringLiteral("second.sqlite"));
+        QSettings settings(directory.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
+        settings.setValue(QStringLiteral("database/catalog"), QStringList{first, second});
+        settings.setValue(QStringLiteral("database/selectedPath"), second);
+        GameWindow window(&settings);
+        auto* menu = window.findChild<QMenu*>("databaseMenu");
+        QVERIFY(menu);
+        QAction* firstAction = nullptr;
+        QAction* secondAction = nullptr;
+        for (auto* action : menu->actions()) {
+            if (action->toolTip() == first) firstAction = action;
+            if (action->toolTip() == second) secondAction = action;
+        }
+        QVERIFY(firstAction && secondAction);
+        QVERIFY(!firstAction->isChecked());
+        QVERIFY(secondAction->isChecked());
+        firstAction->trigger();
+        QCOMPARE(settings.value(QStringLiteral("database/selectedPath")).toString(), first);
+        for (auto* action : menu->actions()) if (action->text() == QObject::tr("Remove selected database from library")) action->trigger();
+        QCOMPARE(settings.value(QStringLiteral("database/catalog")).toStringList(), QStringList{second});
+        QCOMPARE(settings.value(QStringLiteral("database/selectedPath")).toString(), second);
     }
     void flippedBoard() {
         QMainWindow window; auto* board=new Board(&window); window.setCentralWidget(board);
@@ -1471,9 +1539,13 @@ private slots:
             QCOMPARE(QLocale().toString(1234.5, 'f', 1), QString::fromUtf8("1.234,5"));
             QCOMPARE(settings.value("appearance/language_v1").toString(), QString("de"));
             QCOMPARE(window.statusBar()->currentMessage(), QString::fromUtf8("Weiß am Zug"));
+            QCOMPARE(window.findChild<QAction*>("actionCopyFen")->text(), QString::fromUtf8("FEN kopieren"));
+            QCOMPARE(window.findChild<QAction*>("actionPasteFen")->text(), QString::fromUtf8("FEN einfügen"));
             auto* dock = window.findChild<QDockWidget*>("moveHistoryDock");
             QVERIFY(dock);
             QCOMPARE(dock->windowTitle(), QString::fromUtf8("Zugliste"));
+            auto* engineLog = window.findChild<QDockWidget*>("engineOutputDock"); QVERIFY(engineLog);
+            QCOMPARE(engineLog->windowTitle(), QString::fromUtf8("Engine-Protokoll"));
             // Verify key new translations are present in the compiled QM catalog.
             for (const char* qobjKey : {"Game", "New game", "New Chess960 game…", "New Chess960 game", "Scharnagl position (0–959):", "Undo", "Redo", "Claim draw", "Offer draw", "Resign", "Play against engine…", "Time control…", "Playing strength…", "Pondering", "View", "Help", "About ZelyraChess", "Version %1 (GPL-3.0-only)",
                                         "Analysis engine and lines", "Evaluation", "Add analysis engine…", "Remove engine", "Analyze with engines", "Analyze full game", "Stop analyses", "Lines ", "Starting", "Connecting", "Configuring", "Ready", "Stopping", "Failed", "Add analysis engine", "Choose an engine profile:", "Analysis engine name", "The maximum of eight analysis engines has been reached.", "This engine profile is invalid or already added.", "Could not construct the position for multi-engine analysis.", "Could not start multi-engine analysis.", "Wait until every analysis engine is ready.", "Could not read the complete game tree.", "The game tree contains an invalid path.", "Could not reconstruct a legal game-tree line.", "Analysis stopped because a position was invalid.", "The analysis engine rejected a full-game analysis request.", "The game changed during full-game analysis.", "Analyzing position %1 of %2…", "Best", "Good", "Inaccuracy", "Mistake", "Blunder", "Full-game analysis", "Move quality uses expected-score loss (centipawns mapped by a logistic curve, or engine WDL when available). Thresholds are heuristic.", "Ply", "Move", "Quality / expected-score loss", "No score", "%1 (%2%)", "Full-game analysis complete.", "Full-game analysis cancelled.", "Analysis engine %1: %2", "PV %1", "Double-click to add this line to the game tree.",
@@ -1509,7 +1581,7 @@ private slots:
             QCoreApplication::setApplicationVersion(priorVersion);
             for (const char* wKey : {"White to move", "Black to move", "Checkmate", "Stalemate", "Draw agreed", "White resigned", "Black resigned", "Both players agree to end this game as a draw?", "%1 resigns. End the game?", "Playing strength", "Beginner", "Casual", "Club", "Strong", "Full strength", "Choose an engine-specific playing profile:", "This engine did not advertise a supported skill or Elo option. Its playing strength cannot be changed here.", "The engine rejected one or more strength settings.", "Could not construct a ponder position.", "Choose your side:", "Local game", "Engine unavailable", "White: %1", "Black: %1", "No clock",
                                      "Draw: insufficient material", "Draw: dead position", "Chessboard", "Analysis engines", "Black",
-                                     "Choose and start a UCI engine first.", "Game 1", "The engine rejected option %1.", "White"}) {
+                                     "Choose and start a UCI engine first.", "Game 1", "The engine rejected option %1.", "White", "Engine log"}) {
                 QVERIFY2(QWidget::tr(wKey) != QString::fromUtf8(wKey), wKey);
             }
             QVERIFY(controller.apply(zelyrachess::ui::LanguageController::Language::English));
@@ -1517,10 +1589,13 @@ private slots:
             QCOMPARE(QLocale().language(), QLocale::English);
             QCOMPARE(QLocale().toString(1234.5, 'f', 1), QString("1,234.5"));
             QCOMPARE(window.findChild<QAction*>("actionNewChess960Game")->text(), QString::fromUtf8("New Chess960 game…"));
+            QCOMPARE(window.findChild<QAction*>("actionCopyFen")->text(), QStringLiteral("Copy FEN"));
+            QCOMPARE(window.findChild<QAction*>("actionPasteFen")->text(), QStringLiteral("Paste FEN"));
             QCOMPARE(window.findChild<QPushButton*>("analyzeFullGameButton")->text(), QStringLiteral("Analyze full game"));
             QCOMPARE(window.findChild<QAction*>("actionAbout")->text(), QStringLiteral("About ZelyraChess"));
             QCOMPARE(window.statusBar()->currentMessage(), QString("White to move"));
             QCOMPARE(dock->windowTitle(), QString("Move history"));
+            QCOMPARE(engineLog->windowTitle(), QStringLiteral("Engine log"));
             QVERIFY(menuTitles().contains(QString("Game")));
             QVERIFY(menuTitles().contains(QString("View")));
             QVERIFY(menuTitles().contains(QString("Help")));

@@ -34,6 +34,16 @@ Die Zugqualität vergleicht die Bewertung vor und nach dem Zug aus Sicht des zie
 
 Die Einteilung (optimal, gut, Ungenauigkeit, Fehler, grober Fehler) nutzt Verlustgrenzen von 1%, 3%, 10% und 20%. Diese Schwellen sind ausdrücklich Heuristiken, keine offiziellen Schachnormen. Ergebnisse werden noch nicht über einen Neustart hinweg gespeichert.
 
+## Datenbank analysieren (0.6.4)
+
+1. Öffne **Datenbank → Datenbank zur Sammlung hinzufügen…** und wähle eine lokale ZelyraChess-SQLite-Datenbank. Im selben Menü kannst du zwischen gespeicherten Dateien wechseln oder eine Datei aus der Sammlung entfernen.
+2. Füge mindestens eine Analyse-Engine hinzu und warte, bis Engine und Fingerprint bereit sind. Eine bereits laufende Analyse muss zuerst beendet werden.
+3. Öffne **Engine → Datenbank analysieren…**, lege optional einen Spielernamen fest und wähle Suchtiefe und Zahl der Varianten. Ein leerer Spielerfilter umfasst alle Partien der gewählten Datenbank.
+4. Die Stapelanalyse bewertet die Startstellung und danach jeden Hauptvariantenzug der passenden Partien. Nebenvarianten werden derzeit nicht analysiert. Fortschritt und Fehler erscheinen in der Statuszeile; **Datenbankanalyse pausieren** speichert den Fortschritt, **Datenbankanalyse abbrechen** beendet den Auftrag.
+5. Eine pausierte oder nach Programmabsturz wiederhergestellte Warteschlange kannst du über **Engine → Datenbankanalyse fortsetzen** fortsetzen. Wähle dieselbe Quelldatenbank und stelle sicher, dass eine bereite Analyse-Engine verfügbar ist.
+
+Pro Stellung werden Bewertungstyp, Weißperspektive, Hauptvarianten, Suchtiefe, Engine-Fingerprint und Suchprovenienz gespeichert. Ein erneuter Lauf mit gleichem Schlüssel aktualisiert denselben Datensatz. Ein einzelner Analyseauftrag ist auf 100.000 Stellungen und zwei Millionen kumulierte Zugtokens begrenzt; bei Überschreitung wird kein Teilauftrag gestartet.
+
 ## Chess960 und Engine-Fehler
 
 Bei einer Chess960-Stellung wird die Analyse nur gestartet, wenn die Engine im UCI-Handshake eine boolesche Option `UCI_Chess960` anbietet. Nicht unterstützte Engines zeigen eine Fehlermeldung. Prozessabstürze und fehlerhafte Antworten erscheinen im Engine-Protokoll; die Oberfläche bleibt dabei bedienbar. Unter **Hilfe → Über ZelyraChess** stehen die installierte Version und Lizenz.

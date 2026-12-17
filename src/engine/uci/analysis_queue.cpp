@@ -13,7 +13,7 @@
 
 namespace zelyrachess::engine {
 namespace {
-constexpr int kFormatVersion = 1;
+constexpr int kFormatVersion = 3;
 constexpr qsizetype kMaxQueueBytes = 32 * 1024 * 1024;
 constexpr std::size_t kMaxJobs = 100000;
 constexpr std::size_t kMaxMovesPerJob = 20000;
@@ -66,7 +66,14 @@ bool AnalysisQueue::load() {
     const auto document = QJsonDocument::fromJson(file.readAll());
     if (!document.isObject()) return false;
     const auto root = document.object();
-    if (root.value(QStringLiteral("version")).toInt(-1) != kFormatVersion) return false;
+    const int formatVersion = root.value(QStringLiteral("version")).toInt(-1);
+    if (formatVersion < 1 || formatVersion > kFormatVersion) return false;
+    QString loadedDatabasePath;
+    if (formatVersion >= 3) {
+        if (!root.value(QStringLiteral("databasePath")).isString()) return false;
+        loadedDatabasePath = root.value(QStringLiteral("databasePath")).toString();
+        if (loadedDatabasePath.size() > 4096) return false;
+    }
     const auto stateValue = root.value(QStringLiteral("state")).toString();
     State loadedState;
     if (stateValue == QStringLiteral("running")) loadedState = State::Paused;
@@ -91,6 +98,7 @@ bool AnalysisQueue::load() {
             !object.value(QStringLiteral("fen")).isString() ||
             !object.value(QStringLiteral("moves")).isArray() ||
             !object.value(QStringLiteral("chess960")).isBool()) return false;
+        if (formatVersion >= 2 && !object.value(QStringLiteral("gameId")).isString()) return false;
         bool nodeOk = false, plyOk = false;
         const auto node = object.value(QStringLiteral("node")).toString().toULongLong(&nodeOk);
         const auto ply = object.value(QStringLiteral("ply")).toString().toULongLong(&plyOk);
@@ -103,6 +111,12 @@ bool AnalysisQueue::load() {
         job.rootFen = object.value(QStringLiteral("rootFen")).toString();
         job.fen = object.value(QStringLiteral("fen")).toString();
         job.chess960 = object.value(QStringLiteral("chess960")).toBool();
+        if (formatVersion >= 2) {
+            bool gameIdOk = false;
+            const auto gameId = object.value(QStringLiteral("gameId")).toString().toLongLong(&gameIdOk);
+            if (!gameIdOk || gameId < 0) return false;
+            job.sourceGameId = gameId;
+        }
         for (const auto& move : moves) {
             if (!move.isString() || move.toString().size() > 8) return false;
             job.moves.push_back(move.toString());
@@ -112,6 +126,7 @@ bool AnalysisQueue::load() {
         loaded.push_back(std::move(job));
     }
     jobs_ = std::move(loaded);
+    sourceDatabasePath_ = std::move(loadedDatabasePath);
     cursor_ = static_cast<std::size_t>(cursorValue);
     state_ = loadedState;
     return true;
@@ -168,7 +183,8 @@ bool AnalysisQueue::persist() const {
             {QStringLiteral("rootFen"), job.rootFen},
             {QStringLiteral("fen"), job.fen},
             {QStringLiteral("moves"), moves},
-            {QStringLiteral("chess960"), job.chess960}});
+            {QStringLiteral("chess960"), job.chess960},
+            {QStringLiteral("gameId"), QString::number(static_cast<qlonglong>(job.sourceGameId))}});
     }
     QString state;
     switch (state_) {
@@ -184,6 +200,7 @@ bool AnalysisQueue::persist() const {
     if (!file.open(QIODevice::WriteOnly)) return false;
     const auto bytes = QJsonDocument(QJsonObject{
         {QStringLiteral("version"), kFormatVersion},
+        {QStringLiteral("databasePath"), sourceDatabasePath_},
         {QStringLiteral("state"), state},
         {QStringLiteral("cursor"), QString::number(static_cast<qulonglong>(cursor_))},
         {QStringLiteral("jobs"), jobs}}).toJson(QJsonDocument::Compact);

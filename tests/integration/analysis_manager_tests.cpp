@@ -90,7 +90,13 @@ private slots:
             QSignalSpy infos(&manager, &AnalysisManager::analysisInfo);
             QSignalSpy finished(&manager, &AnalysisManager::analysisFinished);
             QVERIFY(manager.analyze(request));
+            const auto requestId = manager.currentRequestId();
             QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
+            const auto fingerprint = manager.engineFingerprint(*id);
+            const auto provenance = manager.completedRequestProvenance(*id, requestId);
+            QVERIFY(fingerprint.size() == 64);
+            QCOMPARE(provenance.value(QStringLiteral("engineFingerprint")).toString(), fingerprint);
+            QVERIFY(manager.completedRequestProvenance(*id, requestId + 1).isEmpty());
             for (const auto& event : infos) liveLines.push_back(event.at(2).toString());
             QVERIFY(!liveLines.isEmpty());
         }
@@ -226,7 +232,9 @@ private slots:
         const QString root = QStringLiteral("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
         const QString afterE4 = QStringLiteral("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1");
         AnalysisQueue queue(path);
-        QVERIFY(queue.replace({{0, 0, root, root, {}, false}, {1, 1, root, afterE4, {QStringLiteral("e2e4")}, false}}));
+        AnalysisQueueJob databaseGameJob{1, 1, root, afterE4, {QStringLiteral("e2e4")}, false};
+        databaseGameJob.sourceGameId = 501;
+        QVERIFY(queue.replace({{0, 0, root, root, {}, false}, databaseGameJob}));
         QCOMPARE(queue.state(), AnalysisQueue::State::Running);
         QVERIFY(queue.completeCurrent());
         QCOMPARE(queue.cursor(), std::size_t(1));
@@ -238,6 +246,7 @@ private slots:
             QCOMPARE(recovered.cursor(), std::size_t(1));
             QVERIFY(recovered.current());
             QCOMPARE(recovered.current()->fen, afterE4);
+            QCOMPARE(recovered.current()->sourceGameId, std::int64_t(501));
             QVERIFY(recovered.resume());
             QVERIFY(recovered.completeCurrent());
             QCOMPARE(recovered.state(), AnalysisQueue::State::Completed);
@@ -246,6 +255,21 @@ private slots:
         AnalysisQueue completed(path);
         QVERIFY(completed.load());
         QCOMPARE(completed.state(), AnalysisQueue::State::Completed);
+    }
+
+    void analysisQueueReadsVersionOneWithoutDatabaseGameIds() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto path = directory.filePath(QStringLiteral("legacy-analysis.json"));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        const QByteArray legacy = R"({"version":1,"state":"paused","cursor":"0","jobs":[{"node":"0","ply":"0","rootFen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","moves":[],"chess960":false}]})";
+        QCOMPARE(file.write(legacy), static_cast<qint64>(legacy.size()));
+        file.close();
+        AnalysisQueue queue(path);
+        QVERIFY(queue.load());
+        QVERIFY(queue.current());
+        QCOMPARE(queue.current()->sourceGameId, std::int64_t(0));
     }
 
     void analysisQueueRejectsCorruptInputWithoutReplacingIt() {
@@ -279,7 +303,9 @@ private slots:
         request.depth = 4;
         request.infinite = false;
         QVERIFY(manager.analyze(request));
+        QVERIFY(manager.hasActiveRequest());
         QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 2, 3000);
+        QVERIFY(!manager.hasActiveRequest());
         QCOMPARE(infos.count(), 3);
         int firstEngineRows = 0, secondEngineRows = 0, rankTwoRows = 0;
         for (const auto& event : infos) {

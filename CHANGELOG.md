@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased – ZC-0.6.4 in Arbeit
+
+- UI-Korrektur: Themewechsel aktualisiert auch bereits geöffnete Widgets. Das helle Theme verwendet jetzt dunklere, besser lesbare Disabled-Texte.
+- UI-Korrektur: „Copy FEN“/„Paste FEN“ verwenden den passenden QWidget-Übersetzungskontext und erscheinen auf Deutsch als „FEN kopieren“/„FEN einfügen“.
+- Standardarbeitsbereich: Brett und Informationsspalte teilen die Breite ungefähr hälftig; Engine-Informationen und Zugliste stehen rechts übereinander, das Engine-Protokoll in einem unteren zentralen Dock. Das Layout wird unter `docks_v2` gespeichert; frühere benutzerdefinierte `docks_v1`-Anordnungen werden einmalig durch die neue Vorgabe ersetzt.
+- SQLite-Schema v4 speichert benannte Partiefilter je Datenbank; Filter können validiert gespeichert, aktualisiert, abgerufen und entfernt werden.
+- `DatabaseCollection` hält mehrere Datenbankverbindungen parallel offen und erlaubt deren Auswahl und Schließen. Ein Datenbankmenü speichert zusätzlich einen lokalen Katalog mit Hinzufügen, Auswählen und Entfernen von Datenbanken.
+- Gefilterter PGN-Export streamt in eine private temporäre Datei, unterstützt Abbruch und Größenlimits und installiert die Zieldatei atomar.
+- Ein begrenzender PGN-Visitor streamt alle Partien eines Filters ohne Pagination in einen Callback und unterstützt sauberen Abbruch sowie Fehlerbehandlung.
+- Temporäre Exportdateien werden auch bei geworfenen Callback-Exceptions per RAII entfernt; Exceptions werden als Fehler gemeldet und ersetzen die Zieldatei nicht.
+- Batch-Analyse plant gefilterte Partien begrenzt und ohne UI-Pagination; Warteschlangenformat v3 speichert Quellpartie-IDs und bindet Datenbankaufträge an ihren Quelldateipfad. Ältere Warteschlangenformate v1 und v2 bleiben lesbar.
+- Der UCI-Batchdienst schreibt Bewertungen, Varianten, normalisierte Weiß-Perspektive und Engine-Provenienz atomar in SQLite; Queue- und Analysearbeit laufen außerhalb des GUI-Threads.
+- Im Engine-Menü sind Datenbankanalyse, Filter nach Spieler, Suchtiefe, MultiPV, Pause, Abbruch und Wiederaufnahme verfügbar.
+- Die Datenbankanalyse verwendet die ausgewählte Datei aus dem dauerhaft gespeicherten Datenbankkatalog.
+- Verifiziert lokal: Debug CTest 29/29; Release CTest 30/30 inklusive tiefem Perft; Core ASan/UBSan 19/19; GUI ASan/UBSan AnalysisManager und Batchdienst 2/2; Wayland GUI 61 bestanden, 0 Fehler, 3 erwartete Skips.
+- Mit echtem Stockfish zusätzlich verifiziert: selektierte DB analysiert Startstellung und beide Halbzüge; drei SQLite-Ergebnisse mit einem Engine-Fingerprint gespeichert. Fake-Engine-Tests decken Pause in aktiver Suche und Wiederaufnahme aus gespeicherter Queue ab.
+- Importbenchmarks (je ein synthetischer Release-Lauf): 100.000 Partien in 23,2656 s; 1.000.000 in 309,921 s. Der 10.000.000-Partien-Lauf läuft; Wiederholungsmessungen fehlen.
+- Noch offen für das Release-Gate: 10M-Ergebnis, fünf Wiederholungen und belastbare Pause/Absturz-Wiederaufnahme mit realen/langsamen Engines; außerdem GitHub CI. 0.6.4 bleibt bis dahin unveröffentlicht.
+
 ## [0.6.3] – 2026-12-17
 
 - Schema v3 ergänzt einen transaktional migrierten Index für kanonische Schachstellungen und Materialsignaturen; bestehende Partiedaten bleiben erhalten.

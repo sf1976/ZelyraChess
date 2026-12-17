@@ -12,6 +12,27 @@ Stand: 2026-12-17. **Letzter veröffentlichter Release: [0.6.3](https://github.c
 - **Testlücken:** Keine Positionssuche-Latenz auf 100k/1M/10M Partien gemessen; Phasenbenchmark bleibt für das Database-Studio-Gate offen. GitHub CI installierte `python-chess` und führte SAN-Differentialprüfungen im Debug- und Release-Preset aus.
 - **Nächster Schritt:** [ZC-0.6.4, Issue #4](https://github.com/sf1976/ZelyraChess/issues/4) – mehrere Datenbanken, gespeicherte Filter, PGN-Export und Batch-Analyse.
 
+## In Arbeit: ZC-0.6.4 – Mehrdatenbank- und Exportgrundlagen
+
+- **Status:** nicht veröffentlicht; Release-Gate offen.
+- **Implementiert:** SQLite-Schema v4 mit Migration 0004 für gespeicherte Partiefilter und Engine-Analysen; Filter lassen sich je Verbindung validiert speichern, aktualisieren, auflisten und löschen.
+- **Implementiert:** `DatabaseCollection` für mehrere gleichzeitig geöffnete SQLite-Dateien mit Auswahl/Schließen. Das Datenbankmenü speichert zusätzlich einen Katalog mit Hinzufügen, Auswählen und Entfernen von Datenbankdateien.
+- **Implementiert:** gefilterter, speicherschonender PGN-Export mit Größenlimit, Abbruch, privater temporärer Datei, fsync und atomarer Installation.
+- **Implementiert:** Begrenzter PGN-zu-Analyseplan für alle passenden Partien (ohne Filter-Pagination), mit Quellpartie-IDs, Abbruch und Verwerfen unvollständiger Pläne.
+- **Implementiert:** UCI-Datenbank-Batchdienst mit MultiPV, persistenter fortsetzbarer Warteschlange, Abbruch/Pause und asynchroner transaktionaler Ergebnisspeicherung samt Engine-Fingerprint, Suchmetadaten und Weiß-Perspektive.
+- **Implementiert:** Warteschlangenformat v3 bindet Datenbankanalysen an den kanonischen Quelldatenbankpfad; Fortsetzen mit einer anderen Datei wird verhindert, damit kollidierende Partie-IDs keine falsche Datenbank verändern.
+- **Implementiert:** Menüaktion „Datenbank analysieren…“ mit Spielerfilter, Suchtiefe, Variantenanzahl, Fortschritt, Pause, Abbruch und Wiederaufnahme nach Neustart; Datenbankpfad und Analyseparameter werden in lokalen Anwendungseinstellungen gespeichert.
+- **Noch offen / blockiert Release:** 10M-Datenbankbenchmark läuft; fünf Wiederholungen der 100k/1M/10M-Läufe fehlen. Der derzeitige Pause-/Neustarttest nutzt absichtlich eine Fake-UCI-Engine; Wiederaufnahme mit realer/langsamer Engine ist noch nicht geprüft. Remote-CI für diesen Stand ist noch nicht gelaufen.
+- **Lokale Prüfläufe (Linux Mint 22.3, GCC 13.3, Qt 6.4.2, SQLite 3.45.1):** vollständiger Debug-Build und CTest **29/29** (61,81 s); vollständiger Release-Build und CTest **30/30** (130,79 s), einschließlich `perft_deep` (100,97 s; parallel lief der große Importbenchmark); Core-ASan/UBSan **19/19**. Die gezielten GUI-ASan/UBSan-Tests nach aktueller Integration bestehen **4/4** (`analysis_manager_tests`, `database_analysis_plan_tests`, `database_batch_analyzer_tests`, `board_tests`) mit installiertem Stockfish für den optionalen echten Engine-Test. Der Planungsgrenzfall mit mehreren Startstellungen über dem Positionslimit ist als Regressionstest in Debug, Release und GUI-ASan/UBSan bestanden.
+- **Wayland:** `scripts/test-wayland.sh` bestand zuletzt mit **61 bestanden, 0 Fehler, 3 erwartete Skips**. Skips: Zwischenablage ohne `wl_seat`, optionaler realer Engine-Test und separater Lock-Probe. Der Lauf enthält den persistenten Datenbankkatalog; nach der jüngsten Änderung wurden keine weiteren UI-Änderungen vorgenommen.
+- **Echte Engine:** separater Release-Test der Batchanalyse mit Stockfish bestand; Startstellung und zwei Halbzüge wurden gespeichert. Der erneute GUI-ASan-Lauf nutzt ebenfalls `/usr/games/stockfish`.
+- **Nach jüngster Export-Exception-Sicherheitskorrektur erneut getestet:** Datenbank-Zieltests in Debug, Release und Core-ASan/UBSan jeweils **3/3** bestanden; `git diff --check` erfolgreich.
+- **Nicht ausgeführt:** GitHub CI für diese Änderungen, fünf Wiederholungen der Skalierungsläufe und reale Engine-Wiederaufnahme nach Neustart.
+- **Nächster Schritt:** 10M-Einzelmessung abschließen, danach wiederholte Datenbankmessungen samt aussagekräftigem Speicherprofil erfassen; anschließend finale Dokument-/Diff-Prüfung, vollständige betroffene CI-Prüfung und Release-Gate bewerten.
+- **Zusätzliche UI-Fehlerbehebungen:** Themepalette wird beim Wechsel auf vorhandene Widgets angewandt; FEN-Menütexte nutzen nun den tatsächlich vorhandenen `QWidget`-Übersetzungskontext; Disabled-Texte im hellen Theme haben stärkeren Kontrast.
+- **Standardlayout umgesetzt:** Brett/Informationsspalte ungefähr 1:1, Engine-Panel über Zugliste und unteres Engine-Protokoll-Dock; gespeicherte Layoutversion auf `docks_v2` erhöht. Qt-Regressionen für Dark/Light-Palette, deutsche FEN-Menüs, Dockbereiche und Layoutverhältnisse bestehen gezielt.
+- **GUI-Regression nach Layout-/Theme-Fix:** vollständige Debug- und Release-`board_tests` bestehen; isolierter Wayland-Lauf **60 bestanden, 0 Fehler, 3 erwartete Skips**. Skips: Zwischenablage ohne `wl_seat`, optionaler echter Engine-Test, separater Lock-Probe.
+
 ## Verifizierter Release ZC-0.6.2 – Metadatenfilter und GUI-Regressionen
 
 - Implementiert: kombinierbare, Qt-freie Metadatenfilter, stabile sortierte Pagination, Gesamttrefferzahl, validierte Grenzen und ausschließlich gebundene SQL-Parameter.

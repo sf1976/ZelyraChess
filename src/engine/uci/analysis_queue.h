@@ -2,6 +2,8 @@
 
 #include "engine/uci/analysis_manager.h"
 #include <QString>
+#include <cstdint>
+#include <utility>
 #include <vector>
 
 namespace zelyrachess::engine {
@@ -13,6 +15,7 @@ struct AnalysisQueueJob {
     QString fen;
     QStringList moves;
     bool chess960 = false;
+    std::int64_t sourceGameId = 0;
 };
 
 class AnalysisQueue final {
@@ -21,6 +24,7 @@ public:
 
     explicit AnalysisQueue(QString filePath);
     bool replace(std::vector<AnalysisQueueJob> jobs);
+    void setSourceDatabasePath(QString path) { sourceDatabasePath_ = std::move(path); }
     bool load();
     bool pause();
     bool resume();
@@ -31,10 +35,12 @@ public:
     [[nodiscard]] std::size_t cursor() const { return cursor_; }
     [[nodiscard]] State state() const { return state_; }
     [[nodiscard]] const QString& filePath() const { return filePath_; }
+    [[nodiscard]] const QString& sourceDatabasePath() const { return sourceDatabasePath_; }
 
 private:
     bool persist() const;
     QString filePath_;
+    QString sourceDatabasePath_;
     std::vector<AnalysisQueueJob> jobs_;
     std::size_t cursor_ = 0;
     State state_ = State::Empty;

@@ -3,6 +3,7 @@
 #include <QPalette>
 #include <QSettings>
 #include <QString>
+#include <QWidget>
 
 // Settings are injected so the controller can be tested without touching a user's profile.
 class ThemeController {
@@ -16,8 +17,13 @@ public:
     [[nodiscard]] Theme theme() const { return theme_; }
     void apply(Theme theme) {
         theme_=theme;
-        if (theme==Theme::System) app_.setPalette(systemPalette_);
-        else app_.setPalette(palette(theme==Theme::Dark));
+        const QPalette selected = theme == Theme::System ? systemPalette_ : palette(theme == Theme::Dark);
+        app_.setPalette(selected);
+        // Existing widgets may have captured the platform palette when they were
+        // constructed. Update those as well as the application default so runtime
+        // theme changes repaint the already-open window and all dock panels.
+        app_.setPalette(selected, "QWidget");
+        for (auto* widget : QApplication::allWidgets()) widget->setPalette(selected);
         settings_.setValue("appearance/theme",theme==Theme::Dark ? "dark" : theme==Theme::Light ? "light" : "system");
     }
 private:
@@ -34,9 +40,11 @@ private:
         p.setColor(QPalette::HighlightedText, QColor("#ffffff"));
         p.setColor(QPalette::ToolTipBase, dark ? QColor("#344039") : QColor("#ffffec"));
         p.setColor(QPalette::ToolTipText, dark ? QColor("#f1f3ef") : QColor("#1c2520"));
-        p.setColor(QPalette::Disabled, QPalette::Text, dark ? QColor("#929d95") : QColor("#68736c"));
-        p.setColor(QPalette::Disabled, QPalette::WindowText, dark ? QColor("#929d95") : QColor("#68736c"));
-        p.setColor(QPalette::Disabled, QPalette::ButtonText, dark ? QColor("#929d95") : QColor("#68736c"));
+        const QColor disabledText = dark ? QColor("#a8b2aa") : QColor("#505a53");
+        p.setColor(QPalette::Disabled, QPalette::Text, disabledText);
+        p.setColor(QPalette::Disabled, QPalette::WindowText, disabledText);
+        p.setColor(QPalette::Disabled, QPalette::ButtonText, disabledText);
+        p.setColor(QPalette::Disabled, QPalette::ToolTipText, disabledText);
         return p;
     }
     QApplication& app_;

@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -43,6 +44,35 @@ struct GameSummary {
 struct GameSearchReport {
     std::vector<GameSummary> games;
     std::int64_t totalMatches = 0;
+    std::optional<DatabaseError> error;
+};
+
+struct SavedGameFilter {
+    std::int64_t id = 0;
+    std::string name;
+    GameSearchOptions options;
+};
+
+struct SavedGameFilterReport {
+    std::vector<SavedGameFilter> filters;
+    std::optional<DatabaseError> error;
+};
+
+struct PgnExportOptions {
+    std::uint64_t maximumOutputBytes = 1024ULL * 1024ULL * 1024ULL;
+    std::function<bool(std::size_t gamesWritten)> shouldCancel;
+};
+
+struct PgnExportReport {
+    std::size_t gamesWritten = 0;
+    std::uint64_t bytesWritten = 0;
+    bool cancelled = false;
+    std::optional<DatabaseError> error;
+};
+
+struct PgnVisitReport {
+    std::size_t gamesVisited = 0;
+    bool cancelled = false;
     std::optional<DatabaseError> error;
 };
 

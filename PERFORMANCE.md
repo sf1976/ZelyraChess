@@ -27,6 +27,17 @@ Median: **1,51936 s** bzw. **6.581,70 Partien/s**; Median des vom Benchmark ausg
 
 Der Import-Regressionstest verarbeitet zusätzlich 1.500 PGN-Partien und prüft, dass der Partie-Puffer auf die konfigurierte Höchstgröße begrenzt bleibt.
 
+### Skalierungsläufe für ZC-0.6.4
+
+Einzelne Release-Benchmark-Läufe auf derselben Referenzhardware, mit synthetischen Zweizug-Partien und Batchgröße 500:
+
+| Partien | PGN-Größe (Byte) | Dauer (s) | Partien/s | Maximaler Partie-Puffer |
+|---:|---:|---:|---:|---:|
+| 100.000 | 11.688.890 | 23,2656 | 4.298,19 | 117 Byte |
+| 1.000.000 | 117.888.890 | 309,921 | 3.226,63 | 118 Byte |
+
+Dies sind je einzelne Messungen, keine Fünffach-Wiederholungen. `process_peak_rss_delta_kib` meldete bei beiden Läufen 0 KiB, weil `ru_maxrss` vor dem Import bereits durch den Prozess-Spitzenwert begrenzt war; daraus lässt sich kein Import-RAM-Bedarf ableiten. Die Läufe belegen, dass der Parser Partie für Partie streamt, aber weder typische PGN-Längen noch Positionssuche-/Filterlatenz und p95. Der 10-Millionen-Lauf und wiederholte Messungen fehlen; das Database-Release-Gate bleibt offen.
+
 Keine der GUI-Kennzahlen (Kaltstart, FPS, GUI-Latenz) ist bislang mit mindestens fünf Wiederholungen, Median und p95 gemessen worden. Die Laufzeiten aus `ctest` sind Testlaufzeiten unter variabler Systemlast und keine Leistungszusagen. Vor jeder weiteren Performance-Aussage werden Build-Konfiguration, Datensatz, Messverfahren, Wiederholungen, Median und p95 dokumentiert.
 
 ## Metadaten-Suchpläne (0.6.2)

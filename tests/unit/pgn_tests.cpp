@@ -54,6 +54,19 @@ int main() {
     if (!comments || comments.game->mainline.plies[0].comments != std::vector<std::string>{" semicolon comment"}) return 15;
     const auto castle = parsePgn("1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 *");
     if (!castle || castle.game->mainline.plies.size() != 10) return 16;
+    const auto chess960 = parsePgn(R"PGN([Variant "Chess960"]
+[SetUp "1"]
+[FEN "4k3/8/8/8/8/8/8/5KR1 w G - 0 1"]
+[Result "*"]
+
+1. O-O *)PGN");
+    if (!chess960 || !chess960.game->initialPosition.isChess960() ||
+        chess960.game->mainline.plies.size() != 1 || !chess960.game->mainline.plies[0].move.castle) return 20;
+    const auto chess960Text = formatPgn(*chess960.game);
+    const auto chess960RoundTrip = chess960Text ? parsePgn(*chess960Text) : PgnParseResult{};
+    if (!chess960Text || !chess960RoundTrip || !chess960RoundTrip.game->initialPosition.isChess960() ||
+        chess960RoundTrip.game->mainline.plies[0].move != chess960.game->mainline.plies[0].move) return 21;
+    if (!rejected("[Variant \"Atomic\"]\n\n1. e4 *")) return 22;
     const std::array<std::pair<std::string_view, unsigned>, 6> suffixes = {{{"!",1},{"?",2},{"!!",3},{"??",4},{"!?",5},{"?!",6}}};
     for (const auto& [suffix, expected] : suffixes) {
         const auto annotation = parsePgn(std::string("1. e4") + std::string(suffix) + " *");

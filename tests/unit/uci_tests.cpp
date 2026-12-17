@@ -25,4 +25,8 @@ int main() {
             if (!text || parseUci(*p,*text) != move) return 8;
         }
     }
+    const auto chess960 = Position::chess960Start(518);
+    const auto open960 = Position::fromValidatedFen("r3k2r/8/8/8/8/8/8/R3K2R w HAha - 0 1");
+    if (!chess960 || !open960 || parseUci(*open960,"e1h1") != Move{4,6,0,true} ||
+        formatUci(*open960,{4,6,0,true}) != "e1h1" || parseUci(*open960,"e1g1")) return 10;
 }

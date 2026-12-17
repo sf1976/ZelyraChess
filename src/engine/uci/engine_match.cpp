@@ -63,6 +63,14 @@ bool EngineMatch::search(char side, const chess::Position& position, const QStri
         white_.isSearching() || black_.isSearching()) return false;
 
     auto& engine = process(side);
+    const QString chess960Option = QStringLiteral("UCI_Chess960");
+    if (engine.options().contains(chess960Option)) {
+        const auto option = engine.options().value(chess960Option);
+        if (option.type != UciOption::Type::Check ||
+            !engine.setOption(chess960Option, position.isChess960() ? QStringLiteral("true") : QStringLiteral("false"))) return false;
+    } else if (position.isChess960()) {
+        return false;
+    }
     const auto fen = QString::fromStdString(position.toFen());
     if (!engine.sendPosition(fen, moves)) return false;
     searchedPosition_ = position;

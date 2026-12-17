@@ -3,6 +3,9 @@
 #include <sstream>
 #include <limits>
 #include <string>
+#include <algorithm>
+#include <array>
+#include <cctype>
 
 namespace zelyrachess::chess {
 namespace {
@@ -22,7 +25,7 @@ std::string increment(std::string value) {
     return value;
 }
 }
-std::optional<Position> Position::fromFen(std::string_view fen) {
+std::optional<Position> Position::fromFen(std::string_view fen, bool chess960) {
     if (fen.size() > kMaxFenBytes) return std::nullopt;
     std::istringstream input{std::string(fen)};
     std::string board, side, castle, ep, half, full, extra;
@@ -41,25 +44,87 @@ std::optional<Position> Position::fromFen(std::string_view fen) {
         } else return std::nullopt;
     }
     if (rank != 0 || file != 8 || (side != "w" && side != "b")) return std::nullopt;
+    bool fileCastling = false;
+    bool standardCastling = false;
     if (castle != "-") {
         std::string seen;
         for (char c : castle) {
-            if (std::string_view("KQkq").find(c) == std::string_view::npos || seen.find(c) != std::string::npos) return std::nullopt;
+            const bool standard = std::string_view("KQkq").find(c) != std::string_view::npos;
+            const bool file = (c >= 'A' && c <= 'H') || (c >= 'a' && c <= 'h');
+            if ((!standard && !file) || seen.find(c) != std::string::npos) return std::nullopt;
+            if (file) fileCastling = true;
+            if (standard) standardCastling = true;
             seen += c;
         }
     }
+    if (fileCastling && standardCastling) return std::nullopt;
     if (ep != "-" && (ep.size() != 2 || ep[0] < 'a' || ep[0] > 'h' || (ep[1] != '3' && ep[1] != '6'))) return std::nullopt;
     if (!number(half, p.halfmove_) || !number(full, p.fullmove_) || p.fullmove_ == "0") return std::nullopt;
-    p.side_ = side[0]; p.castling_.clear();
-    for (char c : std::string_view("KQkq")) if (castle.find(c) != std::string::npos) p.castling_ += c;
+    p.side_ = side[0]; p.chess960_ = chess960 || fileCastling; p.castling_.clear();
+    if (fileCastling) {
+        for (char c = 'H'; c >= 'A'; --c) if (castle.find(c) != std::string::npos) p.castling_ += c;
+        for (char c = 'h'; c >= 'a'; --c) if (castle.find(c) != std::string::npos) p.castling_ += c;
+    } else {
+        for (char c : std::string_view("KQkq")) if (castle.find(c) != std::string::npos) p.castling_ += c;
+    }
     if (p.castling_.empty()) p.castling_ = "-";
     p.enPassant_ = ep;
     return p;
 }
-std::optional<Position> Position::fromValidatedFen(std::string_view fen) {
-    auto position = fromFen(fen);
+std::optional<Position> Position::fromValidatedFen(std::string_view fen, bool chess960) {
+    auto position = fromFen(fen, chess960);
     if (!position || !position->structurallyValid()) return std::nullopt;
     return position;
+}
+std::optional<int> Position::castlingRookFrom(const Move& move) const {
+    if (move.from < 0 || move.from >= 64 || move.to < 0 || move.to >= 64) return std::nullopt;
+    const char king = side_ == 'w' ? 'K' : 'k';
+    if (squares_[static_cast<std::size_t>(move.from)] != king) return std::nullopt;
+    const bool castle = move.castle || (!chess960_ && std::abs(move.to % 8 - move.from % 8) == 2);
+    if (!castle) return std::nullopt;
+    const int rank = side_ == 'w' ? 0 : 7;
+    const bool kingSide = move.to % 8 == 6;
+    if (move.to / 8 != rank || (!kingSide && move.to % 8 != 2)) return std::nullopt;
+    for (char right : castling_) {
+        const bool rightWhite = (right >= 'A' && right <= 'H') || right == 'K' || right == 'Q';
+        if (rightWhite != (side_ == 'w')) continue;
+        int file = -1;
+        if ((right >= 'A' && right <= 'H') || (right >= 'a' && right <= 'h')) file = (right >= 'A' && right <= 'H') ? right - 'A' : right - 'a';
+        else if (right == 'K' || right == 'k') file = 7;
+        else if (right == 'Q' || right == 'q') file = 0;
+        if (file < 0 || (file > move.from % 8) != kingSide) continue;
+        return rank * 8 + file;
+    }
+    return std::nullopt;
+}
+std::optional<Position> Position::chess960Start(unsigned index) {
+    if (index >= 960) return std::nullopt;
+    unsigned n = index;
+    std::array<char, 8> back{};
+    const int darkBishop = static_cast<int>(n % 4) * 2 + 1; n /= 4;
+    const int lightBishop = static_cast<int>(n % 4) * 2; n /= 4;
+    back[static_cast<std::size_t>(darkBishop)] = 'B';
+    back[static_cast<std::size_t>(lightBishop)] = 'B';
+    std::array<int, 6> free{}; int freeCount = 0;
+    for (int file = 0; file < 8; ++file) if (!back[static_cast<std::size_t>(file)]) free[static_cast<std::size_t>(freeCount++)] = file;
+    const int queenSlot = static_cast<int>(n % 6); n /= 6;
+    back[static_cast<std::size_t>(free[static_cast<std::size_t>(queenSlot)])] = 'Q';
+    freeCount = 0;
+    for (int file = 0; file < 8; ++file) if (!back[static_cast<std::size_t>(file)]) free[static_cast<std::size_t>(freeCount++)] = file;
+    static constexpr int pairs[10][2] = {{0,1},{0,2},{0,3},{0,4},{1,2},{1,3},{1,4},{2,3},{2,4},{3,4}};
+    const auto& pair = pairs[n % 10];
+    back[static_cast<std::size_t>(free[static_cast<std::size_t>(pair[0])])] = 'N';
+    back[static_cast<std::size_t>(free[static_cast<std::size_t>(pair[1])])] = 'N';
+    freeCount = 0;
+    for (int file = 0; file < 8; ++file) if (!back[static_cast<std::size_t>(file)]) free[static_cast<std::size_t>(freeCount++)] = file;
+    back[static_cast<std::size_t>(free[0])] = 'R'; back[static_cast<std::size_t>(free[1])] = 'K'; back[static_cast<std::size_t>(free[2])] = 'R';
+    std::string rank(back.begin(), back.end());
+    std::string black = rank;
+    std::transform(black.begin(), black.end(), black.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    std::string rights;
+    for (int file = 7; file >= 0; --file) if (back[static_cast<std::size_t>(file)] == 'R') rights += static_cast<char>('A' + file);
+    for (int file = 7; file >= 0; --file) if (back[static_cast<std::size_t>(file)] == 'R') rights += static_cast<char>('a' + file);
+    return fromValidatedFen(black + "/pppppppp/8/8/8/8/PPPPPPPP/" + rank + " w " + rights + " - 0 1", true);
 }
 std::string Position::toFen() const {
     std::string out;
@@ -132,24 +197,53 @@ Position Position::applyUnchecked(Move m) const {
     Position p = *this;
     char piece = p.squares_[m.from], captured = p.squares_[m.to];
     int ff = m.from % 8, fr = m.from / 8, tf = m.to % 8, tr = m.to / 8;
-    if (kind(piece) == 'p' && ff != tf && !captured) p.squares_[fr * 8 + tf] = 0;
-    p.squares_[m.from] = 0; p.squares_[m.to] = piece;
-    if (m.promotion) p.squares_[m.to] = side_ == 'w' ? static_cast<char>(std::toupper(static_cast<unsigned char>(m.promotion))) : m.promotion;
-    if (kind(piece) == 'k' && std::abs(tf - ff) == 2) {
-        int rookFrom = fr * 8 + (tf > ff ? 7 : 0), rookTo = fr * 8 + (tf > ff ? 5 : 3);
-        p.squares_[rookTo] = p.squares_[rookFrom]; p.squares_[rookFrom] = 0;
+    const bool castlingMove = m.castle || (kind(piece) == 'k' && !chess960_ && std::abs(tf - ff) == 2);
+    if (castlingMove) {
+        const auto rookFromSquare = castlingRookFrom(m);
+        if (rookFromSquare) {
+            const int rookTo = tr * 8 + (tf == 6 ? 5 : 3);
+            const char rook = p.squares_[static_cast<std::size_t>(*rookFromSquare)];
+            p.squares_[static_cast<std::size_t>(m.from)] = 0;
+            p.squares_[static_cast<std::size_t>(*rookFromSquare)] = 0;
+            p.squares_[static_cast<std::size_t>(m.to)] = piece;
+            p.squares_[static_cast<std::size_t>(rookTo)] = rook;
+        }
+    } else {
+        if (kind(piece) == 'p' && ff != tf && !captured) p.squares_[fr * 8 + tf] = 0;
+        p.squares_[m.from] = 0; p.squares_[m.to] = piece;
+        if (m.promotion) p.squares_[m.to] = side_ == 'w' ? static_cast<char>(std::toupper(static_cast<unsigned char>(m.promotion))) : m.promotion;
     }
     auto remove = [&](char c) { p.castling_.erase(std::remove(p.castling_.begin(), p.castling_.end(), c), p.castling_.end()); };
-    if (piece == 'K') { remove('K'); remove('Q'); }
-    if (piece == 'k') { remove('k'); remove('q'); }
-    if (m.from == 0 || m.to == 0) remove('Q');
-    if (m.from == 7 || m.to == 7) remove('K');
-    if (m.from == 56 || m.to == 56) remove('q');
-    if (m.from == 63 || m.to == 63) remove('k');
+    if (piece == 'K' || piece == 'k') {
+        const bool whiteKing = piece == 'K';
+        for (char right : std::string(castling_)) {
+            const bool rightWhite = (right >= 'A' && right <= 'H') || right == 'K' || right == 'Q';
+            if (rightWhite == whiteKing) remove(right);
+        }
+    }
+    auto removeRookRightAt = [&](int square, char rook) {
+        if (square < 0 || square >= 64) return;
+        const int file = square % 8, rank = square / 8;
+        if (rank != (rook == 'R' ? 0 : 7)) return;
+        for (char right : std::string(castling_)) {
+            const bool rightWhite = (right >= 'A' && right <= 'H') || right == 'K' || right == 'Q';
+            if (rightWhite != (rook == 'R')) continue;
+            const int rightFile = ((right >= 'A' && right <= 'H') || (right >= 'a' && right <= 'h'))
+                ? (right >= 'A' && right <= 'H' ? right - 'A' : right - 'a')
+                : ((right == 'K' || right == 'k') ? 7 : 0);
+            if (rightFile == file) remove(right);
+        }
+    };
+    if (!castlingMove) {
+        if (piece == 'R') removeRookRightAt(m.from, 'R');
+        else if (piece == 'r') removeRookRightAt(m.from, 'r');
+        if (captured == 'R') removeRookRightAt(m.to, 'R');
+        else if (captured == 'r') removeRookRightAt(m.to, 'r');
+    }
     if (p.castling_.empty()) p.castling_ = "-";
     p.enPassant_ = "-";
     if (kind(piece) == 'p' && std::abs(tr - fr) == 2) { p.enPassant_ = std::string(1, static_cast<char>('a' + ff)) + static_cast<char>('1' + (fr + tr) / 2); }
-    p.halfmove_ = kind(piece) == 'p' || captured ? "0" : increment(halfmove_);
+    p.halfmove_ = kind(piece) == 'p' || (!m.castle && captured) ? "0" : increment(halfmove_);
     if (side_ == 'b') p.fullmove_ = increment(fullmove_);
     p.side_ = other(side_);
     return p;
@@ -189,12 +283,40 @@ std::vector<Move> Position::legalMoves() const {
                 int x=f+dirs[i][0], y=r+dirs[i][1];
                 while (target(x,y)) { add(from,y*8+x); if (at(x,y) || k == 'k') break; x+=dirs[i][0]; y+=dirs[i][1]; }
             }
-            if (k == 'k' && f == 4 && r == (side_ == 'w' ? 0 : 7) && !inCheck(side_)) {
-                for (int step : {-1,1}) {
-                    char right = side_ == 'w' ? (step == 1 ? 'K' : 'Q') : (step == 1 ? 'k' : 'q');
-                    if (castling_.find(right) == std::string::npos || at(step == 1 ? 7 : 0,r) != (side_ == 'w' ? 'R' : 'r')) continue;
-                    if (at(4+step,r) || at(4+2*step,r) || (step == -1 && at(1,r))) continue;
-                    if (!attacked(r*8+4+step,other(side_)) && !attacked(r*8+4+2*step,other(side_))) add(from,r*8+4+2*step);
+            if (k == 'k' && r == (side_ == 'w' ? 0 : 7) && !inCheck(side_)) {
+                const std::string rights = castling_;
+                for (char right : rights) {
+                    if (right == '-') continue;
+                    const bool rightWhite = (right >= 'A' && right <= 'H') || right == 'K' || right == 'Q';
+                    if (rightWhite != (side_ == 'w')) continue;
+                    const int rookFile = (right >= 'A' && right <= 'H') ? right - 'A' :
+                        (right >= 'a' && right <= 'h') ? right - 'a' :
+                        (right == 'K' || right == 'k') ? 7 : 0;
+                    const bool kingSide = rookFile > f;
+                    const int kingTo = kingSide ? 6 : 2;
+                    const int rookTo = kingSide ? 5 : 3;
+                    if (rookFile == f || at(rookFile, r) != (side_ == 'w' ? 'R' : 'r')) continue;
+                    auto clearPath = [&](int start, int end) {
+                        const int delta = (end > start) - (end < start);
+                        for (int file = start + delta; delta && file != end + delta; file += delta) {
+                            if (file == f || file == rookFile) continue;
+                            if (at(file, r)) return false;
+                        }
+                        return true;
+                    };
+                    if (!clearPath(f, kingTo) || !clearPath(rookFile, rookTo)) continue;
+                    bool transitSafe = true;
+                    const int delta = (kingTo > f) - (kingTo < f);
+                    if (delta) for (int file = f + delta; file != kingTo + delta; file += delta) {
+                        Position transit = *this;
+                        transit.squares_[static_cast<std::size_t>(from)] = 0;
+                        if (file == rookFile) transit.squares_[static_cast<std::size_t>(r * 8 + rookFile)] = 0;
+                        transit.squares_[static_cast<std::size_t>(r * 8 + file)] = piece;
+                        if (transit.attacked(r * 8 + file, other(side_))) { transitSafe = false; break; }
+                    }
+                    if (!transitSafe) continue;
+                    Move castle{from, r * 8 + kingTo, 0, chess960_};
+                    if (!applyUnchecked(castle).inCheck(side_)) result.push_back(castle);
                 }
             }
         }
@@ -220,8 +342,28 @@ bool Position::structurallyValid() const {
         if (kind(p)=='p' && (i/8==0 || i/8==7)) return false;
     }
     if (whitePawns>8 || blackPawns>8 || whitePieces>16 || blackPieces>16) return false;
-    for (auto [right, king, rook, rank, rookFile] : {std::tuple{'K','K','R',0,7}, std::tuple{'Q','K','R',0,0}, std::tuple{'k','k','r',7,7}, std::tuple{'q','k','r',7,0}})
-        if (castling_.find(right)!=std::string::npos && (at(4,rank)!=king || at(rookFile,rank)!=rook)) return false;
+    bool whiteKingSide = false, whiteQueenSide = false, blackKingSide = false, blackQueenSide = false;
+    for (char right : castling_) {
+        if (right == '-') continue;
+        const bool rightWhite = (right >= 'A' && right <= 'H') || right == 'K' || right == 'Q';
+        const int rank = rightWhite ? 0 : 7;
+        const char king = rightWhite ? 'K' : 'k';
+        const char rook = rightWhite ? 'R' : 'r';
+        const auto kingIt = std::find(squares_.begin() + rank * 8, squares_.begin() + rank * 8 + 8, king);
+        if (kingIt == squares_.begin() + rank * 8 + 8) return false;
+        const int kingFile = static_cast<int>(kingIt - (squares_.begin() + rank * 8));
+        const int rookFile = (right >= 'A' && right <= 'H') ? right - 'A' :
+            (right >= 'a' && right <= 'h') ? right - 'a' :
+            (right == 'K' || right == 'k') ? 7 : 0;
+        const bool kingSideRight = rookFile > kingFile;
+        bool& duplicate = rightWhite ? (kingSideRight ? whiteKingSide : whiteQueenSide)
+                                     : (kingSideRight ? blackKingSide : blackQueenSide);
+        if (duplicate) return false;
+        duplicate = true;
+        if (rookFile == kingFile || at(rookFile, rank) != rook ||
+            ((right == 'K' || right == 'k') && rookFile < kingFile) ||
+            ((right == 'Q' || right == 'q') && rookFile > kingFile)) return false;
+    }
     if (enPassant_!="-") {
         int f=enPassant_[0]-'a', r=enPassant_[1]-'1';
         if ((side_=='w' && r!=5) || (side_=='b' && r!=2) || at(f,r) || at(f,r+(side_=='w' ? -1 : 1))!=(side_=='w' ? 'p' : 'P') || at(f,r+(side_=='w' ? 1 : -1)) || halfmove_!="0") return false;
@@ -238,6 +380,7 @@ std::string Position::repetitionKey() const {
         for (auto m : legalMoves()) if (kind(squares_[m.from])=='p' && m.from%8!=m.to%8 && !squares_[m.to] && m.to%8==enPassant_[0]-'a' && m.to/8==enPassant_[1]-'1') { possible=true; break; }
         if (!possible) { auto pos=fen.rfind(' '); fen.replace(pos+1,std::string::npos,"-"); }
     }
+    if (chess960_) fen += " chess960";
     return fen;
 }
 }

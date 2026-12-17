@@ -65,7 +65,7 @@ std::optional<std::string> serializeSession(const Game& game) {
 }
 std::optional<std::string> serializeSession(const SessionSnapshot& snapshot) {
     const auto initialFen = snapshot.initial.toFen();
-    if (!chess::Position::fromValidatedFen(initialFen)) return std::nullopt;
+    if (!chess::Position::fromValidatedFen(initialFen, snapshot.initial.isChess960())) return std::nullopt;
     const auto& moves = snapshot.moves;
     if (moves.size() > kMaxSessionMoves || snapshot.index > moves.size()) return std::nullopt;
     if (snapshot.claim && (snapshot.claim->index != moves.size() ||
@@ -80,8 +80,9 @@ std::optional<std::string> serializeSession(const SessionSnapshot& snapshot) {
             return !outcome || *outcome == Outcome::DrawAgreed || *outcome == Outcome::WhiteResigned || *outcome == Outcome::BlackResigned;
         };
         if (!validResult(snapshot.rootOutcome)) return std::nullopt;
-        std::string out = "ZELYRA_SESSION_V3\n";
+        std::string out = "ZELYRA_SESSION_V4\n";
         out += "initial_fen " + initialFen + "\n";
+        out += std::string("variant ") + (snapshot.initial.isChess960() ? "chess960\n" : "standard\n");
         out += "selected_node " + std::to_string(snapshot.selectedNodeId) + "\n";
         out += "node_count " + std::to_string(snapshot.treeNodes.size()) + "\n";
         out += std::string("root_result ") + outcomeName(snapshot.rootOutcome) + "\n";
@@ -176,24 +177,30 @@ std::optional<Game> deserializeSession(std::string_view data) {
         start = nl + 1;
         if (lines.size() > kMaxSessionMoves + 16) return std::nullopt;
     }
-    if (!lines.empty() && lines[0] == "ZELYRA_SESSION_V3") {
-        if (lines.size() < 10) return std::nullopt;
+    if (!lines.empty() && (lines[0] == "ZELYRA_SESSION_V3" || lines[0] == "ZELYRA_SESSION_V4")) {
+        const bool version4 = lines[0] == "ZELYRA_SESSION_V4";
+        const std::size_t offset = version4 ? 1 : 0;
+        if (lines.size() < 10 + offset) return std::nullopt;
         auto valueAt = [&](std::size_t line, std::string_view key) -> std::optional<std::string_view> {
             if (line >= lines.size()) return std::nullopt;
             const auto text = lines[line];
             if (text.size() <= key.size() || text.substr(0,key.size()) != key || text[key.size()] != ' ') return std::nullopt;
             return text.substr(key.size() + 1);
         };
-        const auto initialText = valueAt(1,"initial_fen"), selectedText = valueAt(2,"selected_node"), countText = valueAt(3,"node_count");
-        const auto rootResultText = valueAt(4,"root_result"), resultText = valueAt(5,"result"), claimText = valueAt(6,"claim");
-        const auto claimIndexText = valueAt(7,"claim_index"), claimActiveText = valueAt(8,"claim_active"), intendedText = valueAt(9,"claim_intended");
+        const auto initialText = valueAt(1,"initial_fen");
+        const auto variantText = version4 ? valueAt(2,"variant") : std::optional<std::string_view>{};
+        const auto selectedText = valueAt(2 + offset,"selected_node"), countText = valueAt(3 + offset,"node_count");
+        const auto rootResultText = valueAt(4 + offset,"root_result"), resultText = valueAt(5 + offset,"result"), claimText = valueAt(6 + offset,"claim");
+        const auto claimIndexText = valueAt(7 + offset,"claim_index"), claimActiveText = valueAt(8 + offset,"claim_active"), intendedText = valueAt(9 + offset,"claim_intended");
         std::size_t selected = 0, count = 0, claimIndex = 0;
-        if (!initialText || !selectedText || !countText || !rootResultText || !resultText || !claimText ||
+        if (!initialText || (version4 && (!variantText || (*variantText != "standard" && *variantText != "chess960"))) ||
+            !selectedText || !countText || !rootResultText || !resultText || !claimText ||
             !claimIndexText || !claimActiveText || !intendedText || !parseSize(*selectedText,selected) ||
             !parseSize(*countText,count) || count > kMaxSessionMoves || !parseSize(*claimIndexText,claimIndex) ||
-            lines.size() != count + 10 || (*claimActiveText != "0" && *claimActiveText != "1")) return std::nullopt;
-        const auto initial = chess::Position::fromValidatedFen(*initialText);
-        if (!initial) return std::nullopt;
+            lines.size() != count + 10 + offset || (*claimActiveText != "0" && *claimActiveText != "1")) return std::nullopt;
+        const bool chess960 = version4 ? *variantText == "chess960" : false;
+        const auto initial = chess::Position::fromValidatedFen(*initialText, chess960);
+        if (!initial || (version4 && initial->isChess960() != chess960)) return std::nullopt;
         const auto validOutcome = [](std::string_view text) {
             return text == "none" || text == "draw_agreed" || text == "white_resigned" || text == "black_resigned";
         };
@@ -202,7 +209,7 @@ std::optional<Game> deserializeSession(std::string_view data) {
         const auto rootOutcome = parseOutcome(*rootResultText);
         if (*rootResultText != "none" && (!rootOutcome || !game.finish(*rootOutcome))) return std::nullopt;
         for (std::size_t i = 0; i < count; ++i) {
-            std::istringstream row{std::string(lines[i + 10])};
+            std::istringstream row{std::string(lines[i + 10 + offset])};
             std::string marker, moveText, nodeOutcomeText;
             std::size_t id = 0, parent = 0, order = 0;
             if (!(row >> marker >> id >> parent >> order >> moveText >> nodeOutcomeText) || marker != "node" || id != i + 1 ||
@@ -219,7 +226,7 @@ std::optional<Game> deserializeSession(std::string_view data) {
         }
         std::map<std::size_t,std::vector<std::pair<std::size_t,std::size_t>>> orderedChildren;
         for (std::size_t i = 0; i < count; ++i) {
-            std::istringstream row{std::string(lines[i + 10])};
+            std::istringstream row{std::string(lines[i + 10 + offset])};
             std::string marker, moveText, outcomeText;
             std::size_t id = 0, parent = 0, order = 0;
             if (!(row >> marker >> id >> parent >> order >> moveText >> outcomeText)) return std::nullopt;

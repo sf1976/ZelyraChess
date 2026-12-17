@@ -333,6 +333,14 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Full strength</source><translation>Volle Spielstärke</translation></message>
     <message><source>The engine rejected one or more strength settings.</source><translation>Die Engine hat eine oder mehrere Spielstärkeeinstellungen abgelehnt.</translation></message>
     <message><source>Could not construct a ponder position.</source><translation>Die Vorausberechnungsstellung konnte nicht erstellt werden.</translation></message>
+    <message><source>New Chess960 game</source><translation>Neue Chess960-Partie</translation></message>
+    <message><source>New Chess960 game…</source><translation>Neue Chess960-Partie…</translation></message>
+    <message><source>Help</source><translation>Hilfe</translation></message>
+    <message><source>About ZelyraChess</source><translation>Über ZelyraChess</translation></message>
+    <message><source>Version %1 (GPL-3.0-only)</source><translation>Version %1 (Lizenz: GPL-3.0-only)</translation></message>
+    <message><source>Scharnagl position (0–959):</source><translation>Scharnagl-Aufstellung (0–959):</translation></message>
+    <message><source>This engine does not advertise UCI_Chess960.</source><translation>Diese Engine meldet keine UCI_Chess960-Unterstützung.</translation></message>
+    <message><source>The selected engine does not support Chess960.</source><translation>Die ausgewählte Engine unterstützt Chess960 nicht.</translation></message>
   </context>
   <context>
     <name>QWidget</name>

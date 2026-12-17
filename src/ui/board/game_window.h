@@ -10,6 +10,7 @@
 #include "core/notation/uci.h"
 #include "core/game/time_control.h"
 #include <QTimer>
+#include <QCoreApplication>
 #include <QCloseEvent>
 #include <QDockWidget>
 #include <QTreeWidget>
@@ -113,6 +114,8 @@ public:
         moves_->setObjectName("moveHistory");
         moves_->setAccessibleName(QObject::tr("Move history"));
         moves_->setHeaderHidden(true);
+        // Keep a long main line aligned; the variation label communicates branches.
+        moves_->setIndentation(0);
         moves_->setSelectionMode(QAbstractItemView::SingleSelection);
         QObject::connect(moves_, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem* current, QTreeWidgetItem*) {
             if (!current || rebuildingMoves_) return;
@@ -319,6 +322,9 @@ public:
         newGame_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_FileIcon), QObject::tr("New game"));
         newGame_->setObjectName("actionNewGame"); newGame_->setShortcut(QKeySequence::New);
         QObject::connect(newGame_, &QAction::triggered, this, [this] { startLocalGame(); });
+        newChess960Game_ = gameMenu_->addAction(QObject::tr("New Chess960 game…"));
+        newChess960Game_->setObjectName("actionNewChess960Game");
+        QObject::connect(newChess960Game_, &QAction::triggered, this, [this] { startChess960Game(); });
         newTab_ = gameMenu_->addAction(QObject::tr("New game tab"));
         newTab_->setObjectName("actionNewGameTab");
         newTab_->setShortcut(QKeySequence::AddTab);
@@ -372,6 +378,13 @@ public:
         QObject::connect(darkBoard_, &QAction::toggled, this, [this](bool enabled) {
             for (int i=0;i<tabs_->count();++i) static_cast<Board*>(tabs_->widget(i))->dark(enabled);
             if (settings_) settings_->setValue("appearance/dark_board_v1", enabled);
+        });
+        helpMenu_ = menuBar()->addMenu(QObject::tr("Help"));
+        aboutAction_ = helpMenu_->addAction(QObject::tr("About ZelyraChess"));
+        aboutAction_->setObjectName("actionAbout");
+        QObject::connect(aboutAction_, &QAction::triggered, this, [this] {
+            QMessageBox::about(this, QObject::tr("About ZelyraChess"),
+                QObject::tr("Version %1 (GPL-3.0-only)").arg(QCoreApplication::applicationVersion()));
         });
 
         toolbar_ = addToolBar(QObject::tr("Game"));
@@ -506,6 +519,7 @@ public:
         moves_->setAccessibleName(QObject::tr("Move history"));
         gameMenu_->setTitle(QObject::tr("Game"));
         newGame_->setText(QObject::tr("New game"));
+        newChess960Game_->setText(QObject::tr("New Chess960 game…"));
         newTab_->setText(QObject::tr("New game tab"));
         editPosition_->setText(QObject::tr("Edit position…"));
         copyFen_->setText(QObject::tr("Copy FEN"));
@@ -521,6 +535,8 @@ public:
         viewMenu_->setTitle(QObject::tr("View"));
         flip_->setText(QObject::tr("Flip board"));
         darkBoard_->setText(QObject::tr("Dark board"));
+        helpMenu_->setTitle(QObject::tr("Help"));
+        aboutAction_->setText(QObject::tr("About ZelyraChess"));
         toolbar_->setWindowTitle(QObject::tr("Game"));
         engineMenu_->setTitle(QObject::tr("Engine"));
         engineDock_->setWindowTitle(QObject::tr("Engine analysis"));
@@ -614,7 +630,8 @@ private:
     void loadFen(const QString& text) {
         const auto bytes = text.trimmed().toUtf8();
         const auto position = zelyrachess::chess::Position::fromValidatedFen(
-            std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size())));
+            std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size())),
+            board_->game().position().isChess960());
         if (!position) {
             QMessageBox::warning(this, tr("Invalid FEN"), tr("The FEN is malformed or does not describe a valid chess position. The current game was not changed."));
             return;
@@ -622,6 +639,21 @@ private:
         if (!board_->confirmDiscard()) return;
         board_->loadPosition(*position);
         resetClock(position->sideToMove());
+    }
+    void startChess960Game() {
+        bool accepted = false;
+        const int index = QInputDialog::getInt(this, tr("New Chess960 game"),
+            tr("Scharnagl position (0–959):"), 518, 0, 959, 1, &accepted);
+        if (!accepted || !board_->confirmDiscard()) return;
+        const auto initial = zelyrachess::chess::Position::chess960Start(static_cast<unsigned>(index));
+        if (!initial) return;
+        if (mode_ != Mode::Local) abortEngineGame();
+        pendingEngineMatchStart_ = false;
+        engineMatch_.stop();
+        (void)engine_.stopSearch();
+        board_->loadPosition(*initial);
+        resetClock('w');
+        updateModeLabel();
     }
     bool confirmAllTabs() {
         for (int i = 0; i < tabs_->count(); ++i) {
@@ -927,7 +959,8 @@ private:
         const auto predicted=zelyrachess::notation::formatUci(board_->game().position(),predictedReply);
         if (!predicted) return;
         moves.push_back(QString::fromStdString(*predicted));
-        if (!engine_.sendPosition(QString::fromStdString(board_->game().initialPosition().toFen()),moves)) return;
+        if (!sendEnginePosition(QString::fromStdString(board_->game().initialPosition().toFen()), moves,
+                               board_->game().position().isChess960())) return;
         engineAnalyzedPosition_=*future;
         bool started=false;
         if (clock_.control().enabled()) {
@@ -1038,6 +1071,18 @@ private:
         board_->reset();
         updateModeLabel();
     }
+    bool sendEnginePosition(const QString& fen, const QStringList& moves, bool chess960) {
+        const QString optionName = QStringLiteral("UCI_Chess960");
+        if (engine_.options().contains(optionName)) {
+            const auto option = engine_.options().value(optionName);
+            if (option.type != zelyrachess::engine::UciOption::Type::Check ||
+                !engine_.setOption(optionName, chess960 ? QStringLiteral("true") : QStringLiteral("false"))) return false;
+        } else if (chess960) {
+            engineOutput_->appendPlainText(tr("This engine does not advertise UCI_Chess960."));
+            return false;
+        }
+        return engine_.sendPosition(fen, moves);
+    }
     void abortEngineGame() {
         mode_ = Mode::Local;
         board_->setEnabled(true);
@@ -1047,6 +1092,10 @@ private:
     void startEngineGame() {
         if (engine_.state() != zelyrachess::engine::UciProcess::State::Ready) {
             QMessageBox::information(this, tr("Play against engine"), tr("Choose and start a UCI engine first."));
+            return;
+        }
+        if (board_->game().position().isChess960() && !engine_.options().contains(QStringLiteral("UCI_Chess960"))) {
+            QMessageBox::information(this, tr("Play against engine"), tr("The selected engine does not support Chess960."));
             return;
         }
         if (!board_->confirmDiscard()) return;
@@ -1060,7 +1109,7 @@ private:
         (void)engine_.stopSearch();
         resetClock('w');
         board_->setEnabled(true);
-        board_->reset();
+        if (!board_->game().initialPosition().isChess960()) board_->reset();
         updateModeLabel();
     }
     void startEngineTurn() {
@@ -1079,7 +1128,8 @@ private:
             position = *next;
         }
         engineAnalyzedPosition_ = position;
-        bool searchStarted = engine_.sendPosition(QString::fromStdString(board_->game().initialPosition().toFen()), moves);
+        bool searchStarted = sendEnginePosition(QString::fromStdString(board_->game().initialPosition().toFen()), moves,
+                                                board_->game().position().isChess960());
         if (searchStarted && clock_.control().enabled()) {
             const auto now = clockNow();
             auto white = clock_.remaining('w', now).count();
@@ -1197,6 +1247,7 @@ private:
         newTab_->setEnabled(enabled && mode_ == Mode::Local && tabs_->count() < 32);
         tabs_->tabBar()->setEnabled(mode_ == Mode::Local && !closing_);
         newGame_->setEnabled(enabled);
+        newChess960Game_->setEnabled(enabled && mode_ == Mode::Local);
         claimDraw_->setEnabled(enabled && clockResult_.isEmpty() && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
         offerDraw_->setEnabled(enabled && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && mode_ != Mode::Engine);
         resign_->setEnabled(enabled && mode_ != Mode::EngineMatch && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
@@ -1397,7 +1448,8 @@ private:
         }
         engineAnalyzedPosition_=position;
         engineScore_->setText(tr("Analyzing…")); enginePv_->clear();
-        if(!engine_.sendPosition(QString::fromStdString(board_->game().initialPosition().toFen()),moves) ||
+        if(!sendEnginePosition(QString::fromStdString(board_->game().initialPosition().toFen()), moves,
+                               board_->game().position().isChess960()) ||
            !(continuousAnalysis_->isChecked()?engine_.goInfinite():engine_.goDepth(depth_->value()))) {
             engineAnalyzedPosition_.reset();
             engineOutput_->appendPlainText(tr("Could not start analysis.")); return;
@@ -1605,8 +1657,11 @@ private:
     bool closeApproved_ = false;
     QMenu* gameMenu_;
     QMenu* viewMenu_;
+    QMenu* helpMenu_;
+    QAction* aboutAction_;
     QToolBar* toolbar_;
     QAction* newGame_;
+    QAction* newChess960Game_;
     QAction* newTab_ = nullptr;
     QAction* editPosition_ = nullptr;
     QAction* copyFen_ = nullptr;

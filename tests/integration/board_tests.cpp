@@ -181,6 +181,18 @@ private slots:
         paste->trigger();
         QCOMPARE(QString::fromStdString(window.board()->game().position().toFen()), customFen);
 
+        const auto chess960WithoutRights = Position::fromValidatedFen("4k3/8/8/8/8/8/8/4K3 w - - 0 1", true);
+        QVERIFY(chess960WithoutRights);
+        window.board()->loadPosition(*chess960WithoutRights);
+        QApplication::clipboard()->setText(customFen);
+        QTimer::singleShot(0, [] {
+            if (auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                message->button(QMessageBox::Yes)->click();
+        });
+        paste->trigger();
+        QVERIFY(window.board()->game().position().isChess960());
+        QCOMPARE(QString::fromStdString(window.board()->game().position().toFen()), customFen);
+
         QTimer::singleShot(0, [] {
             auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
             QVERIFY(dialog);
@@ -272,10 +284,15 @@ private slots:
         board->undo();
         QVERIFY(board->playMove({51,35}));
         auto* root = tree->topLevelItem(0); QVERIFY(root);
+        QCOMPARE(tree->indentation(), 0);
         QCOMPARE(root->childCount(), 1);
         auto* e4 = root->child(0);
         QCOMPARE(e4->text(0), QString("1. e4"));
         QCOMPARE(e4->childCount(), 2);
+        auto* e5 = e4->child(0);
+        QCOMPARE(e5->text(0), QString("1... e5"));
+        QCOMPARE(tree->visualItemRect(root).x(), tree->visualItemRect(e4).x());
+        QCOMPARE(tree->visualItemRect(e4).x(), tree->visualItemRect(e5).x());
         QVERIFY(e4->child(1)->text(0).contains(QStringLiteral("variation"), Qt::CaseInsensitive));
         tree->setCurrentItem(e4);
         QCOMPARE(board->sanHistory(), (std::vector<std::string>{"e4"}));
@@ -1192,7 +1209,7 @@ private slots:
         }
         QStringList optionKeys;
         for(const auto& key:settings.allKeys()) if(key.startsWith(QStringLiteral("engine/options/"))) optionKeys.push_back(key);
-        QCOMPARE(optionKeys.size(),9);
+        QCOMPARE(optionKeys.size(),10);
         auto threadKey=std::find_if(optionKeys.cbegin(),optionKeys.cend(),[](const QString& key) { return key.endsWith(QStringLiteral("/Threads")); });
         QVERIFY(threadKey!=optionKeys.cend()); QCOMPARE(settings.value(*threadKey).toString(),QStringLiteral("8"));
         {
@@ -1438,25 +1455,58 @@ private slots:
             controller.setChangedHandler([&] { window.retranslateUi(); });
             QVERIFY(controller.apply(zelyrachess::ui::LanguageController::Language::German));
             QVERIFY(controller.germanActive());
+            QCOMPARE(QLocale().language(), QLocale::German);
+            QCOMPARE(QLocale().toString(1234.5, 'f', 1), QString::fromUtf8("1.234,5"));
             QCOMPARE(settings.value("appearance/language_v1").toString(), QString("de"));
             QCOMPARE(window.statusBar()->currentMessage(), QString::fromUtf8("Weiß am Zug"));
             auto* dock = window.findChild<QDockWidget*>("moveHistoryDock");
             QVERIFY(dock);
             QCOMPARE(dock->windowTitle(), QString::fromUtf8("Zugliste"));
             // Verify key new translations are present in the compiled QM catalog.
-            for (const char* qobjKey : {"Game", "New game", "Undo", "Redo", "Claim draw", "Offer draw", "Resign", "Play against engine…", "Time control…", "Playing strength…", "Pondering", "View",
+            for (const char* qobjKey : {"Game", "New game", "New Chess960 game…", "New Chess960 game", "Scharnagl position (0–959):", "Undo", "Redo", "Claim draw", "Offer draw", "Resign", "Play against engine…", "Time control…", "Playing strength…", "Pondering", "View", "Help", "About ZelyraChess", "Version %1 (GPL-3.0-only)",
                                         "Flip board", "Dark board", "Application theme", "Language",
                                         "Move history", "Restore game?", "Recovery failed", "Recovery unavailable"}) {
                 QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey) || QString::fromUtf8(qobjKey) == "ZelyraChess", qobjKey);
             }
+            QCOMPARE(window.findChild<QAction*>("actionNewChess960Game")->text(), QString::fromUtf8("Neue Chess960-Partie…"));
+            auto menuTitles = [&window] {
+                QStringList titles;
+                for (const auto* action : window.menuBar()->actions())
+                    if (action->menu()) titles.push_back(action->menu()->title());
+                return titles;
+            };
+            QVERIFY(menuTitles().contains(QString::fromUtf8("Partie")));
+            QVERIFY(menuTitles().contains(QString::fromUtf8("Ansicht")));
+            QVERIFY(menuTitles().contains(QString::fromUtf8("Hilfe")));
+            const auto priorVersion = QCoreApplication::applicationVersion();
+            QCoreApplication::setApplicationVersion(QStringLiteral("0.4.3"));
+            auto* about = window.findChild<QAction*>("actionAbout"); QVERIFY(about);
+            QVERIFY(about->text().contains(QString::fromUtf8("Über")));
+            bool aboutVersionShown = false;
+            QTimer::singleShot(0, [&] {
+                auto* dialog = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+                if (!dialog) return;
+                aboutVersionShown = dialog->text().contains(QStringLiteral("0.4.3"));
+                dialog->accept();
+            });
+            about->trigger();
+            QVERIFY(aboutVersionShown);
+            QCoreApplication::setApplicationVersion(priorVersion);
             for (const char* wKey : {"White to move", "Black to move", "Checkmate", "Stalemate", "Draw agreed", "White resigned", "Black resigned", "Both players agree to end this game as a draw?", "%1 resigns. End the game?", "Playing strength", "Beginner", "Casual", "Club", "Strong", "Full strength", "Choose an engine-specific playing profile:", "This engine did not advertise a supported skill or Elo option. Its playing strength cannot be changed here.", "The engine rejected one or more strength settings.", "Could not construct a ponder position.", "Choose your side:", "Local game", "Engine unavailable", "White: %1", "Black: %1", "No clock",
                                      "Draw: insufficient material", "Draw: dead position", "Chessboard"}) {
                 QVERIFY2(QWidget::tr(wKey) != QString::fromUtf8(wKey), wKey);
             }
             QVERIFY(controller.apply(zelyrachess::ui::LanguageController::Language::English));
             QVERIFY(!controller.germanActive());
+            QCOMPARE(QLocale().language(), QLocale::English);
+            QCOMPARE(QLocale().toString(1234.5, 'f', 1), QString("1,234.5"));
+            QCOMPARE(window.findChild<QAction*>("actionNewChess960Game")->text(), QString::fromUtf8("New Chess960 game…"));
+            QCOMPARE(window.findChild<QAction*>("actionAbout")->text(), QStringLiteral("About ZelyraChess"));
             QCOMPARE(window.statusBar()->currentMessage(), QString("White to move"));
             QCOMPARE(dock->windowTitle(), QString("Move history"));
+            QVERIFY(menuTitles().contains(QString("Game")));
+            QVERIFY(menuTitles().contains(QString("View")));
+            QVERIFY(menuTitles().contains(QString("Help")));
         }
         // Persistence check on fresh LanguageController.
         {
@@ -1499,6 +1549,23 @@ private slots:
             QTest::keyClick(board, Qt::Key_Up);
             QCOMPARE(board->keyboardSquare(), 4);
         }
+    }
+    void chess960GameEntry() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto settingsPath = directory.filePath("settings.ini");
+        QSettings settings(settingsPath, QSettings::IniFormat);
+        GameWindow window(&settings);
+        auto* action = window.findChild<QAction*>("actionNewChess960Game"); QVERIFY(action);
+        QTimer::singleShot(0, [] {
+            auto* dialog = qobject_cast<QInputDialog*>(QApplication::activeModalWidget());
+            if (!dialog) return;
+            if (auto* index = dialog->findChild<QSpinBox*>()) index->setValue(518);
+            dialog->accept();
+        });
+        action->trigger();
+        QVERIFY(window.board()->game().initialPosition().isChess960());
+        QCOMPARE(QString::fromStdString(window.board()->game().initialPosition().toFen()),
+                 QStringLiteral("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w HAha - 0 1"));
     }
 };
 QTEST_MAIN(BoardTests)

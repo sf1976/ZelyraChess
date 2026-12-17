@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.3] – unveröffentlicht
+
+- Chess960-Startstellungen nach Scharnagl-Index 0–959; Index 518 bildet die orthodoxe Aufstellung mit expliziter Chess960-Variante ab.
+- Chess960-Rochade behandelt überlappende König-/Turmfelder. Shredder-FEN-Dateirechte sowie SAN- und UCI_Chess960-Notation werden unterstützt.
+- PGN bewahrt `Variant "Chess960"` mit SetUp/FEN und lehnt unbekannte oder widersprüchliche Varianten ab.
+- Sitzungsformat V4 speichert die Variante; ältere V1–V3-Sitzungen bleiben lesbar.
+- Menüeintrag für Chess960 mit Indexwahl; Engines erhalten `UCI_Chess960=true` nur, wenn sie die dynamische Check-Option melden.
+- Hauptvarianten-Zugliste bleibt linksbündig; Einrückung zeigt Abzweigungen statt Partietiefe.
+- Die Sprachwahl steuert auch Zahlen- und Datumsformat; die Oberfläche wird beim Wechsel vollständig neu beschriftet und per GUI-Test auf konsistente deutsche/englische Kernmenüs geprüft.
+- Hilfe-Menü mit „Über ZelyraChess“ zeigt die aus der Build-Version stammende Versionsnummer.
+- Tests für Rochade-Spezialstellungen, PGN/Sitzungs-Roundtrip, Engine-Option und GUI-Einstieg ergänzt. Der Qt-Test für Sprachkonsistenz und den Versionsdialog besteht; die vollständige Release-Verifikation läuft.
+
 ## [0.4.2] – 2026-12-17
 
 - Mehrere unabhängige Partietabs mit je eigener Stellung und Zughistorie; bis zu 32 Tabs.

@@ -24,8 +24,9 @@ int main(int argc,char** argv) {
                      <<"option name MultiPV type spin default 1 min 1 max 8\n"
                      <<"option name Style type combo default Normal var Normal var Aggressive var Very Aggressive\n"
                      <<"option name Clear Hash type button\n"
-                     <<"option name Book File type string default <empty>\n"
-                     <<"uciok\n"<<std::flush;
+                     <<"option name Book File type string default <empty>\n";
+            if(mode!="no-chess960") std::cout<<"option name UCI_Chess960 type check default false\n";
+            std::cout<<"uciok\n"<<std::flush;
         } else if(line=="isready") {
             if(mode=="timeout-ready" && ++readinessCount>1) continue;
             std::cout<<"readyok\n"<<std::flush;

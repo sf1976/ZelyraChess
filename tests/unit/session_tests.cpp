@@ -77,13 +77,21 @@ int main() {
     if (!resigned.play({12,28}) || !resigned.finish(Outcome::WhiteResigned)) return 24;
     const auto resignedData = serializeSession(resigned);
     const auto resignedRestored = resignedData ? deserializeSession(*resignedData) : std::nullopt;
-    if (!resignedData || resignedData->find("ZELYRA_SESSION_V3") != 0 || !resignedRestored ||
+    if (!resignedData || resignedData->find("ZELYRA_SESSION_V4") != 0 || !resignedRestored ||
         resignedRestored->status().outcome != Outcome::WhiteResigned || resignedRestored->position().toFen() != resigned.position().toFen()) return 25;
     Game draw(pos("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
     if (!draw.finish(Outcome::DrawAgreed)) return 26;
     const auto drawData = serializeSession(draw);
     const auto drawRestored = drawData ? deserializeSession(*drawData) : std::nullopt;
     if (!drawRestored || drawRestored->status().outcome != Outcome::DrawAgreed) return 27;
+    const auto chess960Start = Position::fromValidatedFen("r3k2r/8/8/8/8/8/8/R3K2R w HAha - 0 1");
+    if (!chess960Start || !chess960Start->isChess960()) return 30;
+    Game chess960Game(*chess960Start);
+    if (!chess960Game.play(Move{4,6,0,true})) return 31;
+    const auto chess960Data = serializeSession(chess960Game);
+    const auto chess960Restored = chess960Data ? deserializeSession(*chess960Data) : std::nullopt;
+    if (!chess960Restored || !chess960Restored->initialPosition().isChess960() ||
+        chess960Restored->position().toFen() != chess960Game.position().toFen()) return 32;
     constexpr std::string_view legacyV1 = "ZELYRA_SESSION_V1\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmoves e2e4\nindex 1\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\n";
     const auto legacy = deserializeSession(legacyV1);
     if (!legacy || legacy->position().sideToMove() != 'b') return 28;

@@ -10,7 +10,11 @@ std::string render(const chess::Position& position, chess::Move move, const std:
     int fromFile=move.from%8, fromRank=move.from/8, toFile=move.to%8, toRank=move.to/8;
     char piece=pieceType(position.at(fromFile,fromRank));
     std::string result;
-    if (piece=='K' && std::abs(toFile-fromFile)==2) result=toFile>fromFile ? "O-O" : "O-O-O";
+    if (piece=='K' && (move.castle || std::abs(toFile-fromFile)==2)) {
+        const auto rook = position.castlingRookFrom(move);
+        const bool kingSide = rook ? *rook % 8 > fromFile : toFile > fromFile;
+        result = kingSide ? "O-O" : "O-O-O";
+    }
     else {
         bool capture=position.at(toFile,toRank) || (piece=='P' && fromFile!=toFile);
         if (piece!='P') {
@@ -47,6 +51,7 @@ std::optional<chess::Move> parseSan(const chess::Position& position, std::string
     if (text.size() < 2 || text.size() > 16) return std::nullopt;
     const char first = text[0];
     const bool castle = (first == 'O');
+    const bool queenSideCastle = text.starts_with("O-O-O");
     const bool pawn = (first >= 'a' && first <= 'h');
     const bool piece = (first == 'K' || first == 'Q' || first == 'R' || first == 'B' || first == 'N');
     if (!castle && !pawn && !piece) return std::nullopt;
@@ -57,7 +62,10 @@ std::optional<chess::Move> parseSan(const chess::Position& position, std::string
     for (auto move : moves) {
         const char p = pieceType(position.at(move.from % 8, move.from / 8));
         if (castle) {
-            if (p != 'K' || std::abs(move.to % 8 - move.from % 8) != 2) continue;
+            if (p != 'K' || (!move.castle && std::abs(move.to % 8 - move.from % 8) != 2)) continue;
+            const auto rook = position.castlingRookFrom(move);
+            const bool kingSide = rook ? *rook % 8 > move.from % 8 : move.to % 8 > move.from % 8;
+            if (kingSide == queenSideCastle) continue;
         } else if (pawn) {
             if (p != 'P' || move.from % 8 != first - 'a') continue;
         } else {

@@ -107,6 +107,35 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(match.whiteState() == zelyrachess::engine::UciProcess::State::Stopped &&
                                  match.blackState() == zelyrachess::engine::UciProcess::State::Stopped, 3000);
     }
+
+    void chess960OptionIsRequiredAndEnabledDynamically() {
+        const auto position = Position::fromValidatedFen("r3k2r/8/8/8/8/8/8/R3K2R w HAha - 0 1");
+        QVERIFY(position && position->isChess960());
+        {
+            EngineMatch match;
+            QSignalSpy output(&match, &EngineMatch::output);
+            QVERIFY(match.start(fakePath, {"normal"}, fakePath, {"normal"}));
+            QTRY_VERIFY_WITH_TIMEOUT(match.ready(), 5000);
+            QVERIFY(match.search('w', *position, {}, {}));
+            QTRY_VERIFY_WITH_TIMEOUT(!match.active(), 3000);
+            bool enabled = false;
+            for (const auto& row : output)
+                if (row[0].toString().contains("setoption name UCI_Chess960 value true")) enabled = true;
+            QVERIFY(enabled);
+            match.shutdown();
+            QTRY_VERIFY_WITH_TIMEOUT(match.whiteState() == zelyrachess::engine::UciProcess::State::Stopped &&
+                                     match.blackState() == zelyrachess::engine::UciProcess::State::Stopped, 3000);
+        }
+        {
+            EngineMatch match;
+            QVERIFY(match.start(fakePath, {"no-chess960"}, fakePath, {"no-chess960"}));
+            QTRY_VERIFY_WITH_TIMEOUT(match.ready(), 5000);
+            QVERIFY(!match.search('w', *position, {}, {}));
+            match.shutdown();
+            QTRY_VERIFY_WITH_TIMEOUT(match.whiteState() == zelyrachess::engine::UciProcess::State::Stopped &&
+                                     match.blackState() == zelyrachess::engine::UciProcess::State::Stopped, 3000);
+        }
+    }
 };
 
 int main(int argc, char** argv) {

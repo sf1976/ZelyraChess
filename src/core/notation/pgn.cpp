@@ -6,6 +6,7 @@
 #include <charconv>
 #include <cctype>
 #include <limits>
+#include <sstream>
 #include <string>
 #include <utility>
 
@@ -200,11 +201,26 @@ public:
         }
         const auto* setup = findTag(game.tags, "SetUp");
         const auto* fen = findTag(game.tags, "FEN");
+        const auto* variant = findTag(game.tags, "Variant");
+        if (variant && variant->value != "Standard" && variant->value != "Chess960")
+            return failure(0, "Unsupported PGN variant: " + variant->value);
+        bool fileCastlingRights = false;
+        if (fen) {
+            std::istringstream fields(fen->value);
+            std::string boardField, sideField, rightsField;
+            if (fields >> boardField >> sideField >> rightsField)
+                fileCastlingRights = rightsField.find_first_of("ABCDEFGHabcdefgh") != std::string::npos;
+        }
+        const bool chess960 = (variant && variant->value == "Chess960") || fileCastlingRights;
+        if (variant && variant->value == "Standard" && fileCastlingRights)
+            return failure(0, "Standard PGN variant cannot use Chess960 file-letter castling rights");
         if ((setup && setup->value != "0" && setup->value != "1") ||
             (fen && (!setup || setup->value != "1")) || (setup && setup->value == "1" && !fen))
             return failure(0, "SetUp and FEN tags are inconsistent");
+        if (variant && variant->value == "Chess960" && !fen)
+            return failure(0, "Chess960 PGN requires SetUp=\"1\" and a FEN tag");
         if (fen) {
-            auto initial = chess::Position::fromValidatedFen(fen->value);
+            auto initial = chess::Position::fromValidatedFen(fen->value, chess960);
             if (!initial) return failure(0, "FEN tag is not a structurally valid position");
             game.initialPosition = *initial;
         }
@@ -383,6 +399,13 @@ public:
                             [&](const PgnTag& tag) { return tag.name == tags[i].name; })) {
                 setError(error_, "Duplicate PGN tag: " + tags[i].name); return std::nullopt;
             }
+        }
+        auto variantIt = std::find_if(tags.begin(), tags.end(), [](const PgnTag& tag) { return tag.name == "Variant"; });
+        if (variantIt == tags.end() && game.initialPosition.isChess960())
+            tags.push_back({"Variant", "Chess960"});
+        else if (variantIt != tags.end() &&
+                 variantIt->value != (game.initialPosition.isChess960() ? "Chess960" : "Standard")) {
+            setError(error_, "Variant tag does not match the initial position"); return std::nullopt;
         }
         auto resultTag = std::find_if(tags.begin(), tags.end(), [](const PgnTag& tag) { return tag.name == "Result"; });
         if (resultTag == tags.end()) tags.push_back({"Result", game.result});

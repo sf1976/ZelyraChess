@@ -71,8 +71,8 @@ bool measure(std::string_view name, Query query, std::int64_t expectedCount, std
 }
 
 int main(int argc, char** argv) {
-    if (argc != 2) {
-        std::cerr << "Usage: database_search_benchmark <game-count>\n";
+    if (argc < 2 || argc > 3) {
+        std::cerr << "Usage: database_search_benchmark <game-count> [iterations]\n";
         return 2;
     }
     std::size_t games = 0;
@@ -81,6 +81,17 @@ int main(int argc, char** argv) {
     if (parseError != std::errc{} || end != argument.data() + argument.size() || games == 0 || games > 10'000'000) {
         std::cerr << "game-count must be between 1 and 10000000\n";
         return 2;
+    }
+    std::size_t iterations = 30;
+    if (argc == 3) {
+        const std::string iterationArgument = argv[2];
+        const auto [iterationEnd, iterationError] = std::from_chars(
+            iterationArgument.data(), iterationArgument.data() + iterationArgument.size(), iterations);
+        if (iterationError != std::errc{} || iterationEnd != iterationArgument.data() + iterationArgument.size() ||
+            iterations < 5 || iterations > 100) {
+            std::cerr << "iterations must be between 5 and 100\n";
+            return 2;
+        }
     }
 
     TemporaryDirectory temporary;
@@ -111,19 +122,19 @@ int main(int argc, char** argv) {
 
     zelyrachess::database::GameSearchOptions playerFilter;
     playerFilter.playerName = "Alpha Player";
-    if (!measure("player_exact", [&] { return database.searchGames(playerFilter); }, static_cast<std::int64_t>(games))) return 1;
+    if (!measure("player_exact", [&] { return database.searchGames(playerFilter); }, static_cast<std::int64_t>(games), iterations)) return 1;
 
     zelyrachess::database::GameSearchOptions eventFilter;
     eventFilter.eventName = "Benchmark 42";
     const auto expectedEventMatches = games > 42 ? std::int64_t{1} : std::int64_t{0};
-    if (!measure("event_exact", [&] { return database.searchGames(eventFilter); }, expectedEventMatches)) return 1;
+    if (!measure("event_exact", [&] { return database.searchGames(eventFilter); }, expectedEventMatches, iterations)) return 1;
 
     zelyrachess::database::GameSearchOptions ecoFilter;
     ecoFilter.eco = "C20";
-    if (!measure("eco_exact", [&] { return database.searchGames(ecoFilter); }, static_cast<std::int64_t>(games))) return 1;
+    if (!measure("eco_exact", [&] { return database.searchGames(ecoFilter); }, static_cast<std::int64_t>(games), iterations)) return 1;
 
     zelyrachess::database::PositionSearchOptions positionFilter;
     positionFilter.fen = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1";
-    if (!measure("position_after_e4", [&] { return database.searchPosition(positionFilter); }, static_cast<std::int64_t>(games))) return 1;
+    if (!measure("position_after_e4", [&] { return database.searchPosition(positionFilter); }, static_cast<std::int64_t>(games), iterations)) return 1;
     return 0;
 }

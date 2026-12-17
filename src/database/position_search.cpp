@@ -165,11 +165,14 @@ std::string matchSelect(std::string_view where) {
 }
 
 std::string exactPositionSelect(std::string_view where) {
-    return "SELECT g.id,g.played_on,wp.name,bp.name,g.white_elo,g.black_elo,g.eco,e.name,g.round,g.result,gp.first_ply "
-           "FROM game_positions gp JOIN games g ON g.id=gp.game_id "
+    return "WITH page AS MATERIALIZED (SELECT gp.game_id,gp.first_ply FROM game_positions gp "
+           "JOIN games g ON g.id=gp.game_id" + std::string(where) +
+           " ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC LIMIT ? OFFSET ?) "
+           "SELECT g.id,g.played_on,wp.name,bp.name,g.white_elo,g.black_elo,g.eco,e.name,g.round,g.result,page.first_ply "
+           "FROM page JOIN games g ON g.id=page.game_id "
            "LEFT JOIN players wp ON wp.id=g.white_player_id LEFT JOIN players bp ON bp.id=g.black_player_id "
-           "LEFT JOIN events e ON e.id=g.event_id" + std::string(where) +
-           " ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC LIMIT ? OFFSET ?";
+           "LEFT JOIN events e ON e.id=g.event_id "
+           "ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC";
 }
 
 bool insertPosition(Statement& statement, std::int64_t gameId, const chess::PositionKey& key,

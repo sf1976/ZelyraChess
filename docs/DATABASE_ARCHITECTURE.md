@@ -2,9 +2,11 @@
 
 ## Ist-Zustand
 
-Der aktuelle Datenbankkern ist Qt-frei und verwendet SQLite. Schema und Migrationen sind versioniert; Zugriffe nutzen Prepared Statements und Transaktionen. Der laufende 0.6.4-Zweig ergänzt mehrere lokale Datenbanken, gespeicherte Filter, PGN-Export, Positionssuche sowie persistierte Engine-Analysen. Lange Import-, Planungs- und Analyseaufträge laufen außerhalb des GUI-Threads.
+Der aktuelle Datenbankkern ist Qt-frei und verwendet SQLite 3.35 oder neuer. Schema und Migrationen sind versioniert; Zugriffe nutzen Prepared Statements und Transaktionen. Der laufende 0.6.4-Zweig ergänzt mehrere lokale Datenbanken, gespeicherte Filter, PGN-Export, Positionssuche sowie persistierte Engine-Analysen. Lange Import-, Planungs- und Analyseaufträge laufen außerhalb des GUI-Threads.
 
 Wichtige Tabellen sind `games`, `players`, `events`, `game_positions`, `saved_game_filters` und `game_analysis`. Positionssuche verwendet einen Hash als Kandidatenindex und prüft danach einen vollständigen kanonischen Stellungsschlüssel. Engine-Ergebnisse speichern Score-Typ, Weißperspektive, FEN, PV und Provenienz.
+
+Große Suchergebnisse werden seitenweise materialisiert: zuerst werden passende Partie-IDs in stabiler Reihenfolge paginiert, danach werden Spielerdaten und Ereignisdetails nur für diese Seite geladen. Dies nutzt SQLite `AS MATERIALIZED` (ab SQLite 3.35). Der Leistungsgewinn ist noch nicht durch einen kontrollierten A/B-Benchmark belegt; siehe `PERFORMANCE.md`.
 
 ## Zielbild
 

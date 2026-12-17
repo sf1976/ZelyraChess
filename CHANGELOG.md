@@ -21,7 +21,8 @@
 - Ergänzte Benchmarkserie: 100k und 1M synthetische PGNs je fünfmal; Mediane 34,763 s (2.876,67 Partien/s) und 335,606 s (2.979,68 Partien/s). Ein 10M-Lauf: 4.385,14 s (2.280,43 Partien/s). Messbedingungen und Speichergrenzen stehen in `PERFORMANCE.md`.
 - Neuer Release-Suchbenchmark mit 30 Wiederholungen pro Abfrage auf 100k und 1M Partien; breite Spielersuche, ECO-Suche und Stellungssuche verfehlen bei 1M das vorläufige p95-Ziel von 500 ms. Details und Einschränkungen stehen in `PERFORMANCE.md`.
 - Exakte Positionssuche nutzt die Eindeutigkeit des Positionsindex pro Partie und vermeidet redundantes `DISTINCT`/`GROUP BY`; Ergebnisreihenfolge und Trefferprüfung bleiben erhalten.
-- Verifiziert: Release-Datenbanktests 7/7 und gezielter Positionstest in Debug sowie Release bestanden; GitHub Actions Run [50151251453](https://github.com/sf1976/ZelyraChess/actions/runs/50151251453) bestand Build und Testmatrix.
+- Metadaten- und Positionssuche paginieren Ergebnis-IDs jetzt vor den Detail-Joins über eine materialisierte SQLite-CTE. SQLite 3.35+ wird beim Build verlangt; der Leistungseffekt bleibt bis zu kontrollierten 1M-Vergleichsläufen offen.
+- Verifiziert: Release-Datenbanktests 7/7; Suchtests jeweils 2/2 in Debug, Release und ASan/UBSan bestanden. Der vollständige Release-Build war erfolgreich.
 - Neuer optionaler Stockfish-Integrationstest prüft Pause, Neustart des Engine-Prozesses und Wiederaufnahme einer gespeicherten Datenbankwarteschlange; gezielter Debug-Lauf mit Stockfish bestanden.
 - GitHub Actions Run [50128138322](https://github.com/sf1976/ZelyraChess/actions/runs/50128138322) bestand Fuzzing, Debug, Release/Perft, Core- und GUI-Sanitizer sowie Wayland; Publish wurde für den Arbeitsbranch übersprungen.
 - Nach der GPL-3.0-or-later-Umstellung bestand GitHub Actions Run [50132445309](https://github.com/sf1976/ZelyraChess/actions/runs/50132445309) erneut alle Build-, Test-, Sanitizer-, Fuzzing- und Wayland-Jobs.

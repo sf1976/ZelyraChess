@@ -34,7 +34,7 @@ endif()
 add_library(zelyrachess_core src/core/chess/position.cpp src/core/chess/position_key.cpp src/core/game/game.cpp src/core/game/session.cpp src/core/game/time_control.cpp src/core/notation/uci.cpp src/core/notation/san.cpp src/core/notation/pgn.cpp src/analysis/move_quality.cpp)
 target_include_directories(zelyrachess_core PUBLIC src)
 target_compile_options(zelyrachess_core PRIVATE -Wall -Wextra -Wpedantic)
-find_package(SQLite3 REQUIRED)
+find_package(SQLite3 3.35 REQUIRED)
 find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
 set(ZELYRACHESS_DB_MIGRATION_FILES
   "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0001_initial.sql"

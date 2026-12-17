@@ -469,10 +469,12 @@ GameSearchReport Database::searchGames(const GameSearchOptions& options) const {
     report.totalMatches = sqlite3_column_int64(count.get(), 0);
 
     std::string sql =
+        "WITH page AS MATERIALIZED (SELECT g.id FROM games g" + where +
+        " ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC LIMIT ? OFFSET ?) "
         "SELECT g.id,g.played_on,wp.name,bp.name,g.white_elo,g.black_elo,g.eco,e.name,g.round,g.result "
-        "FROM games g LEFT JOIN players wp ON wp.id=g.white_player_id "
-        "LEFT JOIN players bp ON bp.id=g.black_player_id LEFT JOIN events e ON e.id=g.event_id" + where +
-        " ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC LIMIT ? OFFSET ?";
+        "FROM page JOIN games g ON g.id=page.id LEFT JOIN players wp ON wp.id=g.white_player_id "
+        "LEFT JOIN players bp ON bp.id=g.black_player_id LEFT JOIN events e ON e.id=g.event_id "
+        "ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC";
     Statement query(handle_, sql);
     if (!query.ready()) { report.error = query.error("Could not prepare game search"); return report; }
     if (const auto failure = bindParameters(query, parameters)) { report.error = failure; return report; }

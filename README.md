@@ -44,7 +44,7 @@ ZelyraChess 0.6.3 ist als [GitHub-Release](https://github.com/sf1976/ZelyraChess
 
 ## Voraussetzungen
 
-Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets und Qt SVG ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3, eine lokal installierte Stockfish-Engine und python-chess sind optionale Testabhängigkeiten für unabhängige Zug- und SAN-Vergleiche; sie sind für die Anwendung nicht erforderlich. Für den Build des SQLite-Datenbankkerns werden `libsqlite3-dev` und OpenSSL 3 (`libssl-dev`) benötigt. ZelyraChess 0.6.3 enthält Schema, Migrationen, Backup/Restore, PGN-Import, Metadaten- und Stellungssuche sowie Materialfilter als Qt-freie Quellcode-APIs. Ein GUI-Datenbankbrowser ist noch nicht integriert.
+Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets und Qt SVG ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3, eine lokal installierte Stockfish-Engine und python-chess sind optionale Testabhängigkeiten für unabhängige Zug- und SAN-Vergleiche; sie sind für die Anwendung nicht erforderlich. Für den Build des SQLite-Datenbankkerns werden SQLite 3.35 oder neuer (`libsqlite3-dev`) und OpenSSL 3 (`libssl-dev`) benötigt. ZelyraChess 0.6.3 enthält Schema, Migrationen, Backup/Restore, PGN-Import, Metadaten- und Stellungssuche sowie Materialfilter als Qt-freie Quellcode-APIs. Ein GUI-Datenbankbrowser ist noch nicht integriert.
 
 Unter Debian und Ubuntu prüft das Bootstrap-Skript die benötigten Entwicklungspakete:
 

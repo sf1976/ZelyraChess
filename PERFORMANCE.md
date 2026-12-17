@@ -29,7 +29,7 @@ Der Import-Regressionstest verarbeitet zusätzlich 1.500 PGN-Partien und prüft,
 
 ### Datenbank-Suchbenchmark (ZC-0.6.4)
 
-`database_search_benchmark` erzeugt synthetische PGNs, importiert sie in eine frische SQLite-Datei und misst je 30 Aufrufe einschließlich exakter Gesamttrefferzahl und der standardmäßig begrenzten Ergebnisseite. Erfasst werden exakte Spielersuche, ein selektives Ereignis, ECO und die Stellung nach 1.e4. Reproduktion: `cmake --preset release && cmake --build --preset release --target database_search_benchmark --parallel 2`, danach `build/zelyra-release/database_search_benchmark 100000` oder `1000000`.
+`database_search_benchmark` erzeugt synthetische PGNs, importiert sie in eine frische SQLite-Datei und misst je 30 Aufrufe einschließlich exakter Gesamttrefferzahl und der standardmäßig begrenzten Ergebnisseite. Erfasst werden exakte Spielersuche, ein selektives Ereignis, ECO und die Stellung nach 1.e4. Reproduktion: `cmake --preset release && cmake --build --preset release --target database_search_benchmark --parallel 2`, danach `build/zelyra-release/database_search_benchmark 100000` oder `1000000`. Eine optionale Wiederholungszahl (5–100) kann als zweites Argument angegeben werden.
 
 Einzelne Release-Läufe auf der oben dokumentierten Referenzhardware, SQLite 3.45.1, Linux Mint 22.3 und GCC 13.3.0. Abfragen wurden direkt nacheinander ausgeführt; Cachezustand nicht separat kontrolliert. Die Eingaben sind synthetisch und enthalten kurze Zweizug-Partien, einen gemeinsamen Spieler und ECO-Code sowie je Partie ein eigenes Ereignis. Die angegebenen p95-Werte sind empirische Werte aus 30 Wiederholungen und keine Stabilitätsgarantie.
 
@@ -47,6 +47,12 @@ Einzelne Release-Läufe auf der oben dokumentierten Referenzhardware, SQLite 3.4
 Für den 1M-Lauf maß der Prozess während des Imports ungefähr 11 MiB RSS in einer punktuellen Beobachtung und während der Suchphase ungefähr 58 MiB. Das ist keine kontinuierliche Peak-Messung. Die Suchlatenzen für breite Filter verfehlen das vorläufige Ziel von p95 <= 500 ms deutlich; der selektive Ereignisfilter erfüllt es in diesem Test. Der Positionssuchpfad wurde im selben Lauf gegen den vorherigen Benchmarklauf verbessert (Median 4,37 s statt 6,43 s), bleibt aber weit außerhalb des Ziels und weist ein hohes p95 auf. Dieser Einzelvergleich ist wegen nicht kontrollierter Cachezustände kein reproduzierbarer Leistungsnachweis.
 
 **Folgerung:** Das Datenbank-Release-Gate bleibt offen. Es fehlen eine verbesserte Suchstrategie für breite Trefferlisten, wiederholte Läufe mit kontrolliertem Cachezustand, Positions-/Filtermessungen bei 10M sowie eine vollständige Speicherprofilierung. Die gemessenen Zielverfehlungen werden nicht als erfüllte Performance-Ziele ausgewiesen.
+
+#### Seitenergebnis-Experiment mit materialisiertem CTE
+
+Metadaten- und exakte Positionssuche materialisieren jetzt zunächst die sortierte Seite aus Partie-IDs und laden erst danach Spielernamen und Ereignisdetails. Das begrenzt die Detail-Joins auf die angeforderte Seite; SQL-Ergebnis, Sortierung, Trefferzahl und Pagination bleiben unverändert. Dafür ist SQLite 3.35+ erforderlich (`AS MATERIALIZED`).
+
+Ein Folgebenchmark mit 100k Partien und fünf Wiederholungen ergab Import 127,673 s; Spielersuche 228,7 ms Median / 539,8 ms p95; Ereignis 0,319 / 0,464 ms; ECO 274,4 / 405,1 ms; Stellung nach 1.e4 544,0 / 675,8 ms. Währenddessen lag die Host-Load-Average bei etwa 7–8; der Import war mehr als fünfmal langsamer als im vorherigen 100k-Lauf. Daher ist der Lauf kein A/B-Nachweis für die CTE-Änderung und wird nicht mit der Baseline-Tabelle vermischt. Eine 1M-Messung mit der neuen Abfrageform steht aus; bis dahin wird kein Suchgewinn behauptet.
 
 ### Skalierungsläufe für ZC-0.6.4
 

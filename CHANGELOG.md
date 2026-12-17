@@ -19,6 +19,7 @@
 - Mit echtem Stockfish zusätzlich verifiziert: selektierte DB analysiert Startstellung und beide Halbzüge; drei SQLite-Ergebnisse mit einem Engine-Fingerprint gespeichert. Fake-Engine-Tests decken Pause in aktiver Suche und Wiederaufnahme aus gespeicherter Queue ab.
 - Importbenchmarks (je ein synthetischer Release-Lauf): 100.000 Partien in 23,2656 s; 1.000.000 in 309,921 s. Der 10.000.000-Partien-Lauf läuft; Wiederholungsmessungen fehlen.
 - GitHub Actions Run [50128138322](https://github.com/sf1976/ZelyraChess/actions/runs/50128138322) bestand Fuzzing, Debug, Release/Perft, Core- und GUI-Sanitizer sowie Wayland; Publish wurde für den Arbeitsbranch übersprungen.
+- Nach der GPL-3.0-or-later-Umstellung bestand GitHub Actions Run [50132445309](https://github.com/sf1976/ZelyraChess/actions/runs/50132445309) erneut alle Build-, Test-, Sanitizer-, Fuzzing- und Wayland-Jobs.
 - Noch offen für das Release-Gate: 10M-Ergebnis, fünf Wiederholungen und belastbare Pause/Absturz-Wiederaufnahme mit realen/langsamen Engines. 0.6.4 bleibt bis dahin unveröffentlicht.
 
 ## [0.6.3] – 2026-12-17

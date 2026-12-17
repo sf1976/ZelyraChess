@@ -29,14 +29,18 @@ Der Import-Regressionstest verarbeitet zusätzlich 1.500 PGN-Partien und prüft,
 
 ### Skalierungsläufe für ZC-0.6.4
 
-Einzelne Release-Benchmark-Läufe auf derselben Referenzhardware, mit synthetischen Zweizug-Partien und Batchgröße 500:
+Release-Benchmark mit synthetischen Zweizug-Partien, Batchgröße 500 und frischem Prozess/SQLite-Datei pro Lauf. Die fünf Wiederholungen je Größe liefen nacheinander; die OS-Cache-Zustände wurden nicht getrennt und nicht kontrolliert.
 
-| Partien | PGN-Größe (Byte) | Dauer (s) | Partien/s | Maximaler Partie-Puffer |
-|---:|---:|---:|---:|---:|
-| 100.000 | 11.688.890 | 23,2656 | 4.298,19 | 117 Byte |
-| 1.000.000 | 117.888.890 | 309,921 | 3.226,63 | 118 Byte |
+Reproduktion eines Einzelwerts: `cmake --build --preset release --target pgn_import_benchmark` und anschließend `build/zelyra-release/pgn_import_benchmark 100000`, `... 1000000` oder `... 10000000`. Der 10M-Lauf dauerte hier mehr als 73 Minuten. Für die dokumentierten Wiederholungen wurde jeder Befehl fünfmal nacheinander gestartet.
 
-Dies sind je einzelne Messungen, keine Fünffach-Wiederholungen. `process_peak_rss_delta_kib` meldete bei beiden Läufen 0 KiB, weil `ru_maxrss` vor dem Import bereits durch den Prozess-Spitzenwert begrenzt war; daraus lässt sich kein Import-RAM-Bedarf ableiten. Die Läufe belegen, dass der Parser Partie für Partie streamt, aber weder typische PGN-Längen noch Positionssuche-/Filterlatenz und p95. Der 10-Millionen-Lauf und wiederholte Messungen fehlen; das Database-Release-Gate bleibt offen.
+| Partien | PGN-Größe (Byte) | Laufzeiten (s) | Median (s) | Median (Partien/s) | Max. Partie-Puffer |
+|---:|---:|---|---:|---:|---:|
+| 100.000 | 11.688.890 | 35,501 · 28,515 · 34,763 · 41,550 · 33,416 | **34,763** | **2.876,67** | 117 Byte |
+| 1.000.000 | 117.888.890 | 302,990 · 277,261 · 353,198 · 433,214 · 335,606 | **335,606** | **2.979,68** | 118 Byte |
+
+Einzelne 10M-Messung: Eingabe 1.188.888.890 Byte, Import 4.385,14 s, 2.280,43 Partien/s, größter Partie-Puffer 119 Byte. Eine externe `/proc`-Stichprobe über 1.427 Abfragen sah maximal 11.756 KiB VmRSS; dies ist der größte beobachtete Wert, kein garantierter Prozesspeak. Der im Benchmark ausgegebene `process_peak_rss_delta_kib` war 0, da `ru_maxrss` vor dem Import bereits gesetzt war. Die fünf 100k-/1M-Wiederholungen meldeten dasselbe unbrauchbare Delta überwiegend ebenfalls als 0; daraus lässt sich kein RAM-Bedarf ableiten.
+
+Die Eingaben sind synthetisch und enthalten nur sehr kurze Partien; Messungen umfassen keine Positionssuche, Metadatenfilter, Indexneuaufbau, reale PGN-Längen oder p95. Die erheblich schwankenden Laufzeiten verlangen Messungen unter kontrollierter Referenzlast, bevor daraus Leistungszusagen abgeleitet werden. Für 10M fehlen Wiederholungen; Datenbankabfrage-Latenzen und echte Datenpakete sind noch nicht gemessen.
 
 Keine der GUI-Kennzahlen (Kaltstart, FPS, GUI-Latenz) ist bislang mit mindestens fünf Wiederholungen, Median und p95 gemessen worden. Die Laufzeiten aus `ctest` sind Testlaufzeiten unter variabler Systemlast und keine Leistungszusagen. Vor jeder weiteren Performance-Aussage werden Build-Konfiguration, Datensatz, Messverfahren, Wiederholungen, Median und p95 dokumentiert.
 

@@ -51,6 +51,66 @@ INSERT INTO games(id,result,pgn) VALUES (7,'1-0','[Event "Real engine"]
         sqlite3_close(raw);
     }
 
+    void realStockfishRestartsAndResumesPausedDatabaseQueue() {
+        const auto stockfish = qEnvironmentVariable("ZELYRACHESS_REAL_UCI_ENGINE");
+        if (stockfish.isEmpty()) QSKIP("set ZELYRACHESS_REAL_UCI_ENGINE to run the optional real-engine database resume test");
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto databasePath = directory.filePath(QStringLiteral("resume.sqlite"));
+        const auto queuePath = directory.filePath(QStringLiteral("resume-queue.json"));
+        database::Database database;
+        QVERIFY(!database.open(databasePath.toStdString()));
+        for (int id = 100; id < 108; ++id) {
+            const auto insert = QStringLiteral(
+                "INSERT INTO games(id,result,pgn) VALUES (%1,'*','[Event \"Resume fixture %1\"]\n\n1. e4 e5 *')")
+                .arg(id);
+            QVERIFY(!database.executeSql(insert.toStdString()));
+        }
+
+        engine::AnalysisManager manager(nullptr, directory.path());
+        auto engineId = manager.addEngine({stockfish, {}, QStringLiteral("Stockfish resume integration")});
+        QVERIFY(engineId);
+        QTRY_COMPARE_WITH_TIMEOUT(manager.engineState(*engineId), engine::UciProcess::State::Ready, 10000);
+        QTRY_VERIFY_WITH_TIMEOUT(manager.engineFingerprint(*engineId).size() == 64, 10000);
+
+        {
+            engine::DatabaseBatchAnalyzer analyzer(manager);
+            QSignalSpy finished(&analyzer, &engine::DatabaseBatchAnalyzer::finished);
+            QSignalSpy info(&manager, &engine::AnalysisManager::analysisInfo);
+            QVERIFY(analyzer.start(databasePath, queuePath, {}, 18, 1));
+            QTRY_VERIFY_WITH_TIMEOUT(info.count() > 0, 10000);
+            QVERIFY(analyzer.pause());
+            QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 15000);
+            QVERIFY2(finished.constFirst().at(0).toBool(), qPrintable(finished.constFirst().at(1).toString()));
+            QCOMPARE(analyzer.state(), engine::AnalysisQueue::State::Paused);
+            QVERIFY(analyzer.cursor() < analyzer.jobCount());
+        }
+
+        QVERIFY(manager.removeEngine(*engineId));
+        QTRY_COMPARE_WITH_TIMEOUT(manager.engineState(*engineId), engine::UciProcess::State::Stopped, 10000);
+        engineId = manager.addEngine({stockfish, {}, QStringLiteral("Stockfish restarted")});
+        QVERIFY(engineId);
+        QTRY_COMPARE_WITH_TIMEOUT(manager.engineState(*engineId), engine::UciProcess::State::Ready, 10000);
+        QTRY_VERIFY_WITH_TIMEOUT(manager.engineFingerprint(*engineId).size() == 64, 10000);
+
+        engine::DatabaseBatchAnalyzer restored(manager);
+        QSignalSpy resumedFinished(&restored, &engine::DatabaseBatchAnalyzer::finished);
+        QVERIFY(restored.resumeSaved(databasePath, queuePath, 18, 1));
+        QTRY_COMPARE_WITH_TIMEOUT(resumedFinished.count(), 1, 90000);
+        QVERIFY2(resumedFinished.constFirst().at(0).toBool(), qPrintable(resumedFinished.constFirst().at(1).toString()));
+        QCOMPARE(restored.state(), engine::AnalysisQueue::State::Completed);
+        QCOMPARE(restored.cursor(), std::size_t{24});
+
+        sqlite3* raw = nullptr;
+        QCOMPARE(sqlite3_open(databasePath.toUtf8().constData(), &raw), SQLITE_OK);
+        sqlite3_stmt* statement = nullptr;
+        QCOMPARE(sqlite3_prepare_v2(raw, "SELECT count(*) FROM game_analysis", -1, &statement, nullptr), SQLITE_OK);
+        QCOMPARE(sqlite3_step(statement), SQLITE_ROW);
+        QVERIFY(sqlite3_column_int(statement, 0) >= 24);
+        sqlite3_finalize(statement);
+        sqlite3_close(raw);
+    }
+
     void analyzesFilteredDatabaseAndPersistsWhitePerspectiveProvenance() {
         QVERIFY2(!fakePath.isEmpty(), "fake UCI engine executable missing");
         QTemporaryDir directory;

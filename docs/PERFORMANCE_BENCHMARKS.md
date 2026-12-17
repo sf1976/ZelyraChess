@@ -10,7 +10,7 @@ Jede veröffentlichte Messung nennt CPU/RAM, Datenträger, OS/Kernel, Compiler, 
 
 ## Aktueller Stand
 
-Reproduzierbare Referenzhardware und erste Einzelmessungen des PGN-Imports stehen in [PERFORMANCE.md](../PERFORMANCE.md). Der dort dokumentierte 10M-Lauf und Wiederholungsmessungen sind/bleiben releasekritisch, bis Ergebnisse mit belastbarer Speicherstichprobe vorliegen. Position-/Metadatensuche für 100M ist nicht gemessen.
+Referenzhardware und aktuelle Importmessungen stehen in [PERFORMANCE.md](../PERFORMANCE.md): 100k und 1M sind jeweils fünfmal gelaufen; 10M einmal. Der Benchmark-interne RSS-Zuwachs ist unbrauchbar, weil der vorherige `ru_maxrss`-Höchstwert die Differenz verdeckt. Für 10M liegt eine separate VmRSS-Stichprobe vor, aber keine kontinuierliche Speicherprofilerfassung. Positions-/Metadatensuche, 100M und Datenbanken mit realen PGNs sind nicht gemessen. Das 0.6.4-Performance-Gate bleibt bis zu den noch fehlenden Such-/Filtermessungen und einer Speicher-Messmethode offen.
 
 ## Datenbankvergleich
 

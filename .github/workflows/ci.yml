@@ -18,6 +18,8 @@ jobs:
       - if: matrix.preset == 'debug'
         run: cmake --build build/gui-sanitizers --parallel 2 --target analysis_manager_tests database_analysis_plan_tests database_batch_analyzer_tests board_tests
       - if: matrix.preset == 'debug'
+        env:
+          ZELYRACHESS_REAL_UCI_ENGINE: /usr/games/stockfish
         run: ctest --test-dir build/gui-sanitizers --output-on-failure -R '^(analysis_manager_tests|database_analysis_plan_tests|database_batch_analyzer_tests|board_tests)$'
       - if: matrix.preset == 'debug'
         run: sudo apt-get install -y --no-install-recommends weston qt6-wayland

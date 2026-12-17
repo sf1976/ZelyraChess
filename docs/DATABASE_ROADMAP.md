@@ -5,7 +5,7 @@ Diese Roadmap ergänzt `ROADMAP.md`; sie ersetzt keine dortigen Release-Gates. A
 ## Phase A – Database Studio, 0.6.x
 
 - 0.6.0–0.6.3: SQLite-Schema, Backups, Streaming-PGN-Import, Filter, Positions- und Materialsuche.
-- 0.6.4: Mehrdatenbankkatalog, gespeicherte Filter, PGN-Export und fortsetzbare UCI-Batchanalyse; Gate und 100k/1M/10M-Messungen noch offen.
+- 0.6.4: Mehrdatenbankkatalog, gespeicherte Filter, PGN-Export und fortsetzbare UCI-Batchanalyse; 100k/1M je fünfmal und 10M einmal gemessen. Gate bleibt wegen 10M-Wiederholungen, Positions-/Filterlatenzen, vollständiger Speicherprofilierung und CI des Stockfish-Neustarttests offen.
 - 0.6.5 (Issue #5): Datenquellenregister, offenes signiertes Paketmanifest, GUI-Katalog, abbrechbarer/verifizierter Download, Offlineinstallation und sichere Datenbankanlage.
 
 ## Phase B – Eröffnungen und Endspiele, 0.7.x

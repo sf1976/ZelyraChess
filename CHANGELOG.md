@@ -23,6 +23,7 @@
 - Exakte Positionssuche nutzt die Eindeutigkeit des Positionsindex pro Partie und vermeidet redundantes `DISTINCT`/`GROUP BY`; Ergebnisreihenfolge und Trefferprüfung bleiben erhalten.
 - Metadaten- und Positionssuche paginieren Ergebnis-IDs jetzt vor den Detail-Joins über eine materialisierte SQLite-CTE. SQLite 3.35+ wird beim Build verlangt; der Leistungseffekt bleibt bis zu kontrollierten 1M-Vergleichsläufen offen.
 - Verifiziert: Release-Datenbanktests 7/7; Suchtests jeweils 2/2 in Debug, Release und ASan/UBSan bestanden. Der vollständige Release-Build war erfolgreich.
+- GitHub Actions Run [50162384901](https://github.com/sf1976/ZelyraChess/actions/runs/50162384901) bestand Debug, Release, Core- und GUI-Sanitizer, Fuzzing und Wayland; der Publish-Schritt war für den Arbeitsbranch übersprungen.
 - Neuer optionaler Stockfish-Integrationstest prüft Pause, Neustart des Engine-Prozesses und Wiederaufnahme einer gespeicherten Datenbankwarteschlange; gezielter Debug-Lauf mit Stockfish bestanden.
 - GitHub Actions Run [50128138322](https://github.com/sf1976/ZelyraChess/actions/runs/50128138322) bestand Fuzzing, Debug, Release/Perft, Core- und GUI-Sanitizer sowie Wayland; Publish wurde für den Arbeitsbranch übersprungen.
 - Nach der GPL-3.0-or-later-Umstellung bestand GitHub Actions Run [50132445309](https://github.com/sf1976/ZelyraChess/actions/runs/50132445309) erneut alle Build-, Test-, Sanitizer-, Fuzzing- und Wayland-Jobs.

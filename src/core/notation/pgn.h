@@ -35,6 +35,7 @@ struct PgnGame {
     chess::Position initialPosition;
     PgnLine mainline;
     std::string result = "*";
+    bool hasExplicitResult = false;
 };
 
 struct PgnError {

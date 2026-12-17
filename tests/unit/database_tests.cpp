@@ -61,7 +61,7 @@ int main() {
     {
         Database database;
         auto result = database.open(databasePath);
-        check("new database migrates to schema version 1", !result && database.schemaVersion() == 1,
+        check("new database migrates to schema version 2", !result && database.schemaVersion() == 2,
               result ? result->message : "schema version mismatch");
         std::int64_t tables = 0;
         result = database.scalarInt64("SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('players','events','games','database_metadata')", tables);
@@ -77,7 +77,7 @@ int main() {
     {
         Database reopened;
         const auto result = reopened.open(databasePath);
-        check("database reopens without another migration", !result && reopened.schemaVersion() == 1,
+        check("database reopens without another migration", !result && reopened.schemaVersion() == 2,
               result ? result->message : "schema version mismatch");
     }
 
@@ -121,7 +121,7 @@ int main() {
 
     const auto incompletePath = temporary.path() / "incomplete.sqlite";
     const bool incompleteCreated = rawExec(incompletePath,
-        "PRAGMA journal_mode=WAL; PRAGMA application_id=1514358854; PRAGMA user_version=1;");
+        "PRAGMA journal_mode=WAL; PRAGMA application_id=1514358854; PRAGMA user_version=2;");
     Database incomplete;
     const auto incompleteResult = incomplete.open(incompletePath);
     std::string journalModeAfterReject;
@@ -179,8 +179,56 @@ int main() {
     auto schema = readFile(sourceDir / "schema.sql");
     const auto firstSql = schema.find("CREATE TABLE");
     if (firstSql != std::string::npos) schema.erase(0, firstSql);
-    const auto migration = readFile(sourceDir / "upgrades" / "0001_initial.sql");
-    check("schema reference DDL matches the version 1 migration", schema == migration);
+    const auto migration1 = readFile(sourceDir / "upgrades" / "0001_initial.sql");
+    const auto migration2 = readFile(sourceDir / "upgrades" / "0002_import_lookup_indexes.sql");
+    check("schema reference DDL matches the complete migration chain", schema == migration1 + "\n" + migration2);
+
+    const auto v1Path = temporary.path() / "existing-v1.sqlite";
+    const auto v1Migration = readFile(sourceDir / "upgrades" / "0001_initial.sql");
+    const bool v1Created = rawExec(v1Path, (v1Migration +
+        "PRAGMA application_id=1514358854; PRAGMA user_version=1; INSERT INTO players(name) VALUES ('Existing Player');").c_str());
+    Database upgraded;
+    auto upgradeResult = upgraded.open(v1Path);
+    std::int64_t preservedPlayers = 0;
+    if (!upgradeResult) upgradeResult = upgraded.scalarInt64("SELECT count(*) FROM players WHERE name='Existing Player'", preservedPlayers);
+    check("schema v1 is upgraded transactionally while preserving data",
+          v1Created && !upgradeResult && upgraded.schemaVersion() == 2 && preservedPlayers == 1,
+          upgradeResult ? upgradeResult->message : "schema upgrade or data preservation failed");
+    upgraded.close();
+
+    const auto legacyBackupPath = temporary.path() / "legacy-v1-backup.sqlite";
+    const auto legacyRestorePath = temporary.path() / "legacy-v1-restored.sqlite";
+    const bool legacyCreated = rawExec(legacyBackupPath, (v1Migration +
+        "PRAGMA application_id=1514358854; PRAGMA user_version=1; INSERT INTO players(name) VALUES ('Legacy Backup Player');").c_str());
+    const auto legacyRestoreResult = legacyCreated
+        ? Database::restoreFrom(legacyBackupPath, legacyRestorePath)
+        : std::optional<zelyrachess::database::DatabaseError>{};
+    Database legacyRestored;
+    auto legacyOpenResult = legacyCreated && !legacyRestoreResult ? legacyRestored.open(legacyRestorePath)
+        : legacyRestoreResult;
+    std::int64_t legacyRows = 0;
+    if (!legacyOpenResult)
+        legacyOpenResult = legacyRestored.scalarInt64("SELECT count(*) FROM players WHERE name='Legacy Backup Player'", legacyRows);
+    check("a schema v1 backup restores and upgrades while preserving rows",
+          legacyCreated && !legacyRestoreResult && !legacyOpenResult && legacyRestored.schemaVersion() == 2 && legacyRows == 1,
+          legacyRestoreResult ? legacyRestoreResult->message : (legacyOpenResult ? legacyOpenResult->message : "legacy row missing"));
+
+    const auto failedV2Path = temporary.path() / "upgrade-v2-failure.sqlite";
+    const bool v1WithConflict = rawExec(failedV2Path, (v1Migration +
+        "CREATE TABLE events_identity_idx(value TEXT); PRAGMA application_id=1514358854; PRAGMA user_version=1;").c_str());
+    Database failedUpgrade;
+    const auto failedUpgradeResult = failedUpgrade.open(failedV2Path);
+    sqlite3* failedUpgradeDb = nullptr;
+    std::int64_t failedUpgradeVersion = -1;
+    if (sqlite3_open(failedV2Path.c_str(), &failedUpgradeDb) == SQLITE_OK) {
+        sqlite3_stmt* statement = nullptr;
+        if (sqlite3_prepare_v2(failedUpgradeDb, "PRAGMA user_version", -1, &statement, nullptr) == SQLITE_OK &&
+            sqlite3_step(statement) == SQLITE_ROW) failedUpgradeVersion = sqlite3_column_int64(statement, 0);
+        if (statement) sqlite3_finalize(statement);
+        sqlite3_close_v2(failedUpgradeDb);
+    }
+    check("failed v1-to-v2 migration rolls back and retains version 1",
+          v1WithConflict && failedUpgradeResult && failedUpgradeVersion == 1 && !failedUpgrade.isOpen());
 
     return failures == 0 ? 0 : 1;
 }

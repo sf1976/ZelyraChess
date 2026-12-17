@@ -1,4 +1,4 @@
--- Current ZelyraChess SQLite schema, version 1.
+-- Current ZelyraChess SQLite schema, version 2.
 -- Keep this reference synchronized with upgrades/0001_initial.sql.
 CREATE TABLE database_metadata (
     key TEXT PRIMARY KEY NOT NULL,
@@ -50,3 +50,6 @@ CREATE INDEX games_event_round_idx ON games(event_id, round);
 CREATE INDEX games_result_idx ON games(result);
 CREATE INDEX games_eco_idx ON games(eco);
 CREATE UNIQUE INDEX games_source_sha256_idx ON games(source_sha256) WHERE source_sha256 IS NOT NULL;
+
+CREATE INDEX players_name_nocase_idx ON players(name COLLATE NOCASE);
+CREATE INDEX events_identity_idx ON events(name COLLATE NOCASE, site, start_date);

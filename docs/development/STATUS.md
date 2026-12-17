@@ -2,6 +2,19 @@
 
 Stand: 2026-12-17. **Letzter veröffentlichter Release: 0.6.0.** Releases: [v0.1.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.1.0) · [v0.2.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.2.0) · [v0.3.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.0) · [v0.3.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.1) · [v0.3.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.2) · [v0.3.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.3) · [v0.4.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.0) · [v0.4.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.1) · [v0.4.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.2) · [v0.4.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.3) · [v0.5.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.0) · [v0.5.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.1) · [v0.5.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.2) · [v0.5.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.3) · [v0.5.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.4) · [v0.6.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.0). GitHub Actions Run [`50002748371`](https://github.com/sf1976/ZelyraChess/actions/runs/50002748371) bestand Debug/Wayland, Release/Perft, Core- und GUI-Engine-Manager-Sanitizer, Fuzzing und Publish.
 
+## Release-Kandidat ZC-0.6.1 – Streaming-PGN-Import
+
+- Implementiert: gebundener zeilenweiser Mehrpartien-Import, bestehender legaler PGN-Parser pro Partie und explizite Partieabschlussprüfung.
+- Implementiert: vorbereitete SQLite-Statements, Spieler-/Ereignis-Lookup-Indizes, Schema-Upgrade v1→v2, Batch-Transaktionen und Abbruch mit Rollback des aktiven Batches.
+- Implementiert: kanonische, tag-sortierte PGN-SHA-256-Fingerprints. Gleicher Fingerprint wird durch exakten Textvergleich verifiziert; erkannte Kollisionen werden gespeichert und nicht als Duplikate verworfen.
+- Importtest deckt ungültige Partien, Kommentare/Varianten, Hash-Kollision, Batch-Abbruch, übergroße Partie, Abbruch bei langer Zeile, Fehlerprotokollgrenze und v1-Upgrade ab.
+- Verifiziert lokal unter Linux Mint 22.3, GCC 13.3, Qt 6.4.2, SQLite 3.45.1, OpenSSL 3.0.13: Debug **23/23** (37,41 s); Release **24/24** (75,79 s), `perft_deep` Tiefe 5 **57,21 s**; Core-ASan/UBSan **15/15** (65,29 s).
+- Weston headless: **59 bestanden, 0 Fehler, 3 erwartete Skips** (Clipboard mangels `wl_seat`, optionaler echter Engine-Test und separater Lock-Probe). `scripts/bootstrap-debian.sh --check` und `git diff --check` erfolgreich.
+- `python-chess` war lokal nicht verfügbar, daher kein optionaler SAN-Differentialtest; Stockfish-Differentialtest in Debug, Release und Core-Sanitizer bestanden.
+- Release-PGN-Benchmark: fünf Läufe zu je 10.000 synthetischen Partien; Median **6.581,70 Partien/s**, **1,51936 s**, ausgewiesener Peak-RSS-Zuwachs median **4.736 KiB**, maximaler Partie-Puffer **116 Byte**. Dieser kleine Benchmark ersetzt nicht die Roadmap-Benchmarks mit 100k/1M/10M Partien.
+- Offen: GitHub Actions für diesen Release-Kandidaten und Veröffentlichung.
+- Nicht im Umfang: GUI-Dateidialog, Suche, mehrere Datenbanken, Export und Batch-Analyse.
+
 ## Verifizierter Release ZC-0.6.0 – SQLite-Schema und atomare Backups
 
 - Implementiert: Qt-freies SQLite-Target mit Schema v1 für Spieler, Ereignisse und Partien; `application_id`/`user_version`, eingebettete nummerierte Migration und transaktionaler Rollback.

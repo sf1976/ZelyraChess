@@ -13,4 +13,18 @@ Ziele: Kaltstart <= 2 s ohne Engine-Start, GUI-Reaktionslatenz p95 <= 100 ms, 60
 
 ## Aktueller Messstand
 
-**Keine formellen Benchmarks durchgeführt.** Keine der oben genannten Kennzahlen (Kaltstart, FPS, GUI-Latenz) ist bislang mit >= 5 Wiederholungen, Median und p95 gemessen worden. Die bisherigen Laufzeiten aus `ctest` sind Testlaufzeiten unter variabler Systemlast und keine Leistungszusagen. Vor jeder Performance-Aussage werden Build-Konfiguration, Datensatz, Messverfahren, Wiederholungen, Median und p95 dokumentiert.
+Der Import-Benchmark erzeugt eine synthetische PGN-Datei und importiert 10.000 kurze Partien mit Release-Build und Batchgröße 500. Auf der oben genannten Referenzhardware ergaben fünf unmittelbar aufeinanderfolgende Läufe:
+
+| Lauf | Dauer (s) | Partien/s | Peak-RSS-Zuwachs (KiB) |
+|---:|---:|---:|---:|
+| 1 | 1,56423 | 6.392,91 | 4.736 |
+| 2 | 1,51936 | 6.581,70 | 4.736 |
+| 3 | 1,44090 | 6.940,12 | 4.736 |
+| 4 | 1,51217 | 6.613,00 | 4.736 |
+| 5 | 1,55543 | 6.429,08 | 4.608 |
+
+Median: **1,51936 s** bzw. **6.581,70 Partien/s**; Median des vom Benchmark ausgewiesenen Peak-RSS-Zuwachses: **4.736 KiB**. Die Eingabe war 1.158.890 Byte groß; der größte gleichzeitig gepufferte Partie-Text maß 116 Byte. Der Lauf ist mit `cmake --build --preset release --target pgn_import_benchmark` und `build/zelyra-release/pgn_import_benchmark 10000` reproduzierbar. `ru_maxrss` misst den maximalen residenten Prozessspeicher; die Differenz zum Wert unmittelbar vor dem Import ist nur eine grobe Zuwachsschätzung und keine isolierte Messung des Import-Arbeitsspeichers. Datensatz und Partienlänge sind synthetisch und klein. Dies ist eine erste Referenzmessung, kein Nachweis der Roadmap-Ziele für 100.000, 1.000.000 oder 10.000.000 Partien.
+
+Der Import-Regressionstest verarbeitet zusätzlich 1.500 PGN-Partien und prüft, dass der Partie-Puffer auf die konfigurierte Höchstgröße begrenzt bleibt.
+
+Keine der GUI-Kennzahlen (Kaltstart, FPS, GUI-Latenz) ist bislang mit mindestens fünf Wiederholungen, Median und p95 gemessen worden. Die Laufzeiten aus `ctest` sind Testlaufzeiten unter variabler Systemlast und keine Leistungszusagen. Vor jeder weiteren Performance-Aussage werden Build-Konfiguration, Datensatz, Messverfahren, Wiederholungen, Median und p95 dokumentiert.

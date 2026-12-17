@@ -10,6 +10,9 @@ struct sqlite3;
 
 namespace zelyrachess::database {
 
+struct PgnImportOptions;
+struct PgnImportReport;
+
 enum class ErrorCode {
     InvalidState,
     InvalidPath,
@@ -28,7 +31,7 @@ struct DatabaseError {
 
 class Database final {
 public:
-    static constexpr int kSchemaVersion = 1;
+    static constexpr int kSchemaVersion = 2;
 
     Database() = default;
     ~Database();
@@ -52,6 +55,8 @@ public:
     // The destination must be closed in this process; on failure its prior file remains intact.
     [[nodiscard]] static std::optional<DatabaseError> restoreFrom(
         const std::filesystem::path& backup, const std::filesystem::path& destination);
+    [[nodiscard]] PgnImportReport importPgnFile(const std::filesystem::path& path,
+                                                const PgnImportOptions& options);
 
 private:
     sqlite3* handle_ = nullptr;

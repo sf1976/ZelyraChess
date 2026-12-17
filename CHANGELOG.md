@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1] – in Arbeit
+
+- Speicherschonender Mehrpartien-PGN-Import mit begrenztem Partie-Puffer, legaler Wiederverwendung des bestehenden PGN-Parsers und zeilenweisen Partietrennern.
+- Batch-Transaktionen, Abbruch mit Rollback des aktiven Batches, Fehlerberichte mit Partie-/Byteposition und fortgesetzter Import nach ungültigen Partien.
+- Kanonische PGN-SHA-256-Fingerprints, exakter Inhaltsvergleich vor dem Verwerfen und Behandlung erkannter Hash-Kollisionen.
+- Transaktionale Schema-Migration v1→v2 mit indizierten Spieler-/Ereignisabfragen; OpenSSL 3 für SHA-256 ergänzt.
+
 ## [0.6.0] – 2026-12-17
 
 - Qt-freier SQLite-Datenbankkern mit versioniertem Schema v1 und transaktionaler Initialmigration.

@@ -38,11 +38,11 @@ Chess960, Variantenbaum, Partietabs, automatische Wiederherstellung, FEN-Editor 
 
 ZelyraChess 0.6.0 ist als [GitHub-Release](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.0) verfügbar. Prüfergebnisse und bekannte Grenzen stehen in [docs/development/STATUS.md](docs/development/STATUS.md).
 
-**Noch nicht vorhanden:** Turnierplaner, parallele Engine-Partien, PGN-Dateiverwaltung in der GUI, Datenbank, vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen und Distributionspakete (DEB/AppImage/Flatpak). Uhrstände werden bei Absturz-Wiederherstellung noch nicht gespeichert. Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
+**Noch nicht in der GUI vorhanden:** Datenbankfenster, PGN-Dateidialoge, Turnierplaner und Distributionspakete (DEB/AppImage/Flatpak). Außerdem fehlen vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen. Uhrstände werden bei Absturz-Wiederherstellung noch nicht gespeichert. Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
 
 ## Voraussetzungen
 
-Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets und Qt SVG ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3, eine lokal installierte Stockfish-Engine und python-chess sind optionale Testabhängigkeiten für unabhängige Zug- und SAN-Vergleiche; sie sind für die Anwendung nicht erforderlich. Für den Build des SQLite-Datenbankkerns wird `libsqlite3-dev` benötigt. ZelyraChess 0.6.0 enthält Schema, Migrationen und Backup/Restore als Quellcodekern; die GUI verwendet dieses Modul noch nicht. PGN-Import und Datenbankoberfläche folgen in 0.6.1 und späteren Paketen.
+Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets und Qt SVG ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3, eine lokal installierte Stockfish-Engine und python-chess sind optionale Testabhängigkeiten für unabhängige Zug- und SAN-Vergleiche; sie sind für die Anwendung nicht erforderlich. Für den Build des SQLite-Datenbankkerns werden `libsqlite3-dev` und OpenSSL 3 (`libssl-dev`) benötigt. ZelyraChess 0.6.0 enthält Schema, Migrationen und Backup/Restore als Quellcodekern. Der Entwicklungsstand 0.6.1 ergänzt Streaming-PGN-Import; dieses Modul ist noch nicht an ein Datenbankfenster angeschlossen und wird erst nach bestandenen Release-Gates veröffentlicht.
 
 Unter Debian und Ubuntu prüft das Bootstrap-Skript die benötigten Entwicklungspakete:
 

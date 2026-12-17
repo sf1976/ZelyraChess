@@ -71,7 +71,7 @@ std::optional<DatabaseError> checkIntegrity(sqlite3* db) {
     return std::nullopt;
 }
 
-std::optional<DatabaseError> checkSchema(sqlite3* db) {
+std::optional<DatabaseError> checkSchema(sqlite3* db, int version) {
     std::int64_t tables = 0;
     auto result = scalar(db,
         "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN "
@@ -79,35 +79,42 @@ std::optional<DatabaseError> checkSchema(sqlite3* db) {
     if (result) return result;
     std::int64_t indexes = 0;
     result = scalar(db,
-        "SELECT count(*) FROM sqlite_master WHERE type='index' AND name IN "
-        "('games_played_on_idx','games_white_player_date_idx','games_black_player_date_idx',"
-        "'games_event_round_idx','games_result_idx','games_eco_idx','games_source_sha256_idx')", indexes);
+        version >= 2
+            ? "SELECT count(*) FROM sqlite_master WHERE type='index' AND name IN "
+              "('games_played_on_idx','games_white_player_date_idx','games_black_player_date_idx',"
+              "'games_event_round_idx','games_result_idx','games_eco_idx','games_source_sha256_idx',"
+              "'players_name_nocase_idx','events_identity_idx')"
+            : "SELECT count(*) FROM sqlite_master WHERE type='index' AND name IN "
+              "('games_played_on_idx','games_white_player_date_idx','games_black_player_date_idx',"
+              "'games_event_round_idx','games_result_idx','games_eco_idx','games_source_sha256_idx')",
+        indexes);
     if (result) return result;
-    if (tables != 4 || indexes != 7)
-        return error(ErrorCode::CorruptDatabase, "Database is missing required schema v1 objects.");
+    if (tables != 4 || indexes != (version >= 2 ? 9 : 7))
+        return error(ErrorCode::CorruptDatabase, "Database is missing required schema objects.");
     return std::nullopt;
 }
 
 std::optional<DatabaseError> migrate(sqlite3* db, int& version) {
-    if (version != 0) return std::nullopt;
-    if (auto result = execute(db, "BEGIN IMMEDIATE")) return result;
-    if (auto result = execute(db, migrations::kMigration0001)) {
-        (void)execute(db, "ROLLBACK");
-        return result;
+    while (version < Database::kSchemaVersion) {
+        const int nextVersion = version + 1;
+        if (auto result = execute(db, "BEGIN IMMEDIATE")) return result;
+        std::optional<DatabaseError> failure;
+        if (nextVersion == 1) {
+            failure = execute(db, migrations::kMigration0001);
+            if (!failure) failure = execute(db, "PRAGMA application_id=1514358854");
+        } else if (nextVersion == 2) {
+            failure = execute(db, migrations::kMigration0002);
+        } else {
+            failure = error(ErrorCode::UnsupportedSchema, "No migration is available for the requested schema version.");
+        }
+        if (!failure) failure = execute(db, "PRAGMA user_version=" + std::to_string(nextVersion));
+        if (!failure) failure = execute(db, "COMMIT");
+        if (failure) {
+            (void)execute(db, "ROLLBACK");
+            return failure;
+        }
+        version = nextVersion;
     }
-    if (auto result = execute(db, "PRAGMA application_id=1514358854")) {
-        (void)execute(db, "ROLLBACK");
-        return result;
-    }
-    if (auto result = execute(db, "PRAGMA user_version=1")) {
-        (void)execute(db, "ROLLBACK");
-        return result;
-    }
-    if (auto result = execute(db, "COMMIT")) {
-        (void)execute(db, "ROLLBACK");
-        return result;
-    }
-    version = Database::kSchemaVersion;
     return std::nullopt;
 }
 
@@ -139,10 +146,10 @@ std::optional<DatabaseError> validateFile(const std::filesystem::path& path) {
     if (!result) result = scalar(db, "PRAGMA user_version", version);
     if (!result && applicationId != kApplicationId)
         result = error(ErrorCode::ForeignDatabase, "File is not a ZelyraChess database.");
-    if (!result && version != Database::kSchemaVersion)
+    if (!result && (version < 1 || version > Database::kSchemaVersion))
         result = error(ErrorCode::UnsupportedSchema, "Backup schema version is not supported.");
     if (!result) result = checkIntegrity(db);
-    if (!result) result = checkSchema(db);
+    if (!result) result = checkSchema(db, static_cast<int>(version));
     sqlite3_close_v2(db);
     return result;
 }
@@ -279,13 +286,13 @@ std::optional<DatabaseError> Database::open(const std::filesystem::path& path) {
     }
     // Validate an existing schema before changing any persistent journal setting.
     // A malformed or foreign file must remain untouched when open() rejects it.
-    if (!failure && version == kSchemaVersion) failure = checkIntegrity(candidate);
-    if (!failure && version == kSchemaVersion) failure = checkSchema(candidate);
+    if (!failure && version > 0) failure = checkIntegrity(candidate);
+    if (!failure && version > 0) failure = checkSchema(candidate, static_cast<int>(version));
     if (!failure) failure = execute(candidate, "PRAGMA journal_mode=DELETE");
     int currentVersion = static_cast<int>(version);
-    if (!failure && currentVersion == 0) failure = migrate(candidate, currentVersion);
+    if (!failure && currentVersion < kSchemaVersion) failure = migrate(candidate, currentVersion);
     if (!failure) failure = checkIntegrity(candidate);
-    if (!failure) failure = checkSchema(candidate);
+    if (!failure) failure = checkSchema(candidate, currentVersion);
     if (!failure) {
         const int defensive = sqlite3_db_config(candidate, SQLITE_DBCONFIG_DEFENSIVE, 1, nullptr);
         if (defensive != SQLITE_OK) failure = sqliteError(candidate);

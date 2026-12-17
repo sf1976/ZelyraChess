@@ -227,7 +227,10 @@ public:
         auto parsed = parseLine(game.initialPosition, false, 0);
         if (parsed.error) return {std::nullopt, std::move(parsed.error)};
         game.mainline = std::move(parsed.line);
-        if (parsed.result) game.result = *parsed.result;
+        if (parsed.result) {
+            game.result = *parsed.result;
+            game.hasExplicitResult = true;
+        }
         while (peek() && peek()->kind == TokenKind::Comment) ++index_;
         if (peek()) return failure(peek()->offset, "Unexpected token after PGN game");
         if (const auto* resultTag = findTag(game.tags, "Result"); resultTag && resultTag->value != game.result)

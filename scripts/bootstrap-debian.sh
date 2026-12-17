@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-packages=(build-essential cmake ninja-build qt6-base-dev qt6-tools-dev qt6-l10n-tools qt6-svg-dev libsqlite3-dev libxkbcommon-dev)
+packages=(build-essential cmake ninja-build qt6-base-dev qt6-tools-dev qt6-l10n-tools qt6-svg-dev libsqlite3-dev libssl-dev libxkbcommon-dev)
 case "${1:---check}" in
   --check)
     if (($# > 1)); then printf '%s\n' 'Usage: bootstrap-debian.sh [--check|--install]' >&2; exit 2; fi

@@ -79,7 +79,7 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 - [x] 0.5.1 Bewertungsgraph, WDL, Mattwerte, eindeutige Weißperspektive (lokale Debug/Release/Perft/ASan/UBSan/Fuzz/X11/Wayland-Gates sowie GitHub Actions Run `49974150933` erfolgreich; veröffentlicht als [v0.5.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.1))
 - [x] 0.5.2 Vollpartieanalyse, kritische Stellungen, Fehlerklassifikation (**veröffentlicht** als [v0.5.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.2); Actions Run [49984008049](https://github.com/sf1976/ZelyraChess/actions/runs/49984008049) erfolgreich)
 - [x] 0.5.3 persistente Analysewarteschlange, Pause/Abbruch/Fortsetzung (**veröffentlicht** als [v0.5.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.3); Actions Run [49989635570](https://github.com/sf1976/ZelyraChess/actions/runs/49989635570) erfolgreich)
-- [ ] 0.5.4 Cache mit Engine-Binary/Netz/Optionen/Position/Suchbudget und Provenienz (**in Arbeit**; SHA-256-Fingerprint, finite Tiefensuche, Provenienz und Wiederverwendung identischer Resultate implementiert; Release-Gates offen)
+- [x] 0.5.4 Cache mit Engine-Binary/Netz/Optionen/Position/Suchbudget und Provenienz (lokale Debug/Release/Perft/Core- und Engine-Manager-ASan/UBSan/Fuzz/X11/Wayland-Gates sowie GitHub Actions Run `49997438937` erfolgreich; veröffentlicht als [v0.5.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.4))
 
 **Release-Gate:** Keine veralteten Analyseergebnisse nach Stellungswechsel; Mattwerte korrekt; reproduzierbare Auftragsmetadaten; Abbruch ohne Datenverlust.
 

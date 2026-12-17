@@ -9,6 +9,7 @@
 - Cache-Einträge sind versioniert, an SHA-256-Provenienz und Inhaltsdigest gebunden, atomar und mengenmäßig begrenzt; beschädigte oder unvollständige Einträge werden als Miss behandelt.
 - Nur vollständige endliche Tiefensuchen mit exaktem Score je erwartetem MultiPV-Rang werden gespeichert. Abbruch, Endlossuche, gebundene Scores und unvollständige Varianten werden ausgeschlossen.
 - Lokal verifiziert auf Linux Mint 22.3: Debug 21/21, Release 22/22 inklusive `perft_deep`, Core-ASan/UBSan 13/13, Engine-Manager-ASan/UBSan 1/1; X11 60/0/2 Skips, headless Weston-Wayland 59/0/3 Skips. GitHub-Actions-Gate läuft mit dem Release-Branch.
+- GitHub Actions Run [49997438937](https://github.com/sf1976/ZelyraChess/actions/runs/49997438937) bestand Debug/Wayland, Release/Perft, Core- und Engine-Manager-Sanitizer, Fuzzing und Publish; [v0.5.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.4) veröffentlicht.
 
 ## [0.5.3] – 2026-12-17
 

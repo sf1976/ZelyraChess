@@ -1,12 +1,12 @@
 # Changelog
 
-## [0.5.3] – in Arbeit
+## [0.5.3] – 2026-12-17
 
 - Vollpartieanalyse als versionierte, atomar gespeicherte Warteschlange mit Fortschrittsstand und legal validierten Stellungsaufträgen.
 - Pause und Fortsetzen innerhalb der Sitzung sowie Wiederaufnahme nach Neustart; gespeicherte Aufträge werden nur mit dem passenden Partieverlauf ausgeführt.
 - Abbruch ist als eigener Befehl verfügbar. Beschädigte oder zu große Warteschlangendateien werden abgewiesen und nicht überschrieben.
 - Unit- und GUI-Tests für Persistenz, Wiederherstellung, Pause, Fortsetzung und Abbruch.
-- Lokal verifiziert auf Linux Mint 22.3: Debug 21/21, Release 22/22 inkl. `perft_deep`, Core-ASan/UBSan 13/13, GUI-ASan/UBSan 2/2; X11 60/0/2 Skips; Weston-Wayland 59/0/3 Skips. GitHub Actions/Publish ausstehend.
+- Lokal verifiziert auf Linux Mint 22.3: Debug 21/21, Release 22/22 inkl. `perft_deep`, Core-ASan/UBSan 13/13, GUI-ASan/UBSan 2/2; X11 60/0/2 Skips; Weston-Wayland 59/0/3 Skips. GitHub Actions Run [49989635570](https://github.com/sf1976/ZelyraChess/actions/runs/49989635570) bestand Debug/Wayland, Release/Perft, Sanitizer, Fuzzing und Publish; [v0.5.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.3) veröffentlicht.
 
 ## [0.5.2] – 2026-12-17
 

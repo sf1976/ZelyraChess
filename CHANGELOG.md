@@ -1,11 +1,12 @@
 # Changelog
 
-## [0.6.1] – in Arbeit
+## [0.6.1] – 2026-12-17
 
 - Speicherschonender Mehrpartien-PGN-Import mit begrenztem Partie-Puffer, legaler Wiederverwendung des bestehenden PGN-Parsers und zeilenweisen Partietrennern.
 - Batch-Transaktionen, Abbruch mit Rollback des aktiven Batches, Fehlerberichte mit Partie-/Byteposition und fortgesetzter Import nach ungültigen Partien.
 - Kanonische PGN-SHA-256-Fingerprints, exakter Inhaltsvergleich vor dem Verwerfen und Behandlung erkannter Hash-Kollisionen.
 - Transaktionale Schema-Migration v1→v2 mit indizierten Spieler-/Ereignisabfragen; OpenSSL 3 für SHA-256 ergänzt.
+- Debug 23/23, Release 24/24, Core-ASan/UBSan 15/15, Weston-Wayland 59/0/3 erwartete Skips und GitHub Actions Run [50009223789](https://github.com/sf1976/ZelyraChess/actions/runs/50009223789) bestanden; [v0.6.1 veröffentlicht](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.1).
 
 ## [0.6.0] – 2026-12-17
 

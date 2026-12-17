@@ -22,7 +22,8 @@
 - Neuer optionaler Stockfish-Integrationstest prüft Pause, Neustart des Engine-Prozesses und Wiederaufnahme einer gespeicherten Datenbankwarteschlange; gezielter Debug-Lauf mit Stockfish bestanden.
 - GitHub Actions Run [50128138322](https://github.com/sf1976/ZelyraChess/actions/runs/50128138322) bestand Fuzzing, Debug, Release/Perft, Core- und GUI-Sanitizer sowie Wayland; Publish wurde für den Arbeitsbranch übersprungen.
 - Nach der GPL-3.0-or-later-Umstellung bestand GitHub Actions Run [50132445309](https://github.com/sf1976/ZelyraChess/actions/runs/50132445309) erneut alle Build-, Test-, Sanitizer-, Fuzzing- und Wayland-Jobs.
-- Noch offen für das Release-Gate: 10M-Wiederholungen, Positions-/Filterlatenzen, vollständige Speicherprofilierung und vollständige Regressionstests nach diesem letzten Test-Update. 0.6.4 bleibt bis dahin unveröffentlicht.
+- GitHub Actions Run [50143485751](https://github.com/sf1976/ZelyraChess/actions/runs/50143485751) bestand nach dem Stockfish-Neustarttest Debug/Release, Core- und GUI-Sanitizer, Fuzzing sowie Wayland; optionale Stockfish-Tests waren in der GUI-Teststufe aktiviert.
+- Noch offen für das Release-Gate: 10M-Wiederholungen, Positions-/Filterlatenzen und vollständige Speicherprofilierung. 0.6.4 bleibt bis dahin unveröffentlicht.
 
 ## [0.6.3] – 2026-12-17
 

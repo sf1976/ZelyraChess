@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.2] – in Arbeit
+
+- SQLite-Metadatenfilter nach Spielern, Elo, ECO, Datum, Ergebnis und Turnier mit stabiler Pagination.
+- Regressionstests für bündige Zugliste, vollständige deutsche/englische Beschriftung sowie Über-Dialog mit Versionsnummer.
+
 ## [0.6.1] – 2026-12-17
 
 - Speicherschonender Mehrpartien-PGN-Import mit begrenztem Partie-Puffer, legaler Wiederverwendung des bestehenden PGN-Parsers und zeilenweisen Partietrennern.

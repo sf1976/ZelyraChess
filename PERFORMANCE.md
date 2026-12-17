@@ -28,3 +28,7 @@ Median: **1,51936 s** bzw. **6.581,70 Partien/s**; Median des vom Benchmark ausg
 Der Import-Regressionstest verarbeitet zusätzlich 1.500 PGN-Partien und prüft, dass der Partie-Puffer auf die konfigurierte Höchstgröße begrenzt bleibt.
 
 Keine der GUI-Kennzahlen (Kaltstart, FPS, GUI-Latenz) ist bislang mit mindestens fünf Wiederholungen, Median und p95 gemessen worden. Die Laufzeiten aus `ctest` sind Testlaufzeiten unter variabler Systemlast und keine Leistungszusagen. Vor jeder weiteren Performance-Aussage werden Build-Konfiguration, Datensatz, Messverfahren, Wiederholungen, Median und p95 dokumentiert.
+
+## Metadaten-Suchpläne (0.6.2)
+
+Mit SQLite 3.45.1 wurde `EXPLAIN QUERY PLAN` nach `ANALYZE` auf einem synthetischen Schema mit 100.000 Partien geprüft. Selektive Spielersuche verwendet `players_name_nocase_idx` und per `MULTI-INDEX OR` sowohl `games_white_player_date_idx` als auch `games_black_player_date_idx`. Ereignissuche verwendet `events_identity_idx` und `games_event_round_idx`; ECO nutzt `games_eco_idx`; ein Datumsbereich nutzt `games_played_on_idx`. Das bestätigt die geplanten Zugriffswege, misst aber keine End-to-End-Abfragezeit. Keine Laufzeit- oder p95-Zusage für große Datenbanken ist daraus abgeleitet.

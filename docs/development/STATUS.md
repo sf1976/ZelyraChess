@@ -2,6 +2,18 @@
 
 Stand: 2026-12-17. **Letzter veröffentlichter Release: [0.6.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.1).** Releases: [v0.1.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.1.0) · [v0.2.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.2.0) · [v0.3.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.0) · [v0.3.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.1) · [v0.3.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.2) · [v0.3.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.3) · [v0.4.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.0) · [v0.4.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.1) · [v0.4.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.2) · [v0.4.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.3) · [v0.5.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.0) · [v0.5.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.1) · [v0.5.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.2) · [v0.5.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.3) · [v0.5.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.4) · [v0.6.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.0) · [v0.6.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.1). GitHub Actions Run [`50009223789`](https://github.com/sf1976/ZelyraChess/actions/runs/50009223789) bestand Debug/Release, Core- und GUI-Sanitizer, Wayland und Fuzzing; [v0.6.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.1) ist veröffentlicht.
 
+## Arbeitspaket ZC-0.6.2 – Metadatenfilter und GUI-Regressionen in Arbeit
+
+- Implementiert: Qt-freie Suche mit Filtern nach Spieler, Elo-Bereich, ECO, Datumsbereich, Ergebnis und Ereignis sowie Gesamttrefferzahl und stabiler Pagination.
+- Implementiert: parametrisiertes SQL, Eingabegrenzen und Fehler für ungültige Filterwerte.
+- Verifiziert auf Linux Mint 22.3, GCC 13.3, Qt 6.4.2, SQLite 3.45.1, OpenSSL 3.0.13: Debug **24/24** (37,27 s); Release **25/25** (76,24 s), `perft_deep` Tiefe 5 **57,50 s**; Core-ASan/UBSan **16/16** (63,65 s).
+- Weston headless: **59 bestanden, 0 Fehler, 3 erwartete Skips** (Clipboard mangels `wl_seat`, optionaler echter Engine-Test und separater Lock-Probe).
+- Die abschließende Änderung an der ECO-Normalisierung wurde zusätzlich als gezielter Test in Debug, Release und Core-Sanitizer verifiziert (**1/1 je Konfiguration**).
+- Abfrageplan-Check auf 100.000 synthetischen Partien bestätigt Nutzung der Spieler-, Ereignis-, ECO- und Datumsindizes; keine Latenzmessung.
+- `python-chess` war lokal nicht verfügbar, der optionale SAN-Differentialtest wurde nicht registriert; Stockfish-Differentialtest war in Debug, Release und Sanitizer erfolgreich.
+- Bestehende Qt-Tests zur bündigen Zugliste, deutschen/englischen Beschriftung und „Hilfe → Über“ mit Versionsanzeige waren in Debug, Release und Wayland grün.
+- Issue: [#2](https://github.com/sf1976/ZelyraChess/issues/2).
+
 ## Verifizierter Release ZC-0.6.1 – Streaming-PGN-Import
 
 - Implementiert: gebundener zeilenweiser Mehrpartien-Import, bestehender legaler PGN-Parser pro Partie und explizite Partieabschlussprüfung.

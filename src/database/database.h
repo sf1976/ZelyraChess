@@ -12,6 +12,8 @@ namespace zelyrachess::database {
 
 struct PgnImportOptions;
 struct PgnImportReport;
+struct GameSearchOptions;
+struct GameSearchReport;
 
 enum class ErrorCode {
     InvalidState,
@@ -20,7 +22,8 @@ enum class ErrorCode {
     ForeignDatabase,
     UnsupportedSchema,
     CorruptDatabase,
-    Backup
+    Backup,
+    InvalidArgument
 };
 
 struct DatabaseError {
@@ -57,6 +60,7 @@ public:
         const std::filesystem::path& backup, const std::filesystem::path& destination);
     [[nodiscard]] PgnImportReport importPgnFile(const std::filesystem::path& path,
                                                 const PgnImportOptions& options);
+    [[nodiscard]] GameSearchReport searchGames(const GameSearchOptions& options) const;
 
 private:
     sqlite3* handle_ = nullptr;

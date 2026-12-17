@@ -1464,6 +1464,7 @@ private slots:
             QCOMPARE(dock->windowTitle(), QString::fromUtf8("Zugliste"));
             // Verify key new translations are present in the compiled QM catalog.
             for (const char* qobjKey : {"Game", "New game", "New Chess960 game…", "New Chess960 game", "Scharnagl position (0–959):", "Undo", "Redo", "Claim draw", "Offer draw", "Resign", "Play against engine…", "Time control…", "Playing strength…", "Pondering", "View", "Help", "About ZelyraChess", "Version %1 (GPL-3.0-only)",
+                                        "Analysis engine and lines", "Evaluation", "Add analysis engine…", "Remove engine", "Analyze with engines", "Stop analyses", "Lines ", "Starting", "Connecting", "Configuring", "Ready", "Stopping", "Failed", "Add analysis engine", "Choose an engine profile:", "Analysis engine name", "The maximum of eight analysis engines has been reached.", "This engine profile is invalid or already added.", "Could not construct the position for multi-engine analysis.", "Could not start multi-engine analysis.", "Analysis engine %1: %2", "PV %1", "Double-click to add this line to the game tree.",
                                         "Flip board", "Dark board", "Application theme", "Language",
                                         "Move history", "Restore game?", "Recovery failed", "Recovery unavailable"}) {
                 QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey) || QString::fromUtf8(qobjKey) == "ZelyraChess", qobjKey);
@@ -1566,6 +1567,39 @@ private slots:
         QVERIFY(window.board()->game().initialPosition().isChess960());
         QCOMPARE(QString::fromStdString(window.board()->game().initialPosition().toFen()),
                  QStringLiteral("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w HAha - 0 1"));
+    }
+    void multiEngineAnalysisDisplaysAndPlaysVariations() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("analysis.ini"), QSettings::IniFormat);
+        GameWindow window(&settings);
+        const auto fake = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        QVERIFY(!fake.isEmpty());
+        QVERIFY(window.addAnalysisEngineProfile({fake, {QStringLiteral("multipv")}, QStringLiteral("Multi fake")}));
+        QVERIFY(window.addAnalysisEngineProfile({fake, {}, QStringLiteral("Single fake")}));
+        auto* tree = window.findChild<QTreeWidget*>("multiEngineAnalysis"); QVERIFY(tree);
+        QTRY_COMPARE_WITH_TIMEOUT(tree->topLevelItemCount(), 2, 3000);
+        auto* count = window.findChild<QSpinBox*>("multiEngineMultiPv"); QVERIFY(count); count->setValue(2);
+        auto* analyze = window.findChild<QPushButton*>("analyzeWithEnginesButton"); QVERIFY(analyze);
+        analyze->click();
+        QTRY_VERIFY_WITH_TIMEOUT(tree->topLevelItem(0)->childCount() >= 2, 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(tree->topLevelItem(1)->childCount() >= 1, 3000);
+        QTreeWidgetItem* alternative = nullptr;
+        for (int i = 0; i < tree->topLevelItemCount(); ++i)
+            for (int j = 0; j < tree->topLevelItem(i)->childCount(); ++j)
+                if (tree->topLevelItem(i)->child(j)->data(0, Qt::UserRole + 1).toInt() == 2)
+                    alternative = tree->topLevelItem(i)->child(j);
+        QVERIFY(alternative);
+        QCOMPARE(alternative->text(1), QString("-0.15"));
+        QVERIFY(alternative->text(0).contains(QString::fromUtf8("d4 d5")));
+        auto* remove = window.findChild<QPushButton*>("removeAnalysisEngineButton"); QVERIFY(remove);
+        tree->setCurrentItem(tree->topLevelItem(1));
+        remove->click();
+        QTRY_COMPARE_WITH_TIMEOUT(tree->topLevelItemCount(), 1, 2000);
+        QVERIFY(QMetaObject::invokeMethod(tree, "itemDoubleClicked", Qt::DirectConnection,
+                                          Q_ARG(QTreeWidgetItem*, alternative), Q_ARG(int, 0)));
+        QTRY_COMPARE_WITH_TIMEOUT(window.board()->game().currentIndex(), std::size_t(2), 3000);
+        QCOMPARE(window.board()->sanHistory(), std::vector<std::string>({"d4", "d5"}));
+        QCOMPARE(window.board()->game().nodeCount(), std::size_t(3));
     }
 };
 QTEST_MAIN(BoardTests)

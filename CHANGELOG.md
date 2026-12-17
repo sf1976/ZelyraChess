@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0] – 2026-12-17
+
+- Neuer AnalysisManager verwaltet bis zu acht zusätzliche UCI-Analyseprozesse getrennt von der Engine einer laufenden Partie.
+- Gemeinsame Positionsaufträge unterstützen Tiefe oder unendliche Suche; neuere Stellungen brechen ältere Suchen ab und verwerfen veraltete Antworten anhand von Anfrage-ID und UCI-Suchgeneration.
+- MultiPV wird pro Engine dynamisch aus deren UCI-Optionen ermittelt und innerhalb der gemeldeten Grenzen gesetzt.
+- Analysefenster zeigt Engines, Varianten, Weißperspektive-Bewertungen und Tiefe. Doppelklick fügt eine legal geprüfte PV als Fortsetzung in den Partienbaum ein.
+- Hinzufügen/Entfernen mehrerer Engines, maximal acht zusätzliche Prozesse, Chess960-Optionsprüfung und kontrolliertes Prozessende.
+- Wiederholte UCI-Stop-Anforderungen werden unterdrückt, damit ein direkt folgender Suchauftrag nicht durch ein verspätetes `bestmove` beendet wird.
+- Fake-Engine-Tests für MultiPV-Grenzen, mehrere Prozesse, Abbruch, veraltete Ergebnisse, ungültige Aufträge und Engine-Absturz ergänzt.
+- Der Release-Workflow veröffentlicht den GitHub-Tag erst nach erfolgreichem vollständigem CI-Lauf.
+
 ## [0.4.3] – 2026-12-17
 
 - Chess960-Startstellungen nach Scharnagl-Index 0–959; Index 518 bildet die orthodoxe Aufstellung mit expliziter Chess960-Variante ab.

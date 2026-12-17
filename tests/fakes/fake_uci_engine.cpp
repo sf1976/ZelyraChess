@@ -21,7 +21,7 @@ int main(int argc,char** argv) {
                      <<"option name UCI_LimitStrength type check default false\n"
                      <<"option name UCI_Elo type spin default 2500 min 800 max 3200\n"
                      <<"option name Hash type spin default 16 min 1 max 4096\n"
-                     <<"option name MultiPV type spin default 1 min 1 max 8\n"
+                     <<"option name MultiPV type spin default 1 min 1 max "<<(mode=="low-multipv"?2:8)<<"\n"
                      <<"option name Style type combo default Normal var Normal var Aggressive var Very Aggressive\n"
                      <<"option name Clear Hash type button\n"
                      <<"option name Book File type string default <empty>\n";
@@ -43,6 +43,7 @@ int main(int argc,char** argv) {
                 std::cout<<"info string ponder hit\nbestmove g1f3\n"<<std::flush;
             else std::cout<<"info string ponder hit\nbestmove e7e5\n"<<std::flush;
         } else if(line=="go depth 4" || line.rfind("go depth ",0)==0 || line.rfind("go wtime ",0)==0) {
+            if(mode=="analysis-crash") return 9;
             if(mode=="match-checkmate") {
                 if(positionCommand.find(" moves f2f3 e7e5 g2g4")!=std::string::npos)
                     std::cout<<"bestmove d8h4\n"<<std::flush;
@@ -71,6 +72,10 @@ int main(int argc,char** argv) {
                 std::cout<<"info string ponder clock started "<<line<<"\n"<<std::flush;
             else if(mode=="report-clock" && line.rfind("go wtime ",0)==0)
                 std::cout<<"info string received "<<line<<"\nbestmove e2e4\n"<<std::flush;
+            else if(mode=="multipv")
+                std::cout<<"info depth 4 multipv 1 score cp 23 nodes 100 pv e2e4 e7e5\n"
+                         <<"info depth 4 multipv 2 score cp -15 nodes 80 pv d2d4 d7d5\n"
+                         <<"bestmove e2e4 ponder e7e5\n"<<std::flush;
             else if(mode=="delay-clock" && line.rfind("go wtime ",0)==0) {
                 std::cout<<"info string clock search started\n"<<std::flush;
                 std::this_thread::sleep_for(std::chrono::milliseconds(400));

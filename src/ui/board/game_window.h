@@ -5,6 +5,7 @@
 #include "ui/board/recovery_status.h"
 #include "engine/uci/uci_process.h"
 #include "engine/uci/engine_match.h"
+#include "engine/uci/analysis_manager.h"
 #include "engine/uci/uci_info.h"
 #include "engine/uci/engine_registry.h"
 #include "core/notation/uci.h"
@@ -139,6 +140,15 @@ public:
         enginePv_->setObjectName("enginePrincipalVariation");
         enginePv_->setWordWrap(true);
         enginePv_->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+        analysisTree_ = new QTreeWidget(enginePanel);
+        analysisTree_->setObjectName("multiEngineAnalysis");
+        analysisTree_->setHeaderLabels({QObject::tr("Analysis engine and lines"), QObject::tr("Evaluation")});
+        analysisTree_->setRootIsDecorated(true);
+        analysisTree_->setAlternatingRowColors(true);
+        analysisTree_->setMinimumHeight(120);
+        QObject::connect(analysisTree_, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item, int) {
+            playAnalysisVariation(item);
+        });
         engineOutput_ = new QPlainTextEdit(enginePanel);
         engineOutput_->setObjectName("engineOutput");
         engineOutput_->setReadOnly(true);
@@ -155,9 +165,30 @@ public:
         depth_->setPrefix(QObject::tr("Depth "));
         continuousAnalysis_ = new QCheckBox(QObject::tr("Continuous"),engineControls);
         continuousAnalysis_->setObjectName("continuousAnalysis");
+        auto* analysisControls = new QWidget(enginePanel);
+        auto* analysisControlsLayout = new QHBoxLayout(analysisControls);
+        analysisControlsLayout->setContentsMargins(0,0,0,0);
+        addAnalysisEngine_ = new QPushButton(QObject::tr("Add analysis engine…"), analysisControls);
+        addAnalysisEngine_->setObjectName("addAnalysisEngineButton");
+        removeAnalysisEngine_ = new QPushButton(QObject::tr("Remove engine"), analysisControls);
+        removeAnalysisEngine_->setObjectName("removeAnalysisEngineButton");
+        analyzeWithEngines_ = new QPushButton(QObject::tr("Analyze with engines"), analysisControls);
+        analyzeWithEngines_->setObjectName("analyzeWithEnginesButton");
+        stopAnalyses_ = new QPushButton(QObject::tr("Stop analyses"), analysisControls);
+        stopAnalyses_->setObjectName("stopAnalysesButton");
+        analysisMultiPv_ = new QSpinBox(analysisControls);
+        analysisMultiPv_->setObjectName("multiEngineMultiPv");
+        analysisMultiPv_->setRange(1,8);
+        analysisMultiPv_->setPrefix(QObject::tr("Lines "));
+        analysisControlsLayout->addWidget(addAnalysisEngine_);
+        analysisControlsLayout->addWidget(removeAnalysisEngine_);
+        analysisControlsLayout->addWidget(analysisMultiPv_);
+        analysisControlsLayout->addWidget(analyzeWithEngines_);
+        analysisControlsLayout->addWidget(stopAnalyses_);
         controlsLayout->addWidget(chooseEngine_); controlsLayout->addWidget(depth_); controlsLayout->addWidget(continuousAnalysis_);
         controlsLayout->addWidget(analyzeEngine_); controlsLayout->addWidget(stopEngine_);
         engineLayout->addWidget(engineStatus_); engineLayout->addWidget(engineScore_); engineLayout->addWidget(enginePv_);
+        engineLayout->addWidget(analysisTree_); engineLayout->addWidget(analysisControls);
         engineLayout->addWidget(engineOutput_); engineLayout->addWidget(engineControls);
         engineDock_->setWidget(enginePanel);
         addDockWidget(Qt::BottomDockWidgetArea,engineDock_);
@@ -189,6 +220,45 @@ public:
         QObject::connect(chooseEngine_,&QPushButton::clicked,this,[this] { chooseEngine(); });
         QObject::connect(analyzeEngine_,&QPushButton::clicked,this,[this] { analyzePosition(); });
         QObject::connect(stopEngine_,&QPushButton::clicked,this,[this] { engine_.stopSearch(); });
+        QObject::connect(addAnalysisEngine_, &QPushButton::clicked, this, [this] { chooseAnalysisEngine(); });
+        QObject::connect(removeAnalysisEngine_, &QPushButton::clicked, this, [this] { removeSelectedAnalysisEngine(); });
+        QObject::connect(analyzeWithEngines_, &QPushButton::clicked, this, [this] { analyzeWithEngines(); });
+        QObject::connect(stopAnalyses_, &QPushButton::clicked, this, [this] { stopMultiEngineAnalysis(); });
+        removeAnalysisEngine_->setEnabled(false);
+        analyzeWithEngines_->setEnabled(false);
+        stopAnalyses_->setEnabled(false);
+        QObject::connect(analysisTree_, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem* current, QTreeWidgetItem*) {
+            removeAnalysisEngine_->setEnabled(current != nullptr);
+        });
+        QObject::connect(&analysisManager_, &zelyrachess::engine::AnalysisManager::engineAdded, this, [this](quint64 id, const QString& name) {
+            auto* item = analysisEngineItem(id);
+            if (!item) {
+                item = new QTreeWidgetItem(analysisTree_);
+                item->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(id));
+            }
+            item->setText(0, name);
+            analyzeWithEngines_->setEnabled(analysisManager_.engineCount() > 0);
+        });
+        QObject::connect(&analysisManager_, &zelyrachess::engine::AnalysisManager::engineRemoved, this, [this](quint64 id) {
+            if (auto* item = analysisEngineItem(id)) delete item;
+            analyzeWithEngines_->setEnabled(analysisManager_.engineCount() > 0);
+        });
+        QObject::connect(&analysisManager_, &zelyrachess::engine::AnalysisManager::engineStateChanged, this,
+                         [this](quint64 id, zelyrachess::engine::UciProcess::State state) {
+            if (auto* item = analysisEngineItem(id)) item->setText(0, analysisManager_.engineName(id) + QStringLiteral(" — ") + analysisStateText(state));
+            stopAnalyses_->setEnabled(analysisManager_.engineCount() > 0);
+        });
+        QObject::connect(&analysisManager_, &zelyrachess::engine::AnalysisManager::analysisInfo, this,
+                         [this](quint64 id, quint64 requestId, const QString& line) { updateAnalysisLine(id, requestId, line); });
+        QObject::connect(&analysisManager_, &zelyrachess::engine::AnalysisManager::engineError, this,
+                         [this](quint64 id, const QString& message) {
+            if (auto* item = analysisEngineItem(id)) item->setToolTip(0, message);
+            engineOutput_->appendPlainText(tr("Analysis engine %1: %2").arg(analysisManager_.engineName(id), message));
+            statusBar()->showMessage(message, 6000);
+        });
+        QObject::connect(&analysisManager_, &zelyrachess::engine::AnalysisManager::allEnginesStopped, this, [this] {
+            if (closeApproved_) QTimer::singleShot(0, this, [this] { close(); });
+        });
         QObject::connect(&engine_,&zelyrachess::engine::UciProcess::stateChanged,this,[this](auto state) {
             updateEngineStatus(state);
             playEngineAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
@@ -552,6 +622,12 @@ public:
         strengthAction_->setText(QObject::tr("Playing strength…"));
         ponderAction_->setText(QObject::tr("Pondering"));
         engineLimitsAction_->setText(QObject::tr("Resource limits…"));
+        analysisTree_->setHeaderLabels({QObject::tr("Analysis engine and lines"), QObject::tr("Evaluation")});
+        addAnalysisEngine_->setText(QObject::tr("Add analysis engine…"));
+        removeAnalysisEngine_->setText(QObject::tr("Remove engine"));
+        analyzeWithEngines_->setText(QObject::tr("Analyze with engines"));
+        stopAnalyses_->setText(QObject::tr("Stop analyses"));
+        analysisMultiPv_->setPrefix(QObject::tr("Lines "));
         updateEngineStatus(engine_.state());
         recoveryStatus_->retranslate();
         for (int i = 0; i < tabs_->count(); ++i)
@@ -559,9 +635,24 @@ public:
         board_->refresh();
     }
 
+    bool addAnalysisEngineProfile(const zelyrachess::engine::AnalysisEngineProfile& profile) {
+        const auto before = analysisManager_.engineCount();
+        addAnalysisEngine(profile);
+        return analysisManager_.engineCount() > before;
+    }
+    void startMultiEngineAnalysisNow() { analyzeWithEngines(); }
+
 protected:
     void closeEvent(QCloseEvent* event) override {
         if (closeApproved_) {
+            if (!analysisManager_.allStopped()) {
+                event->ignore();
+                if (!analysisShutdownRequested_) {
+                    analysisShutdownRequested_ = true;
+                    analysisManager_.shutdown();
+                }
+                return;
+            }
             if (!engineShutdownComplete_ && engine_.state()!=zelyrachess::engine::UciProcess::State::Stopped) {
                 event->ignore();
                 if (!engineShutdownRequested_) { engineShutdownRequested_=true; engine_.shutdown(); }
@@ -666,6 +757,12 @@ private:
         target->setGameChangedHandler([this, target] {
             syncRecovery(target);
             if (target != board_) return;
+            if (activeAnalysisRequest_ && activeAnalysisPositionFen_ != QString::fromStdString(board_->game().position().toFen())) {
+                stopMultiEngineAnalysis();
+                analysisTree_->clear();
+                activeAnalysisPosition_.reset();
+                activeAnalysisPositionFen_.clear();
+            }
             syncClockToGame(); updateMoves(); updateActions();
             if (engine_.isPondering() && engineAnalyzedPosition_ &&
                 engineAnalyzedPosition_->toFen() == board_->game().position().toFen()) {
@@ -1343,6 +1440,178 @@ private:
         }
         launchEngine(program,arguments,argumentText);
     }
+    QString analysisStateText(zelyrachess::engine::UciProcess::State state) const {
+        using State = zelyrachess::engine::UciProcess::State;
+        switch (state) {
+        case State::Stopped: return tr("Stopped");
+        case State::Starting: return tr("Starting");
+        case State::AwaitingUciOk: return tr("Connecting");
+        case State::AwaitingReadyOk: return tr("Configuring");
+        case State::Ready: return tr("Ready");
+        case State::Stopping: return tr("Stopping");
+        case State::Failed: return tr("Failed");
+        }
+        return tr("Unknown");
+    }
+    QTreeWidgetItem* analysisEngineItem(quint64 id) const {
+        for (int i = 0; i < analysisTree_->topLevelItemCount(); ++i) {
+            auto* item = analysisTree_->topLevelItem(i);
+            if (item->data(0, Qt::UserRole).toULongLong() == id) return item;
+        }
+        return nullptr;
+    }
+    void chooseAnalysisEngine() {
+        using zelyrachess::engine::EngineProfile;
+        auto profiles = zelyrachess::engine::detectInstalledEngines();
+        if (settings_) {
+            for (const auto& saved : zelyrachess::engine::loadSavedProfiles(*settings_)) {
+                const auto duplicate = std::find_if(profiles.begin(), profiles.end(), [&](const auto& item) {
+                    return QFileInfo(item.program).canonicalFilePath() == QFileInfo(saved.program).canonicalFilePath() && item.arguments == saved.arguments;
+                });
+                if (duplicate == profiles.end()) profiles.push_back(saved);
+            }
+        }
+        QStringList labels;
+        for (const auto& profile : profiles)
+            labels.push_back(QStringLiteral("%1 (%2)").arg(profile.name, QFileInfo(profile.program).fileName()));
+        labels.push_back(tr("Browse for engine…"));
+        bool accepted = false;
+        const auto selected = QInputDialog::getItem(this, tr("Add analysis engine"), tr("Choose an engine profile:"), labels, 0, false, &accepted);
+        if (!accepted) return;
+        const auto index = labels.indexOf(selected);
+        if (index >= 0 && index < static_cast<int>(profiles.size())) {
+            const auto& profile = profiles[static_cast<std::size_t>(index)];
+            addAnalysisEngine({profile.program, profile.arguments, profile.name});
+            return;
+        }
+        const auto program = QFileDialog::getOpenFileName(this, tr("Choose UCI engine"), engineProgram_);
+        if (program.isEmpty()) return;
+        bool argsAccepted = false;
+        const auto argsText = QInputDialog::getText(this, tr("Engine arguments"), tr("Optional command-line arguments:"),
+                                                     QLineEdit::Normal, QString(), &argsAccepted);
+        if (!argsAccepted) return;
+        const auto name = QInputDialog::getText(this, tr("Analysis engine name"), tr("Profile name:"),
+                                                 QLineEdit::Normal, QFileInfo(program).completeBaseName(), &accepted);
+        if (!accepted) return;
+        addAnalysisEngine({program, QProcess::splitCommand(argsText), name});
+    }
+    void addAnalysisEngine(const zelyrachess::engine::AnalysisEngineProfile& profile) {
+        const auto id = analysisManager_.addEngine(profile);
+        if (!id) {
+            QMessageBox::information(this, tr("Analysis engines"),
+                analysisManager_.engineCount() >= zelyrachess::engine::AnalysisManager::kMaxEngines
+                    ? tr("The maximum of eight analysis engines has been reached.")
+                    : tr("This engine profile is invalid or already added."));
+            return;
+        }
+        engineDock_->show();
+        stopAnalyses_->setEnabled(true);
+    }
+    void removeSelectedAnalysisEngine() {
+        auto* item = analysisTree_->currentItem();
+        if (!item) return;
+        if (item->parent()) item = item->parent();
+        const auto id = item->data(0, Qt::UserRole).toULongLong();
+        if (id) (void)analysisManager_.removeEngine(id);
+    }
+    void analyzeWithEngines() {
+        if (analysisManager_.engineCount() == 0) return;
+        auto position = board_->game().initialPosition();
+        QStringList moves;
+        const auto history = board_->game().allMoves();
+        for (std::size_t i = 0; i < board_->game().currentIndex(); ++i) {
+            const auto encoded = zelyrachess::notation::formatUci(position, history[i]);
+            const auto next = position.played(history[i]);
+            if (!encoded || !next) {
+                engineOutput_->appendPlainText(tr("Could not construct the position for multi-engine analysis."));
+                return;
+            }
+            moves.push_back(QString::fromStdString(*encoded));
+            position = *next;
+        }
+        activeAnalysisPosition_ = position;
+        activeAnalysisPositionFen_ = QString::fromStdString(position.toFen());
+        for (int row = 0; row < analysisTree_->topLevelItemCount(); ++row) {
+            auto* engineItem = analysisTree_->topLevelItem(row);
+            while (engineItem->childCount() > 0) delete engineItem->takeChild(0);
+        }
+        zelyrachess::engine::AnalysisRequest request;
+        request.fen = QString::fromStdString(board_->game().initialPosition().toFen());
+        request.moves = std::move(moves);
+        request.chess960 = position.isChess960();
+        request.depth = depth_->value();
+        request.multiPv = analysisMultiPv_->value();
+        request.infinite = continuousAnalysis_->isChecked();
+        if (!analysisManager_.analyze(std::move(request))) {
+            engineOutput_->appendPlainText(tr("Could not start multi-engine analysis."));
+            activeAnalysisPosition_.reset();
+            activeAnalysisRequest_ = 0;
+            return;
+        }
+        activeAnalysisRequest_ = analysisManager_.currentRequestId();
+        stopAnalyses_->setEnabled(true);
+        engineDock_->show();
+    }
+    void stopMultiEngineAnalysis() {
+        analysisManager_.stop();
+        activeAnalysisRequest_ = 0;
+        stopAnalyses_->setEnabled(false);
+    }
+    void updateAnalysisLine(quint64 id, quint64 requestId, const QString& line) {
+        if (requestId != activeAnalysisRequest_ || !activeAnalysisPosition_ ||
+            activeAnalysisPositionFen_ != QString::fromStdString(board_->game().position().toFen())) return;
+        const auto info = zelyrachess::engine::parseUciInfo(line.toStdString());
+        if (!info || info->pvUci.empty()) return;
+        auto* engineItem = analysisEngineItem(id);
+        if (!engineItem) return;
+        QTreeWidgetItem* pvItem = nullptr;
+        for (int i = 0; i < engineItem->childCount(); ++i) {
+            if (engineItem->child(i)->data(0, Qt::UserRole + 1).toInt() == info->multiPv) {
+                pvItem = engineItem->child(i);
+                break;
+            }
+        }
+        if (!pvItem) {
+            pvItem = new QTreeWidgetItem(engineItem);
+            pvItem->setData(0, Qt::UserRole + 1, info->multiPv);
+        }
+        const auto score = info->scoreType
+            ? QString::fromStdString(zelyrachess::engine::formatWhiteScore(zelyrachess::engine::toWhitePerspective(
+                  *info->scoreType, info->scoreValue, info->bound, activeAnalysisPosition_->sideToMove())))
+            : QStringLiteral("—");
+        const auto san = zelyrachess::engine::formatPvSan(*activeAnalysisPosition_, info->pvUci);
+        QStringList sanMoves;
+        for (const auto& move : san) sanMoves.push_back(QString::fromStdString(move));
+        QString detail = tr("PV %1").arg(info->multiPv);
+        if (info->depth) detail += QStringLiteral(" · ") + tr("Depth %1").arg(*info->depth);
+        pvItem->setText(0, detail + QStringLiteral("   ") + sanMoves.join(QLatin1Char(' ')));
+        pvItem->setText(1, score);
+        QStringList pv;
+        for (const auto& move : info->pvUci) pv.push_back(QString::fromStdString(move));
+        pvItem->setData(0, Qt::UserRole + 2, pv);
+        pvItem->setToolTip(0, tr("Double-click to add this line to the game tree."));
+        engineItem->setExpanded(true);
+    }
+    void playAnalysisVariation(QTreeWidgetItem* item) {
+        if (!item || !item->parent() || !activeAnalysisPosition_ ||
+            activeAnalysisPositionFen_ != QString::fromStdString(board_->game().position().toFen())) return;
+        const auto variation = item->data(0, Qt::UserRole + 2).toStringList();
+        if (variation.isEmpty()) return;
+        auto cursor = board_->game().position();
+        std::vector<zelyrachess::chess::Move> legalLine;
+        for (const auto& token : variation) {
+            const auto move = zelyrachess::notation::parseUci(cursor, token.toStdString());
+            if (!move) break;
+            const auto next = cursor.played(*move);
+            if (!next) break;
+            legalLine.push_back(*move);
+            cursor = *next;
+        }
+        if (legalLine.empty()) return;
+        for (const auto move : legalLine) {
+            if (board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing || !board_->playMove(move)) break;
+        }
+    }
     void launchEngine(const QString& program,const QStringList& arguments,const QString& argumentsText) {
         engineDock_->show();
         if(engine_.state()!=zelyrachess::engine::UciProcess::State::Stopped) {
@@ -1619,6 +1888,7 @@ private:
     zelyrachess::ui::RecoveryStatus* recoveryStatus_;
     zelyrachess::engine::UciProcess engine_;
     zelyrachess::engine::EngineMatch engineMatch_;
+    zelyrachess::engine::AnalysisManager analysisManager_;
     QString engineProgram_;
     QString engineMatchWhiteProgram_;
     QString engineMatchBlackProgram_;
@@ -1640,7 +1910,16 @@ private:
     QLabel* engineScore_;
     QLabel* enginePv_;
     QPlainTextEdit* engineOutput_;
+    QTreeWidget* analysisTree_ = nullptr;
+    QPushButton* addAnalysisEngine_ = nullptr;
+    QPushButton* removeAnalysisEngine_ = nullptr;
+    QPushButton* analyzeWithEngines_ = nullptr;
+    QPushButton* stopAnalyses_ = nullptr;
+    QSpinBox* analysisMultiPv_ = nullptr;
     std::optional<zelyrachess::chess::Position> engineAnalyzedPosition_;
+    std::optional<zelyrachess::chess::Position> activeAnalysisPosition_;
+    QString activeAnalysisPositionFen_;
+    quint64 activeAnalysisRequest_ = 0;
     QPushButton* chooseEngine_;
     QPushButton* analyzeEngine_;
     QPushButton* stopEngine_;
@@ -1688,6 +1967,7 @@ private:
     QString pendingEngineArgumentsText_;
     bool engineShutdownRequested_ = false;
     bool engineShutdownComplete_ = false;
+    bool analysisShutdownRequested_ = false;
     bool engineConfigurationInitialized_ = false;
     bool pendingEngineMatchStart_ = false;
     bool restoredGeometry_ = false;

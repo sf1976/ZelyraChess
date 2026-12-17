@@ -49,6 +49,18 @@ UciProcess::UciProcess(QObject* parent) : QObject(parent) {
         else setState(State::Stopped);
     });
 }
+UciProcess::~UciProcess() {
+    timeout_.stop();
+    stopTimeout_.stop();
+    if (process_.state() == QProcess::NotRunning) return;
+    process_.write("quit\n");
+    process_.waitForBytesWritten(100);
+    if (process_.waitForFinished(500)) return;
+    process_.terminate();
+    if (process_.waitForFinished(500)) return;
+    process_.kill();
+    process_.waitForFinished(500);
+}
 bool UciProcess::start(const QString& program, const QStringList& arguments, int timeoutMs) {
     if (program.isEmpty() || process_.state() != QProcess::NotRunning || timeoutMs <= 0) return false;
     timeoutMs_ = timeoutMs;

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(ZelyraChess VERSION 0.4.3 LANGUAGES CXX)
+project(ZelyraChess VERSION 0.5.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -39,6 +39,7 @@ if(ZELYRACHESS_BUILD_GUI)
   find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Svg Concurrent)
   add_library(zelyrachess_engine
     src/engine/uci/uci_process.cpp src/engine/uci/uci_process.h
+    src/engine/uci/analysis_manager.cpp src/engine/uci/analysis_manager.h
     src/engine/uci/engine_match.cpp src/engine/uci/engine_match.h
     src/engine/uci/uci_info.cpp src/engine/uci/uci_info.h
     src/engine/uci/engine_registry.h)
@@ -108,6 +109,13 @@ if(BUILD_TESTING)
     add_dependencies(engine_match_tests fake_uci_engine)
     add_test(NAME engine_match_tests COMMAND engine_match_tests $<TARGET_FILE:fake_uci_engine>)
     set_tests_properties(engine_match_tests PROPERTIES TIMEOUT 20)
+    add_executable(analysis_manager_tests tests/integration/analysis_manager_tests.cpp)
+    set_target_properties(analysis_manager_tests PROPERTIES AUTOMOC ON)
+    target_link_libraries(analysis_manager_tests PRIVATE zelyrachess_engine Qt6::Test)
+    target_compile_options(analysis_manager_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_dependencies(analysis_manager_tests fake_uci_engine)
+    add_test(NAME analysis_manager_tests COMMAND analysis_manager_tests $<TARGET_FILE:fake_uci_engine>)
+    set_tests_properties(analysis_manager_tests PROPERTIES TIMEOUT 20)
     add_executable(board_tests tests/integration/board_tests.cpp)
     add_dependencies(board_tests fake_uci_engine)
     zelyrachess_add_piece_resources(board_tests)

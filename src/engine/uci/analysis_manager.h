@@ -1,0 +1,75 @@
+#pragma once
+
+#include "engine/uci/uci_process.h"
+#include <QObject>
+#include <QStringList>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <vector>
+
+namespace zelyrachess::engine {
+
+struct AnalysisEngineProfile {
+    QString program;
+    QStringList arguments;
+    QString name;
+};
+
+struct AnalysisRequest {
+    QString fen;
+    QStringList moves;
+    bool chess960 = false;
+    int depth = 16;
+    int multiPv = 1;
+    bool infinite = true;
+};
+
+class AnalysisManager final : public QObject {
+    Q_OBJECT
+public:
+    static constexpr std::size_t kMaxEngines = 8;
+    explicit AnalysisManager(QObject* parent = nullptr);
+    ~AnalysisManager() override;
+
+    [[nodiscard]] std::optional<quint64> addEngine(const AnalysisEngineProfile& profile);
+    bool removeEngine(quint64 id);
+    [[nodiscard]] std::vector<quint64> engineIds() const;
+    [[nodiscard]] QString engineName(quint64 id) const;
+    [[nodiscard]] UciProcess::State engineState(quint64 id) const;
+    [[nodiscard]] std::size_t engineCount() const { return engines_.size(); }
+    [[nodiscard]] quint64 currentRequestId() const;
+    [[nodiscard]] bool allStopped() const;
+
+    bool analyze(AnalysisRequest request);
+    void stop();
+    void shutdown();
+
+signals:
+    void engineAdded(quint64 id, const QString& name);
+    void engineRemoved(quint64 id);
+    void engineStateChanged(quint64 id, zelyrachess::engine::UciProcess::State state);
+    void analysisInfo(quint64 id, quint64 requestId, const QString& line);
+    void analysisFinished(quint64 id, quint64 requestId);
+    void engineOptionApplied(quint64 id, const QString& name, const QString& value);
+    void engineError(quint64 id, const QString& message);
+    void allEnginesStopped();
+
+private:
+    struct Entry;
+    struct PendingRequest;
+    Entry* find(quint64 id) const;
+    void configureAndStart(Entry& entry);
+    void onStateChanged(Entry& entry, UciProcess::State state);
+    void onSearchFinished(Entry& entry, quint64 generation);
+    void startReadyEngines();
+    void removeStoppedEntries();
+
+    std::vector<std::unique_ptr<Entry>> engines_;
+    std::unique_ptr<PendingRequest> pending_;
+    quint64 nextEngineId_ = 1;
+    quint64 nextRequestId_ = 1;
+    bool shuttingDown_ = false;
+};
+
+} // namespace zelyrachess::engine

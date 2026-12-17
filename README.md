@@ -1,10 +1,12 @@
-# ZelyraChess 0.4.3
+# ZelyraChess 0.5.0
 
 **Die erste Foundation-Version einer nativen, offline nutzbaren Schachanwendung für Linux.**
 
-Aktueller Release: [ZelyraChess 0.4.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.3).
+Aktueller Release: [ZelyraChess 0.5.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.0).
 
-ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.4.3 ergänzt Chess960 mit legaler Rochade, Scharnagl-Aufstellungen, Shredder-FEN, PGN-Variantentags und Engine-Unterstützung über UCI_Chess960. Die Zugliste richtet die Hauptvariante bündig aus; Nebenvarianten bleiben erkennbar. Deutsch und Englisch verwenden jeweils passende Beschriftungen sowie Zahlen- und Datumsformate. Partietabs, Variantenbaum, Recovery, FEN-Editor und Qt-freier PGN-Kern bleiben integriert. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt offene Arbeiten.
+ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unabhängigen C++-Schachkern. Version 0.5.0 ergänzt parallele Analyse mit bis zu acht UCI-Engines, dynamischer MultiPV-Konfiguration und der Übernahme legaler Varianten in den Partienbaum. Bewertungen werden aus Weißsicht angezeigt; Engine-Optionen werden dynamisch erkannt. Die Analyseprozesse sind von der Engine einer laufenden Partie getrennt.
+
+Chess960, Variantenbaum, Partietabs, automatische Wiederherstellung, FEN-Editor und Qt-freier PGN-Kern bleiben integriert. Die Zugliste richtet die Hauptvariante bündig aus; Nebenvarianten bleiben erkennbar. Deutsch und Englisch verwenden jeweils passende Beschriftungen sowie Zahlen- und Datumsformate. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt offene Arbeiten.
 
 ## Was heute funktioniert
 
@@ -16,6 +18,7 @@ ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unab
 - Automatische Partiewiederherstellung: Laufende Partien werden atomar als versionierte Sitzungsdatei (`ZELYRA_SESSION_V4`) gesichert und nach einem unerwarteten Abbruch beim nächsten Start zur Wiederherstellung angeboten; Sitzungen V1–V3 bleiben lesbar. V4 speichert Schachvariante, Variantenbaum, Ergebnis und ausgewählten Knoten; Laden und Speichern erfolgen im Hintergrund; beschädigte oder nicht lesbare Sicherungen bleiben erhalten.
 - Installierte UCI-Engines werden erkannt; eigene Engines lassen sich auswählen und als lokale Profile mit getrennten Startargumenten speichern. Standardoptionen wie Threads, Hash und MultiPV werden nur gesetzt, wenn die Engine sie selbst im UCI-Handshake anbietet.
 - Engine-Analyse kann als Tiefensuche oder fortlaufend laufen und lässt sich stoppen. Bewertung wird aus Weißsicht angezeigt (Centipawn- und Mattwerte samt Grenzen), Hauptvarianten werden legal geprüft und in SAN dargestellt. Der begrenzte Engine-Log bleibt verfügbar; alte Ergebnisse nach einem Stellungswechsel werden verworfen. Ein gefundener Zug wird angezeigt, aber nicht automatisch gespielt.
+- Mehrere unabhängige UCI-Engines analysieren dieselbe Stellung gleichzeitig. MultiPV wird je Engine anhand ihrer UCI-Optionen und Wertebereiche gesetzt. Die Anzeige enthält Engine, Rang, legale SAN-Variante, Tiefe und Weißsicht-Bewertung; ein Doppelklick übernimmt die Variante in den Partienbaum. Für Chess960 wird `UCI_Chess960` nur aktiviert, wenn die Engine die Option anbietet. Bis zu acht zusätzliche Analyseprozesse sind möglich.
 - Neue Engine-Partien lassen sich nach der Auswahl einer verfügbaren UCI-Engine starten. Wähle Weiß, Schwarz oder eine zufällige Seite. Die Engine berechnet ihre Antwort in einem separaten Prozess; der Zug wird erneut gegen die unveränderte Partie und das Regelwerk geprüft. Bei Engine-Fehlern wird die Eingabe wieder freigegeben und die Partie in den lokalen Modus zurückgesetzt.
 - Engine-gegen-Engine-Partien starten zwei getrennte UCI-Prozesse und verwenden sie streng abwechselnd. Züge werden an der gesicherten Stellung legal geprüft; veraltete oder ungültige Antworten werden nicht übernommen. Ein Stopp beendet die Suche kontrolliert. Beide Engines erhalten dieselbe FEN, vollständige Zugfolge und bei aktivierter Uhr die passenden Zeitdaten.
 - Engine-Partien werden nach jedem Zug mit dem bestehenden atomaren Recovery-Mechanismus gesichert. Eine wiederhergestellte Partie öffnet lokal und pausiert; ausführbare Engine-Programme werden nach einem Neustart nie automatisch gestartet. Vor dem Fortsetzen müssen beide Programme erneut ausgewählt werden.
@@ -28,7 +31,7 @@ ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unab
 - Ein eigener skalierbarer SVG-Figurensatz sowie helle und dunkle Brettfarbsätze sind enthalten. Das Anwendungsdesign (System/Hell/Dunkel) und die Sprache (System/English/Deutsch) lassen sich zur Laufzeit umstellen und werden lokal gespeichert. `--version` gibt die Programmversion aus.
 - Das Menü „Hilfe“ enthält „Über ZelyraChess“ mit der eingebauten Versionsnummer und dem Lizenzhinweis.
 
-**Noch nicht vorhanden:** Turnierplaner und parallele Engine-Partien, Mehrzeilen-MultiPV, PGN-Dateiverwaltung in der GUI, Datenbank, vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen und Distributionspakete (DEB/AppImage/Flatpak). Uhrstände werden bei Absturz-Wiederherstellung noch nicht gespeichert. Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
+**Noch nicht vorhanden:** Turnierplaner, parallele Engine-Partien, PGN-Dateiverwaltung in der GUI, Datenbank, vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen und Distributionspakete (DEB/AppImage/Flatpak). Uhrstände werden bei Absturz-Wiederherstellung noch nicht gespeichert. Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
 
 ## Voraussetzungen
 
@@ -79,7 +82,7 @@ Das Skript installiert Programm, Desktop-Eintrag, Icon, Übersetzung und Lizenzh
 
 ## Qualitätsstand
 
-Die Tests umfassen Referenz-Perftwerte, Sonderzüge, einen begrenzten deterministischen FEN-Mutationstest und, falls Stockfish und Python verfügbar sind, einen Vergleich legaler Züge mit Stockfish. Ein automatisierter Qt-Test prüft Klick, Drag-and-drop, Tastatur sowie Undo/Redo; er lief lokal auch unter X11. Die Stockfish- und SAN-Differentialtests werden ohne ihre jeweiligen optionalen Abhängigkeiten nicht registriert; eine erfolgreiche CTest-Zählung allein bestätigt daher nicht, dass er lief.
+Die Tests umfassen Referenz-Perftwerte, Sonderzüge, Parser-Mutationen, mehrere UCI-Fake-Engines, GUI-Integration und, falls Stockfish/Python verfügbar sind, unabhängige Zugvergleiche. Der Release-Build führt `perft_deep` bis Startstellung Tiefe 5 aus. X11-, isolierte Weston-Wayland- und gezielte GUI-ASan/UBSan-Ergebnisse sowie ihre Einschränkungen stehen in [STATUS.md](docs/development/STATUS.md). Optionale Differentialtests werden ohne ihre Abhängigkeiten nicht registriert.
 
 Die vollständige Schachregelkonformität, die Erreichbarkeit importierter Stellungen, reales Wayland-/X11-Verhalten und sämtliche Roadmap-Gates sind noch nicht nachgewiesen. Testbefehle und Grenzen stehen in [TESTING.md](TESTING.md), tatsächliche Ergebnisse in [STATUS.md](docs/development/STATUS.md).
 

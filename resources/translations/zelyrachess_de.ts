@@ -338,6 +338,25 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Help</source><translation>Hilfe</translation></message>
     <message><source>About ZelyraChess</source><translation>Über ZelyraChess</translation></message>
     <message><source>Version %1 (GPL-3.0-only)</source><translation>Version %1 (Lizenz: GPL-3.0-only)</translation></message>
+    <message><source>Analysis engine and lines</source><translation>Analyse-Engine und Varianten</translation></message>
+    <message><source>Evaluation</source><translation>Bewertung</translation></message>
+    <message><source>Add analysis engine…</source><translation>Analyse-Engine hinzufügen…</translation></message>
+    <message><source>Remove engine</source><translation>Engine entfernen</translation></message>
+    <message><source>Analyze with engines</source><translation>Mit Engines analysieren</translation></message>
+    <message><source>Stop analyses</source><translation>Analysen stoppen</translation></message>
+    <message><source>Lines </source><translation>Varianten </translation></message>
+    <message><source>Connecting</source><translation>Verbindung wird hergestellt</translation></message>
+    <message><source>Configuring</source><translation>Wird eingerichtet</translation></message>
+    <message><source>Add analysis engine</source><translation>Analyse-Engine hinzufügen</translation></message>
+    <message><source>Choose an engine profile:</source><translation>Engine-Profil auswählen:</translation></message>
+    <message><source>Analysis engine name</source><translation>Name der Analyse-Engine</translation></message>
+    <message><source>The maximum of eight analysis engines has been reached.</source><translation>Die Höchstzahl von acht Analyse-Engines ist erreicht.</translation></message>
+    <message><source>This engine profile is invalid or already added.</source><translation>Dieses Engine-Profil ist ungültig oder bereits hinzugefügt.</translation></message>
+    <message><source>Could not construct the position for multi-engine analysis.</source><translation>Die Stellung für die Mehr-Engine-Analyse konnte nicht erstellt werden.</translation></message>
+    <message><source>Could not start multi-engine analysis.</source><translation>Die Mehr-Engine-Analyse konnte nicht gestartet werden.</translation></message>
+    <message><source>Analysis engine %1: %2</source><translation>Analyse-Engine %1: %2</translation></message>
+    <message><source>PV %1</source><translation>Variante %1</translation></message>
+    <message><source>Double-click to add this line to the game tree.</source><translation>Doppelklicken, um diese Variante in den Partienbaum zu übernehmen.</translation></message>
     <message><source>Scharnagl position (0–959):</source><translation>Scharnagl-Aufstellung (0–959):</translation></message>
     <message><source>This engine does not advertise UCI_Chess960.</source><translation>Diese Engine meldet keine UCI_Chess960-Unterstützung.</translation></message>
     <message><source>The selected engine does not support Chess960.</source><translation>Die ausgewählte Engine unterstützt Chess960 nicht.</translation></message>

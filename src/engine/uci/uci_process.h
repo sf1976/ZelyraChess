@@ -22,8 +22,10 @@ public:
     enum class State { Stopped, Starting, AwaitingUciOk, AwaitingReadyOk, Ready, Stopping, Failed };
     Q_ENUM(State)
     explicit UciProcess(QObject* parent = nullptr);
+    ~UciProcess() override;
     [[nodiscard]] State state() const { return state_; }
     [[nodiscard]] bool isSearching() const { return searching_; }
+    [[nodiscard]] bool isStopRequested() const { return stopRequested_; }
     [[nodiscard]] bool isPondering() const { return pondering_; }
     [[nodiscard]] quint64 searchGeneration() const { return searchGeneration_; }
     [[nodiscard]] QString engineName() const { return engineName_; }

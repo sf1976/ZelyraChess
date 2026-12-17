@@ -1,12 +1,12 @@
 # Changelog
 
-## [0.6.3] – in Vorbereitung
+## [0.6.3] – 2026-12-17
 
 - Schema v3 ergänzt einen transaktional migrierten Index für kanonische Schachstellungen und Materialsignaturen; bestehende Partiedaten bleiben erhalten.
 - Import indexiert Startstellungen, Hauptvarianten und verschachtelte PGN-Varianten im selben Batch wie die Partie. Ein begrenzter, abbrechbarer Rebuild indiziert ältere Datenbanken nach.
 - Stellungssuche verwendet einen deterministischen Zobrist-Kandidatenindex und vergleicht danach den vollständigen kanonischen Stellungsschlüssel, sodass Hash-Kollisionen keine falschen Treffer liefern.
 - Materialsuche unterstützt exakte Signaturen und begrenzte Figurenanzahlen; SQL-Werte werden gebunden, Pagination ist begrenzt und stabil.
-- Lokale Verifikation: Debug 26/26, Release 27/27 inklusive `perft_deep`, Core-ASan/UBSan 18/18 und Weston-Wayland 59/0/3 erwartete Skips. GitHub-Release-Gate steht noch aus.
+- Verifiziert: lokal Debug 26/26, Release 27/27 inklusive `perft_deep`, Core-ASan/UBSan 18/18 und Weston-Wayland 59/0/3 erwartete Skips; GitHub Actions Run [50020134116](https://github.com/sf1976/ZelyraChess/actions/runs/50020134116) bestand Debug, Release/Perft, Core-Sanitizer, GUI-Sanitizer, Wayland und Fuzzing. [v0.6.3 veröffentlicht](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.3).
 
 ## [0.6.2] – 2026-12-17
 

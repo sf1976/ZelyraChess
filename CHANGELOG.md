@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+## [0.7.1] - 2026-12-19
+
+- **Polyglot-Eröffnungsbücher:** Qt-freier ZelyraChess-Opening-Kern liest/schreibt Standard-Polyglot-Dateien, prüft Layout/Sortierung/Größenlimit und gibt nur legale Buchzüge aus. Hashing und Zugcodierung bestehen offizielle Polyglot-Referenzvektoren; Chess960 wird klar zurückgewiesen.
+- **Eröffnungsbaum und Ergebnisse:** positionsbasierte Baumaggregation zählt PGN-Hauptlinien aus Sicht der jeweils ziehenden Seite; unbekannte Resultate bleiben zählbar, fließen aber nicht in die Prozentwertung ein. Umsetzung und Grenzen stehen in ADR 0038 und `docs/opening/POLYGLOT.md`.
+- **Neue Partie:** Auswahlfelder für Variante, Bedenkzeit, Engine, Farbe und beide Engines sind jetzt mindestens 52 px hoch und nutzen 14-pt-Schrift. Die aufgeklappten Listen übernehmen die größere Schrift. Der GUI-Regressionstest prüft beide Spielmodi.
+- **Roadmap:** Die vom Projektverantwortlichen festgelegten Mindest- und erweiterten Funktionswünsche sind bis Version 3.0 nach Entwicklungsphasen geordnet. Lizenz- und Machbarkeitsfragen für proprietäre Formate, Hardware, Online-Dienste und optionale KI sind ausdrücklich ausgewiesen; geplante Ziele werden nicht als implementierte Funktionen dargestellt.
+
 ## [0.7.0] - 2026-12-19
 
 - **Dialog „Neue Partie“:** Auswahlfelder für Engine, Farbe, Variante, Bedenkzeit und beide Engines sind jetzt mindestens 44 logische Pixel hoch und nutzen gut lesbare 12-pt-Schrift. Ein GUI-Regressionstest prüft die Felder sowohl für „Gegen Engine spielen“ als auch „Engine gegen Engine“.
@@ -10,11 +19,8 @@
 - **Opening Core:** Lichess ECO-Eröffnungsnamen und Referenzlinien werden als geprüfte CC0-1.0-Daten aus einem gepinnten Upstream-Commit eingebettet. Der Qt-unabhängige Katalog klassifiziert standardisierte Schachstellungen einschließlich Transpositionen. PGN-Import kann fehlende oder ungültige ECO-Angaben ergänzen und bewahrt gültige explizite ECO-Tags.
 - Opening-Datenregister, SHA-256-Manifest, Original-CC0-Lizenztext sowie Integritäts- und Klassifikationsprüfungen ergänzt.
 
-## [Unreleased]
+## Historische Implementierungsnotizen vor 0.7.0
 
-- **Polyglot-Eröffnungsbücher:** Qt-freier ZelyraChess-Opening-Kern liest/schreibt Standard-Polyglot-Dateien, prüft Layout/Sortierung/Größenlimit und gibt nur legale Buchzüge aus. Hashing und Zugcodierung bestehen offizielle Polyglot-Referenzvektoren; Chess960 wird klar zurückgewiesen.
-- **Eröffnungsbaum und Ergebnisse:** neue positionsbasierte Baumaggregation zählt PGN-Hauptlinien aus Sicht der jeweils ziehenden Seite; unbekannte Resultate bleiben zählbar, fließen aber nicht in die Prozentwertung ein. Umsetzung und Grenzen stehen in ADR 0038 und `docs/opening/POLYGLOT.md`.
-- **Neue Partie:** Auswahlfelder für Variante, Bedenkzeit, Engine, Farbe und beide Engines sind jetzt mindestens 52 px hoch und nutzen 14-pt-Schrift. Die aufgeklappten Listen übernehmen die größere Schrift. Der GUI-Regressionstest prüft beide Spielmodi.
 - 0.6.5-Grundlage: signierte Datenpaket-Manifeste, lokaler Ed25519-Vertrauensabgleich, maschinenlesbares Quellen-/Datenlizenzregister, lesende `.zcp`-ZIP-Prüfung, abbrechbare hashverifizierte Extraktion und PGN-Import in eine isolierte SQLite-Staging-Datenbank. Das Paket wird dabei erneut verifiziert; ungültige Partien, abweichende signierte Spielzahlen, Abbruch und nicht unterstützte Pakettypen entfernen das Staging.
 - `zelyrachess_package_install` und `zelyrachess_package_store` sind getrennte Backends ohne Qt-Widgets-Abhängigkeit. Versionen werden nebeneinander abgelegt; Registry-Schreibvorgänge sind atomar, Updates aktivieren die neue Version erst nach erfolgreichem Commit, Aktivieren prüft SQLite-Integrität und Entfernen unterstützt Registry-Rollback bei Commitfehlern. Die GUI führt Installationen in einem Worker aus. Lokale Vorversionen lassen sich wieder aktivieren; bestätigte inaktive Versionen lassen sich entfernen.
 - Paketstore-Recovery ergänzt: unter Store-Lock werden vor Registry-Commit verschobene aktive Versionen aus vollständigen Trash-Backups wiederhergestellt. Bestätigter Trash, verwaistes Staging und vollständige unregistrierte Promotions werden nach 24 Stunden entfernt; bei beschädigter Registry bleibt der Dateibestand unangetastet. Ausführung erfolgt beim Store-Listing oder Installieren, nicht beim App-Start.

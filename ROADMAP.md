@@ -26,6 +26,8 @@ Abhängigkeiten zeigen vom UI und den Adaptern zu fachlichen Schnittstellen, nic
 
 Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate abgeschlossen. Unterversionen sind eigenständige Arbeitspakete; bei Bedarf Patch-Releases für Fehlerkorrekturen.
 
+Die verbindliche Mindest-Featureliste und ihre Zuordnung stehen in [FEATURE_ROADMAP.md](docs/FEATURE_ROADMAP.md); der erweiterte Zielkatalog mit KI, Varianten, Onlinefunktionen, Hardware, Wissenschaft und Automatisierung in [ADVANCED_FEATURE_ROADMAP.md](docs/ADVANCED_FEATURE_ROADMAP.md). Beide Dokumente sind bis 3.0 Teil dieser Roadmap. Ziele gelten erst nach Integration und Verifikation als umgesetzt.
+
 ### 0.1 – Foundation
 
 **Abhängigkeiten:** Keine.
@@ -57,6 +59,8 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 - [x] 0.3.1 Fischer-, Bronstein- und klassische Zeitkontrollen, Zeitüberschreitung (lokal und auf GitHub verifiziert; veröffentlicht als [v0.3.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.1))
 - [x] 0.3.2 Spielstärkeprofile, Pondering, Remisangebot, Aufgabe (GitHub Actions Run `49906005869` vollständig erfolgreich; veröffentlicht als [v0.3.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.2))
 - [x] 0.3.3 Engine/Engine, Autosave, Sitzungswiederherstellung (lokale und GitHub-Gates bestanden; veröffentlicht als [v0.3.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.3), Actions Run `49915528443`)
+- [ ] 0.3.4 Spielablauf vervollständigen: Partie unterbrechen/fortsetzen, zeitlose Partie, Blitz-/Schnell-/Turnier-Presets, Zugvorschlag und Premove-Vorbereitung; Uhr-/Partiebaum-Konsistenz für Rücknahme und Wiederholung
+- [ ] 0.3.5 Vorgabepartien und Figuren-/Zugvorgaben aus geprüften Startstellungen; freie Stellungseingabe aus Stellungseditor
 
 **Release-Gate:** Vollständige Partien in allen Modi; deterministische Uhrentests; korrekte Ergebnisse bei Zeitablauf und Remis; Wiederherstellung nach Prozessabbruch.
 
@@ -80,6 +84,9 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 - [x] 0.5.2 Vollpartieanalyse, kritische Stellungen, Fehlerklassifikation (**veröffentlicht** als [v0.5.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.2); Actions Run [49984008049](https://github.com/sf1976/ZelyraChess/actions/runs/49984008049) erfolgreich)
 - [x] 0.5.3 persistente Analysewarteschlange, Pause/Abbruch/Fortsetzung (**veröffentlicht** als [v0.5.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.3); Actions Run [49989635570](https://github.com/sf1976/ZelyraChess/actions/runs/49989635570) erfolgreich)
 - [x] 0.5.4 Cache mit Engine-Binary/Netz/Optionen/Position/Suchbudget und Provenienz (lokale Debug/Release/Perft/Core- und Engine-Manager-ASan/UBSan/Fuzz/X11/Wayland-Gates sowie GitHub Actions Run `49997438937` erfolgreich; veröffentlicht als [v0.5.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.4))
+- [ ] 0.5.5 Analyse ausgewählter Züge/Abschnitte und Seite, Ausschlusszüge, konfigurierbare Zeit/Tiefe/Fehlerschwelle, Shootout, Matt-/Drohungssuche und rückwärts laufende Analyseaufträge
+- [ ] 0.5.6 Ergebnisdarstellung vervollständigen: Knoten, Knoten/s, Suchzeit und Tiefe wo verfügbar; exportierbare Analysekommentare/-varianten und grafisches Partieprofil
+- [ ] 0.5.7 Engine-Gegenprüfung und Triple-Brain-Arbeitsablauf mit Engine-/Optionen-Provenienz und klarer Trennung unabhängiger Ergebnisse
 
 **Release-Gate:** Keine veralteten Analyseergebnisse nach Stellungswechsel; Mattwerte korrekt; reproduzierbare Auftragsmetadaten; Abbruch ohne Datenverlust.
 
@@ -92,7 +99,8 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 - [x] 0.6.2 Filter nach Spielern, Elo, ECO, Datum, Ergebnis und Turnier plus gemeldete GUI-Korrekturen (lokal und GitHub Actions Run `50013675536` verifiziert; veröffentlicht als [v0.6.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2); Abfragepläne auf 100k geprüft, keine Latenzmessung)
 - [x] 0.6.3 Stellungssuche mit Kollisionsprüfung, Material- und Mustersuche (lokale Debug/Release/Perft/ASan/UBSan-/Wayland-Gates und GitHub Actions Run [`50020134116`](https://github.com/sf1976/ZelyraChess/actions/runs/50020134116) bestanden; veröffentlicht als [v0.6.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.3))
 - [x] 0.6.4 Mehrere Datenbanken, gespeicherte Filter, Export und Batch-Analyse (Debug/Release, relevante Datenbanktests, Core-/GUI-Sanitizer, Fuzzing und Wayland in GitHub Actions Run [`50162384901`](https://github.com/sf1976/ZelyraChess/actions/runs/50162384901) bestanden; veröffentlicht als [v0.6.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.4). Explorative Suchmessungen sind dokumentiert, aber wegen Referenzhardware/Last nicht als Leistungsnachweis gewertet; abschließende Hardware- und Performancekontrollen stehen unter Post-3.0.)
-- [ ] 0.6.5 Open Chess Database & Package Management (**Grundlage veröffentlicht** als [v0.6.5](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.5), GitHub Actions Run [50447465091](https://github.com/sf1976/ZelyraChess/actions/runs/50447465091) vollständig erfolgreich): Quellenregister, Datenlizenzen, signiertes Paketformat, Offlineinstallation, optionale Kataloge, SHA-256-geprüfter Download, lokale Versionen und Rollback sind vorhanden. Issue #5 bleibt offen: Publisher-Schlüsselverwaltung für Erstanbieter, öffentlicher Datenkatalog, mindestens ein verteilbares CC0-Datenpaket und echter HTTPS-Katalog-Ende-zu-Ende-Test fehlen. Spezifikation: [DATABASE_ROADMAP.md](docs/DATABASE_ROADMAP.md))
+- [ ] 0.6.5 Open Chess Database & Package Management (**Grundlage veröffentlicht** als [v0.6.5](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.5), GitHub Actions Run [50447465091](https://github.com/sf1976/ZelyraChess/actions/runs/50447465091) vollständig erfolgreich): Quellenregister, Datenlizenzen, signiertes Paketformat, Offlineinstallation, optionale Kataloge, SHA-256-geprüfter Download, lokale Versionen und Rollback sind vorhanden. Issue #5 bleibt offen: Publisher-Schlüsselverwaltung für Erstanbieter, öffentlicher Datenkatalog, mindestens ein verteilbares CC0-Datenpaket und echter HTTPS-Katalog-Ende-zu-Ende-Test fehlen. Spezifikation: [DATABASE_ROADMAP.md](docs/DATABASE_ROADMAP.md)
+- [ ] 0.6.6 EPD-Import/-Export und Stellungstest-CSV mit Größenlimits, Operations-Whitelist und Parser-Regressionen
 
 **Release-Gate:** Build und relevante Funktionstests; Abbruch und Wiederanlauf; keine stillen Datenverluste; Treffer gegen Referenzsuche prüfen. Formale Performance- und Hardwarevergleiche sind kein Gate dieses Releases und werden unter Post-3.0 kontrolliert nachgeholt.
 
@@ -103,10 +111,14 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 **Abhängigkeiten:** 0.6.
 
 - [x] 0.7.0 ECO-Klassifikation und Transpositionen (lokale Debug/Release/Sanitizer/GUI-Gates und GitHub Actions Run [50466800294](https://github.com/sf1976/ZelyraChess/actions/runs/50466800294) bestanden; veröffentlicht als [v0.7.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.0))
-- [ ] 0.7.1 Eröffnungsbaum, Polyglot lesen/schreiben, Statistiken (lokal implementiert; Debug 38/38 und Release 39/39 bestanden; GitHub-CI ausstehend, siehe [Arbeitspaket](docs/development/issues/0.7.1.md))
+- [ ] 0.7.1 Eröffnungsbaum, Polyglot lesen/schreiben, Statistiken (PR [#13](https://github.com/sf1976/ZelyraChess/pull/13) gemergt; GitHub Actions Run [50471305203](https://github.com/sf1976/ZelyraChess/actions/runs/50471305203) mit Debug, Release, Sanitizer, Fuzzing, GUI-ASan/UBSan und Wayland bestanden; Release v0.7.1 wird vorbereitet; Details im [Arbeitspaket](docs/development/issues/0.7.1.md))
 - [ ] 0.7.2 Repertoires, Lückenanalyse, Gegnervorbereitung
 - [ ] 0.7.3 Syzygy lokal, WDL/DTZ, 50-Züge-Kontext, optimale Züge
 - [ ] 0.7.4 lokaler GitHub-Updater für stabile Tags, Buildprüfung, benutzerspezifische Installation und Rollback
+- [ ] 0.7.5 Premove im Spiel gegen Engine: Zug vormerken, nach Engineantwort auf Legalität prüfen, ausführen oder sicher verwerfen
+- [ ] 0.7.6 Polyglot-Buchauswahl und -verwaltung in der GUI: laden, erstellen, bearbeiten, importieren/exportieren, bereinigen/optimieren und Partien übernehmen
+- [ ] 0.7.7 Eröffnungsberater mit Buchzugwahrscheinlichkeiten und W/D/L-Statistiken; optionale Onlinequelle nach API-/Lizenzprüfung
+- [ ] 0.7.8 Endspielanzeige und automatische lokale Syzygy-Abfrage; zusätzliche Shredderbases/Nalimov-Formate nur nach dokumentierter Lizenz- und Formatprüfung
 
 **Release-Gate:** Polyglot-Hash-Testvektoren; statistische Summen korrekt; Syzygy-Ergebnisse gegen Referenz prüfen; fehlende Dateien sauber behandeln.
 
@@ -119,6 +131,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 0.8.2 persistente Turniere, Absturzregeln, konfigurierbare Adjudikation
 - [ ] 0.8.3 Elo-Schätzung, Konfidenzintervalle, LOS, SPRT mit dokumentierten Annahmen
 - [ ] 0.8.4 PGN/CSV-Berichte, Engine-Versionsvergleich, CECP-Adapter
+- [ ] 0.8.5 Turnierablauf vervollständigen: Partienanzahl, Paarungen/Farbwechsel, Eröffnungsdateien, Ergebnisse/Tabellen, Autosave und Wiederaufnahme; Auto232 zunächst Machbarkeitsprüfung statt zugesagter Implementierung
 
 **Release-Gate:** Turnier nach Absturz ohne doppelte Partien fortsetzen; Paarungen validieren; Statistik gegen Referenzdaten; keine Ressourcenüberbuchung ohne explizite Freigabe.
 
@@ -131,6 +144,8 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 0.9.2 Aufgaben aus eigenen Partien, Qualitätssicherung durch Engine
 - [ ] 0.9.3 Spielerprofil, Fehler nach Phase, Zeitmanagement, Fortschritt
 - [ ] 0.9.4 adaptive Trainingspläne, lokale Lernhistorie
+- [ ] 0.9.5 Spieltrainer: Fehlerwarnung und bessere Züge optional anzeigen, automatische Engine-Stärkenanpassung und explizite Elo-Zielstufe
+- [ ] 0.9.6 Vorgabetraining und simulierte menschliche Profile, nur mit dokumentierten Engine-Optionen und ohne zugesicherte Spielstärkegenauigkeit
 
 **Release-Gate:** Aufgabenlösungen legal und überprüft; alternative Lösungen akzeptiert; Fortschritt bleibt nach Neustart erhalten; keine Gleichsetzung interner Ratings mit FIDE-Elo.
 
@@ -153,6 +168,9 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 1.2 Datenbank- und Importoptimierung, inkrementelle Indizes
 - [ ] 1.3 optionale Lichess/Chess.com-Importe mit API-Limits
 - [ ] 1.4 erweiterte Repertoire- und Gegnerberichte, Regressionen und UX-Verbesserungen
+- [ ] 1.4.1 Multi-Stage-Zeitkontrollen, Uhrenanzeige für verbleibende/verstrichene Zeit, Sound/Ansage, Animationssteuerung und vollständige Spielpausen-Wiederherstellung
+- [ ] 1.4.2 Analyse- und Engine-Bedienung vervollständigen: Engine-Wechsel während Analyse, persistente Engine-Profile, Lernfunktionen nur sofern Engine-seitig unterstützt
+- [ ] 1.4.3 Eröffnungsbuch-Lernen, einstellbare Buchtiefe, Eröffnungs- und Endspielberater im Offlinebetrieb
 
 **Release-Gate:** Offline-Kern bleibt unabhängig; keine Analysehilfe für laufende Online-Partien; messbare Verbesserung gegenüber 1.0.
 
@@ -202,6 +220,8 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 2.7 Windows-Port
 - [ ] 2.8 macOS-Port
 - [ ] 2.9 SDK-Stabilisierung, Import/Export-Interoperabilität
+- [ ] 2.9.1 DGT- und weitere externe Brettadapter nach Geräte-/Protokolltests; Live-Partieübertragung über Dateien mit sicherem inkrementellem PGN-Import
+- [ ] 2.9.2 Kompatibilitätsprüfung für Legacy-CBF und weitere proprietäre Formate; Unterstützung nur bei rechtlich und technisch geklärter Grundlage
 
 **Release-Gate:** Großdatenbank-Benchmarks; reproduzierbare Berichte; Datenschutz- und Sync-Konflikttests; native Paket- und GUI-Tests auf jeder unterstützten Plattform.
 
@@ -213,6 +233,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 3.0.1 unabhängige Qualitätsprüfung und Wettbewerbsvergleich
 - [ ] 3.0.2 stabile öffentliche Schnittstellen, Upgrade- und Supportstrategie
 - [ ] 3.0.3 Release, Dokumentation und langfristige Wartung
+- [ ] 3.0.4 Export von Stellungstest-/Analyseergebnissen und vollständiger Funktionsabgleich mit [FEATURE_ROADMAP.md](docs/FEATURE_ROADMAP.md)
 
 **Release-Gate:** Veröffentlichte Vergleichsmatrix gegen konkrete Fritz-/ChessBase-Versionen; dokumentierte Stärken und verbleibende Lücken; keine unbelegte Marktführerschaft behaupten.
 

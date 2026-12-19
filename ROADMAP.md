@@ -107,15 +107,18 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [x] 0.7.0 ECO-Klassifikation und Transpositionen (lokale Debug/Release/Sanitizer/GUI-Gates und GitHub Actions Run [50466800294](https://github.com/sf1976/ZelyraChess/actions/runs/50466800294) bestanden; veröffentlicht als [v0.7.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.0))
 - [x] 0.7.1 Eröffnungsbaum, Polyglot lesen/schreiben, Statistiken (PR [#13](https://github.com/sf1976/ZelyraChess/pull/13); Release [v0.7.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.1); Release-CI [50475365440](https://github.com/sf1976/ZelyraChess/actions/runs/50475365440) mit Debug, Release, Sanitizer, Fuzzing, GUI-ASan/UBSan und Wayland bestanden; Details im [Arbeitspaket](docs/development/issues/0.7.1.md))
 - [x] 0.7.2 Repertoires, Lückenanalyse, Gegnervorbereitung (Release [v0.7.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.2); Release-CI [50489983930](https://github.com/sf1976/ZelyraChess/actions/runs/50489983930) mit Debug, Release, Sanitizer, Fuzzing und Publish bestanden; Details im [Arbeitspaket](docs/development/issues/0.7.2.md))
-- [ ] 0.7.3 Syzygy lokal, WDL/DTZ, 50-Züge-Kontext, optimale Züge
-- [ ] 0.7.4 lokaler GitHub-Updater für stabile Tags, Buildprüfung, benutzerspezifische Installation und Rollback
-- [ ] 0.7.5 Premove im Spiel gegen Engine: Zug vormerken, nach Engineantwort auf Legalität prüfen, ausführen oder sicher verwerfen
-- [ ] 0.7.6 Polyglot-Buchauswahl und -verwaltung in der GUI: laden, erstellen, bearbeiten, importieren/exportieren, bereinigen/optimieren und Partien übernehmen
-- [ ] 0.7.7 Eröffnungsberater mit Buchzugwahrscheinlichkeiten und W/D/L-Statistiken; optionale Onlinequelle nach API-/Lizenzprüfung
-- [ ] 0.7.8 Endspielanzeige und automatische lokale Syzygy-Abfrage; zusätzliche Shredderbases/Nalimov-Formate nur nach dokumentierter Lizenz- und Formatprüfung
+- [x] 0.7.3 Responsive Engine-Seitenleiste, fehlende Menüübersetzungen und grafischer Stellungseditor mit validierter FEN-Eingabe (Release [v0.7.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.3); GitHub Actions [50501547672](https://github.com/sf1976/ZelyraChess/actions/runs/50501547672) mit Debug, Release, Sanitizern, Fuzzing, Wayland und Publish bestanden)
+- [ ] 0.7.4 Syzygy lokal, WDL/DTZ, 50-Züge-Kontext und optimale Züge
+- [ ] 0.7.5 lokaler GitHub-Updater für stabile Tags, Buildprüfung, benutzerspezifische Installation und Rollback
+- [ ] 0.7.6 Premove im Spiel gegen Engine: Zug vormerken, nach Engineantwort auf Legalität prüfen, ausführen oder sicher verwerfen
+- [ ] 0.7.7 Polyglot-Buchauswahl und -verwaltung in der GUI: laden, erstellen, bearbeiten, importieren/exportieren, bereinigen/optimieren und Partien übernehmen
+- [ ] 0.7.8 Eröffnungsberater mit Buchzugwahrscheinlichkeiten und W/D/L-Statistiken; optionale Onlinequelle nach API-/Lizenzprüfung
+- [ ] 0.7.10 Erweiterte Endspielanzeige; zusätzliche Shredderbases/Nalimov-Formate nur nach dokumentierter Lizenz- und Formatprüfung
 - [ ] 0.7.9 Offizieller Datenpaketkatalog, Publisher-Schlüsselverwaltung und erstes verteilbares CC0-Partienpaket; HTTPS-Ende-zu-Ende-Installation und Offline-Installationspfad ([Arbeitspaket](docs/development/issues/0.7.9.md))
 
-**Release-Gate:** Polyglot-Hash-Testvektoren; statistische Summen korrekt; Syzygy-Ergebnisse gegen Referenz prüfen; fehlende Dateien sauber behandeln.
+**Release-Gate 0.7.3:** Engine-Aktionen bleiben bei schmalen und breiten Dockgrößen lesbar; responsive Größenwechsel und deutsche/englische Beschriftungen bestehen GUI-Tests; der Editor setzt Figuren, passt FEN-Metadaten an und übernimmt nur strukturell gültige Stellungen; hell/dunkel GUI-Tests und Screenshots bestehen.
+
+**Release-Gate 0.7.4:** Syzygy-WDL/DTZ und 50-Züge-Kontext werden gegen Referenzstellungen geprüft; fehlende, unvollständige und unlesbare Tablebases liefern einen verständlichen Zustand.
 
 ### 0.8 – Engine Laboratory
 

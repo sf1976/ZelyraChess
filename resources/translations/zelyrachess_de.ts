@@ -578,7 +578,6 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Analysis engines</source><translation>Analyse-Engines</translation></message>
     <message><source>Black</source><translation>Schwarz</translation></message>
     <message><source>Choose and start a UCI engine first.</source><translation>Wähle zuerst eine UCI-Engine aus und starte sie.</translation></message>
-    <message><source>Game 1</source><translation>Partie 1</translation></message>
     <message><source>The engine rejected option %1.</source><translation>Die Engine hat die Option %1 abgelehnt.</translation></message>
     <message><source>White</source><translation>Weiß</translation></message>
     <message><source>Offer draw</source><translation>Remis anbieten</translation></message>
@@ -742,6 +741,8 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
       <translation>Die aktuelle Partie ist nicht gespeichert. Soll sie verworfen werden?</translation>
     </message>
     <message><source>New game tab</source><translation>Neuer Partie-Tab</translation></message>
+    <message><source>Position analysis</source><translation>Stellungsanalyse</translation></message>
+    <message><source>Game analysis</source><translation>Partieanalyse</translation></message>
     <message><source>Game %1</source><translation>Partie %1</translation></message>
     <message><source>Edit position…</source><translation>Stellung bearbeiten…</translation></message>
     <message><source>Copy FEN</source><translation>FEN kopieren</translation></message>
@@ -825,5 +826,41 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>No uncovered replies were found in the matching games.</source><translation>In den passenden Partien wurden keine ungedeckten Antworten gefunden.</translation></message>
     <message><source>Showing the first %1 gaps.</source><translation>Die ersten %1 Lücken werden angezeigt.</translation></message>
     <message><source>Analyzed %1 matching games for %2; found %3 repertoire gaps.</source><translation>%1 passende Partien für %2 analysiert; %3 Repertoirelücken gefunden.</translation></message>
+  </context>
+  <context>
+    <name>QDialog</name>
+    <message><source>Build a position</source><translation>Stellung aufbauen</translation></message>
+    <message><source>Edit position</source><translation>Stellung bearbeiten</translation></message>
+    <message><source>Choose a piece, then place it on the board. Select Erase to remove a piece.</source><translation>Wähle eine Figur und setze sie auf das Brett. Mit Löschen entfernst du eine Figur.</translation></message>
+    <message><source>Position</source><translation>Stellung</translation></message>
+    <message><source>Pieces and position</source><translation>Figuren und Stellung</translation></message>
+    <message><source>Erase</source><translation>Löschen</translation></message>
+    <message><source>Clear board</source><translation>Brett leeren</translation></message>
+    <message><source>Starting position</source><translation>Grundstellung</translation></message>
+    <message><source>White to move</source><translation>Weiß am Zug</translation></message>
+    <message><source>Black to move</source><translation>Schwarz am Zug</translation></message>
+    <message><source>Side to move</source><translation>Zugrecht</translation></message>
+    <message><source>Castling rights</source><translation>Rochaderechte</translation></message>
+    <message><source>En-passant square</source><translation>En-passant-Feld</translation></message>
+    <message><source>Halfmove clock</source><translation>Halbzugzähler</translation></message>
+    <message><source>Fullmove number</source><translation>Zugnummer</translation></message>
+    <message><source>FEN preview (editable):</source><translation>FEN-Vorschau (bearbeitbar):</translation></message>
+    <message><source>Valid position. Apply to use it in the current game.</source><translation>Gültige Stellung. Mit Übernehmen in die Partie einsetzen.</translation></message>
+    <message><source>This position is incomplete or structurally invalid. Check both kings, pawns, castling rights, and FEN fields.</source><translation>Die Stellung ist unvollständig oder strukturell ungültig. Prüfe beide Könige, Bauern, Rochaderechte und FEN-Felder.</translation></message>
+    <message><source>Empty</source><translation>Leer</translation></message>
+    <message><source>Apply</source><translation>Übernehmen</translation></message>
+    <message><source>Cancel</source><translation>Abbrechen</translation></message>
+    <message><source>White king</source><translation>Weißer König</translation></message>
+    <message><source>Black king</source><translation>Schwarzer König</translation></message>
+    <message><source>White queen</source><translation>Weiße Dame</translation></message>
+    <message><source>Black queen</source><translation>Schwarze Dame</translation></message>
+    <message><source>White rook</source><translation>Weißer Turm</translation></message>
+    <message><source>Black rook</source><translation>Schwarzer Turm</translation></message>
+    <message><source>White bishop</source><translation>Weißer Läufer</translation></message>
+    <message><source>Black bishop</source><translation>Schwarzer Läufer</translation></message>
+    <message><source>White knight</source><translation>Weißer Springer</translation></message>
+    <message><source>Black knight</source><translation>Schwarzer Springer</translation></message>
+    <message><source>White pawn</source><translation>Weißer Bauer</translation></message>
+    <message><source>Black pawn</source><translation>Schwarzer Bauer</translation></message>
   </context>
 </TS>

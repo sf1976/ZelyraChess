@@ -18,6 +18,12 @@ void check(const char* label, bool condition, const std::string& detail = {}) {
 std::optional<zelyrachess::chess::Position> pos(std::string_view fen) {
     return zelyrachess::chess::Position::fromFen(fen);
 }
+void writeRawEntry(std::ostream& out, std::uint64_t key, std::uint16_t move) {
+    for (int shift = 56; shift >= 0; shift -= 8) out.put(static_cast<char>(key >> shift));
+    out.put(static_cast<char>(move >> 8)); out.put(static_cast<char>(move));
+    out.put(0); out.put(1);
+    for (int i = 0; i < 4; ++i) out.put(0);
+}
 }
 
 int main() {
@@ -67,6 +73,12 @@ int main() {
     const auto malformed = root / "malformed.bin";
     { std::ofstream out(malformed, std::ios::binary); out.put('x'); }
     check("malformed partial record is rejected", !opening::PolyglotBook::load(malformed, &error) && error.message.find("multiple of 16") != std::string::npos, error.message);
+    const auto badOrder = root / "bad-order.bin";
+    { std::ofstream out(badOrder, std::ios::binary); writeRawEntry(out, 4, 0x031c); writeRawEntry(out, 2, 0x031c); }
+    check("unsorted external book is rejected", !opening::PolyglotBook::load(badOrder, &error) && error.message.find("not sorted") != std::string::npos, error.message);
+    const auto badMove = root / "bad-move.bin";
+    { std::ofstream out(badMove, std::ios::binary); writeRawEntry(out, 1, 0x8000); }
+    check("invalid move bitfields are rejected", !opening::PolyglotBook::load(badMove, &error) && error.message.find("invalid move") != std::string::npos, error.message);
     const auto unsorted = root / "unsorted.bin";
     const std::vector<opening::PolyglotEntry> disorder{{4, 0, 1, 0}, {2, 0, 1, 0}};
     check("writer normalizes unsorted input", opening::PolyglotBook::write(unsorted, disorder, &error));
@@ -102,6 +114,11 @@ int main() {
           pgnStats.size() == 1 && pgnStats.front().second.wins == 1 && pgnStats.front().second.scorePercent() == 100.0);
     check("malformed PGN is rejected without partial tree updates",
           !pgnTree.addPgn("not a PGN", &pgnError) && pgnTree.moves(*start).size() == 1 && !pgnError.empty());
+    const auto treeCount = pgnTree.positionCount();
+    const std::array invalidLine{chess::Move{12, 28, 0, false}, chess::Move{52, 20, 0, false}};
+    pgnTree.addGame(*start, invalidLine, opening::GameOutcome::WhiteWin);
+    check("illegal game line is rejected without partial statistics", pgnTree.positionCount() == treeCount &&
+          pgnTree.moves(*start).front().second.games == 1);
     std::filesystem::remove_all(root);
     return failures == 0 ? 0 : 1;
 }

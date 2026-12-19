@@ -155,3 +155,73 @@ Die folgenden Arbeitsspuren erhalten bei konkurrierenden Features Vorrang, weil 
 7. uneingeschränkter Offlinekern mit optionalen Online- und Sync-Adaptern
 
 „Shredder/Fritz/ChessBase übertreffen“ bleibt ein überprüfbares Produktziel. Feature-Listen allein reichen dafür nicht; Versionen, Plattformen, Hardware, Daten und Aufgaben müssen für den Vergleich dokumentiert sein.
+
+## Ergänzende Funktionsbereiche 19–34
+
+### 19. Professioneller Partieeditor — 0.4, 1.0–1.2
+
+0.4 liefert PGN-Baum, Varianten, Drag-and-drop sowie Undo/Redo. Bis 1.0 folgen robuste Bearbeitungs-/Wiederherstellungstests, NAGs und Kommentare; 1.1–1.2 ergänzen Partieversionen, Notizen/Lesezeichen, Vorlagen, Variantenvergleich und Kopieren/Zusammenführen zwischen Partien. Automatische Zusammenführung erkennt semantisch identische Linien, zeigt Konflikte vor Änderungen und erhält eine rückgängig machbare Historie. „Unbegrenzt“ bedeutet keine willkürliche UI-Grenze; verfügbarer Speicher und Sicherungsrichtlinie bleiben maßgeblich. Formatierte/mehrsprachige Kommentare und Diagramme nutzen dokumentierte PGN-Erweiterungen oder versionierte Zusatzdaten, damit Exportdaten nicht still verloren gehen.
+
+### 20. Intelligente Analyseverfahren — 0.5, 1.5–1.7
+
+0.5.5–0.5.7 ergänzen Abschnittsprofile, Fehlersuche und Gegenprüfung. 1.5 ordnet Wendepunkte, einzige Gewinn-/Remiszüge, erzwungene Linien, Opfer, Dauerschach und Phasenwechsel anhand legaler Varianten und Stellungsmerkmale ein. Festungen, prophylaktische/stille Züge, praktische Spielbarkeit, Fehlertoleranz und Horizont-Effekte erhalten Konfidenz/Unsicherheit statt pauschaler Gewissheit. Automatische Vertiefung bei instabiler oder widersprüchlicher Bewertung, Prioritäten und reproduzierbare Profile werden in 1.5–1.7 umgesetzt; Engine-Version, Netz, Optionen, Buch-/Tablebase-Nutzung, Limits und Hardwarekontext werden als Provenienz gespeichert.
+
+### 21. Persönliche Schachbibliothek — 1.4, 2.4–3.0
+
+1.4 erlaubt lokale Studien, Favoriten, Tags und thematische Partiensammlungen. 2.4 verknüpft freigegebene digitale Buchmetadaten, Partien, Eröffnungen, Stellungen und eigene Studien; 3.0 kann daraus ein durchsuchbares persönliches Lexikon und Wissenssammlungen machen. PDF/EPUB werden zunächst als lokale Referenzdateien verwaltet; Extraktion/OCR ist ein separater Schritt. Volltexte, Illustrationen und veröffentlichte Eigenbücher sind nur mit passenden Rechten importier- oder exportierbar. Automatische Sammlungen und Konzept-Wissensgraph werden erst nach prüfbarer Ähnlichkeits-/Konzeptdefinition ausgebaut.
+
+### 22. Professionelle Turnierverwaltung für Menschen — 2.1–3.0
+
+2.x plant Teilnehmer, Vereine/Mannschaften, Kalender, Paarungen, Rundenturniere, Schweizer System, Mannschaftsaufstellungen, Bretter, Ergebnisse, Tabellen und Drucklisten. Feinwertungen (Buchholz, Sonneborn-Berger, Fortschritt) erhalten referenzgeprüfte Tests; TRF-Import/-Export und Liveübertragung folgen nach Standards-/Rechteprüfung. 3.0 bewertet Integration von DWZ/FIDE-Elo, Leistung, Urkunden, Partieformularen und historischen Archiven. Offizielle Wertungsberechnung oder Verbandskonformität wird erst zugesagt, wenn aktuelle Regeln, Datenzugang und Zertifizierungsbedarf geklärt sind.
+
+### 23. Realistische Computerspieler — 0.9, 1.5–2.4
+
+0.9 stellt verfügbare Engine-Stärke-/Zeitoptionen in transparenten Profilen ein. 1.5–2.4 ergänzt aggressive, defensive, taktische, positionelle und risikobezogene Profile nur soweit die Engine dies kontrollierbar unterstützt. Spielphasenstärke, Fehlerverteilung, Zeitnot und Eröffnungspräferenzen müssen reproduzierbar sein. Historische Spielstile, lernende Gegner und automatische Anpassung bleiben Forschung bis ausreichend Partiedaten, Rechte und Evaluation vorliegen. Profile sind Spielmodi, keine Garantie menschlicher Authentizität.
+
+### 24. Erweiterte Eröffnungsforschung — 0.7, 1.4, 2.3
+
+0.7 liefert ECO/Transpositionen/Polyglot-Grundlagen. 1.4 ergänzt vollständige Hierarchie, historische Datenfilter, Repertoireabdeckung und widersprüchliche Linien. 2.3 untersucht Trends, Neuerungen, unerforschte Varianten, typische Mittel-/Endspiele, Aufwand- und Stilprofile sowie Benachrichtigungen aus lokal gepflegten Daten. Statistiken nennen Quellen, Zeitfenster, Bedenkzeit, Elo-Schnitt, Partienzahl und Konfidenzintervalle. Automatische Studienaktualisierung ist opt-in und erstellt erst einen prüfbaren Änderungsvorschlag.
+
+### 25. Schachkomposition und Problemschach — nach 3.0, Forschungsmodul
+
+Problem- und Kompositionsregeln sind von Partie-Schach getrennt zu behandeln. Matt-in-N, Hilfs-/Selbstmatt, Märchenschach, Retroanalyse, Beweispartien, Dual-/Nebenlösungs- und Eindeutigkeitsprüfung benötigen spezialisierte Generatoren/Engines und eigene Testkorpora. Erst nach einem sicheren Varianten-/Plugin-SDK ist ein isoliertes Modul für Komposition, Schwierigkeitsbewertung, Sammlungen und Heft-Export vorgesehen. Keine Gültigkeitsgarantie ohne geprüfte Referenzengine.
+
+### 26. Erweiterte Datenbankanalyse — 1.2, 2.1–2.2
+
+1.2 ergänzt gespeicherte Abfragen und schnelle Metadaten-/Zugfolgensuche. 2.1–2.2 erweitert diese um transpositionsunabhängige Linien, Opfer, Mattbilder, Rochade, Umwandlung, Manöver, Bauernhebel/-strukturen, Freibauern, offene Linien, Läuferfarben, Bewertung, Partiephase und Zeitnot. Grafischer Query-Editor und Datenbanküberwachung bauen auf versionierten, abbrechbaren Suchaufträgen auf. Komprimierte PGNs streamen in begrenztem Speicher. Jede importierte Quelle behält Herkunft, Lizenz und Abrufdatum. Datenbankserver-übergreifende Suche bleibt optional und folgt erst nach Backend-Benchmarks.
+
+### 27. Schach-Engine-Entwicklungswerkzeuge — 2.0–3.0
+
+2.x ergänzt UCI-/CECP-Protokollmonitor, interaktive Konsole mit Argumenttrennung, Kompatibilitäts- und Perft-/Divide-Tests, Zuggenauigkeit, Test-Suiten, Build-/Versionsverwaltung und reproduzierbare Benchmarks. 3.0 stellt versionierte Testprofile und Datenexport bereit. Texel/SPSA-Tuning, Selbstspiel, NNUE-Training und Parameteroptimierung sind separate ressourcenintensive Forschungsjobs mit Engine-Lizenz-/Buildprüfung, Ergebnisprovenienz und Schutz vor unkontrollierter Codeausführung; sie sind nicht Teil eines grundlegenden GUI-Releases.
+
+### 28. Verteiltes Hochleistungsrechnen — 1.6–2.0
+
+1.6 führt lokale Worker und Prioritäten ein; 1.7 fügt authentifizierte Netzwerk-Worker, TLS, Leases, Wiederholungen und gemeinsame Cacheprovenienz hinzu. 2.0 entwickelt zentrale/dezentrale Topologien, plattformübergreifende Worker, Leistungsprofile, Liveüberwachung und Energieprofile. Autoerkennung, Überhitzungsschutz und Leerlaufplanung erfordern ausdrückliche Plattform-/Sensorunterstützung und Nutzereinstellung. Worker erhalten ausschließlich begrenzte Jobs; Engineversionen und Netzwerke bleiben pro Ergebnis nachvollziehbar.
+
+### 29. Zusammenarbeit und Mehrbenutzerbetrieb — 2.6–3.0, optional
+
+2.6 ist zunächst verschlüsselte Synchronisierung eigener Bibliotheken mit Konfliktauflösung. Gemeinsame Studien, Partiebearbeitung, Repertoires, Kommentare, Änderungshistorie, Rollen und Vereins-/Trainerarbeitsräume folgen nur mit einem klaren Berechtigungsmodell. Echtzeit- und Offlinezusammenarbeit, selbst gehosteter Server und gemeinsame Datenbanken sind optionale 3.0-Plattformdienste; sie verändern nicht die Einzelplatz-/Offline-Architektur. Aufgaben- und Rechtekonflikte müssen protokolliert und rückgängig gemacht werden können.
+
+### 30. Schachunterricht und Vereinsarbeit — 2.4–3.0
+
+2.4 ergänzt Trainer-/Schülerbibliotheken und Aufgabenpakete lokal. 3.0 plant Kurse, Trainingsgruppen, Unterrichts-/Hausaufgabenplanung, automatische Auswertung, Quiz, interaktives Demonstrationsbrett, Prüfungen, Simultanmodi und Fortschrittsberichte. Vereinsranglisten, Meisterschaften, Mannschaftsaufstellungen und Simultan gegen mehrere Engines erhalten getrennte Turnier-/Trainerabläufe. Schülerdaten bleiben lokal und benötigen getrennte Profile/Berechtigungen, sobald Mehrbenutzerfunktionen verfügbar sind.
+
+### 31. Erweiterte Spielstatistiken — 0.9, 1.5, 2.3
+
+0.9 erstellt das persönliche Grundprofil; 1.5 ergänzt Fehler-/Motiv-/Phasen- und Zeitmanagementanalysen; 2.3 erweitert Eröffnung, Stellungstyp, Gegnerstärke, Partiedauer und Zeitdruck. Elo nach Bedenkzeit/Phase/Motiv, Glicko-2 mit Ratingabweichung, Prognosen und Erfolgs-/Rettungsquoten erscheinen nur mit Stichprobengröße, Konfidenz/Unsicherheit und klarer Kennzeichnung als interne Schätzung. Tageszeitstatistiken sind opt-in.
+
+### 32. Zusätzliche Benutzerfreundlichkeit — 1.0–2.0
+
+1.0 vervollständigt Einrichtungsassistent, Anfänger-/Expertenprofile, kontextsensitive Hilfe, Handbuchsuche, Layoutvorlagen, Sitzung, Downloads und Dateiverknüpfungen. 1.1–1.4 ergänzen Symbolleisten, Kontextmenüs, Suchfunktion, Benachrichtigungen, Mehrfachinstanzen und Import fremder Einstellungen nur über dokumentierte, sichere Adapter. PGN/EPD-Vorschau, systemweite Dateizuordnung und portable Installation sind distributionsabhängige Pakettasks. Fehlerberichte werden nie ungefragt übertragen; Übersetzungsverwaltung bleibt offline nutzbar.
+
+### 33. Qualitätssicherung und technische Zuverlässigkeit — alle Phasen
+
+Regelkorrektheit, Ansprüche und automatische Remisfälle, Flagfall, Chess960, Unicode, Importvalidierung, Transaktionen, Crash-/Stromausfallwiederherstellung, asynchrone abbrechbare Jobs, Ressourcenlimits und Datenformat-Abwärtskompatibilität sind fortlaufende Release-Gates. Datenbankreparatur arbeitet zunächst auf einer Sicherungskopie und zeigt Befunde. Sicherheitsprüfungen, SBOM, Engine-Signaturprüfung und Pluginberechtigungen werden phasenweise ergänzt; heruntergeladene Engines erhalten Herkunfts-/Hashprüfung, Signaturen nur wenn vom Herausgeber verlässlich verfügbar.
+
+### 34. Innovative Alleinstellungsmerkmale — 1.5 bis nach 3.0
+
+- **1.5–2.0:** erklärbare KI, intelligenter Analysescheduler, persönlicher Trainingsgenerator und Analyse-Zeitmaschine (Cache-/Provenienzvergleich).
+- **2.1–3.0:** struktureller Stellungsfingerabdruck, Repertoireoptimierung, kontrafaktische Analyse und automatische Forschung als klar begrenzte, reproduzierbare Analysejobs.
+- **Nach 3.0/Forschung:** digitaler Schachzwilling, belastbare menschliche Zugwahrscheinlichkeit, Wissensgraph, lernende Persönlichkeiten, automatischer Schachbuchautor und vollautomatischer Forschungsmodus. Diese Ideen erfordern Methodenforschung, große lizenzierte Korpora und unabhängige Qualitätsbewertung.
+
+Die gemeinsame Produktvision verbindet diese Bereiche schrittweise: bestätigte Partiebeobachtungen können später mit Einwilligung in persönliche Statistiken, geprüfte Trainingsaufgaben, Repertoirehinweise und Studien einfließen. Keine automatische Änderung persönlicher Daten oder synchronisierter Inhalte erfolgt ohne nachvollziehbaren Nutzerauftrag.

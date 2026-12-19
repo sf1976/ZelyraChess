@@ -16,6 +16,7 @@ Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.3](https://github.c
 ## In Arbeit – Release v0.7.4
 
 - Unterstützungsdialog für freiwillige Zahlungen über PayPal.Me ist in Arbeit. Kein SDK, keine Zahlungs-API, keine Zahlungsdaten oder Telemetrie; der Link lässt sich zentral konfigurieren und deaktivieren. Die Website führt ergänzend die rechtlichen Hinweise unter `/donations`.
+- PayPal.Me-Unterstützung implementiert: optionale Hilfe-Menüaktion, About-Dialog, Link im Dialog „Neue Partie“, Betragspresets/Freieingabe, internationale Währungen, deutsche Übersetzung, zentrale CMake-Konfiguration und GitHub-Funding-Schaltfläche. GitHub Actions [50521967324](https://github.com/sf1976/ZelyraChess/actions/runs/50521967324) erfolgreich: Debug CTest 43/43, Release CTest 44/44 (inklusive `support_dialog_tests`), GUI-Sanitizer-Tests 7/7, Fuzzing und Weston-Wayland.
 
 - 0.7.4 implementiert lokale Syzygy-WDL/DTZ mit 50-/75-Züge-Kontext, regelgeprüftem Zugvorschlag und nicht blockierender Anzeige in der Engine-Seitenleiste.
 - Einbindung vorbereitet: Fathom MIT, Upstream-Commit `c9c6fef0dddc05d2e242c183acf5833149ab676d`; kleine KQvK-Referenzfixtures sind samt Herkunft und SHA-256 dokumentiert.

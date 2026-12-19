@@ -7,6 +7,7 @@
 - **Polyglot-Eröffnungsbücher:** Qt-freier ZelyraChess-Opening-Kern liest/schreibt Standard-Polyglot-Dateien, prüft Layout/Sortierung/Größenlimit und gibt nur legale Buchzüge aus. Hashing und Zugcodierung bestehen offizielle Polyglot-Referenzvektoren; Chess960 wird klar zurückgewiesen.
 - **Eröffnungsbaum und Ergebnisse:** positionsbasierte Baumaggregation zählt PGN-Hauptlinien aus Sicht der jeweils ziehenden Seite; unbekannte Resultate bleiben zählbar, fließen aber nicht in die Prozentwertung ein. Umsetzung und Grenzen stehen in ADR 0038 und `docs/opening/POLYGLOT.md`.
 - **Neue Partie:** Auswahlfelder für Variante, Bedenkzeit, Engine, Farbe und beide Engines sind jetzt mindestens 52 px hoch und nutzen 14-pt-Schrift. Die aufgeklappten Listen übernehmen die größere Schrift. Der GUI-Regressionstest prüft beide Spielmodi.
+- **Roadmap:** Die vom Projektverantwortlichen festgelegten Mindest- und erweiterten Funktionswünsche sind bis Version 3.0 nach Entwicklungsphasen geordnet. Lizenz- und Machbarkeitsfragen für proprietäre Formate, Hardware, Online-Dienste und optionale KI sind ausdrücklich ausgewiesen; geplante Ziele werden nicht als implementierte Funktionen dargestellt.
 
 ## [0.7.0] - 2026-12-19
 

@@ -373,6 +373,40 @@ std::string escapedTag(std::string_view value) {
     return escaped;
 }
 
+std::string fenForPgn(const chess::Position& position) {
+    const auto fen = position.toFen();
+    if (!position.isChess960()) return fen;
+    std::istringstream input(fen);
+    std::string board, side, rights, ep, halfmove, fullmove;
+    if (!(input >> board >> side >> rights >> ep >> halfmove >> fullmove)) return fen;
+    if (rights == "-") return fen;
+    bool whiteKingSide = false, whiteQueenSide = false;
+    bool blackKingSide = false, blackQueenSide = false;
+    for (const char right : rights) {
+        if (right >= 'A' && right <= 'H') {
+            const int rookFile = right - 'A';
+            int kingFile = -1;
+            for (int file = 0; file < 8; ++file) if (position.at(file, 0) == 'K') { kingFile = file; break; }
+            if (kingFile >= 0) (rookFile > kingFile ? whiteKingSide : whiteQueenSide) = true;
+        } else if (right >= 'a' && right <= 'h') {
+            const int rookFile = right - 'a';
+            int kingFile = -1;
+            for (int file = 0; file < 8; ++file) if (position.at(file, 7) == 'k') { kingFile = file; break; }
+            if (kingFile >= 0) (rookFile > kingFile ? blackKingSide : blackQueenSide) = true;
+        } else if (right == 'K') whiteKingSide = true;
+        else if (right == 'Q') whiteQueenSide = true;
+        else if (right == 'k') blackKingSide = true;
+        else if (right == 'q') blackQueenSide = true;
+    }
+    std::string xfenRights;
+    if (whiteKingSide) xfenRights += 'K';
+    if (whiteQueenSide) xfenRights += 'Q';
+    if (blackKingSide) xfenRights += 'k';
+    if (blackQueenSide) xfenRights += 'q';
+    if (xfenRights.empty()) xfenRights = "-";
+    return board + ' ' + side + ' ' + xfenRights + ' ' + ep + ' ' + halfmove + ' ' + fullmove;
+}
+
 std::string escapedComment(std::string_view value) {
     std::string escaped;
     for (char c : value) {
@@ -422,14 +456,17 @@ public:
                 setError(error_, "Non-standard initial position requires SetUp=\"1\""); return std::nullopt;
             }
             if (setupIt == tags.end()) tags.push_back({"SetUp", "1"});
-            tags.push_back({"FEN", game.initialPosition.toFen()});
+            tags.push_back({"FEN", fenForPgn(game.initialPosition)});
         }
         const auto* fenTag = std::find_if(tags.begin(), tags.end(), [](const PgnTag& tag) { return tag.name == "FEN"; }) == tags.end()
             ? nullptr : &*std::find_if(tags.begin(), tags.end(), [](const PgnTag& tag) { return tag.name == "FEN"; });
         const auto* setupTag = std::find_if(tags.begin(), tags.end(), [](const PgnTag& tag) { return tag.name == "SetUp"; }) == tags.end()
             ? nullptr : &*std::find_if(tags.begin(), tags.end(), [](const PgnTag& tag) { return tag.name == "SetUp"; });
+        const auto parsedFen = fenTag
+            ? chess::Position::fromValidatedFen(fenTag->value, game.initialPosition.isChess960())
+            : std::optional<chess::Position>{};
         if ((fenTag && (!setupTag || setupTag->value != "1")) || (setupTag && setupTag->value == "1" && !fenTag) ||
-            (fenTag && fenTag->value != game.initialPosition.toFen())) {
+            (fenTag && (!parsedFen || parsedFen->toFen() != game.initialPosition.toFen()))) {
             setError(error_, "SetUp/FEN tags do not describe the initial position"); return std::nullopt;
         }
         tagBytes = 0;

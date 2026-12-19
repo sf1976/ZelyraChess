@@ -19,6 +19,7 @@
 #include "core/notation/uci.h"
 #include "core/notation/game_pgn.h"
 #include "services/pgn_share_protocol.h"
+#include "database/shared_games_store.h"
 #include "core/game/time_control.h"
 #include "packages/package_store.h"
 #include "packages/package_trust_store.h"
@@ -97,11 +98,14 @@
 #include <QTableWidget>
 #include <QHeaderView>
 #include <QTextEdit>
+#include <QDateTime>
+#include <QRegularExpression>
 #include <QRandomGenerator>
 #include <utility>
 #include <array>
 #include <cctype>
 #include <algorithm>
+#include <filesystem>
 #include <chrono>
 #include <functional>
 #include <memory>
@@ -228,7 +232,10 @@ public:
         setCentralWidget(tabs_);
         QObject::connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
             if (index < 0) return;
-            if (board_) pauseClockForTabSwitch(board_);
+            if (board_) {
+                clearPendingPremove();
+                pauseClockForTabSwitch(board_);
+            }
             board_ = static_cast<Board*>(tabs_->widget(index));
             if (!board_) return;
             analysisManager_.stop();
@@ -238,7 +245,7 @@ public:
             resetEvaluationGraphForBoard(board_);
             installBoardHandler(board_);
             activateClockForTab(board_);
-            updateMoves(); updateActions(); updateModeLabel(); probeCurrentPosition();
+            updateMoves(); updateActions(); updateModeLabel(); updateOpeningLabel(); probeCurrentPosition();
         });
         QObject::connect(tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) {
             if (index < 0 || tabs_->count() < 2) return;
@@ -676,6 +683,7 @@ public:
             updateActions();
             if(state==zelyrachess::engine::UciProcess::State::Failed) engineOutput_->appendPlainText(engine_.errorString());
             if(state==zelyrachess::engine::UciProcess::State::Failed && mode_==Mode::Engine) {
+                clearPendingPremove();
                 mode_=Mode::Local;
                 board_->setEnabled(true);
                 updateModeLabel();
@@ -685,6 +693,7 @@ public:
             if (state == zelyrachess::engine::UciProcess::State::Ready && pendingNewGameSetup_)
                 completePendingEngineGame();
             if (state == zelyrachess::engine::UciProcess::State::Failed && pendingNewGameSetup_) {
+                clearPendingPremove();
                 const auto message = engine_.errorString();
                 pendingNewGameSetup_.reset();
                 mode_ = Mode::Local;
@@ -740,7 +749,7 @@ public:
         QObject::connect(&engine_,&zelyrachess::engine::UciProcess::searchFinished,this,[this](quint64 generation,const QString& move,const QString& ponder) {
             stopEngine_->setEnabled(false); stopEngineAction_->setEnabled(false);
             updatePonderAvailability();
-            if (!clockResult_.isEmpty()) return;
+            if (!clockResult_.isEmpty()) { clearPendingPremove(); return; }
             if(generation!=activeAnalysisGeneration_) {
                 if (mode_ == Mode::Engine) QTimer::singleShot(0, this, [this] { startEngineTurn(); });
                 return;
@@ -751,11 +760,13 @@ public:
                 return;
             }
             if(move==QStringLiteral("0000") && engineAnalyzedPosition_->legalMoves().empty()) {
+                clearPendingPremove();
                 engineOutput_->appendPlainText(tr("The engine found no legal move."));
                 return;
             }
             const auto checkedMove=zelyrachess::notation::parseUci(*engineAnalyzedPosition_,move.toStdString());
             if(!checkedMove) {
+                clearPendingPremove();
                 engineOutput_->appendPlainText(tr("The engine returned an illegal move: %1").arg(move));
                 if(mode_==Mode::Engine) abortEngineGame();
                 return;
@@ -770,11 +781,22 @@ public:
             engineOutput_->appendPlainText(ponder.isEmpty() ? tr("Best move: %1").arg(move) : tr("Best move: %1 (ponder %2)").arg(move,ponder));
             if (mode_ == Mode::Engine && engineAnalyzedPosition_->sideToMove() != humanSide_) {
                 if (!board_->playMove(*checkedMove)) {
+                    clearPendingPremove();
                     engineOutput_->appendPlainText(tr("The engine move could not be applied to the current game."));
                     mode_ = Mode::Local;
                     board_->setEnabled(true);
                     updateModeLabel();
-                } else if (legalPonder && ponderAction_->isChecked()) startPondering(*legalPonder);
+                } else {
+                    const auto requestedPremove = pendingPremove_;
+                    clearPendingPremove();
+                    if (requestedPremove) {
+                        const auto resolved = zelyrachess::game::resolvePremoveIntent(
+                            board_->game().position(), *requestedPremove);
+                        if (resolved && board_->playMove(*resolved))
+                            statusBar()->showMessage(tr("Premove played."), 4000);
+                        else statusBar()->showMessage(tr("Premove was not legal and was discarded."), 5000);
+                    } else if (legalPonder && ponderAction_->isChecked()) startPondering(*legalPonder);
+                }
             }
         });
         QObject::connect(&engine_,&zelyrachess::engine::UciProcess::protocolError,this,[this](const QString& error) { engineOutput_->appendPlainText(tr("Engine protocol: %1").arg(error)); });
@@ -853,6 +875,8 @@ public:
         QObject::connect(editPosition_, &QAction::triggered, this, [this] { editPosition(); });
         shareGame_ = gameMenu_->addAction(QObject::tr("Share game…"), this, [this] { shareCurrentGame(); });
         shareGame_->setObjectName("actionShareGame");
+        sharedGamesAction_ = gameMenu_->addAction(QObject::tr("Shared games…"), this, [this] { showSharedGames(); });
+        sharedGamesAction_->setObjectName("actionSharedGames");
         copyFen_ = gameMenu_->addAction(QWidget::tr("Copy FEN"));
         copyFen_->setObjectName("actionCopyFen");
         copyFen_->setObjectName("actionCopyFen");
@@ -866,10 +890,10 @@ public:
         QObject::connect(pasteFen_, &QAction::triggered, this, [this] { loadFen(QApplication::clipboard()->text()); });
         undo_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_ArrowBack), QObject::tr("Undo"));
         undo_->setObjectName("actionUndo"); undo_->setShortcut(QKeySequence::Undo);
-        QObject::connect(undo_, &QAction::triggered, this, [this] { if (board_) board_->undo(); });
+        QObject::connect(undo_, &QAction::triggered, this, [this] { clearPendingPremove(); if (board_) board_->undo(); });
         redo_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_ArrowForward), QObject::tr("Redo"));
         redo_->setObjectName("actionRedo"); redo_->setShortcut(QKeySequence::Redo);
-        QObject::connect(redo_, &QAction::triggered, this, [this] { if (board_) board_->redo(); });
+        QObject::connect(redo_, &QAction::triggered, this, [this] { clearPendingPremove(); if (board_) board_->redo(); });
         claimDraw_ = gameMenu_->addAction(QObject::tr("Claim draw"));
         claimDraw_->setObjectName("actionClaimDraw");
         QObject::connect(claimDraw_, &QAction::triggered, this, [this] { if (board_) board_->claimDraw(); });
@@ -951,28 +975,55 @@ public:
         moveHistoryVisibilityAction_->setCheckable(true);
         moveHistoryVisibilityAction_->setChecked(dock_->isVisible());
         QObject::connect(moveHistoryVisibilityAction_, &QAction::toggled, dock_, &QDockWidget::setVisible);
-        QObject::connect(dock_, &QDockWidget::visibilityChanged, moveHistoryVisibilityAction_, &QAction::setChecked);
+        // Qt reports child bars as hidden while the top-level window is minimized.
+        // Defer synchronization until that transient state is over so the menu
+        // actions do not turn a window-manager minimize into a user hide action.
+        QObject::connect(dock_, &QDockWidget::visibilityChanged, this, [this](bool) {
+            QTimer::singleShot(0, this, [this] {
+                if (isMinimized()) return;
+                const QSignalBlocker blocker(moveHistoryVisibilityAction_);
+                moveHistoryVisibilityAction_->setChecked(dock_->isVisible());
+            });
+        });
         viewMenu_->addAction(moveHistoryVisibilityAction_);
         engineVisibilityAction_ = new QAction(QObject::tr("Engine analysis"), this);
         engineVisibilityAction_->setObjectName(QStringLiteral("actionToggleEngineDock"));
         engineVisibilityAction_->setCheckable(true);
         engineVisibilityAction_->setChecked(engineDock_->isVisible());
         QObject::connect(engineVisibilityAction_, &QAction::toggled, engineDock_, &QDockWidget::setVisible);
-        QObject::connect(engineDock_, &QDockWidget::visibilityChanged, engineVisibilityAction_, &QAction::setChecked);
+        QObject::connect(engineDock_, &QDockWidget::visibilityChanged, this, [this](bool) {
+            QTimer::singleShot(0, this, [this] {
+                if (isMinimized()) return;
+                const QSignalBlocker blocker(engineVisibilityAction_);
+                engineVisibilityAction_->setChecked(engineDock_->isVisible());
+            });
+        });
         viewMenu_->addAction(engineVisibilityAction_);
         engineLogVisibilityAction_ = new QAction(QWidget::tr("Engine log"), this);
         engineLogVisibilityAction_->setObjectName(QStringLiteral("actionToggleEngineLogDock"));
         engineLogVisibilityAction_->setCheckable(true);
         engineLogVisibilityAction_->setChecked(engineOutputDock_->isVisible());
         QObject::connect(engineLogVisibilityAction_, &QAction::toggled, engineOutputDock_, &QDockWidget::setVisible);
-        QObject::connect(engineOutputDock_, &QDockWidget::visibilityChanged, engineLogVisibilityAction_, &QAction::setChecked);
+        QObject::connect(engineOutputDock_, &QDockWidget::visibilityChanged, this, [this](bool) {
+            QTimer::singleShot(0, this, [this] {
+                if (isMinimized()) return;
+                const QSignalBlocker blocker(engineLogVisibilityAction_);
+                engineLogVisibilityAction_->setChecked(engineOutputDock_->isVisible());
+            });
+        });
         viewMenu_->addAction(engineLogVisibilityAction_);
         toolbarVisibilityAction_ = new QAction(QObject::tr("Game toolbar"), this);
         toolbarVisibilityAction_->setObjectName(QStringLiteral("actionToggleGameToolbar"));
         toolbarVisibilityAction_->setCheckable(true);
         toolbarVisibilityAction_->setChecked(toolbar_->isVisible());
         QObject::connect(toolbarVisibilityAction_, &QAction::toggled, toolbar_, &QToolBar::setVisible);
-        QObject::connect(toolbar_, &QToolBar::visibilityChanged, toolbarVisibilityAction_, &QAction::setChecked);
+        QObject::connect(toolbar_, &QToolBar::visibilityChanged, this, [this](bool) {
+            QTimer::singleShot(0, this, [this] {
+                if (isMinimized()) return;
+                const QSignalBlocker blocker(toolbarVisibilityAction_);
+                toolbarVisibilityAction_->setChecked(toolbar_->isVisible());
+            });
+        });
         viewMenu_->addAction(toolbarVisibilityAction_);
         statusBarVisibilityAction_ = viewMenu_->addAction(QObject::tr("Status bar"));
         statusBarVisibilityAction_->setObjectName(QStringLiteral("actionToggleStatusBar"));
@@ -1008,9 +1059,22 @@ public:
         modeLabel_ = new QLabel(this);
         modeLabel_->setObjectName("gameModeStatus");
         statusBar()->addPermanentWidget(modeLabel_);
+        openingLabel_ = new QLabel(this);
+        openingLabel_->setObjectName(QStringLiteral("openingStatus"));
+        openingLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        statusBar()->addPermanentWidget(openingLabel_, 1);
         updateModeLabel();
+        updateOpeningLabel();
         whiteClockLabel_ = new QLabel(this); whiteClockLabel_->setObjectName("whiteClock"); whiteClockLabel_->setAccessibleName(QObject::tr("White clock"));
         blackClockLabel_ = new QLabel(this); blackClockLabel_->setObjectName("blackClock"); blackClockLabel_->setAccessibleName(QObject::tr("Black clock"));
+        for (auto* clockLabel : {whiteClockLabel_, blackClockLabel_}) {
+            clockLabel->setAlignment(Qt::AlignCenter);
+            clockLabel->setMinimumWidth(118);
+            clockLabel->setStyleSheet(QStringLiteral(
+                "QLabel { padding: 5px 9px; border: 1px solid palette(mid); border-radius: 9px; "
+                "font-size: 11pt; font-weight: 700; } "
+                "QLabel[clockActive=\"true\"] { border: 2px solid palette(highlight); background: palette(alternate-base); }"));
+        }
         statusBar()->addPermanentWidget(whiteClockLabel_);
         statusBar()->addPermanentWidget(blackClockLabel_);
         clockTimer_.setInterval(100);
@@ -1162,8 +1226,9 @@ public:
         if (consent.clickedButton() != uploadButton) return;
 
         zelyrachess::notation::PgnError error;
+        const auto openingTags = openingTagsForMainLine(board_->game());
         const auto pgn = zelyrachess::notation::formatGamePgn(
-            board_->game(), &error, clockPgnOutcome_, clockPgnOutcomeNodeId_);
+            board_->game(), &error, clockPgnOutcome_, clockPgnOutcomeNodeId_, openingTags);
         if (!pgn) {
             QMessageBox::warning(this, tr("Could not share game"),
                 tr("The current game could not be exported as PGN: %1").arg(QString::fromStdString(error.message)));
@@ -1193,7 +1258,7 @@ public:
             responseBody->append(part);
         });
         QObject::connect(reply, &QNetworkReply::finished, this,
-            [this, reply, responseBody, responseTooLarge] {
+            [this, reply, responseBody, responseTooLarge, pgn] {
                 const auto tail = reply->readAll();
                 constexpr qsizetype maxResponseBytes = 64 * 1024;
                 if (!*responseTooLarge) {
@@ -1206,28 +1271,28 @@ public:
                     status, *responseBody, reply->error() != QNetworkReply::NoError, *responseTooLarge);
                 const auto networkMessage = reply->errorString();
                 pgnShareReply_ = nullptr;
-                shareGame_->setEnabled(true);
                 reply->deleteLater();
 
                 using ShareStatus = zelyrachess::services::PgnShareResponse::Status;
                 if (result.status == ShareStatus::Success) {
-                    QMessageBox success(this);
-                    success.setIcon(QMessageBox::Information);
-                    success.setWindowTitle(tr("Game shared"));
-                    success.setText(tr("Your game is available at this public link:"));
-                    success.setInformativeText(result.viewerUrl.toString());
-                    auto* copy = success.addButton(tr("Copy link"), QMessageBox::ActionRole);
-                    auto* open = success.addButton(tr("Open in browser"), QMessageBox::ActionRole);
-                    success.addButton(QMessageBox::Close);
-                    success.exec();
-                    if (success.clickedButton() == copy) {
-                        QApplication::clipboard()->setText(result.viewerUrl.toString());
-                        statusBar()->showMessage(tr("Share link copied to clipboard."), 4000);
-                    } else if (success.clickedButton() == open && !QDesktopServices::openUrl(result.viewerUrl)) {
-                        QMessageBox::warning(this, tr("Could not open link"), tr("The link was created, but no browser could be opened."));
-                    }
+                    const QString sharedPgn = QString::fromStdString(*pgn);
+                    const QString sharedUrl = result.viewerUrl.toString();
+                    const auto storePath = sharedGamesDatabasePath();
+                    auto* watcher = new QFutureWatcher<std::optional<zelyrachess::database::SharedGamesError>>(this);
+                    QObject::connect(watcher, &QFutureWatcher<std::optional<zelyrachess::database::SharedGamesError>>::finished,
+                        this, [this, watcher, viewerUrl = result.viewerUrl] {
+                            const auto saveError = watcher->result();
+                            watcher->deleteLater();
+                            shareGame_->setEnabled(true);
+                            showSharedGameResult(viewerUrl, saveError);
+                        });
+                    watcher->setFuture(QtConcurrent::run([storePath, sharedPgn, sharedUrl] {
+                        return zelyrachess::database::SharedGamesStore::save(
+                            std::filesystem::path(storePath.toStdString()), sharedPgn.toStdString(), sharedUrl.toStdString());
+                    }));
                     return;
                 }
+                shareGame_->setEnabled(true);
                 QString message;
                 switch (result.status) {
                 case ShareStatus::NetworkError:
@@ -1250,6 +1315,156 @@ public:
             });
     }
 
+    QString sharedGamesDatabasePath() const {
+        const auto directory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        return directory.isEmpty() ? QString{} : QDir(directory).filePath(QStringLiteral("shared-games.sqlite"));
+    }
+
+    void showSharedGameResult(const QUrl& viewerUrl,
+                              const std::optional<zelyrachess::database::SharedGamesError>& saveError) {
+        QMessageBox success(this);
+        success.setIcon(saveError ? QMessageBox::Warning : QMessageBox::Information);
+        success.setWindowTitle(saveError ? tr("Game shared, local save failed") : tr("Game shared and saved"));
+        success.setText(saveError ? tr("The game was shared, but could not be saved to the local shared-games database.")
+                                  : tr("The game and its public link were saved in your local shared-games database."));
+        success.setInformativeText(viewerUrl.toString() + (saveError
+            ? QStringLiteral("\n\n") + QString::fromStdString(saveError->message)
+            : QStringLiteral("\n\n") + tr("You can find it later under Game → Shared games…")));
+        auto* copy = success.addButton(tr("Copy link"), QMessageBox::ActionRole);
+        auto* open = success.addButton(tr("Open in browser"), QMessageBox::ActionRole);
+        success.addButton(QMessageBox::Close);
+        success.exec();
+        if (success.clickedButton() == copy) {
+            QApplication::clipboard()->setText(viewerUrl.toString());
+            statusBar()->showMessage(tr("Share link copied to clipboard."), 4000);
+        } else if (success.clickedButton() == open && !QDesktopServices::openUrl(viewerUrl)) {
+            QMessageBox::warning(this, tr("Could not open link"), tr("The link was created, but no browser could be opened."));
+        }
+    }
+
+    void showSharedGames() {
+        using Records = std::vector<zelyrachess::database::SharedGameRecord>;
+        using Error = std::optional<zelyrachess::database::SharedGamesError>;
+        using Result = std::pair<Records, Error>;
+        auto* dialog = new QDialog(this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->setWindowTitle(tr("Shared games"));
+        dialog->setMinimumSize(780, 500);
+        auto* layout = new QVBoxLayout(dialog);
+        auto* hint = new QLabel(tr("Previously shared games are kept in a private local database on this device."), dialog);
+        hint->setWordWrap(true);
+        layout->addWidget(hint);
+        auto* table = new QTableWidget(0, 3, dialog);
+        table->setObjectName(QStringLiteral("sharedGamesTable"));
+        table->setHorizontalHeaderLabels({tr("Shared"), tr("Opening"), tr("Public link")});
+        table->setSelectionBehavior(QAbstractItemView::SelectRows);
+        table->setSelectionMode(QAbstractItemView::SingleSelection);
+        table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        table->setSortingEnabled(false);
+        table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+        table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+        table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+        layout->addWidget(table, 1);
+        auto* preview = new QPlainTextEdit(dialog);
+        preview->setObjectName(QStringLiteral("sharedGamePgnPreview"));
+        preview->setReadOnly(true);
+        preview->setPlaceholderText(tr("Select a saved share to preview its PGN."));
+        preview->setMaximumHeight(130);
+        layout->addWidget(preview);
+        auto* buttons = new QHBoxLayout;
+        auto* copy = new QPushButton(tr("Copy link"), dialog);
+        auto* open = new QPushButton(tr("Open in browser"), dialog);
+        auto* exportButton = new QPushButton(tr("Export PGN…"), dialog);
+        auto* remove = new QPushButton(tr("Delete"), dialog);
+        auto* close = new QPushButton(tr("Close"), dialog);
+        for (auto* button : {copy, open, exportButton, remove}) button->setEnabled(false);
+        buttons->addWidget(copy); buttons->addWidget(open); buttons->addWidget(exportButton);
+        buttons->addWidget(remove); buttons->addStretch(1); buttons->addWidget(close);
+        layout->addLayout(buttons);
+        auto records = std::make_shared<Records>();
+        const auto selectedRecord = [table, records]() -> const zelyrachess::database::SharedGameRecord* {
+            const int row = table->currentRow();
+            return row >= 0 && static_cast<std::size_t>(row) < records->size() ? &(*records)[static_cast<std::size_t>(row)] : nullptr;
+        };
+        const auto updateSelection = [selectedRecord, preview, copy, open, exportButton, remove] {
+            const auto* record = selectedRecord();
+            const bool enabled = record != nullptr;
+            copy->setEnabled(enabled); open->setEnabled(enabled); exportButton->setEnabled(enabled); remove->setEnabled(enabled);
+            preview->setPlainText(record ? QString::fromStdString(record->pgn) : QString{});
+        };
+        QObject::connect(table, &QTableWidget::itemSelectionChanged, dialog, updateSelection);
+        QObject::connect(copy, &QPushButton::clicked, dialog, [this, selectedRecord] {
+            if (const auto* record = selectedRecord()) {
+                QApplication::clipboard()->setText(QString::fromStdString(record->viewerUrl));
+                statusBar()->showMessage(tr("Share link copied to clipboard."), 4000);
+            }
+        });
+        QObject::connect(open, &QPushButton::clicked, dialog, [this, selectedRecord] {
+            if (const auto* record = selectedRecord(); record && !QDesktopServices::openUrl(QUrl(QString::fromStdString(record->viewerUrl))))
+                QMessageBox::warning(this, tr("Could not open link"), tr("No browser could be opened."));
+        });
+        QObject::connect(exportButton, &QPushButton::clicked, dialog, [this, selectedRecord] {
+            const auto* record = selectedRecord(); if (!record) return;
+            const auto path = QFileDialog::getSaveFileName(this, tr("Export shared game as PGN"), {}, tr("PGN files (*.pgn);;All files (*)"));
+            if (path.isEmpty()) return;
+            QFile file(path);
+            const auto pgn = QByteArray::fromStdString(record->pgn);
+            if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) || file.write(pgn) != pgn.size())
+                QMessageBox::warning(this, tr("Could not export PGN"), tr("The PGN could not be written to the selected file."));
+        });
+        QObject::connect(remove, &QPushButton::clicked, dialog, [this, table, records, updateSelection] {
+            const int row = table->currentRow();
+            if (row < 0 || static_cast<std::size_t>(row) >= records->size()) return;
+            const auto id = (*records)[static_cast<std::size_t>(row)].id;
+            const auto error = zelyrachess::database::SharedGamesStore::remove(
+                std::filesystem::path(sharedGamesDatabasePath().toStdString()), id);
+            if (error) { QMessageBox::warning(this, tr("Could not delete shared game"), QString::fromStdString(error->message)); return; }
+            table->removeRow(row);
+            records->erase(records->begin() + row);
+            updateSelection();
+        });
+        QObject::connect(close, &QPushButton::clicked, dialog, &QDialog::accept);
+        auto* watcher = new QFutureWatcher<Result>(dialog);
+        QObject::connect(watcher, &QFutureWatcher<Result>::finished, dialog,
+            [this, dialog, watcher, table, records, updateSelection] {
+                auto result = watcher->result();
+                watcher->deleteLater();
+                if (result.second) {
+                    QMessageBox::warning(this, tr("Could not load shared games"), QString::fromStdString(result.second->message));
+                    dialog->accept();
+                    return;
+                }
+                *records = std::move(result.first);
+                for (const auto& record : *records) {
+                    const int row = table->rowCount(); table->insertRow(row);
+                    auto* date = new QTableWidgetItem(QLocale().toString(
+                        QDateTime::fromMSecsSinceEpoch(record.sharedAtUnixMs).toLocalTime(), QLocale::ShortFormat));
+                    date->setData(Qt::UserRole, QVariant::fromValue<qlonglong>(record.id));
+                    table->setItem(row, 0, date);
+                    QString opening = tr("Unknown opening");
+                    const auto pgn = QString::fromStdString(record.pgn);
+                    const QRegularExpression re(QStringLiteral("^\\[Opening \\\"((?:[^\\\\\\\"]|\\\\.)*)\\\"\\]"), QRegularExpression::MultilineOption);
+                    const auto match = re.match(pgn);
+                    if (match.hasMatch()) opening = match.captured(1);
+                    table->setItem(row, 1, new QTableWidgetItem(opening));
+                    auto* link = new QTableWidgetItem(QString::fromStdString(record.viewerUrl));
+                    link->setToolTip(link->text());
+                    table->setItem(row, 2, link);
+                }
+                updateSelection();
+                if (table->rowCount() > 0) table->selectRow(0);
+            });
+        const auto path = sharedGamesDatabasePath();
+        watcher->setFuture(QtConcurrent::run([path] {
+            Result result;
+            result.second = zelyrachess::database::SharedGamesStore::list(
+                std::filesystem::path(path.toStdString()), result.first);
+            return result;
+        }));
+        dialog->resize(920, 600);
+        dialog->exec();
+    }
+
     void retranslateUi() {
         setWindowTitle(QObject::tr("ZelyraChess"));
         dock_->setWindowTitle(QObject::tr("Move history"));
@@ -1268,6 +1483,7 @@ public:
         newTab_->setText(QWidget::tr("New game tab"));
         editPosition_->setText(QWidget::tr("Edit position…"));
         shareGame_->setText(QObject::tr("Share game…"));
+        sharedGamesAction_->setText(QObject::tr("Shared games…"));
         for (int index = 0; index < tabs_->count(); ++index) {
             auto* tabBoard = static_cast<Board*>(tabs_->widget(index));
             if (!tabBoard) continue;
@@ -1437,6 +1653,8 @@ private:
         zelyrachess::chess::Position position;
         char humanSide = 'w';
         int difficulty = 4;
+        std::string whitePlayer;
+        std::string blackPlayer;
     };
     struct FullGamePosition {
         std::size_t nodeId = 0;
@@ -1669,7 +1887,16 @@ private:
         if (dialog.exec() == QDialog::Accepted) loadFen(dialog.fen());
     }
     void loadFen(const QString& text) {
-        const auto bytes = text.trimmed().toUtf8();
+        QString fen = text.trimmed();
+        static const QRegularExpression taggedFen(QStringLiteral("^\\[FEN\\s+\"([^\"]+)\"\\]$"),
+                                                   QRegularExpression::CaseInsensitiveOption);
+        const auto tagged = taggedFen.match(fen);
+        if (tagged.hasMatch()) fen = tagged.captured(1).trimmed();
+        static const QRegularExpression fenPrefix(QStringLiteral("^(?:FEN|Position)\\s*:\\s*"),
+                                                   QRegularExpression::CaseInsensitiveOption);
+        fen.remove(fenPrefix);
+        if (fen.startsWith(QStringLiteral("FEN "), Qt::CaseInsensitive)) fen.remove(0, 4);
+        const auto bytes = fen.trimmed().toUtf8();
         const auto position = zelyrachess::chess::Position::fromValidatedFen(
             std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size())),
             board_->game().position().isChess960());
@@ -1708,6 +1935,7 @@ private:
             syncRecovery(target);
             if (target != board_) return;
             if (target->sessionGeneration() != graphSessionGeneration_) {
+                clearPendingPremove();
                 analysisManager_.stop();
                 activeAnalysisRequest_ = 0;
                 activeAnalysisPosition_.reset();
@@ -1723,7 +1951,7 @@ private:
                 activeAnalysisPosition_.reset();
                 activeAnalysisPositionFen_.clear();
             }
-            syncClockToGame(); updateMoves(); updateActions();
+            syncClockToGame(); updateMoves(); updateActions(); updateOpeningLabel();
             probeCurrentPosition();
             if (engine_.isPondering() && engineAnalyzedPosition_ &&
                 engineAnalyzedPosition_->toFen() == board_->game().position().toFen()) {
@@ -1735,16 +1963,41 @@ private:
             }
             if (mode_ == Mode::Engine) {
                 const bool engineTurn = board_->game().position().sideToMove() != humanSide_;
-                board_->setEnabled(!engineTurn && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
+                const bool ongoing = board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing;
+                if (!ongoing) clearPendingPremove();
+                board_->setPremoveInputEnabled(engineTurn && ongoing, humanSide_);
+                board_->setEnabled(ongoing);
                 if (engineTurn && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing)
                     QTimer::singleShot(0, this, [this] { startEngineTurn(); });
             } else if (mode_ == Mode::EngineMatch) {
+                clearPendingPremove();
                 board_->setEnabled(false);
                 if (board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty())
                     scheduleEngineMatchTurn();
                 else { engineMatchTurnTimer_.stop(); engineMatch_.stop(); }
-            } else board_->setEnabled(board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty());
+            } else {
+                clearPendingPremove();
+                board_->setEnabled(board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty());
+            }
         });
+        target->setPremoveIntentHandler([this, target](std::optional<zelyrachess::game::PremoveIntent> intent) {
+            if (target != board_ || mode_ != Mode::Engine ||
+                board_->game().position().sideToMove() == humanSide_ ||
+                board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing) {
+                clearPendingPremove();
+                return;
+            }
+            pendingPremove_ = std::move(intent);
+            if (pendingPremove_)
+                statusBar()->showMessage(tr("Premove queued — press Escape to cancel."));
+            else statusBar()->showMessage(tr("Premove cancelled."), 3000);
+        });
+    }
+    void clearPendingPremove() {
+        pendingPremove_.reset();
+        if (!board_) return;
+        board_->setPremoveIntent(std::nullopt);
+        board_->setPremoveInputEnabled(false, humanSide_);
     }
     void updateTablebaseStatus() {
         if (!tablebaseStatus_) return;
@@ -2226,6 +2479,7 @@ private:
                          : QStringLiteral("%1:%2").arg(seconds / 60, 2, 10, QLatin1Char('0')).arg(secs, 2, 10, QLatin1Char('0'));
     }
     void expireClock(char flaggedSide) {
+        clearPendingPremove();
         clock_.stop(clockNow());
         const auto outcome = board_->game().status().outcome;
         clockResult_ = outcome == zelyrachess::game::Outcome::InsufficientMaterial || outcome == zelyrachess::game::Outcome::DeadPosition
@@ -2256,6 +2510,7 @@ private:
         const auto color = side == 'w' ? tr("White") : tr("Black");
         if (QMessageBox::question(this,tr("Resign"),tr("%1 resigns. End the game?").arg(color),
                 QMessageBox::Yes|QMessageBox::No,QMessageBox::No) != QMessageBox::Yes) return;
+        clearPendingPremove();
         (void)board_->finishGame(side == 'w' ? zelyrachess::game::Outcome::WhiteResigned : zelyrachess::game::Outcome::BlackResigned);
         board_->setEnabled(false);
         if (engine_.isSearching()) (void)engine_.stopSearch();
@@ -2394,8 +2649,19 @@ private:
         blackClockLabel_->setVisible(visible);
         if (!visible) return;
         const auto now = clockNow();
+        const auto snapshot = clock_.snapshot();
         whiteClockLabel_->setText(tr("White: %1").arg(formatClock(clock_.remaining('w', now))));
         blackClockLabel_->setText(tr("Black: %1").arg(formatClock(clock_.remaining('b', now))));
+        const auto setActive = [snapshot](QLabel* label, char side) {
+            const bool active = snapshot.running && snapshot.activeSide == side;
+            if (label->property("clockActive").toBool() == active) return;
+            label->setProperty("clockActive", active);
+            label->style()->unpolish(label);
+            label->style()->polish(label);
+            label->update();
+        };
+        setActive(whiteClockLabel_, 'w');
+        setActive(blackClockLabel_, 'b');
         if (clock_.snapshot().running) {
             if (const auto flagged = clock_.flaggedSide(now)) expireClock(*flagged);
         }
@@ -2410,6 +2676,70 @@ private:
         else if (mode_ == Mode::EngineMatch)
             modeLabel_->setText(tr("%1 vs. %2").arg(QFileInfo(engineMatchWhiteProgram_).fileName(), QFileInfo(engineMatchBlackProgram_).fileName()));
         else modeLabel_->setText(tr("Local game"));
+    }
+    static std::vector<zelyrachess::chess::Move> mainLineMoves(const zelyrachess::game::Game& game) {
+        std::vector<zelyrachess::chess::Move> moves;
+        auto children = game.childrenOf(0);
+        if (children.empty()) return moves;
+        auto node = children.front();
+        while (const auto move = game.moveAt(node)) {
+            moves.push_back(*move);
+            const auto next = game.childrenOf(node);
+            if (next.empty()) break;
+            node = next.front();
+        }
+        return moves;
+    }
+    static std::optional<zelyrachess::opening::OpeningMatch> classifyOpening(
+        const zelyrachess::chess::Position& initial,
+        std::span<const zelyrachess::chess::Move> moves) {
+        const auto standard = zelyrachess::chess::Position::fromFen(
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        if (!standard || initial.toFen() != standard->toFen()) return std::nullopt;
+        const auto catalog = builtinOpeningCatalog();
+        return catalog ? catalog->classify(initial, moves) : std::nullopt;
+    }
+    static std::vector<zelyrachess::notation::PgnTag> openingTagsForMainLine(
+        const zelyrachess::game::Game& game) {
+        const auto moves = mainLineMoves(game);
+        const auto match = classifyOpening(game.initialPosition(), moves);
+        if (!match) return {};
+        const auto separator = match->name.find(':');
+        std::string openingName = match->name.substr(0, separator);
+        const auto trim = [](std::string value) {
+            const auto first = value.find_first_not_of(" \t");
+            const auto last = value.find_last_not_of(" \t");
+            return first == std::string::npos ? std::string{} : value.substr(first, last - first + 1);
+        };
+        openingName = trim(std::move(openingName));
+        std::vector<zelyrachess::notation::PgnTag> tags{
+            {"ECO", match->eco}, {"Opening", openingName}};
+        if (separator != std::string::npos) {
+            auto variation = trim(match->name.substr(separator + 1));
+            if (!variation.empty()) tags.push_back({"Variation", std::move(variation)});
+        }
+        return tags;
+    }
+    void updateOpeningLabel() {
+        if (!openingLabel_ || !board_) return;
+        std::vector<zelyrachess::chess::Move> moves;
+        auto node = board_->game().currentNodeId();
+        while (node != 0) {
+            const auto move = board_->game().moveAt(node);
+            const auto parent = board_->game().parentOf(node);
+            if (!move || !parent) { moves.clear(); break; }
+            moves.push_back(*move);
+            node = *parent;
+        }
+        std::reverse(moves.begin(), moves.end());
+        const auto match = classifyOpening(board_->game().initialPosition(), moves);
+        if (!match) {
+            openingLabel_->setText(tr("Opening: not classified"));
+            openingLabel_->setToolTip(tr("The current move sequence has no matching opening in the built-in catalog."));
+            return;
+        }
+        openingLabel_->setText(QStringLiteral("%1 · %2").arg(QString::fromStdString(match->eco), QString::fromStdString(match->name)));
+        openingLabel_->setToolTip(tr("Opening and variation: %1 · ECO %2").arg(QString::fromStdString(match->name), QString::fromStdString(match->eco)));
     }
     static QStringList gameDifficultyNames() {
         return {QObject::tr("Beginner"), QObject::tr("Casual"), QObject::tr("Club"),
@@ -2437,7 +2767,7 @@ private:
         dialog.setObjectName(QStringLiteral("newGameDialog"));
         dialog.setWindowTitle(QObject::tr("New game"));
         dialog.setMinimumSize(720, 520);
-        dialog.resize(860, 760);
+        dialog.resize(900, 900);
         const auto prepareSetupSelection = [](QComboBox* selection) {
             auto selectionFont = selection->font();
             selectionFont.setPointSizeF(13.0);
@@ -2446,10 +2776,10 @@ private:
             selection->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
             selection->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
             selection->setMinimumContentsLength(20);
-            selection->setMaxVisibleItems(12);
+            selection->setMaxVisibleItems(10);
             selection->setInsertPolicy(QComboBox::NoInsert);
             selection->view()->setFont(selectionFont);
-            selection->view()->setMinimumWidth(400);
+            selection->view()->setMinimumWidth(320);
         };
         auto* root = new QVBoxLayout(&dialog);
         root->setContentsMargins(22, 20, 22, 18);
@@ -2471,6 +2801,7 @@ private:
         scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
         scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         auto* setupPage = new QWidget(scroll);
         auto* setupLayout = new QVBoxLayout(setupPage);
         setupLayout->setContentsMargins(2, 8, 8, 8);
@@ -2550,6 +2881,20 @@ private:
             : std::clamp(selectedTimeControlPreset_, 0, timeControl->count() - 1);
         timeControl->setCurrentIndex(savedTimeControl);
         generalForm->addRow(QObject::tr("Time control"), timeControl);
+        auto* whitePlayer = new QLineEdit(general);
+        whitePlayer->setObjectName(QStringLiteral("newGameWhitePlayer"));
+        whitePlayer->setMaxLength(64);
+        whitePlayer->setPlaceholderText(QObject::tr("White player name"));
+        auto* blackPlayer = new QLineEdit(general);
+        blackPlayer->setObjectName(QStringLiteral("newGameBlackPlayer"));
+        blackPlayer->setMaxLength(64);
+        blackPlayer->setPlaceholderText(QObject::tr("Black player name"));
+        if (settings_) {
+            whitePlayer->setText(settings_->value(QStringLiteral("game/player_name_white_v1")).toString());
+            blackPlayer->setText(settings_->value(QStringLiteral("game/player_name_black_v1")).toString());
+        }
+        generalForm->addRow(QObject::tr("White player"), whitePlayer);
+        generalForm->addRow(QObject::tr("Black player"), blackPlayer);
         setupLayout->addWidget(general);
 
         auto addProfiles = [&](QComboBox* combo) {
@@ -2561,9 +2906,16 @@ private:
             }
             if (profiles.isEmpty()) combo->addItem(QObject::tr("No UCI engines found"), -1);
             if (!engineProgram_.isEmpty()) {
+                const QFileInfo activeInfo(engineProgram_);
+                const auto activeProgram = activeInfo.canonicalFilePath().isEmpty()
+                    ? activeInfo.absoluteFilePath() : activeInfo.canonicalFilePath();
                 for (int i = 0; i < combo->count(); ++i) {
                     const int profileIndex = combo->itemData(i).toInt();
-                    if (profileIndex >= 0 && profiles.at(profileIndex).program == engineProgram_) {
+                    if (profileIndex < 0) continue;
+                    const QFileInfo profileInfo(profiles.at(profileIndex).program);
+                    const auto profileProgram = profileInfo.canonicalFilePath().isEmpty()
+                        ? profileInfo.absoluteFilePath() : profileInfo.canonicalFilePath();
+                    if (profileProgram == activeProgram) {
                         combo->setCurrentIndex(i);
                         break;
                     }
@@ -2736,6 +3088,7 @@ private:
         if (modeGroup->button(static_cast<int>(initialMode))) modeGroup->button(static_cast<int>(initialMode))->setChecked(true);
         if (dialog.exec() != QDialog::Accepted) return;
         if (!board_->confirmDiscard()) return;
+        clearPendingPremove();
 
         const auto selectedMode = static_cast<SetupMode>(modeGroup->checkedId());
         const bool chess960 = variant->currentData().toBool();
@@ -2746,6 +3099,8 @@ private:
         const int timeIndex = timeControl->currentIndex();
         applyTimeControlPreset(timeIndex);
         if (settings_) settings_->setValue(QStringLiteral("game/time_control_preset_v1"), timeIndex);
+        QString whitePlayerName = whitePlayer->text().trimmed();
+        QString blackPlayerName = blackPlayer->text().trimmed();
         const int difficulty = difficultySlider->value();
         gameDifficultyLevel_ = difficulty;
         gameSearchDepth_ = gameDepthForDifficulty(difficulty);
@@ -2760,6 +3115,12 @@ private:
             board_->setEnabled(true);
             if (chess960) board_->loadPosition(*startPosition);
             else board_->reset();
+            if (!board_->setPlayerNames((whitePlayerName.isEmpty() ? tr("White") : whitePlayerName).toStdString(),
+                                        (blackPlayerName.isEmpty() ? tr("Black") : blackPlayerName).toStdString())) return;
+            if (settings_) {
+                settings_->setValue(QStringLiteral("game/player_name_white_v1"), whitePlayerName);
+                settings_->setValue(QStringLiteral("game/player_name_black_v1"), blackPlayerName);
+            }
             resetClock('w');
             updateModeLabel();
             return;
@@ -2774,6 +3135,14 @@ private:
             const int whiteIndex = whiteEngine->currentData().toInt();
             const int blackIndex = blackEngine->currentData().toInt();
             if (whiteIndex < 0 || blackIndex < 0 || whiteIndex >= profiles.size() || blackIndex >= profiles.size()) return;
+            if (whitePlayerName.isEmpty()) whitePlayerName = profiles.at(whiteIndex).name;
+            if (blackPlayerName.isEmpty()) blackPlayerName = profiles.at(blackIndex).name;
+            pendingEngineMatchWhiteName_ = whitePlayerName.toStdString();
+            pendingEngineMatchBlackName_ = blackPlayerName.toStdString();
+            if (settings_) {
+                settings_->setValue(QStringLiteral("game/player_name_white_v1"), whitePlayerName);
+                settings_->setValue(QStringLiteral("game/player_name_black_v1"), blackPlayerName);
+            }
             (void)startEngineMatchProgram(profiles.at(whiteIndex).program, profiles.at(blackIndex).program,
                                           profiles.at(whiteIndex).arguments, profiles.at(blackIndex).arguments, false);
             return;
@@ -2784,15 +3153,29 @@ private:
         int sideIndex = sideChoice->currentData().toInt();
         const char humanSide = sideIndex == 2 ? (QRandomGenerator::global()->bounded(2) == 0 ? 'w' : 'b')
                                                : sideIndex == 1 ? 'b' : 'w';
-        pendingNewGameSetup_ = PendingGameSetup{profiles.at(profileIndex), *startPosition, humanSide, difficulty};
+        const QString enginePlayerName = profiles.at(profileIndex).name;
+        if (whitePlayerName.isEmpty()) whitePlayerName = humanSide == 'w' ? tr("You") : enginePlayerName;
+        if (blackPlayerName.isEmpty()) blackPlayerName = humanSide == 'b' ? tr("You") : enginePlayerName;
+        if (settings_) {
+            settings_->setValue(QStringLiteral("game/player_name_white_v1"), whitePlayerName);
+            settings_->setValue(QStringLiteral("game/player_name_black_v1"), blackPlayerName);
+        }
+        pendingNewGameSetup_ = PendingGameSetup{profiles.at(profileIndex), *startPosition, humanSide, difficulty,
+                                                whitePlayerName.toStdString(), blackPlayerName.toStdString()};
         pendingEngineMatchStart_ = false;
         engineMatch_.stop();
         mode_ = Mode::Local;
         board_->setEnabled(false);
         engineDock_->show();
         const auto& selectedProfile = profiles.at(profileIndex);
+        const QFileInfo currentEngineInfo(engineProgram_);
+        const auto currentEngineProgram = currentEngineInfo.canonicalFilePath().isEmpty()
+            ? currentEngineInfo.absoluteFilePath() : currentEngineInfo.canonicalFilePath();
+        const QFileInfo selectedEngineInfo(selectedProfile.program);
+        const auto selectedEngineProgram = selectedEngineInfo.canonicalFilePath().isEmpty()
+            ? selectedEngineInfo.absoluteFilePath() : selectedEngineInfo.canonicalFilePath();
         if (engine_.state() == zelyrachess::engine::UciProcess::State::Ready &&
-            engineProgram_ == selectedProfile.program && engineArguments_ == selectedProfile.arguments) {
+            currentEngineProgram == selectedEngineProgram && engineArguments_ == selectedProfile.arguments) {
             completePendingEngineGame();
         } else {
             launchEngine(selectedProfile.program, selectedProfile.arguments, selectedProfile.arguments.join(QLatin1Char(' ')));
@@ -2819,6 +3202,7 @@ private:
         mode_ = Mode::Engine;
         board_->setEnabled(true);
         board_->loadPosition(std::move(setup.position));
+        (void)board_->setPlayerNames(std::move(setup.whitePlayer), std::move(setup.blackPlayer));
         resetClock('w');
         updateModeLabel();
         updateActions();
@@ -2837,6 +3221,7 @@ private:
         return engine_.sendPosition(fen, moves);
     }
     void abortEngineGame() {
+        clearPendingPremove();
         mode_ = Mode::Local;
         board_->setEnabled(true);
         updateModeLabel();
@@ -2892,6 +3277,7 @@ private:
         } else if (searchStarted) searchStarted = engine_.goDepth(
             gameStrengthUsesUciOption_ ? depth_->value() : gameSearchDepth_);
         if (!searchStarted) {
+            clearPendingPremove();
             engineAnalyzedPosition_.reset();
             engineOutput_->appendPlainText(tr("Could not start the engine move."));
             mode_ = Mode::Local;
@@ -2900,6 +3286,8 @@ private:
             return;
         }
         activeAnalysisGeneration_ = engine_.searchGeneration();
+        board_->setPremoveInputEnabled(true, humanSide_);
+        board_->setEnabled(true);
         engineScore_->setText(tr("Engine is thinking…"));
         stopEngine_->setEnabled(true); stopEngineAction_->setEnabled(true);
         engineDock_->show();
@@ -2930,6 +3318,7 @@ private:
         resetClock('w');
         board_->setEnabled(false);
         board_->reset();
+        (void)board_->setPlayerNames(pendingEngineMatchWhiteName_, pendingEngineMatchBlackName_);
         engineMatchTurnTimer_.stop();
         updateModeLabel(); updateActions();
         QTimer::singleShot(0, this, [this] { startEngineMatchTurn(); });
@@ -3511,36 +3900,41 @@ private:
         }));
     }
 
-    static std::function<std::optional<std::string>(const zelyrachess::chess::Position&,
-                                                     std::span<const zelyrachess::chess::Move>)>
-    builtinEcoClassifier() {
+    static std::shared_ptr<const zelyrachess::opening::OpeningCatalog> builtinOpeningCatalog() {
         struct State {
             std::once_flag loadOnce;
             std::shared_ptr<const zelyrachess::opening::OpeningCatalog> catalog;
         };
         static const auto state = std::make_shared<State>();
+        std::call_once(state->loadOnce, [] {
+            constexpr std::array<const char*, 5> parts{"a", "b", "c", "d", "e"};
+            std::vector<std::string> source;
+            source.reserve(parts.size());
+            for (const auto* part : parts) {
+                QFile file(QStringLiteral(":/zelyrachess/openings/") + QString::fromLatin1(part) + QStringLiteral(".tsv"));
+                if (!file.open(QIODevice::ReadOnly) || file.size() < 0 || file.size() > 4 * 1024 * 1024) return;
+                const auto bytes = file.readAll();
+                if (bytes.size() != file.size()) return;
+                source.push_back(bytes.toStdString());
+            }
+            std::vector<std::string_view> sections;
+            sections.reserve(source.size());
+            for (const auto& text : source) sections.push_back(text);
+            zelyrachess::opening::OpeningCatalogError error;
+            auto parsed = zelyrachess::opening::OpeningCatalog::fromTsvSections(sections, &error);
+            if (parsed) state->catalog = std::make_shared<zelyrachess::opening::OpeningCatalog>(std::move(*parsed));
+        });
+        return state->catalog;
+    }
+
+    static std::function<std::optional<std::string>(const zelyrachess::chess::Position&,
+                                                     std::span<const zelyrachess::chess::Move>)>
+    builtinEcoClassifier() {
         return [](const zelyrachess::chess::Position& initial,
-                       std::span<const zelyrachess::chess::Move> moves) -> std::optional<std::string> {
-            std::call_once(state->loadOnce, [] {
-                constexpr std::array<const char*, 5> parts{"a", "b", "c", "d", "e"};
-                std::vector<std::string> source;
-                source.reserve(parts.size());
-                for (const auto* part : parts) {
-                    QFile file(QStringLiteral(":/zelyrachess/openings/") + QString::fromLatin1(part) + QStringLiteral(".tsv"));
-                    if (!file.open(QIODevice::ReadOnly) || file.size() < 0 || file.size() > 4 * 1024 * 1024) return;
-                    const auto bytes = file.readAll();
-                    if (bytes.size() != file.size()) return;
-                    source.push_back(bytes.toStdString());
-                }
-                std::vector<std::string_view> sections;
-                sections.reserve(source.size());
-                for (const auto& text : source) sections.push_back(text);
-                zelyrachess::opening::OpeningCatalogError error;
-                auto parsed = zelyrachess::opening::OpeningCatalog::fromTsvSections(sections, &error);
-                if (parsed) state->catalog = std::make_shared<zelyrachess::opening::OpeningCatalog>(std::move(*parsed));
-            });
-            if (!state->catalog) return std::nullopt;
-            const auto match = state->catalog->classify(initial, moves);
+                  std::span<const zelyrachess::chess::Move> moves) -> std::optional<std::string> {
+            const auto catalog = builtinOpeningCatalog();
+            if (!catalog) return std::nullopt;
+            const auto match = catalog->classify(initial, moves);
             return match ? std::optional<std::string>(match->eco) : std::nullopt;
         };
     }
@@ -4845,6 +5239,8 @@ private:
     QString pendingEngineMatchBlackProgram_;
     QStringList pendingEngineMatchWhiteArguments_;
     QStringList pendingEngineMatchBlackArguments_;
+    std::string pendingEngineMatchWhiteName_ = "White engine";
+    std::string pendingEngineMatchBlackName_ = "Black engine";
     std::optional<PendingGameSetup> pendingNewGameSetup_;
     QProcess* engineInstallerProcess_ = nullptr;
     int gameSearchDepth_ = 7;
@@ -4866,6 +5262,7 @@ private:
     QComboBox* engineMatchPace_ = nullptr;
     int engineMatchDelayMs_ = 1000;
     QLabel* modeLabel_ = nullptr;
+    QLabel* openingLabel_ = nullptr;
     Mode mode_ = Mode::Local;
     char humanSide_ = 'w';
     QLabel* engineStatus_;
@@ -4938,6 +5335,7 @@ private:
     QAction* aboutAction_;
     QNetworkAccessManager* updateNetwork_ = nullptr;
     QAction* shareGame_ = nullptr;
+    QAction* sharedGamesAction_ = nullptr;
     QPointer<QNetworkReply> pgnShareReply_;
     QProcess* updateProcess_ = nullptr;
     QDialog* updateProgressDialog_ = nullptr;
@@ -4993,6 +5391,7 @@ private:
     bool closeAfterDatabaseAnalysis_ = false;
     bool engineConfigurationInitialized_ = false;
     bool pendingEngineMatchStart_ = false;
+    std::optional<zelyrachess::game::PremoveIntent> pendingPremove_;
     bool restoredGeometry_ = false;
     zelyrachess::game::TimeControl selectedTimeControl_;
     int selectedTimeControlPreset_ = 0;

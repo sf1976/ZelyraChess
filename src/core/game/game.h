@@ -34,6 +34,9 @@ public:
     [[nodiscard]] bool reorderVariations(std::size_t parentId, const std::vector<std::size_t>& childOrder);
     [[nodiscard]] std::optional<ClaimSnapshot> claimSnapshot() const;
     [[nodiscard]] std::optional<Outcome> finalOutcome() const;
+    [[nodiscard]] const std::string& whitePlayerName() const { return whitePlayerName_; }
+    [[nodiscard]] const std::string& blackPlayerName() const { return blackPlayerName_; }
+    [[nodiscard]] bool setPlayerNames(std::string white, std::string black);
     [[nodiscard]] bool hasUnsavedChanges() const;
     [[nodiscard]] bool canUndo() const;
     [[nodiscard]] bool canRedo() const;
@@ -63,5 +66,7 @@ private:
     std::size_t claimIndex_ = 0;
     bool claimActive_ = false;
     std::optional<chess::Move> claimIntended_;
+    std::string whitePlayerName_ = "?";
+    std::string blackPlayerName_ = "?";
 };
 }

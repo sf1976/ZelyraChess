@@ -96,7 +96,13 @@ for source in "${staged_files[@]}"; do
     mv -f -- "$source" "$target"
 done
 
+installed_version=$($prefix/bin/zelyrachess --version 2>/dev/null || true)
+if [[ "$installed_version" != "ZelyraChess ${tag#v}" ]]; then
+    printf 'Installed executable reported an unexpected version: %s\n' "${installed_version:-<no version>}" >&2
+    exit 1
+fi
+
 installed=0
-printf 'Installed ZelyraChess %s under %s\n' "$tag" "$prefix"
+printf 'Installed ZelyraChess %s under %s (executable: %s/bin/zelyrachess)\n' "$tag" "$prefix" "$prefix"
 trap - EXIT
 rm -rf -- "$stage"

@@ -5,6 +5,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace zelyrachess::notation {
 
@@ -14,6 +15,7 @@ namespace zelyrachess::notation {
 [[nodiscard]] std::optional<std::string> formatGamePgn(const game::Game& game,
                                                        PgnError* error = nullptr,
                                                        std::optional<game::Outcome> resultOverride = std::nullopt,
-                                                       std::optional<std::size_t> resultNodeId = std::nullopt);
+                                                       std::optional<std::size_t> resultNodeId = std::nullopt,
+                                                       const std::vector<PgnTag>& additionalTags = {});
 
 } // namespace zelyrachess::notation

@@ -13,6 +13,7 @@
 #include <QTimer>
 
 #include <iostream>
+#include <vector>
 
 using namespace zelyrachess;
 
@@ -54,6 +55,30 @@ int main(int argc, char** argv) {
     const auto roundTrip = notation::parsePgn(*pgn);
     if (!roundTrip || roundTrip.game->mainline.plies[0].variations.size() != 1 ||
         roundTrip.game->mainline.plies[1].variations.size() != 2) { if (roundTrip.error) std::cerr << roundTrip.error->message << "\n"; return 7; }
+    const std::vector<notation::PgnTag> openingTags{{"ECO", "C20"}, {"Opening", "King's Pawn Game"},
+                                                     {"Variation", "King's Knight Opening"}, {"Source", "must not be exported"}};
+    const auto classifiedPgn = notation::formatGamePgn(game, nullptr, std::nullopt, std::nullopt, openingTags);
+    if (!classifiedPgn || classifiedPgn->find("[ECO \"C20\"]") == std::string::npos ||
+        classifiedPgn->find("[Opening \"King's Pawn Game\"]") == std::string::npos ||
+        classifiedPgn->find("[Variation \"King's Knight Opening\"]") == std::string::npos ||
+        classifiedPgn->find("[Source ") != std::string::npos) {
+        if (classifiedPgn) std::cerr << *classifiedPgn << '\n';
+        return 36;
+    }
+    const auto chess960Start = chess::Position::chess960Start(518);
+    if (!chess960Start) return 37;
+    game::Game chess960Game(*chess960Start);
+    const auto chess960Pgn = notation::formatGamePgn(chess960Game);
+    if (!chess960Pgn || chess960Pgn->find("[Variant \"Chess960\"]") == std::string::npos ||
+        chess960Pgn->find("[FEN \"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\"]") == std::string::npos) {
+        if (chess960Pgn) std::cerr << *chess960Pgn << '\n';
+        return 38;
+    }
+    const auto chess960RoundTrip = notation::parsePgn(*chess960Pgn);
+    if (!chess960RoundTrip || chess960RoundTrip.game->initialPosition.toFen() != chess960Start->toFen()) {
+        if (chess960RoundTrip.error) std::cerr << chess960RoundTrip.error->message << '\n';
+        return 39;
+    }
 
     // Sharing always exports the mainline result, even if the user has navigated back to the start.
     game::Game mated(*initial);

@@ -20,6 +20,8 @@ struct SessionSnapshot {
     std::vector<TreeNode> treeNodes;
     std::size_t selectedNodeId = 0;
     std::optional<Outcome> rootOutcome;
+    std::string whitePlayerName = "?";
+    std::string blackPlayerName = "?";
 };
 // A compact immutable copy can be passed to a worker without copying all board states.
 [[nodiscard]] SessionSnapshot makeSessionSnapshot(const Game& game);

@@ -40,6 +40,35 @@ std::optional<Outcome> parseOutcome(std::string_view text) {
     if (text == "black_resigned") return Outcome::BlackResigned;
     return std::nullopt;
 }
+std::string encodeHex(std::string_view value) {
+    static constexpr char digits[] = "0123456789abcdef";
+    std::string encoded;
+    encoded.reserve(value.size() * 2);
+    for (const unsigned char byte : value) {
+        encoded.push_back(digits[byte >> 4]);
+        encoded.push_back(digits[byte & 0x0f]);
+    }
+    return encoded;
+}
+std::optional<std::string> decodeHex(std::string_view value) {
+    if (value.size() % 2 != 0 || value.size() > 512) return std::nullopt;
+    const auto digit = [](char ch) -> int {
+        if (ch >= '0' && ch <= '9') return ch - '0';
+        if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
+        if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
+        return -1;
+    };
+    std::string decoded;
+    decoded.reserve(value.size() / 2);
+    for (std::size_t i = 0; i < value.size(); i += 2) {
+        const int hi = digit(value[i]), lo = digit(value[i + 1]);
+        if (hi < 0 || lo < 0 || (hi == 0 && lo == 0)) return std::nullopt;
+        decoded.push_back(static_cast<char>((hi << 4) | lo));
+    }
+    if (std::any_of(decoded.begin(), decoded.end(), [](unsigned char ch) { return ch == '\r' || ch == '\n' || ch < 0x20; }))
+        return std::nullopt;
+    return decoded;
+}
 }
 
 SessionSnapshot makeSessionSnapshot(const Game& game) {
@@ -47,6 +76,8 @@ SessionSnapshot makeSessionSnapshot(const Game& game) {
     snapshot.hasGameTree = true;
     snapshot.selectedNodeId = game.currentNodeId();
     snapshot.rootOutcome = game.outcomeAt(0);
+    snapshot.whitePlayerName = game.whitePlayerName();
+    snapshot.blackPlayerName = game.blackPlayerName();
     for (std::size_t node = 1; node < game.nodeCount(); ++node) {
         const auto parent = game.parentOf(node);
         const auto parentPosition = parent ? game.positionAt(*parent) : std::nullopt;
@@ -80,9 +111,17 @@ std::optional<std::string> serializeSession(const SessionSnapshot& snapshot) {
             return !outcome || *outcome == Outcome::DrawAgreed || *outcome == Outcome::WhiteResigned || *outcome == Outcome::BlackResigned;
         };
         if (!validResult(snapshot.rootOutcome)) return std::nullopt;
-        std::string out = "ZELYRA_SESSION_V4\n";
+        const auto validPlayerName = [](const std::string& value) {
+            return value.size() <= 256 && std::none_of(value.begin(), value.end(), [](unsigned char ch) {
+                return ch == '\0' || ch == '\r' || ch == '\n' || ch < 0x20;
+            });
+        };
+        if (!validPlayerName(snapshot.whitePlayerName) || !validPlayerName(snapshot.blackPlayerName)) return std::nullopt;
+        std::string out = "ZELYRA_SESSION_V5\n";
         out += "initial_fen " + initialFen + "\n";
         out += std::string("variant ") + (snapshot.initial.isChess960() ? "chess960\n" : "standard\n");
+        out += "white_name_hex " + encodeHex(snapshot.whitePlayerName) + "\n";
+        out += "black_name_hex " + encodeHex(snapshot.blackPlayerName) + "\n";
         out += "selected_node " + std::to_string(snapshot.selectedNodeId) + "\n";
         out += "node_count " + std::to_string(snapshot.treeNodes.size()) + "\n";
         out += std::string("root_result ") + outcomeName(snapshot.rootOutcome) + "\n";
@@ -177,9 +216,11 @@ std::optional<Game> deserializeSession(std::string_view data) {
         start = nl + 1;
         if (lines.size() > kMaxSessionMoves + 16) return std::nullopt;
     }
-    if (!lines.empty() && (lines[0] == "ZELYRA_SESSION_V3" || lines[0] == "ZELYRA_SESSION_V4")) {
-        const bool version4 = lines[0] == "ZELYRA_SESSION_V4";
-        const std::size_t offset = version4 ? 1 : 0;
+    if (!lines.empty() && (lines[0] == "ZELYRA_SESSION_V3" || lines[0] == "ZELYRA_SESSION_V4" ||
+                           lines[0] == "ZELYRA_SESSION_V5")) {
+        const bool version5 = lines[0] == "ZELYRA_SESSION_V5";
+        const bool version4 = lines[0] == "ZELYRA_SESSION_V4" || version5;
+        const std::size_t offset = version5 ? 3 : version4 ? 1 : 0;
         if (lines.size() < 10 + offset) return std::nullopt;
         auto valueAt = [&](std::size_t line, std::string_view key) -> std::optional<std::string_view> {
             if (line >= lines.size()) return std::nullopt;
@@ -189,11 +230,14 @@ std::optional<Game> deserializeSession(std::string_view data) {
         };
         const auto initialText = valueAt(1,"initial_fen");
         const auto variantText = version4 ? valueAt(2,"variant") : std::optional<std::string_view>{};
+        const auto whiteNameText = version5 ? valueAt(3,"white_name_hex") : std::optional<std::string_view>{};
+        const auto blackNameText = version5 ? valueAt(4,"black_name_hex") : std::optional<std::string_view>{};
         const auto selectedText = valueAt(2 + offset,"selected_node"), countText = valueAt(3 + offset,"node_count");
         const auto rootResultText = valueAt(4 + offset,"root_result"), resultText = valueAt(5 + offset,"result"), claimText = valueAt(6 + offset,"claim");
         const auto claimIndexText = valueAt(7 + offset,"claim_index"), claimActiveText = valueAt(8 + offset,"claim_active"), intendedText = valueAt(9 + offset,"claim_intended");
         std::size_t selected = 0, count = 0, claimIndex = 0;
         if (!initialText || (version4 && (!variantText || (*variantText != "standard" && *variantText != "chess960"))) ||
+            (version5 && (!whiteNameText || !blackNameText)) ||
             !selectedText || !countText || !rootResultText || !resultText || !claimText ||
             !claimIndexText || !claimActiveText || !intendedText || !parseSize(*selectedText,selected) ||
             !parseSize(*countText,count) || count > kMaxSessionMoves || !parseSize(*claimIndexText,claimIndex) ||
@@ -206,6 +250,10 @@ std::optional<Game> deserializeSession(std::string_view data) {
         };
         if (!validOutcome(*rootResultText) || !validOutcome(*resultText)) return std::nullopt;
         Game game(*initial);
+        if (version5) {
+            const auto whiteName = decodeHex(*whiteNameText), blackName = decodeHex(*blackNameText);
+            if (!whiteName || !blackName || !game.setPlayerNames(*whiteName, *blackName)) return std::nullopt;
+        }
         const auto rootOutcome = parseOutcome(*rootResultText);
         if (*rootResultText != "none" && (!rootOutcome || !game.finish(*rootOutcome))) return std::nullopt;
         for (std::size_t i = 0; i < count; ++i) {

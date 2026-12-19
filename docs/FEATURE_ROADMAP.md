@@ -2,6 +2,8 @@
 
 Diese Matrix macht die vom Projektverantwortlichen festgelegten Mindestfunktionen zu verbindlichen Produktzielen. Sie ergänzt die technische Phasen-Roadmap in [`ROADMAP.md`](../ROADMAP.md); sie ersetzt weder Release-Gates noch den verifizierten Stand in [`STATUS.md`](development/STATUS.md).
 
+Der erweiterte Zielkatalog – einschließlich KI-Assistent, Varianten, Wissenschaft, Online-Diensten, Hardware und Automatisierung – ist nach Releasephasen in [`ADVANCED_FEATURE_ROADMAP.md`](ADVANCED_FEATURE_ROADMAP.md) aufgeteilt.
+
 ## Statusregeln
 
 - **Vorhanden** bedeutet, dass die Funktion im aktuellen Quellstand integriert ist. Veröffentlichungsstatus und Umfang stehen in `STATUS.md`.

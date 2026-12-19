@@ -2,7 +2,7 @@
 
 **Native, offline nutzbare Schachsoftware für Linux – mit Eröffnungsdaten, Analyse und Partievorbereitung.**
 
-Release: [ZelyraChess 0.7.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.1). Die fortlaufende Entwicklung folgt der [Roadmap](ROADMAP.md).
+Release: [ZelyraChess 0.7.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.1). Die fortlaufende Entwicklung folgt der [Roadmap](ROADMAP.md), der [Mindest-Featureliste](docs/FEATURE_ROADMAP.md) und dem [erweiterten Zielkatalog bis 3.0](docs/ADVANCED_FEATURE_ROADMAP.md).
 
 Der Paketmanager aus der 0.6.5-Entwicklung ist in `main` enthalten: lokale signierte Pakete, Offlineinstallation, nutzerkonfigurierbare HTTPS-Kataloge, geprüfte Downloads und Versionsverwaltung. Ein offizieller ZelyraChess-Katalog, Publisher-Schlüssel und verteilbare Erstanbieter-Datenpakete fehlen noch; die Oberfläche kontaktiert keinen Dienst automatisch. Die Anwendung steht unter GPL-3.0-or-later; die vendorten Lichess-Eröffnungsdaten sind getrennt als CC0-1.0 gekennzeichnet. Externe Datensätze behalten ihre belegte Originallizenz.
 

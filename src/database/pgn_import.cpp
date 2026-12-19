@@ -181,7 +181,11 @@ std::optional<int> normalizedElo(const std::string* value) {
 
 std::optional<std::string> normalizedEco(const std::string* value) {
     if (!value || value->size() < 3 || value->size() > 4) return std::nullopt;
-    if (!std::all_of(value->begin(), value->end(), [](unsigned char ch) { return std::isalnum(ch); })) return std::nullopt;
+    const auto letter = static_cast<unsigned char>(std::toupper(static_cast<unsigned char>((*value)[0])));
+    if (letter < 'A' || letter > 'E' || !std::isdigit(static_cast<unsigned char>((*value)[1])) ||
+        !std::isdigit(static_cast<unsigned char>((*value)[2])) ||
+        (value->size() == 4 && (std::toupper(static_cast<unsigned char>((*value)[3])) < 'A' ||
+                                std::toupper(static_cast<unsigned char>((*value)[3])) > 'Z'))) return std::nullopt;
     std::string result = *value;
     std::transform(result.begin(), result.end(), result.begin(), [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
     return result;
@@ -405,7 +409,16 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
         const auto playedOn = normalizedDate(tagValue(parsed, "Date"));
         const auto whiteElo = normalizedElo(tagValue(parsed, "WhiteElo"));
         const auto blackElo = normalizedElo(tagValue(parsed, "BlackElo"));
-        const auto eco = normalizedEco(tagValue(parsed, "ECO"));
+        auto eco = normalizedEco(tagValue(parsed, "ECO"));
+        if (!eco && options.classifyEco) {
+            std::vector<chess::Move> mainlineMoves;
+            mainlineMoves.reserve(parsed.mainline.plies.size());
+            for (const auto& ply : parsed.mainline.plies) mainlineMoves.push_back(ply.move);
+            if (const auto inferred = options.classifyEco(parsed.initialPosition, mainlineMoves)) {
+                eco = normalizedEco(&*inferred);
+                if (eco) ++report.gamesClassifiedEco;
+            }
+        }
         const std::optional<std::string> variant = parsed.initialPosition.isChess960() ? "chess960" : "standard";
         const auto startPosition = chess::Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
         const std::optional<std::string> startFen =

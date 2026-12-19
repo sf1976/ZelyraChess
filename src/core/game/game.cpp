@@ -230,15 +230,20 @@ std::vector<std::string> Game::sanHistory() const {
     return result;
 }
 Status Game::status() const {
-    if (const auto outcome = finalOutcome()) return {*outcome,false,false};
-    if (claim_ && claimActive_ && claimIndex_ == currentIndex())
+    return statusAt(cursor_);
+}
+Status Game::statusAt(std::size_t nodeId) const {
+    if (nodeId >= history_.size()) return {Outcome::Ongoing,false,false};
+    if (const auto outcome = history_[nodeId].finalOutcome) return {*outcome,false,false};
+    if (nodeId == cursor_ && claim_ && claimActive_ && claimIndex_ == currentIndex())
         return {*claim_==DrawClaim::Threefold ? Outcome::ClaimedThreefold : Outcome::ClaimedFiftyMove,false,false};
-    const auto& p=position(); auto moves=p.legalMoves();
+    const auto& p=history_[nodeId].position; auto moves=p.legalMoves();
     if (moves.empty()) return {p.inCheck(p.sideToMove()) ? Outcome::Checkmate : Outcome::Stalemate,false,false};
     if (isInsufficientMaterial(p)) return {Outcome::InsufficientMaterial,false,false};
     if (isLockedPawnBarrier(p) || isBoundedSearchDeadPosition(p,moves)) return {Outcome::DeadPosition,false,false};
     int repetitions=0; auto key=p.repetitionKey();
-    for (const auto node : pathToCurrent()) if (history_[node].position.repetitionKey()==key) ++repetitions;
+    for (auto node = std::optional<std::size_t>{nodeId}; node; node = history_[*node].parent)
+        if (history_[*node].position.repetitionKey()==key) ++repetitions;
     if (p.halfmoveClock()>=150) return {Outcome::SeventyFiveMove,false,false};
     if (repetitions>=5) return {Outcome::FivefoldRepetition,false,false};
     return {Outcome::Ongoing,p.halfmoveClock()>=100,repetitions>=3};

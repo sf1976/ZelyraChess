@@ -1,6 +1,19 @@
 # Changelog
 
-## [0.7.4] - in Arbeit
+## [0.7.5] - in Arbeit
+
+- Engine-gegen-Engine: einstellbare Pause zwischen Zügen von 0 bis 5 Sekunden, bereits beim Spielstart auswählbar und während der Partie änderbar. Anzeigezeit wird nicht von der Schachuhr abgezogen.
+- Zugliste: die Hauptvariante läuft neueste Züge oben und ältere darunter; Weiß und Schwarz bleiben nebeneinander, aktive Halbzüge sind einzeln markiert und Links/Rechts navigiert zurück/vor. Kleine SVG-Figuren zeigen nach der Notation, welche Figur gezogen wurde, falls die Spaltenbreite ausreicht.
+- Schachbrett: zentrierte, quadratische Darstellung skaliert auf die verfügbare Fläche und kann bei schmaleren Docks weiter verkleinert werden.
+- Menü „Ansicht“: alle Docks, die Partie-Werkzeugleiste und die Statusleiste sind ein-/ausblendbar; der Menüstatus folgt den Dock-Sichtbarkeitsschaltern.
+- Die Zugliste kann über den Dock-Schließknopf verborgen und über „Ansicht“ wieder eingeblendet werden. „Hilfe → ZelyraChess im Internet“ öffnet den offiziellen Online-Bereich; die Bezeichnung passt sich der Anwendungssprache an.
+- Beendete Engine-Partien starten die angehaltene Schachuhr nicht erneut. Beim PGN-Teilen wird ein Zeitüberschreitungs-Ergebnis nur für denselben Hauptvarianten-Endknoten ausgegeben; ein Remis durch fehlendes Mattmaterial bleibt ein Remis.
+- Nach Ende der Engine-Partie kann der Match-Modus verlassen werden, um Tabs und Partiehistorie wieder zu verwenden.
+- Fällt eine Engine während der Zugpause einer Engine-Partie aus, wird die Partie lokal fortgesetzt und die Uhr wieder aufgenommen.
+- Engine-Seitenleiste: klare Text-/Pfeilüberschriften klappen Analysegruppen ein und merken den Zustand; Stellungsanalyse bleibt im frischen Profil sichtbar. Beschriftete Hauptaktionen bleiben erhalten.
+- **Partie teilen:** bewusster Upload im Partiemenü mit deutlicher Öffentlichkeitseinwilligung; aktueller Partiebaum wird durch den vorhandenen PGN-Serializer exportiert und asynchron als einziges JSON-Feld `pgn` gesendet. Anfrage auf 32 KiB begrenzt; 422, 429, Netzwerkfehler und ungültige Antworten werden unterschieden. Sichere Viewer-Links lassen sich kopieren oder öffnen. Der aktuelle Game-Core speichert noch keine Kommentare oder bearbeitbaren Metadaten-Tags; diese Grenze ist dokumentiert.
+
+## [0.7.4] - 2026-12-19
 
 - Lokale Syzygy-Tablebases über Fathom (MIT, auf Upstream-Commit gepinnt); WDL/DTZ bleiben getrennt von Engine-Centipawns.
 - Engine-Seitenleiste zeigt asynchron das Ergebnis für die aktuelle Stellung, DTZ, legal geprüften besten Zug und die verfügbare Figurenanzahl.

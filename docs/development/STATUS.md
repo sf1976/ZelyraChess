@@ -1,9 +1,6 @@
-Warning: truncated output (original token count: 18459)
-Total output lines: 288
-
 # Entwicklungsstand
 
-Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.3).** Releases: [v0.1.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.1.0) · [v0.2.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.2.0) · [v0.3.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.0) · [v0.3.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.1) · [v0.3.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.2) · [v0.3.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.3) · [v0.4.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.0) · [v0.4.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.1) · [v0.4.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.2) · [v0.4.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.4.3) · [v0.5.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.0) · [v0.5.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.1) · [v0.5.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.2) · [v0.5.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.3) · [v0.5.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.4) · [v0.6.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.0) · [v0.6.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.1) · [v0.6.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2) · [v0.6.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.3) · [v0.6.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.4) · [v0.6.5](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.5) · [v0.7.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.0) · [v0.7.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.1) · [v0.7.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.2) · [v0.7.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.3). Releaseworkflow [50501547672](https://github.com/sf1976/ZelyraChess/actions/runs/50501547672) bestand Debug, Release, Core-/GUI-Sanitizer, Fuzzing, Wayland und Publish.
+Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.4).** GitHub Actions [50506865976](https://github.com/sf1976/ZelyraChess/actions/runs/50506865976) bestand Debug, Release, Core-/GUI-Sanitizer, Fuzzing, Wayland und Publish. Ältere Releases: [v0.1.0–v0.7.3](https://github.com/sf1976/ZelyraChess/releases). GitHub stellt Quellcodearchive bereit, keine vorgebauten Binärpakete.
 
 ## Verifizierter Stand – Release v0.7.3
 
@@ -13,13 +10,28 @@ Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.3](https://github.c
 - Lokal verifiziert: Release CTest 41/41 und Debug CTest 40/40; GUI-Responsive-/Sprache-/Editor-Tests bestanden; 549 deutsche Übersetzungen; aktuelle Screenshots hell, dunkel und Editor. Optionaler SAN-Differentialtest war lokal nicht registriert (`python-chess` fehlte), lief jedoch in GitHub CI.
 - GitHub Actions [50501547672](https://github.com/sf1976/ZelyraChess/actions/runs/50501547672) bestand Debug, Release, Core- und GUI-Sanitizer, Fuzzing, Wayland und Publish. [v0.7.3 veröffentlicht](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.3); GitHub stellt Quellcodearchive bereit, keine vorgebauten Binärpakete.
 
-## In Arbeit – Release v0.7.4
+## Verifizierter Stand – Release v0.7.4
 
-- 0.7.4 implementiert lokale Syzygy-WDL/DTZ mit 50-/75-Züge-Kontext, regelgeprüftem Zugvorschlag und nicht blockierender Anzeige in der Engine-Seitenleiste.
-- Einbindung vorbereitet: Fathom MIT, Upstream-Commit `c9c6fef0dddc05d2e242c183acf5833149ab676d`; kleine KQvK-Referenzfixtures sind samt Herkunft und SHA-256 dokumentiert.
-- Architekturentscheidung [ADR-0021](../architecture/decisions/ADR-0021-syzygy-probing.md) legt C-Adapter, Threadserialisierung und fehlende Chess960-Unterstützung fest.
-- Lokal verifiziert (Linux Mint 22.3, GCC 13.3, Qt 6.4.2, SQLite 3.45.1): Release CTest **42/42** (83,05 s), Debug **41/41** (69,93 s), Core-ASan/UBSan **26/26** (147,84 s), GUI-ASan/UBSan Tablebase-/Boardtests **2/2** (18,02 s). `python-chess` fehlte; optionaler SAN-Differentialtest wurde lokal nicht registriert.
-- GitHub-CI, Fuzzing, Wayland und Veröffentlichung stehen aus. Noch keine vorgebauten Binärpakete.
+- Lokale Syzygy-WDL/DTZ mit 50-/75-Züge-Kontext, regelgeprüftem Zugvorschlag und nicht blockierender Anzeige in der Engine-Seitenleiste.
+- Fathom MIT ist auf Upstream-Commit `c9c6fef0dddc05d2e242c183acf5833149ab676d` gepinnt; KQvK-Referenzfixtures sind samt Herkunft und SHA-256 dokumentiert.
+- Lokal verifiziert: Release CTest 42/42, Debug 41/41, Core-ASan/UBSan 26/26, GUI-ASan/UBSan 2/2. Optionaler SAN-Differentialtest mangels `python-chess` lokal nicht registriert.
+- GitHub Actions [50506865976](https://github.com/sf1976/ZelyraChess/actions/runs/50506865976) bestand Debug, Release, Core-/GUI-Sanitizer, Fuzzing, Wayland und Publish. [v0.7.4 veröffentlicht](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.4).
+
+## In Arbeit – Release v0.7.5
+
+- Engine-Partien erhalten eine einstellbare, während des Spiels veränderbare Zugpause ohne Verbrauch der Bedenkzeit.
+- Zugliste stellt Hauptvarianten neueste zuerst dar, markiert den aktiven Halbzug und unterstützt Links/Rechts-Navigation. SVG-Figuren hinter der Notation werden nur angezeigt, wenn der Zellplatz reicht.
+- Brett passt seine zentrierte, quadratische Geometrie dynamisch an die verfügbare Fläche an.
+- „Ansicht“ erhält Schalter für alle Docks, Partie-Werkzeugleiste und Statusleiste.
+- Zuglisten-Dock ist per Schließsymbol schließbar und via „Ansicht“ wiederherstellbar. „Hilfe → ZelyraChess im Internet“ öffnet den offiziellen Online-Bereich in der passenden Sprache.
+- Beendete Engine-Partien können die Uhr nicht versehentlich wieder aufnehmen; der Match-Modus kann trotzdem beendet werden, um Tabs und Partiehistorie zu aktivieren. Zeitüberschreitungs-Ergebnis einschließlich Remis wegen fehlendem Mattmaterial wird beim PGN-Teilen nur für den passenden Hauptvarianten-Endknoten übergeben.
+- Bei Engine-Ausfall während der Engine-Zugpause wird lokal weitergespielt und die zuvor pausierte Uhr wieder gestartet; Regressionstest in Debug und Release bestanden.
+- Rechte Analyseleiste erhält einklappbare, klar betitelte Gruppen; die erweiterte Partieanalyse startet eingeklappt, während Stellungsanalyse und beschriftete Hauptaktionen zugänglich bleiben.
+- „Partie teilen …“ im Partiemenü: Upload nur nach expliziter Einwilligung, Warnhinweis auf öffentlichen Link, kanonischer PGN-Serializer für den vollständigen Variantenbaum, asynchrones JSON mit höchstens 32 KiB, Fehlerpfade 422/429/Netzwerk/ungültige Antwort; URL nur HTTPS auf zelyra.eu, danach Kopieren oder Browser. Die aktive Game-Sitzung besitzt derzeit keine Kommentar-/PGN-Tag-Felder; Status siehe `docs/protocols/pgn-sharing.md`.
+- Vollständige lokale Verifikation nach Neubau aller Targets: Debug CTest **42/42** (96,40 s), Release CTest **43/43** (128,87 s einschließlich `perft_deep`, 90,69 s); nach Dock- und Zeitkontrollkorrekturen `board_tests` und `pgn_share_tests` nochmals in Debug und Release bestanden. Builds erfolgreich.
+- Neue `pgn_share_tests` prüfen den PGN-Baum-Roundtrip, JSON mit ausschließlich `pgn`, Anfragegrenze 32 KiB, lokale asynchrone HTTP-Übertragung samt Methode/Pfad/Body sowie erfolgreiche, fehlerhafte und unsichere API-Antworten. Das öffentliche API wurde bewusst nicht angerufen, damit kein öffentlicher Testeintrag entsteht. Optionaler SAN-Differentialtest wurde mangels `python-chess` lokal nicht registriert; GitHub-CI/Wayland/Sanitizer für diesen Arbeitsstand sind noch offen.
+- Unter „Hilfe“ führt „ZelyraChess Online“ zu `https://zelyra.eu/software/zelyrachess`; DE/EN-Aktionsname und Ziel-URL werden im GUI-Test geprüft.
+- Umgebung: Linux Mint 22.3, GCC 13.3, Qt 6.4.2. Übersetzungscompiler erzeugte zuvor 606 vollständig übersetzte Einträge. GitHub CI für den korrigierten Stand läuft noch; erster GitHub-Debuglauf deckte die fehlende Dock-Schließbarkeit auf Qt 6.10 auf. Wayland-/Sanitizerläufe offen.
 
 ## Verifizierter Stand – Release v0.7.2
 
@@ -28,11 +40,11 @@ Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.3](https://github.c
 - Grenzen: je Import eine Standard-PGN-Datei mit Varianten; Repertoiredateien werden noch nicht dauerhaft gespeichert. Die Gegnervorbereitung enthält keine Enginebewertung, Namensalias-Normalisierung oder Chess960-Unterstützung. Keine vorgebauten Binärpakete.
 - Lokal verifiziert (Linux Mint 22.3, GCC 13.3, Qt 6.4.2, SQLite 3.45.1): Release-Build erfolgreich; CTest **41/41** einschließlich `perft_deep` (Suite 121,24 s; `perft_deep` 81,41 s). Debug-Suite **40/40** und Core ASan/UBSan **2/2** wurden zuvor während der Feature-Verifikation ausgeführt. Deutsche Übersetzungen: 515 vollständig.
 - GitHub Actions Release-Run [50489983930](https://github.com/sf1976/ZelyraChess/actions/runs/50489983930) bestand Debug, Release, Sanitizer, Fuzzing und Publish. [v0.7.2 veröffentlicht](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.2); das Release enthält Quellcodearchive und keine Binärpakete.
-- Nächster Schritt: GitHub-CI und Wayland prüfen, danach 0.7.4 veröffentlichen; anschließend folgt 0.7.5 mit dem lokalen GitHub-Updater. Hardware- und Datenbank-Performanceprüfungen bleiben wie beschlossen für den Roadmap-Abschlusspunkt zurückgestellt.
+- Hardware- und Datenbank-Performanceprüfungen bleiben wie beschlossen für den Roadmap-Abschlusspunkt zurückgestellt.
 
 ## Verifizierter Stand – Release v0.7.1
 
-- Die Mindest- und erweiterten Funktionskataloge sind in [FEATURE_ROADMAP.md](../FEATURE_ROADMAP.md) und [ADVANCED_FEATURE_ROADMAP.md](../ADVANCED_FEATURE_ROADMAP.md) bis 3.0 eingeordnet. Premove ist als ZC-0.7.5 geplant.
+- Die Mindest- und erweiterten Funktionskataloge sind in [FEATURE_ROADMAP.md](../FEATURE_ROADMAP.md) und [ADVANCED_FEATURE_ROADMAP.md](../ADVANCED_FEATURE_ROADMAP.md) bis 3.0 eingeordnet. Premove ist als ZC-0.7.7 geplant.
 - Roadmap-Audit: 0.1.0–0.6.5 wurden mit dem verifizierten Stand abgeglichen; erledigte Arbeitspakete sind geschlossen. Nicht umgesetzte Erweiterungen wurden in 0.7.9, 1.0.x und 1.4/1.5 verschoben. GitHub-Issues [#1](https://github.com/sf1976/ZelyraChess/issues/1), [#2](https://github.com/sf1976/ZelyraChess/issues/2), [#5](https://github.com/sf1976/ZelyraChess/issues/5) und [#8](https://github.com/sf1976/ZelyraChess/issues/8) sind abgeschlossen; der fehlende öffentliche Datenkatalog und das CC0-Erstanbieterpaket sind als [ZC-0.7.9 / Issue #16](https://github.com/sf1976/ZelyraChess/issues/16) offen.
 
 - Implementiert: Standard-Polyglot-Hash, 16-Byte-Binärdateien lesen/schreiben, Sortier-/Größen-/Zugcodierungsprüfung, legale Buchzugdekodierung und Ergebnisstatistiken aus Sicht der ziehenden Seite. PGN-Hauptlinien lassen sich aggregieren; fehlerhafte PGNs verändern den Baum nicht. Chess960 wird für den Standardhash explizit abgewiesen.

@@ -327,6 +327,9 @@ Das heruntergeladene Archiv bleibt nicht vertrauenswürdig, bis Anbietersignatur
       <source>Game</source>
       <translation>Partie</translation>
     </message>
+    <message><source>Game toolbar</source><translation>Partie-Werkzeugleiste</translation></message>
+    <message><source>Status bar</source><translation>Statusleiste</translation></message>
+    <message><source>Click to show or hide this group.</source><translation>Anklicken, um diese Gruppe ein- oder auszublenden.</translation></message>
     <message>
       <source>New game</source>
       <translation>Neue Partie</translation>
@@ -436,6 +439,7 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>New Chess960 game…</source><translation>Neue Chess960-Partie…</translation></message>
     <message><source>Help</source><translation>Hilfe</translation></message>
     <message><source>Check for updates…</source><translation>Nach Aktualisierungen suchen…</translation></message>
+    <message><source>ZelyraChess Online</source><translation>ZelyraChess im Internet</translation></message>
     <message><source>Checking GitHub for updates…</source><translation>Suche auf GitHub nach Aktualisierungen…</translation></message>
     <message><source>Update check failed</source><translation>Suche nach Aktualisierungen fehlgeschlagen</translation></message>
     <message><source>GitHub could not be reached or returned invalid release data: %1</source><translation>GitHub war nicht erreichbar oder hat ungültige Release-Daten geliefert: %1</translation></message>
@@ -601,6 +605,31 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>The Syzygy position could not be probed.</source><translation>Die Stellung konnte mit Syzygy nicht abgefragt werden.</translation></message>
     <message><source> · available through %1 pieces</source><translation> · verfügbar bis %1 Figuren</translation></message>
     <message><source> · up to %1 pieces</source><translation> · bis zu %1 Figuren</translation></message>
+    <message><source>Move pace</source><translation>Zugtempo</translation></message>
+    <message><source>Pause before each engine turn so you can follow the moves.</source><translation>Pause vor jedem Enginezug, damit du der Partie folgen kannst.</translation></message>
+    <message><source>Pause between moves</source><translation>Pause zwischen den Zügen</translation></message>
+    <message><source>Share game…</source><translation>Partie teilen …</translation></message>
+    <message><source>Share game</source><translation>Partie teilen</translation></message>
+    <message><source>The complete current game, including its moves and variations, will be uploaded to the ZelyraChess PGN viewer.</source><translation>Die aktuelle Partie mit Zügen und Varianten wird an den ZelyraChess-PGN-Viewer hochgeladen.</translation></message>
+    <message><source>Anyone who has the generated link will be able to view the PGN. Only the PGN is sent; no account details or other game data are included. Continue?</source><translation>Alle Personen mit dem erzeugten Link können die PGN ansehen. Es wird nur die PGN übertragen; keine Kontodaten oder sonstigen Partiedaten. Fortfahren?</translation></message>
+    <message><source>Upload PGN</source><translation>PGN hochladen</translation></message>
+    <message><source>Could not share game</source><translation>Partie konnte nicht geteilt werden</translation></message>
+    <message><source>The current game could not be exported as PGN: %1</source><translation>Die aktuelle Partie konnte nicht als PGN exportiert werden: %1</translation></message>
+    <message><source>PGN is too large</source><translation>PGN ist zu groß</translation></message>
+    <message><source>The PGN sharing request exceeds the 32 KiB limit. No data was uploaded.</source><translation>Die Anfrage zum Teilen überschreitet die Grenze von 32 KiB. Es wurden keine Daten hochgeladen.</translation></message>
+    <message><source>Game shared</source><translation>Partie geteilt</translation></message>
+    <message><source>Your game is available at this public link:</source><translation>Die Partie ist unter diesem öffentlichen Link verfügbar:</translation></message>
+    <message><source>Copy link</source><translation>Link kopieren</translation></message>
+    <message><source>Open in browser</source><translation>Im Browser öffnen</translation></message>
+    <message><source>Share link copied to clipboard.</source><translation>Teilen-Link wurde in die Zwischenablage kopiert.</translation></message>
+    <message><source>Could not open link</source><translation>Link konnte nicht geöffnet werden</translation></message>
+    <message><source>The link was created, but no browser could be opened.</source><translation>Der Link wurde erstellt, aber es konnte kein Browser geöffnet werden.</translation></message>
+    <message><source>The PGN viewer could not be reached. Check your internet connection and try again.</source><translation>Der PGN-Viewer ist nicht erreichbar. Prüfe die Internetverbindung und versuche es erneut.</translation></message>
+    <message><source>The server response was unexpectedly large. No share link was accepted.</source><translation>Die Serverantwort war unerwartet groß. Es wurde kein Teilen-Link übernommen.</translation></message>
+    <message><source>The PGN viewer rejected this game (HTTP 422). Check that the game can be represented as valid PGN.</source><translation>Der PGN-Viewer hat die Partie abgelehnt (HTTP 422). Prüfe, ob sie als gültige PGN darstellbar ist.</translation></message>
+    <message><source>The PGN viewer is temporarily rate limiting requests (HTTP 429). Please wait and try again.</source><translation>Der PGN-Viewer begrenzt Anfragen vorübergehend (HTTP 429). Warte kurz und versuche es erneut.</translation></message>
+    <message><source>The PGN viewer returned an HTTP error (%1). Please try again later.</source><translation>Der PGN-Viewer meldet einen HTTP-Fehler (%1). Versuche es später erneut.</translation></message>
+    <message><source>The PGN viewer returned an invalid response or an unsafe link. No link was opened.</source><translation>Der PGN-Viewer hat eine ungültige Antwort oder einen unsicheren Link zurückgegeben. Es wurde kein Link geöffnet.</translation></message>
   </context>
   <context>
     <name>QWidget</name>

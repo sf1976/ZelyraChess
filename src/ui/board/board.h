@@ -3,6 +3,7 @@
 #include "core/notation/san.h"
 #include <QAction>
 #include <QApplication>
+#include <QResizeEvent>
 #include <QInputDialog>
 #include <QKeyEvent>
 #include <QMainWindow>
@@ -28,7 +29,8 @@ class Board : public QWidget {
 public:
     explicit Board(QWidget* parent = nullptr) : Board(*Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"), parent) {}
     explicit Board(Position initial, QWidget* parent = nullptr) : QWidget(parent), game_(std::move(initial)) {
-        setMinimumSize(320, 320);
+        setMinimumSize(240, 240);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         setFocusPolicy(Qt::StrongFocus);
         setAccessibleName(tr("Chessboard"));
         for (char piece : std::string_view("KQRBNPkqrbnp")) {
@@ -52,6 +54,11 @@ public:
     }
     [[nodiscard]] int selectedSquare() const { return selected_; }
     [[nodiscard]] int keyboardSquare() const { return keyboardSquare_; }
+    [[nodiscard]] QRect boardRect() const {
+        const int cell = std::max(0, (std::min(width(), height()) - 20) / 8);
+        const int side = cell * 8;
+        return {(width() - side) / 2, (height() - side) / 2, side, side};
+    }
     void setGameChangedHandler(std::function<void()> handler) { gameChanged_ = std::move(handler); }
     void loadGame(Game game) {
         ++sessionGeneration_;
@@ -153,11 +160,16 @@ public:
     }
     void dark(bool enabled) { dark_ = enabled; update(); }
 protected:
+    void resizeEvent(QResizeEvent* event) override {
+        QWidget::resizeEvent(event);
+        update();
+    }
     void paintEvent(QPaintEvent*) override {
         QPainter p(this); p.setRenderHint(QPainter::Antialiasing);
-        const int size = std::max(0, std::min(width(), height()) - 20), cell = size / 8;
+        const QRect square = boardRect();
+        const int cell = square.width() / 8;
         if (cell <= 0) return;
-        const int ox = (width() - cell * 8) / 2, oy = (height() - cell * 8) / 2;
+        const int ox = square.x(), oy = square.y();
         const QRectF boardRect(ox, oy, cell * 8, cell * 8);
         p.setPen(Qt::NoPen);
         p.setBrush(QColor(0, 0, 0, dark_ ? 80 : 34));
@@ -210,7 +222,8 @@ protected:
     }
     void mousePressEvent(QMouseEvent* event) override {
         if (event->button() != Qt::LeftButton) return;
-        const int cell = (std::min(width(), height()) - 20) / 8;
+        const QRect square = boardRect();
+        const int cell = square.width() / 8;
         if (cell <= 0) return;
         if (game_.status().outcome != Outcome::Ongoing) {
             selected_ = -1; dragging_ = false; dragEnabled_ = false;
@@ -221,7 +234,7 @@ protected:
         dragPos_ = dragStart_;
         dragging_ = false;
         dragEnabled_ = true;
-        const int ox = (width() - cell * 8) / 2, oy = (height() - cell * 8) / 2;
+        const int ox = square.x(), oy = square.y();
         const int x = static_cast<int>(event->position().x()) - ox, y = static_cast<int>(event->position().y()) - oy;
         if (x < 0 || y < 0 || x >= cell * 8 || y >= cell * 8) return;
         const int col = x / cell, row = y / cell, sq = (flipped_ ? row : 7 - row) * 8 + (flipped_ ? 7 - col : col);
@@ -282,9 +295,10 @@ protected:
             update();
             return;
         case Qt::Key_Space: case Qt::Key_Return: case Qt::Key_Enter: {
-            const int cell = (std::min(width(), height()) - 20) / 8;
+            const QRect square = boardRect();
+            const int cell = square.width() / 8;
             if (cell <= 0) return;
-            const int ox = (width() - cell * 8) / 2, oy = (height() - cell * 8) / 2;
+            const int ox = square.x(), oy = square.y();
             const int col = flipped_ ? 7 - file : file, row = flipped_ ? rank : 7 - rank;
             const QPointF point(ox + col * cell + cell / 2, oy + row * cell + cell / 2);
             QMouseEvent click(QEvent::MouseButtonPress, point, mapToGlobal(point.toPoint()), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);

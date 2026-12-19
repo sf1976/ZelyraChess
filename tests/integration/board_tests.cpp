@@ -826,13 +826,15 @@ private slots:
             const auto readable = [dialog](const QStringList& names) {
                 for (const auto& name : names) {
                     auto* selection = dialog->findChild<QComboBox*>(name);
-                    if (!selection || selection->minimumHeight() < 44 || selection->font().pointSizeF() < 12.0)
+                    if (!selection || selection->minimumHeight() < 52 || selection->font().pointSizeF() < 14.0 ||
+                        selection->view()->font().pointSizeF() < 14.0)
                         return false;
                 }
                 return true;
             };
             choices.at(1)->click();
-            humanSelectorsReadable = readable({QStringLiteral("humanEngineChoice"), QStringLiteral("humanSideChoice")});
+            humanSelectorsReadable = readable({QStringLiteral("newGameVariant"), QStringLiteral("newGameTimeControl"),
+                QStringLiteral("humanEngineChoice"), QStringLiteral("humanSideChoice")});
             choices.at(2)->click();
             matchSelectorsReadable = readable({QStringLiteral("whiteMatchEngine"), QStringLiteral("blackMatchEngine")});
             dialog->reject();

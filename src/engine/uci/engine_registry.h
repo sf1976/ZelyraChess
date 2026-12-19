@@ -53,6 +53,7 @@ inline QVector<EngineProfile> detectInstalledEngines(const QStringList& extraSea
     struct Candidate { const char* displayName; const char* binary; QStringList args; };
     const QVector<Candidate> candidates = {
         {"Stockfish", "stockfish", {}},
+        {"Fairy-Stockfish", "fairy-stockfish", {}},
         {"GNU Chess (UCI)", "gnuchess", {QStringLiteral("--uci")}},
         {"Leela Chess Zero", "lc0", {}},
         {"Berserk", "berserk", {}},

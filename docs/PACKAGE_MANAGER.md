@@ -1,0 +1,33 @@
+# Datenpaketverwaltung
+
+**Status:** 0.6.5 in Arbeit. Manifest-v1-Validierung, Quelllizenzabgleich, lesende ZIP-Archivprüfung, abbrechbare Extraktion, strikter PGN-Import in eine neue SQLite-Datenbank, versionierter lokaler Paketstore, lokaler Ed25519-Vertrauensschlüsselspeicher, Recovery von Crash-Zuständen, Katalogschema/-parser, HTTPS-Download-Backend, Katalogbrowser in der Oberfläche und Verwaltung installierter Versionen sind implementiert. Der Katalog ist nutzerkonfiguriert; ein vom Projekt signierter Erstanbieter-Katalog und ein öffentlich signiertes Datenpaket sind mangels eingerichteter Release-Schlüsselhoheit noch nicht enthalten. Der Bestand wird nach abgeschlossenem Import, Spielzahlvergleich und SQLite-Integritätsprüfung registriert.
+
+## Oberfläche
+
+Im Datei-Menü gibt es „Datenpaket installieren…“, „Datenpaketkatalog durchsuchen…“, „Installierte Datenpakete verwalten…“, „Schlüssel eines Datenpaket-Anbieters vertrauen…“ und „Vertrauen in Anbieterschlüssel widerrufen…“. Ein `.zcp`-Import läuft in einem abbrechbaren Hintergrundjob; nach Erfolg wird die aktive Datenbank im bestehenden Datenbankmenü ausgewählt. Vor dem Installieren muss ein öffentlicher Schlüssel separat geladen und sein angezeigter Fingerprint mit dem unabhängig veröffentlichten Anbieterwert abgeglichen werden. Der Katalogbrowser lädt einen HTTPS-Katalog nach Nutzeraktion; Paketversionen lassen sich nach Integritätsprüfung aktivieren oder nach Bestätigung entfernen. Ein offizieller ZelyraChess-Katalog ist noch nicht veröffentlicht.
+
+## Zustandsmodell
+
+Der bisher implementierte Offlinepfad ist `Verifying → Extracting → Importing → Finalizing → Promoted → Registered`. Fehler oder Abbruch vor Promotion räumen privates Staging auf. Erst nach SQLite-Integritätsprüfung wird die Datenbank per Verzeichnisumbenennung in ihren versionsgebundenen Zielpfad verschoben und danach die Registry atomar ersetzt. Beim nächsten Store-Zugriff stellt Recovery vor Registry-Commit verschobene Pakete wieder her und bereinigt nach 24 Stunden verwaiste Staging-, Promotions- und bestätigte Trash-Ordner. Eine automatische Recovery beim Programmstart selbst ist noch nicht eingerichtet.
+
+## Sicherheit und Datenschutz
+
+- Download erfolgt nur nach Nutzeraktion; Katalogabfrage ist optional.
+- HTTPS-Transport schützt den Kanal, aber die kryptografische Manifest-Signatur ist die Vertrauenswurzel.
+- Dateien werden gestreamt, auf Größenlimits geprüft und niemals über Shell aufgerufen. Extraktion nutzt ein neu angelegtes privates Staging, atomare Einzelfiles und prüft beim Schreiben Hash und CRC erneut; Abbruch entfernt das gesamte Staging.
+- Untrusted archive paths, Symlinks, Dateiüberschreibungen und Dekompressionsbomben werden abgewiesen.
+- Jedes installierte Paket erhält eine eigene Datenbank oder ein klar isoliertes Paket-Volume. Benutzerdateien werden nicht gelöscht oder überschrieben.
+- Downloadcache, Paketquellen und öffentliche Schlüssel sind getrennt konfiguriert; keine Zugangsdaten sind für öffentliche Pakete nötig.
+- Die API verlangt unabhängig bezogene und lokal freigegebene Ed25519-Vertrauensschlüssel. Der Backend-Speicher prüft vor Aufnahme den SHA-256-Fingerprint, schreibt atomar und setzt Dateirechte auf den Eigentümer. Das Datei-Menü bietet Schlüsselaufnahme mit Fingerprintbestätigung und Widerruf. Ein Schlüssel aus dem Paket selbst begründet kein Vertrauen.
+
+## Aktualisierung und Deinstallation
+
+Updates legen eine neue Version in einem getrennten Verzeichnis ab und schalten sie erst nach atomarem Registry-Commit aktiv. Vorversionen bleiben installiert und können nach Integritätsprüfung wieder aktiviert werden. Deinstallation verschiebt das Paket zuerst in einen privaten Trash-Pfad, committet die Registryänderung und löscht anschließend die Dateien. Recovery läuft beim nächsten Store-Listing oder bei einer Installation: vor Commit verschobene aktive Versionen werden zurückgestellt; bestätigter Trash sowie verwaistes Staging und vollständige unregistrierte Promotions werden nach 24 Stunden entfernt. Die GUI erlaubt die Aktivierung inaktiver Vorversionen und die bestätigte Entfernung inaktiver Versionen; aktuell ausgewählte oder analysierte Datenbanken werden geschützt.
+
+## Offline
+
+Der Import lokaler `.zcp`-Dateien funktioniert ohne Katalogzugriff. Signaturprüfung bleibt aktiv; unbekannte Signierer werden abgewiesen. Öffentliche Schlüssel können über die Oberfläche eingespielt werden, sofern ihr SHA-256-Fingerprint unabhängig bezogen und bestätigt wird. Ein optionaler Katalog kann über eine vom Nutzer eingegebene HTTPS-Adresse geladen werden; ein offizieller ZelyraChess-Katalog ist noch nicht eingerichtet.
+
+## Katalogschema v1
+
+Das Katalogschema ist in `config/package-catalog-v1.schema.json` definiert. Kataloge werden als untrusted Discovery-Metadaten behandelt; ausschließlich HTTPS-URLs ohne Zugangsdaten/Fragmente werden akzeptiert. Dokumentgröße, Eintragszahl, Textfelder, SemVer, Archivgröße, HTTPS-URL, SHA-256 und Spielzahl sind begrenzt und validiert. Der Download schreibt in eine temporäre Datei und committet sie erst nach exakter Größen- und SHA-256-Prüfung. Qt-TLS-Peerprüfung bleibt aktiviert; Weiterleitungen sind auf fünf HTTPS-Ziele begrenzt. Das Laden des Katalogs oder Pakets geschieht nur nach Nutzeraktion. Vor Installation bleiben lokal bestätigter Ed25519-Schlüssel, Manifest-Quellen-/Lizenzprüfung, Archivprüfung und PGN-Validierung zwingend.

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "id": "lichess-games",
+      "name": "Lichess rated games and variants",
+      "officialUrl": "https://database.lichess.org/",
+      "licenseUrl": "https://database.lichess.org/",
+      "licenseSpdx": "CC0-1.0",
+      "checkedAt": "2026-12-19",
+      "redistribution": "approved",
+      "conditions": []
+    },
+    {
+      "id": "lichess-puzzles",
+      "name": "Lichess puzzle database",
+      "officialUrl": "https://database.lichess.org/",
+      "licenseUrl": "https://database.lichess.org/#puzzles",
+      "licenseSpdx": "CC0-1.0",
+      "checkedAt": "2026-12-19",
+      "redistribution": "approved",
+      "conditions": []
+    },
+    {
+      "id": "lichess-openings",
+      "name": "Lichess opening names",
+      "officialUrl": "https://github.com/lichess-org/chess-openings",
+      "licenseUrl": "https://github.com/lichess-org/chess-openings/blob/master/README.md",
+      "licenseSpdx": "CC0-1.0",
+      "checkedAt": "2026-12-19",
+      "redistribution": "approved",
+      "conditions": []
+    },
+    {
+      "id": "lichess-broadcasts",
+      "name": "Lichess Broadcasts",
+      "officialUrl": "https://database.lichess.org/",
+      "licenseUrl": "https://database.lichess.org/",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "checkedAt": "2026-12-17",
+      "redistribution": "conditional",
+      "conditions": [
+        "Attribute the Lichess Broadcast source and preserve required attribution details.",
+        "Distribute adapted database content under CC-BY-SA-4.0 and include its license text."
+      ]
+    }
+  ]
+}

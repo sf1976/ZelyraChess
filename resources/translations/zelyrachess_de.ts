@@ -4,6 +4,105 @@
     <name>QObject</name>
     <message><source>Continuous</source><translation>Fortlaufend</translation></message>
     <message><source>Time control…</source><translation>Bedenkzeit…</translation></message>
+    <message><source>Database</source><translation>Datenbank</translation></message>
+    <message><source>File</source><translation>Datei</translation></message>
+    <message><source>Exit</source><translation>Beenden</translation></message>
+    <message><source>Install data package…</source><translation>Datenpaket installieren…</translation></message>
+    <message><source>Browse package catalog…</source><translation>Datenpaketkatalog durchsuchen…</translation></message>
+    <message><source>Manage installed data packages…</source><translation>Installierte Datenpakete verwalten…</translation></message>
+    <message><source>Reading installed packages…</source><translation>Installierte Datenpakete werden gelesen…</translation></message>
+    <message><source>Could not read installed packages</source><translation>Installierte Datenpakete konnten nicht gelesen werden</translation></message>
+    <message><source>Installed packages</source><translation>Installierte Datenpakete</translation></message>
+    <message><source>No data packages are installed.</source><translation>Es sind keine Datenpakete installiert.</translation></message>
+    <message><source>Select a package version:</source><translation>Wähle eine Paketversion:</translation></message>
+    <message><source> [active]</source><translation> [aktiv]</translation></message>
+    <message><source>Package version</source><translation>Paketversion</translation></message>
+    <message><source>Choose an action:</source><translation>Wähle eine Aktion:</translation></message>
+    <message><source>Activate selected version</source><translation>Ausgewählte Version aktivieren</translation></message>
+    <message><source>Remove selected version</source><translation>Ausgewählte Version entfernen</translation></message>
+    <message><source>Database analysis running</source><translation>Datenbankanalyse läuft</translation></message>
+    <message><source>Wait for database analysis to finish before removing this package.</source><translation>Warte vor dem Entfernen dieses Pakets, bis die Datenbankanalyse abgeschlossen ist.</translation></message>
+    <message><source>Package database is selected</source><translation>Paketdatenbank ist ausgewählt</translation></message>
+    <message><source>Select another database before removing this package version.</source><translation>Wähle vor dem Entfernen dieser Paketversion eine andere Datenbank aus.</translation></message>
+    <message><source>Remove package version?</source><translation>Paketversion entfernen?</translation></message>
+    <message><source>Remove %1 version %2 from this computer?</source><translation>%1 Version %2 von diesem Computer entfernen?</translation></message>
+    <message><source>Removing package version…</source><translation>Paketversion wird entfernt…</translation></message>
+    <message><source>Checking package database…</source><translation>Paketdatenbank wird geprüft…</translation></message>
+    <message><source>Package operation failed</source><translation>Paketaktion fehlgeschlagen</translation></message>
+    <message><source>Package version removed.</source><translation>Paketversion entfernt.</translation></message>
+    <message><source>Package version activated.</source><translation>Paketversion aktiviert.</translation></message>
+    <message><source>Package operation warning</source><translation>Warnung bei Paketaktion</translation></message>
+    <message><source>Open package catalog</source><translation>Datenpaketkatalog öffnen</translation></message>
+    <message><source>Catalog HTTPS address:</source><translation>HTTPS-Adresse des Katalogs:</translation></message>
+    <message><source>Invalid catalog address</source><translation>Ungültige Katalogadresse</translation></message>
+    <message><source>Catalog URL must use HTTPS and may not include credentials or a fragment.</source><translation>Die Katalogadresse muss HTTPS verwenden und darf keine Zugangsdaten oder Fragmente enthalten.</translation></message>
+    <message><source>Loading package catalog…</source><translation>Datenpaketkatalog wird geladen…</translation></message>
+    <message><source>Canceling catalog request…</source><translation>Katalogabfrage wird abgebrochen…</translation></message>
+    <message><source>Could not load package catalog</source><translation>Datenpaketkatalog konnte nicht geladen werden</translation></message>
+    <message><source>Package catalog</source><translation>Datenpaketkatalog</translation></message>
+    <message><source>This catalog contains no packages.</source><translation>Dieser Katalog enthält keine Pakete.</translation></message>
+    <message><source>Select a package to download:</source><translation>Wähle ein Datenpaket zum Herunterladen:</translation></message>
+    <message><source>Publisher: %1
+License: %2
+Games: %3
+Download size: %4 MiB
+
+The downloaded archive is still untrusted until its publisher signature and source license are verified.</source><translation>Anbieter: %1
+Lizenz: %2
+Partien: %3
+Downloadgröße: %4 MiB
+
+Das heruntergeladene Archiv bleibt nicht vertrauenswürdig, bis Anbietersignatur und Datenquellenlizenz geprüft wurden.</translation></message>
+    <message><source>Download package?</source><translation>Datenpaket herunterladen?</translation></message>
+    <message><source>Package download unavailable</source><translation>Datenpaketdownload nicht verfügbar</translation></message>
+    <message><source>Could not create the package download cache.</source><translation>Der Download-Zwischenspeicher konnte nicht erstellt werden.</translation></message>
+    <message><source>Downloading %1…</source><translation>%1 wird heruntergeladen…</translation></message>
+    <message><source>Canceling package download…</source><translation>Datenpaketdownload wird abgebrochen…</translation></message>
+    <message><source>Package download failed</source><translation>Datenpaketdownload fehlgeschlagen</translation></message>
+    <message><source>Downloaded package size changed before installation.</source><translation>Die Größe des heruntergeladenen Pakets hat sich vor der Installation geändert.</translation></message>
+    <message><source>Downloaded %1 of %2 MiB</source><translation>%1 von %2 MiB heruntergeladen</translation></message>
+    <message><source>Trust package publisher key…</source><translation>Schlüssel eines Datenpaket-Anbieters vertrauen…</translation></message>
+    <message><source>Revoke package publisher key…</source><translation>Vertrauen in Anbieterschlüssel widerrufen…</translation></message>
+    <message><source>Trust package publisher key</source><translation>Schlüssel eines Datenpaket-Anbieters vertrauen</translation></message>
+    <message><source>ZelyraChess publisher keys (*.zkey *.json);;All files (*)</source><translation>ZelyraChess-Anbieterschlüssel (*.zkey *.json);;Alle Dateien (*)</translation></message>
+    <message><source>Invalid publisher key</source><translation>Ungültiger Anbieterschlüssel</translation></message>
+    <message><source>Publisher key storage unavailable</source><translation>Speicher für Anbieterschlüssel nicht verfügbar</translation></message>
+    <message><source>A writable application data directory is not available.</source><translation>Es ist kein beschreibbares Anwendungsdatenverzeichnis verfügbar.</translation></message>
+    <message><source>The publisher key file could not be read or is too large.</source><translation>Die Anbieterschlüsseldatei kann nicht gelesen werden oder ist zu groß.</translation></message>
+    <message><source>The file must contain a keyId and a raw 32-byte Ed25519 publicKey in Base64.</source><translation>Die Datei muss eine keyId und einen rohen 32-Byte-Ed25519-publicKey in Base64 enthalten.</translation></message>
+    <message><source>Confirm publisher fingerprint</source><translation>Fingerabdruck des Anbieters bestätigen</translation></message>
+    <message><source>Compare the fingerprint with the publisher's independent value. Key %1: %2. Enter the exact fingerprint to continue:</source><translation>Vergleiche den Fingerabdruck mit der unabhängigen Angabe des Anbieters. Schlüssel %1: %2. Gib den exakten Fingerabdruck ein, um fortzufahren:</translation></message>
+    <message><source>Publisher key not trusted</source><translation>Anbieterschlüssel wurde nicht vertraut</translation></message>
+    <message><source>Trusted package publisher key %1</source><translation>Dem Datenpaket-Anbieterschlüssel %1 wird vertraut</translation></message>
+    <message><source>Package publisher keys</source><translation>Datenpaket-Anbieterschlüssel</translation></message>
+    <message><source>No publisher keys are trusted.</source><translation>Keinem Anbieterschlüssel wird vertraut.</translation></message>
+    <message><source>Revoke publisher key</source><translation>Anbieterschlüssel widerrufen</translation></message>
+    <message><source>Choose a trusted publisher key to revoke:</source><translation>Wähle einen vertrauten Anbieterschlüssel zum Widerrufen:</translation></message>
+    <message><source>Packages signed with %1 will no longer be accepted. Continue?</source><translation>Pakete mit Signatur von %1 werden nicht mehr akzeptiert. Fortfahren?</translation></message>
+    <message><source>Could not revoke publisher key</source><translation>Anbieterschlüssel konnte nicht widerrufen werden</translation></message>
+    <message><source>Revoked package publisher key %1</source><translation>Das Vertrauen in Anbieterschlüssel %1 wurde widerrufen</translation></message>
+    <message><source>Install data package</source><translation>Datenpaket installieren</translation></message>
+    <message><source>Package storage unavailable</source><translation>Datenpaketspeicher nicht verfügbar</translation></message>
+    <message><source>ZelyraChess data packages (*.zcp);;All files (*)</source><translation>ZelyraChess-Datenpakete (*.zcp);;Alle Dateien (*)</translation></message>
+    <message><source>Could not load trusted publisher keys</source><translation>Vertraute Anbieterschlüssel konnten nicht geladen werden</translation></message>
+    <message><source>No trusted publisher keys</source><translation>Keine vertrauten Anbieterschlüssel</translation></message>
+    <message><source>First use Trust package publisher key… and verify its fingerprint through the publisher's independent channel.</source><translation>Wähle zuerst „Schlüssel eines Datenpaket-Anbieters vertrauen…“ und prüfe den Fingerabdruck über einen unabhängigen Kanal des Anbieters.</translation></message>
+    <message><source>Data source registry unavailable</source><translation>Datenquellenregister nicht verfügbar</translation></message>
+    <message><source>The reviewed data source registry could not be loaded.</source><translation>Das geprüfte Datenquellenregister konnte nicht geladen werden.</translation></message>
+    <message><source>Data source registry invalid</source><translation>Datenquellenregister ungültig</translation></message>
+    <message><source>Verifying and installing package…</source><translation>Datenpaket wird geprüft und installiert…</translation></message>
+    <message><source>Verifying package…</source><translation>Datenpaket wird geprüft…</translation></message>
+    <message><source>Extracting package files…</source><translation>Datenpaketdateien werden entpackt…</translation></message>
+    <message><source>Importing games: %1 of %2</source><translation>Partien werden importiert: %1 von %2</translation></message>
+    <message><source>Finalizing package installation…</source><translation>Datenpaketinstallation wird abgeschlossen…</translation></message>
+    <message><source>Canceling package installation…</source><translation>Datenpaketinstallation wird abgebrochen…</translation></message>
+    <message><source>Data package installed.</source><translation>Datenpaket installiert.</translation></message>
+    <message><source>Package installed with a warning</source><translation>Datenpaket mit Warnung installiert</translation></message>
+    <message><source>Package installation failed</source><translation>Datenpaketinstallation fehlgeschlagen</translation></message>
+    <message><source>Add database to library…</source><translation>Datenbank zur Sammlung hinzufügen…</translation></message>
+    <message><source>Add database to library</source><translation>Datenbank zur Sammlung hinzufügen</translation></message>
+    <message><source>Remove selected database from library</source><translation>Ausgewählte Datenbank aus der Sammlung entfernen</translation></message>
+    <message><source>Selected database: %1</source><translation>Ausgewählte Datenbank: %1</translation></message>
     <message><source>Play against engine…</source><translation>Gegen Engine spielen…</translation></message>
     <message><source>Engine vs. engine…</source><translation>Engine gegen Engine…</translation></message>
     <message><source>Stop engine match</source><translation>Engine-Partie stoppen</translation></message>
@@ -337,7 +436,7 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>New Chess960 game…</source><translation>Neue Chess960-Partie…</translation></message>
     <message><source>Help</source><translation>Hilfe</translation></message>
     <message><source>About ZelyraChess</source><translation>Über ZelyraChess</translation></message>
-    <message><source>Version %1 (GPL-3.0-only)</source><translation>Version %1 (Lizenz: GPL-3.0-only)</translation></message>
+    <message><source>Version %1 (GPL-3.0-or-later)</source><translation>Version %1 (Lizenz: GPL-3.0-or-later)</translation></message>
     <message><source>Evaluation graph</source><translation>Bewertungsgraph</translation></message>
     <message><source>Shows recorded engine evaluations along the selected game line. Click a point to select its position.</source><translation>Zeigt gespeicherte Engine-Bewertungen entlang der ausgewählten Partievariante. Klicke auf einen Punkt, um die zugehörige Stellung auszuwählen.</translation></message>
     <message><source>White +</source><translation>Weiß +</translation></message>
@@ -404,6 +503,47 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Scharnagl position (0–959):</source><translation>Scharnagl-Aufstellung (0–959):</translation></message>
     <message><source>This engine does not advertise UCI_Chess960.</source><translation>Diese Engine meldet keine UCI_Chess960-Unterstützung.</translation></message>
     <message><source>The selected engine does not support Chess960.</source><translation>Die ausgewählte Engine unterstützt Chess960 nicht.</translation></message>
+
+    <message><source>The selected engine could not be started.</source><translation>Die ausgewählte Engine konnte nicht gestartet werden.</translation></message>
+    <message><source>Manage engines</source><translation>Engines verwalten</translation></message>
+    <message><source>Your chess engines</source><translation>Deine Schach-Engines</translation></message>
+    <message><source>Engines run locally on your computer. Add a UCI engine or install Fairy-Stockfish from your system package manager.</source><translation>Engines laufen lokal auf deinem Rechner. Füge eine UCI-Engine hinzu oder installiere Fairy-Stockfish über die Systempaketverwaltung.</translation></message>
+    <message><source>Add engine from file…</source><translation>Engine aus Datei hinzufügen…</translation></message>
+    <message><source>Install Fairy-Stockfish</source><translation>Fairy-Stockfish installieren</translation></message>
+    <message><source>No engines found yet. Add a UCI-compatible engine to get started.</source><translation>Noch keine Engines gefunden. Füge eine UCI-kompatible Engine hinzu.</translation></message>
+    <message><source>Fairy-Stockfish is installed and ready to use.</source><translation>Fairy-Stockfish ist installiert und einsatzbereit.</translation></message>
+    <message><source>Automatic installation is available on Debian and Ubuntu systems with PolicyKit. You can still add any local UCI engine manually.</source><translation>Die automatische Installation ist auf Debian- und Ubuntu-Systemen mit PolicyKit verfügbar. Du kannst jede lokale UCI-Engine auch manuell hinzufügen.</translation></message>
+    <message><source>Requesting system authorization and installing Fairy-Stockfish…</source><translation>Systemberechtigung wird angefordert und Fairy-Stockfish installiert…</translation></message>
+    <message><source>Fairy-Stockfish installed. It is now available in new-game and engine-match setup.</source><translation>Fairy-Stockfish wurde installiert und ist jetzt in der Partie- und Engine-Partie-Auswahl verfügbar.</translation></message>
+    <message><source>Engine installation was not completed. %1</source><translation>Die Engine-Installation wurde nicht abgeschlossen. %1</translation></message>
+    <message><source>Could not start the system package installer.</source><translation>Die Systempaketverwaltung konnte nicht gestartet werden.</translation></message>
+    <message><source>ZELYRACHESS  /  GAME STUDIO</source><translation>ZELYRACHESS  /  PARTIESTUDIO</translation></message>
+    <message><source>Set up your next game</source><translation>Richte deine nächste Partie ein</translation></message>
+    <message><source>Choose how you want to play. Your settings are ready as soon as the board opens.</source><translation>Wähle, wie du spielen möchtest. Deine Partie startet direkt mit diesen Einstellungen.</translation></message>
+    <message><source>Two players at this computer.</source><translation>Zwei Personen spielen an diesem Rechner.</translation></message>
+    <message><source>Play an engine</source><translation>Gegen eine Engine</translation></message>
+    <message><source>Choose your color and the engine&#x27;s strength.</source><translation>Wähle deine Farbe und die Spielstärke der Engine.</translation></message>
+    <message><source>Let two installed engines play a complete game.</source><translation>Lass zwei installierte Engines eine vollständige Partie spielen.</translation></message>
+    <message><source>Game settings</source><translation>Partieeinstellungen</translation></message>
+    <message><source>Standard chess</source><translation>Standardschach</translation></message>
+    <message><source>Chess960</source><translation>Chess960</translation></message>
+    <message><source>Position</source><translation>Stellung</translation></message>
+    <message><source>Variant</source><translation>Variante</translation></message>
+    <message><source>No UCI engines found</source><translation>Keine UCI-Engines gefunden</translation></message>
+    <message><source>You against an engine</source><translation>Du gegen eine Engine</translation></message>
+    <message><source>Play White</source><translation>Weiß spielen</translation></message>
+    <message><source>Play Black</source><translation>Schwarz spielen</translation></message>
+    <message><source>Random color</source><translation>Zufällige Farbe</translation></message>
+    <message><source>Your color</source><translation>Deine Farbe</translation></message>
+    <message><source>Playing strength</source><translation>Spielstärke</translation></message>
+    <message><source>Engine skill and Elo controls are used when supported. Other engines receive a matching search limit.</source><translation>Wenn verfügbar, werden die Optionen für Spielstärke und Elo der Engine verwendet. Andere Engines erhalten passende Suchlimits.</translation></message>
+    <message><source>Engine against engine</source><translation>Engine gegen Engine</translation></message>
+    <message><source>With no clock, the strength slider limits search depth. Time controls manage both engines&#x27; clocks.</source><translation>Ohne Uhr begrenzt der Regler die Suchtiefe. Mit Bedenkzeit werden die Uhren beider Engines gesteuert.</translation></message>
+    <message><source>Manage or install engines…</source><translation>Engines verwalten oder installieren…</translation></message>
+    <message><source>Start game</source><translation>Partie starten</translation></message>
+    <message><source>Add or install a UCI engine before starting an engine game.</source><translation>Füge eine UCI-Engine hinzu oder installiere sie, bevor du gegen eine Engine spielst.</translation></message>
+    <message><source>Install or add at least one UCI engine before starting an engine match.</source><translation>Installiere oder füge mindestens eine UCI-Engine hinzu, bevor du eine Engine-Partie startest.</translation></message>
+    <message><source>Engine-versus-engine games currently use standard chess. Choose Standard chess to continue.</source><translation>Engine-Partien verwenden derzeit Standardschach. Wähle zum Fortfahren Standardschach.</translation></message>
   </context>
   <context>
     <name>QWidget</name>
@@ -578,6 +718,7 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Edit position…</source><translation>Stellung bearbeiten…</translation></message>
     <message><source>Copy FEN</source><translation>FEN kopieren</translation></message>
     <message><source>Paste FEN</source><translation>FEN einfügen</translation></message>
+    <message><source>Engine log</source><translation>Engine-Protokoll</translation></message>
     <message><source>Position FEN</source><translation>Stellungs-FEN</translation></message>
     <message><source>FEN (piece placement, turn, castling, en passant, and move counters):</source><translation>FEN (Figuren, Zugrecht, Rochade, en passant und Zugzähler):</translation></message>
     <message><source>Position FEN copied to clipboard.</source><translation>Stellungs-FEN in die Zwischenablage kopiert.</translation></message>
@@ -587,5 +728,41 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Restore game tab?</source><translation>Partie-Tab wiederherstellen?</translation></message>
     <message><source>An unsaved game from another tab was found. Restore it?</source><translation>Eine ungespeicherte Partie aus einem anderen Tab wurde gefunden. Wiederherstellen?</translation></message>
     <message><source>Recovery for game tab %1 could not be read; its file was preserved.</source><translation>Die Wiederherstellung für Partie-Tab %1 konnte nicht gelesen werden; die Datei wurde beibehalten.</translation></message>
+    <message><source>Select a chess database</source><translation>Schachdatenbank auswählen</translation></message>
+    <message><source>Select the original database to resume</source><translation>Ursprüngliche Datenbank zum Fortsetzen auswählen</translation></message>
+    <message><source>ZelyraChess databases (*.sqlite *.db);;All files (*)</source><translation>ZelyraChess-Datenbanken (*.sqlite *.db);;Alle Dateien (*)</translation></message>
+    <message><source>Analyze database</source><translation>Datenbank analysieren</translation></message>
+    <message><source>Leave empty to analyze all games</source><translation>Leer lassen, um alle Partien zu analysieren</translation></message>
+    <message><source>Player (either color)</source><translation>Spieler (beide Farben)</translation></message>
+    <message><source>Search depth</source><translation>Suchtiefe</translation></message>
+    <message><source>Principal variations</source><translation>Hauptvarianten</translation></message>
+    <message><source>Database analysis</source><translation>Datenbankanalyse</translation></message>
+    <message><source>Add a ready analysis engine and choose valid analysis settings before starting.</source><translation>Füge eine bereite Analyse-Engine hinzu und wähle gültige Einstellungen.</translation></message>
+    <message><source>Database analysis: %1 of %2 positions</source><translation>Datenbankanalyse: %1 von %2 Stellungen</translation></message>
+    <message><source>The saved queue could not be resumed. Add a ready analysis engine and verify the database.</source><translation>Die gespeicherte Warteschlange konnte nicht fortgesetzt werden. Füge eine bereite Analyse-Engine hinzu und prüfe die Datenbank.</translation></message>
+    <message><source>Pause database analysis</source><translation>Datenbankanalyse pausieren</translation></message>
+    <message><source>Resume database analysis</source><translation>Datenbankanalyse fortsetzen</translation></message>
+    <message><source>Cancel database analysis</source><translation>Datenbankanalyse abbrechen</translation></message>
+  </context>
+  <context>
+    <name>DatabaseBatchAnalyzer</name>
+    <message><source>Every analysis engine failed.</source><translation>Alle Analyse-Engines sind ausgefallen.</translation></message>
+    <message><source>Every analysis engine was removed.</source><translation>Alle Analyse-Engines wurden entfernt.</translation></message>
+    <message><source>Batch analysis paused.</source><translation>Stapelanalyse pausiert.</translation></message>
+    <message><source>Batch analysis cancelled.</source><translation>Stapelanalyse abgebrochen.</translation></message>
+    <message><source>Could not save cancellation state.</source><translation>Der Abbruchstatus konnte nicht gespeichert werden.</translation></message>
+    <message><source>Batch analysis cancelled before engine work began.</source><translation>Die Stapelanalyse wurde vor Beginn der Engine-Arbeit abgebrochen.</translation></message>
+    <message><source>Could not persist the database analysis queue.</source><translation>Die Datenbank-Analysewarteschlange konnte nicht gespeichert werden.</translation></message>
+    <message><source>Could not pause the persisted analysis queue.</source><translation>Die gespeicherte Analysewarteschlange konnte nicht pausiert werden.</translation></message>
+    <message><source>No analysis engines are available.</source><translation>Keine Analyse-Engines verfügbar.</translation></message>
+    <message><source>The analysis manager rejected a database position.</source><translation>Der Analysemanager hat eine Datenbankstellung abgelehnt.</translation></message>
+    <message><source>A queued database position is invalid.</source><translation>Eine Stellung in der Warteschlange ist ungültig.</translation></message>
+    <message><source>The engines returned no persistable analysis for this position.</source><translation>Die Engines lieferten für diese Stellung keine speicherbare Analyse.</translation></message>
+    <message><source>Could not persist analysis queue progress.</source><translation>Der Fortschritt der Analysewarteschlange konnte nicht gespeichert werden.</translation></message>
+    <message><source>Batch analysis cancelled after saving the current position.</source><translation>Die Stapelanalyse wurde nach dem Speichern der aktuellen Stellung abgebrochen.</translation></message>
+    <message><source>The saved analysis queue could not be resumed.</source><translation>Die gespeicherte Analysewarteschlange konnte nicht fortgesetzt werden.</translation></message>
+    <message><source>The saved analysis queue could not be resumed for this database.</source><translation>Die gespeicherte Analysewarteschlange kann nicht mit dieser Datenbank fortgesetzt werden.</translation></message>
+    <message><source>Database batch analysis completed.</source><translation>Die Datenbank-Stapelanalyse wurde abgeschlossen.</translation></message>
+    <message><source>Database batch analysis completed; %1 invalid games were skipped.</source><translation>Die Datenbank-Stapelanalyse ist abgeschlossen; %1 ungültige Partien wurden übersprungen.</translation></message>
   </context>
 </TS>

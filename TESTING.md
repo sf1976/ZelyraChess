@@ -59,3 +59,24 @@ UCI-Prozessprüfungen verwenden `fake_uci_engine` ohne externe Engine-Abhängigk
 Der AnalysisManager verwendet unabhängige UCI-Prozesse und Request-IDs. `analysis_manager_tests` prüft den Grenzwert von acht Engines, Mehrfachprozesse, MultiPV-Grenzen, Chess960-Unterstützung, Positions-/Zugvalidierung, Abbruch mit „latest request wins“ und Engine-Absturz. Der GUI-Test für Multi-Engine-Analyse prüft parallele PV-Anzeige, Weißperspektive, Profilentfernung und die Aufnahme einer Variante per Doppelklick in den Partienbaum. Die lokalen Debug-, Release- und gezielten GUI-Sanitizer-Ergebnisse stehen in `docs/development/STATUS.md`.
 
 Optionaler echter GUI-Engine-Smoke-Test: `ZELYRACHESS_REAL_UCI_ENGINE=/usr/games/stockfish QT_QPA_PLATFORM=offscreen ./build/zelyra-debug/board_tests realEngineAnalyzesThroughGui`. Für GNU Chess zusätzlich `ZELYRACHESS_REAL_UCI_ARGS=--uci` setzen. Der Test startet eine echte Engine über die GUI-Schnittstelle und wartet auf einen legalen bestmove; ohne `ZELYRACHESS_REAL_UCI_ENGINE` wird er als optionaler Test übersprungen.
+# ZC-0.6.4 Datenbankfunktionen
+
+Die zielgerichteten Regressionstests für Filtermigration, Filter-CRUD, Mehrdatenbankverbindungen und PGN-Export laufen mit:
+
+```sh
+ctest --test-dir build/zelyra-debug --output-on-failure -R '^(database_tests|game_search_tests|database_collection_tests)$'
+```
+
+`game_search_tests` prüft zusätzlich Export-Abbruch, Größenlimit und den Erhalt einer vorhandenen Zieldatei. Für vollständige lokale Prüfläufe sind Debug, Release und Core-Sanitizer-Presets zu verwenden.
+
+`database_analysis_plan_tests` prüft Streaming aller passenden Partien ohne UI-Pagination, Startstellung und Hauptlinie, Spielerfilter, fehlerhafte PGNs, Grenzwerte und Abbruch ohne Teilergebnis. `database_batch_analyzer_tests` nutzt standardmäßig eine Fake-UCI-Engine, prüft Weißperspektive, Provenienz, Pause während einer Suche und Wiederaufnahme aus einer neu geladenen Queue. Ein zusätzlicher echter Stockfish-Lauf ist optional:
+
+```sh
+ZELYRACHESS_REAL_UCI_ENGINE=/usr/games/stockfish ctest --test-dir build/zelyra-release --output-on-failure -R '^database_batch_analyzer_tests$'
+```
+
+Der optionale echte UCI-Lauf prüft, dass Analyseergebnisse für Startstellung und beide Halbzüge in SQLite landen. Die Release-CI führt weiterhin Fake-Engine-Tests aus; der echte Stockfish-Batchtest muss lokal explizit aktiviert werden.
+
+Die Datenbank-Stapelanalyse prüft gefilterte Planung ohne UI-Pagination, Start- und Hauptvariantenstellungen, Abbruch und Grenzwerte, atomare Ergebnisse in Weiß-Perspektive, Pause und Fortsetzung nach erneutem Laden, die Ablehnung einer anderen Datenbank sowie optional das Speichern mit einem echten Stockfish-Prozess (`ZELYRACHESS_REAL_UCI_ENGINE=/pfad/zu/stockfish`).
+
+Die UI-Regressionen für ZC-0.6.4 prüfen zusätzlich die persistierte Datenbankauswahl und -entfernung sowie die Zustände der Stapelanalyseaktionen. Die beiden GUI-Befehle sind `ctest --test-dir build/zelyra-debug --output-on-failure -R '^board_tests$'` und analog mit `zelyra-release`. Der Weston-Smoke-Test ist `scripts/test-wayland.sh`.

@@ -164,6 +164,17 @@ std::string matchSelect(std::string_view where) {
            " GROUP BY g.id ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC LIMIT ? OFFSET ?";
 }
 
+std::string exactPositionSelect(std::string_view where) {
+    return "WITH page AS MATERIALIZED (SELECT gp.game_id,gp.first_ply FROM game_positions gp "
+           "JOIN games g ON g.id=gp.game_id" + std::string(where) +
+           " ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC LIMIT ? OFFSET ?) "
+           "SELECT g.id,g.played_on,wp.name,bp.name,g.white_elo,g.black_elo,g.eco,e.name,g.round,g.result,page.first_ply "
+           "FROM page JOIN games g ON g.id=page.game_id "
+           "LEFT JOIN players wp ON wp.id=g.white_player_id LEFT JOIN players bp ON bp.id=g.black_player_id "
+           "LEFT JOIN events e ON e.id=g.event_id "
+           "ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC";
+}
+
 bool insertPosition(Statement& statement, std::int64_t gameId, const chess::PositionKey& key,
                     const chess::MaterialSignature& material, std::size_t ply) {
     const auto hash = detail::positionHashHex(key.zobrist);
@@ -306,8 +317,10 @@ PositionSearchReport Database::searchPosition(const PositionSearchOptions& optio
     if (!key) { report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Position FEN is invalid."}; return report; }
     const auto hash = detail::positionHashHex(key->zobrist);
     const std::string where = " WHERE gp.position_hash=?1 AND gp.position_key=?2";
-    Statement count(handle_, "SELECT count(DISTINCT gp.game_id) FROM game_positions gp" + where);
-    Statement query(handle_, matchSelect(where) + " ");
+    // The primary key (game_id, position_hash, position_key) guarantees at most one exact
+    // position row per game, so COUNT(*) avoids a redundant distinct aggregation.
+    Statement count(handle_, "SELECT count(*) FROM game_positions gp" + where);
+    Statement query(handle_, exactPositionSelect(where));
     if (!count.ready() || !query.ready()) { report.error = !count.ready() ? count.error("Could not prepare position count") : query.error("Could not prepare position query"); return report; }
     if (!bindText(count, 1, hash) || !bindText(count, 2, key->canonical) || sqlite3_step(count.get()) != SQLITE_ROW) {
         report.error = count.error("Could not count matching positions"); return report;

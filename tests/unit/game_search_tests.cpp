@@ -1,10 +1,14 @@
 #include "database/database.h"
+#include "database/engine_analysis.h"
 #include "database/game_search.h"
 
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <limits>
+#include <stdexcept>
 #include <string>
+#include <vector>
 #include <unistd.h>
 
 using zelyrachess::database::Database;
@@ -44,11 +48,11 @@ int main() {
 INSERT INTO players(id,name) VALUES (1,'Alice Example'),(2,'Bob Example'),(3,'Carol Example');
 INSERT INTO events(id,name,site,start_date) VALUES
  (1,'Spring Open','Berlin','2024-01-01'),(2,'Winter Open','Hamburg','2023-12-01');
-INSERT INTO games(id,event_id,white_player_id,black_player_id,played_on,result,white_elo,black_elo,eco,round)
- VALUES (1,1,1,2,'2024-01-10','1-0',2100,1900,'C50','1'),
-        (2,1,3,1,'2024-01-12','0-1',2300,2100,'D10','2'),
-        (3,2,2,3,'2023-12-01','1/2-1/2',1900,2300,'C50','3'),
-        (4,NULL,NULL,NULL,NULL,'*',NULL,NULL,NULL,NULL);
+INSERT INTO games(id,event_id,white_player_id,black_player_id,played_on,result,white_elo,black_elo,eco,round,pgn)
+ VALUES (1,1,1,2,'2024-01-10','1-0',2100,1900,'C50','1','[Event "Spring Open"]\n[White "Alice Example"]\n\n1. e4 e5 1-0'),
+        (2,1,3,1,'2024-01-12','0-1',2300,2100,'D10','2','[Event "Spring Open"]\n[Black "Alice Example"]\n\n1. d4 d5 0-1'),
+        (3,2,2,3,'2023-12-01','1/2-1/2',1900,2300,'C50','3','[Event "Winter Open"]\n\n1. e4 c5 1/2-1/2'),
+        (4,NULL,NULL,NULL,NULL,'*',NULL,NULL,NULL,NULL,'[Event "Unknown"]\n\n*');
 )SQL");
     check("search fixture inserted", !seeded, seeded ? seeded->message : "");
     if (seeded) return 1;
@@ -116,6 +120,120 @@ INSERT INTO games(id,event_id,white_player_id,black_player_id,played_on,result,w
     invalid.eco = "A-1";
     result = db.searchGames(invalid);
     check("malformed ECO filter is rejected", result.error.has_value());
+
+    GameSearchOptions saved;
+    saved.playerName = "Alice Example";
+    saved.minimumElo = 2000;
+    saved.eco = "c50";
+    saved.dateFrom = "2024-01-01";
+    saved.result = "1-0";
+    saved.eventName = "Spring Open";
+    const auto saveResult = db.saveGameFilter("Tournament prep", saved);
+    auto filters = db.savedGameFilters();
+    check("saved search criteria persist and normalize ECO", !saveResult && !filters.error &&
+          filters.filters.size() == 1 && filters.filters.front().name == "Tournament prep" &&
+          filters.filters.front().options.playerName == saved.playerName &&
+          filters.filters.front().options.minimumElo == saved.minimumElo &&
+          filters.filters.front().options.eco == saved.eco && filters.filters.front().options.result == saved.result,
+          saveResult ? saveResult->message : (filters.error ? filters.error->message : "criteria differ"));
+    auto savedSearch = filters.filters.empty() ? zelyrachess::database::GameSearchReport{} :
+        db.searchGames(filters.filters.front().options);
+    check("saved filters can be applied to game search", !savedSearch.error && savedSearch.totalMatches == 1);
+    GameSearchOptions updatedCriteria;
+    updatedCriteria.result = "0-1";
+    const auto updateSaved = db.saveGameFilter("TOURNAMENT PREP", updatedCriteria);
+    filters = db.savedGameFilters();
+    check("saved filter names update case-insensitively", !updateSaved && !filters.error && filters.filters.size() == 1 &&
+          filters.filters.front().options.result == std::optional<std::string>("0-1"));
+    GameSearchOptions invalidSavedCriteria;
+    invalidSavedCriteria.dateFrom = "2024-02-31";
+    check("invalid saved-filter criteria are rejected", db.saveGameFilter("invalid", invalidSavedCriteria).has_value());
+    const auto savedId = filters.filters.empty() ? 0 : filters.filters.front().id;
+    check("saved filter can be deleted", savedId > 0 && !db.deleteGameFilter(savedId) && db.savedGameFilters().filters.empty());
+    check("unknown saved filter deletion reports not found", db.deleteGameFilter(savedId).has_value());
+
+    GameSearchOptions exportFilter;
+    exportFilter.playerName = "Alice Example";
+    exportFilter.limit = 1;
+    const auto exportPath = temporary.path() / "selected.pgn";
+    const auto exportReport = db.exportPgnFile(exportPath, exportFilter, {});
+    std::ifstream exportedInput(exportPath, std::ios::binary);
+    const std::string exported((std::istreambuf_iterator<char>(exportedInput)), std::istreambuf_iterator<char>());
+    check("PGN export writes every matching game despite search pagination", !exportReport.error &&
+          exportReport.gamesWritten == 2 && exported.find("1. e4 e5 1-0") != std::string::npos &&
+          exported.find("1. d4 d5 0-1") != std::string::npos,
+          exportReport.error ? exportReport.error->message : "filtered export content incomplete");
+    { std::ofstream existing(exportPath, std::ios::binary | std::ios::trunc); existing << "preserve-me"; }
+    zelyrachess::database::PgnExportOptions cancelExport;
+    cancelExport.shouldCancel = [](std::size_t written) { return written >= 1; };
+    const auto cancelledExport = db.exportPgnFile(exportPath, exportFilter, cancelExport);
+    std::ifstream preservedInput(exportPath, std::ios::binary);
+    const std::string preserved((std::istreambuf_iterator<char>(preservedInput)), std::istreambuf_iterator<char>());
+    check("cancelled PGN export removes its temporary file and preserves destination", cancelledExport.cancelled &&
+          !cancelledExport.error && preserved == "preserve-me");
+    zelyrachess::database::PgnExportOptions throwingExport;
+    throwingExport.shouldCancel = [](std::size_t) -> bool { throw std::runtime_error("callback failure"); };
+    const auto callbackFailedExport = db.exportPgnFile(exportPath, exportFilter, throwingExport);
+    std::ifstream callbackPreservedInput(exportPath, std::ios::binary);
+    const std::string callbackPreserved((std::istreambuf_iterator<char>(callbackPreservedInput)), std::istreambuf_iterator<char>());
+    check("throwing cancellation callback is contained and preserves destination",
+          callbackFailedExport.error.has_value() && !callbackFailedExport.cancelled && callbackPreserved == "preserve-me");
+    zelyrachess::database::PgnExportOptions smallExport;
+    smallExport.maximumOutputBytes = 10;
+    const auto limitedExport = db.exportPgnFile(exportPath, exportFilter, smallExport);
+    std::ifstream stillPreservedInput(exportPath, std::ios::binary);
+    const std::string stillPreserved((std::istreambuf_iterator<char>(stillPreservedInput)), std::istreambuf_iterator<char>());
+    check("oversized PGN export fails without replacing destination", limitedExport.error.has_value() && stillPreserved == "preserve-me");
+    std::vector<std::int64_t> streamedGameIds;
+    const auto visitReport = db.visitGamePgns(exportFilter, [&](std::int64_t gameId, std::string_view pgn) {
+        streamedGameIds.push_back(gameId);
+        return pgn.find("Alice Example") != std::string_view::npos;
+    });
+    check("PGN visitor streams all filtered records without pagination", !visitReport.error && !visitReport.cancelled &&
+          visitReport.gamesVisited == 2 && streamedGameIds == std::vector<std::int64_t>({2, 1}));
+    std::size_t visitedBeforeCancel = 0;
+    const auto stoppedVisit = db.visitGamePgns({}, [&](std::int64_t, std::string_view) {
+        ++visitedBeforeCancel;
+        return false;
+    });
+    check("PGN visitor can stop at a safe record boundary", !stoppedVisit.error && stoppedVisit.cancelled &&
+          stoppedVisit.gamesVisited == 0 && visitedBeforeCancel == 1);
+    const auto failedVisit = db.visitGamePgns({}, [](std::int64_t, std::string_view) -> bool {
+        throw std::runtime_error("visitor failure");
+    });
+    check("PGN visitor exceptions become structured errors", failedVisit.error.has_value() && !failedVisit.cancelled);
+
+    zelyrachess::database::EngineAnalysisRecord storedAnalysis;
+    storedAnalysis.gameId = 1;
+    storedAnalysis.ply = 1;
+    storedAnalysis.positionFen = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1";
+    storedAnalysis.engineFingerprint = std::string(64, 'a');
+    storedAnalysis.depth = 16;
+    storedAnalysis.multiPv = 1;
+    storedAnalysis.scoreType = zelyrachess::database::StoredScoreType::Centipawns;
+    storedAnalysis.scoreWhite = 20;
+    storedAnalysis.principalVariationJson = "[\"e7e5\"]";
+    storedAnalysis.infoJson = "[\"info depth 16 score cp -20 pv e7e5\"]";
+    storedAnalysis.provenanceJson = "{\"engineName\":\"Test Engine\",\"engineFingerprint\":\"" +
+        storedAnalysis.engineFingerprint + "\"}";
+    auto storedReport = db.storeEngineAnalysis({storedAnalysis});
+    std::int64_t storedCount = 0;
+    auto storedQuery = db.scalarInt64("SELECT count(*) FROM game_analysis WHERE game_id=1 AND ply=1", storedCount);
+    check("engine analysis persists FEN, score and provenance", storedReport.error.empty() && storedReport.recordsWritten == 1 &&
+          !storedQuery && storedCount == 1, storedReport.error);
+    storedAnalysis.scoreWhite = 35;
+    storedReport = db.storeEngineAnalysis({storedAnalysis});
+    storedQuery = db.scalarInt64("SELECT count(*) FROM game_analysis WHERE game_id=1 AND ply=1", storedCount);
+    std::int64_t storedScore = 0;
+    if (!storedQuery) storedQuery = db.scalarInt64("SELECT score_white FROM game_analysis WHERE game_id=1 AND ply=1", storedScore);
+    check("reanalysis updates the matching engine-depth row", storedReport.error.empty() && !storedQuery &&
+          storedCount == 1 && storedScore == 35, storedReport.error);
+    auto invalidBatchRecord = storedAnalysis;
+    invalidBatchRecord.gameId = 9999;
+    const auto rejectedBatch = db.storeEngineAnalysis({storedAnalysis, invalidBatchRecord});
+    storedQuery = db.scalarInt64("SELECT count(*) FROM game_analysis", storedCount);
+    check("engine-analysis transaction rolls back every row when a foreign key fails",
+          !rejectedBatch.error.empty() && !storedQuery && storedCount == 1);
     invalid = {};
     invalid.limit = 0;
     result = db.searchGames(invalid);

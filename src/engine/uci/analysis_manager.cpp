@@ -223,9 +223,32 @@ QString AnalysisManager::engineName(quint64 id) const {
     return entry ? entry->displayName : QString();
 }
 
+QString AnalysisManager::engineFingerprint(quint64 id) const {
+    const auto* entry = find(id);
+    return entry ? entry->engineFingerprint : QString();
+}
+
+QJsonObject AnalysisManager::completedRequestProvenance(quint64 id, quint64 requestId) const {
+    const auto* entry = find(id);
+    if (!entry || entry->lastCompletedRequest != requestId) return {};
+    return entry->activeCacheProvenance;
+}
+
 UciProcess::State AnalysisManager::engineState(quint64 id) const {
     const auto* entry = find(id);
     return entry ? entry->process->state() : UciProcess::State::Stopped;
+}
+
+bool AnalysisManager::engineReadyForAnalysis(quint64 id) const {
+    const auto* entry = find(id);
+    return entry && !entry->removalRequested && entry->fingerprintReady &&
+           entry->process->state() == UciProcess::State::Ready;
+}
+
+bool AnalysisManager::hasActiveRequest() const {
+    return std::any_of(engines_.begin(), engines_.end(), [](const auto& entry) {
+        return entry->activeRequest != 0 || entry->process->isSearching();
+    });
 }
 
 bool AnalysisManager::allStopped() const {
@@ -361,6 +384,17 @@ void AnalysisManager::configureAndStart(Entry& entry) {
     if (!pending_ || entry.process->state() != UciProcess::State::Ready || entry.process->isSearching()) return;
     if (!entry.fingerprintReady) return;
     if (entry.lastCompletedRequest == pending_->id) return;
+    const auto rejectRequest = [this, &entry](const QString& message) {
+        if (!pending_) return;
+        const auto requestId = pending_->id;
+        emit engineError(entry.id, message);
+        entry.lastCompletedRequest = requestId;
+        entry.activeRequest = 0;
+        QTimer::singleShot(0, this, [this, engineId = entry.id, requestId] {
+            emit analysisFinished(engineId, requestId);
+            startReadyEngines();
+        });
+    };
     const auto request = pending_->request;
     bool changed = false;
     auto option = entry.process->options().constFind(QStringLiteral("UCI_Chess960"));
@@ -370,16 +404,12 @@ void AnalysisManager::configureAndStart(Entry& entry) {
     }
     if (request.chess960) {
         if (option == entry.process->options().cend() || option->type != UciOption::Type::Check) {
-            emit engineError(entry.id, QStringLiteral("Engine does not advertise UCI_Chess960"));
-            entry.activeRequest = pending_->id;
-            emit analysisFinished(entry.id, entry.activeRequest);
-            entry.lastCompletedRequest = entry.activeRequest;
-            entry.activeRequest = 0;
+            rejectRequest(QStringLiteral("Engine does not advertise UCI_Chess960"));
             return;
         }
         if (!entry.appliedChess960.has_value() || *entry.appliedChess960 != request.chess960) {
             if (!entry.process->setOption(option.key(), QStringLiteral("true"))) {
-                emit engineError(entry.id, QStringLiteral("Engine rejected UCI_Chess960"));
+                rejectRequest(QStringLiteral("Engine rejected UCI_Chess960"));
                 return;
             }
             entry.appliedChess960 = true;
@@ -389,7 +419,7 @@ void AnalysisManager::configureAndStart(Entry& entry) {
     } else if (option != entry.process->options().cend() && option->type == UciOption::Type::Check &&
                (!entry.appliedChess960.has_value() || *entry.appliedChess960)) {
         if (!entry.process->setOption(option.key(), QStringLiteral("false"))) {
-            emit engineError(entry.id, QStringLiteral("Engine rejected UCI_Chess960=false"));
+            rejectRequest(QStringLiteral("Engine rejected UCI_Chess960=false"));
             return;
         }
         entry.appliedChess960 = false;
@@ -404,7 +434,7 @@ void AnalysisManager::configureAndStart(Entry& entry) {
     }
     if (wdlOption != entry.process->options().cend() && wdlOption->type == UciOption::Type::Check && !entry.appliedWdl) {
         if (!entry.process->setOption(wdlOption.key(), QStringLiteral("true"))) {
-            emit engineError(entry.id, QStringLiteral("Engine rejected UCI_ShowWDL"));
+            rejectRequest(QStringLiteral("Engine rejected UCI_ShowWDL"));
             return;
         }
         entry.appliedWdl = true;
@@ -421,7 +451,7 @@ void AnalysisManager::configureAndStart(Entry& entry) {
         effectiveMultiPv = std::clamp(request.multiPv, minimum, maximum);
         if (entry.appliedMultiPv != effectiveMultiPv) {
             if (!entry.process->setOption(it.key(), QString::number(effectiveMultiPv))) {
-                emit engineError(entry.id, QStringLiteral("Engine rejected MultiPV setting"));
+                rejectRequest(QStringLiteral("Engine rejected MultiPV setting"));
                 return;
             }
             entry.appliedMultiPv = effectiveMultiPv;
@@ -433,8 +463,7 @@ void AnalysisManager::configureAndStart(Entry& entry) {
     if (changed) {
         entry.activeRequest = pending_->id;
         if (!entry.process->isReady()) {
-            emit engineError(entry.id, QStringLiteral("Engine did not acknowledge analysis options"));
-            entry.activeRequest = 0;
+            rejectRequest(QStringLiteral("Engine did not acknowledge analysis options"));
         }
         return;
     }
@@ -489,12 +518,12 @@ void AnalysisManager::configureAndStart(Entry& entry) {
         }
     }
     if (!entry.process->sendPosition(request.fen, request.moves)) {
-        emit engineError(entry.id, QStringLiteral("Engine rejected analysis position"));
+        rejectRequest(QStringLiteral("Engine rejected analysis position"));
         return;
     }
     const bool started = request.infinite ? entry.process->goInfinite() : entry.process->goDepth(request.depth);
     if (!started) {
-        emit engineError(entry.id, QStringLiteral("Engine could not start analysis"));
+        rejectRequest(QStringLiteral("Engine could not start analysis"));
         return;
     }
     entry.activeRequest = currentRequest;

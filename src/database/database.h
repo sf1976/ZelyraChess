@@ -2,9 +2,11 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 struct sqlite3;
 
@@ -14,6 +16,13 @@ struct PgnImportOptions;
 struct PgnImportReport;
 struct GameSearchOptions;
 struct GameSearchReport;
+struct SavedGameFilter;
+struct SavedGameFilterReport;
+struct PgnExportOptions;
+struct PgnExportReport;
+struct PgnVisitReport;
+struct EngineAnalysisRecord;
+struct EngineAnalysisWriteReport;
 struct PositionIndexReport;
 struct PositionIndexOptions;
 struct PositionSearchOptions;
@@ -39,7 +48,7 @@ struct DatabaseError {
 
 class Database final {
 public:
-    static constexpr int kSchemaVersion = 3;
+    static constexpr int kSchemaVersion = 4;
 
     Database() = default;
     ~Database();
@@ -66,6 +75,19 @@ public:
     [[nodiscard]] PgnImportReport importPgnFile(const std::filesystem::path& path,
                                                 const PgnImportOptions& options);
     [[nodiscard]] GameSearchReport searchGames(const GameSearchOptions& options) const;
+    [[nodiscard]] std::optional<DatabaseError> saveGameFilter(std::string_view name, const GameSearchOptions& options);
+    [[nodiscard]] SavedGameFilterReport savedGameFilters() const;
+    [[nodiscard]] std::optional<DatabaseError> deleteGameFilter(std::int64_t id);
+    // Exports the complete filtered result set, independent of options.limit/offset.
+    [[nodiscard]] PgnExportReport exportPgnFile(const std::filesystem::path& destination,
+                                                const GameSearchOptions& options,
+                                                const PgnExportOptions& exportOptions);
+    // Streams every matching stored PGN without applying limit/offset. The view is valid only
+    // for the duration of the callback; callbacks returning false cancel the visit.
+    [[nodiscard]] PgnVisitReport visitGamePgns(const GameSearchOptions& options,
+        const std::function<bool(std::int64_t gameId, std::string_view pgn)>& visitor) const;
+    [[nodiscard]] EngineAnalysisWriteReport storeEngineAnalysis(
+        const std::vector<EngineAnalysisRecord>& records);
     [[nodiscard]] PositionIndexReport rebuildPositionIndex(const PositionIndexOptions& options);
     [[nodiscard]] PositionSearchReport searchPosition(const PositionSearchOptions& options) const;
     [[nodiscard]] PositionSearchReport searchMaterial(const MaterialSearchOptions& options) const;

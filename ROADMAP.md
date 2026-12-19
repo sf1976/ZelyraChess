@@ -1,6 +1,6 @@
 # ZelyraChess – Master-Roadmap 0.1 bis 3.0
 
-**Verbindlich:** Produkt- und Entwicklungsziele. Der Projektname lautet ZelyraChess. Die unten stehenden Punkte sind geplant; nur verifizierte Aufgaben werden abgehakt. Der tatsächliche Stand steht in [STATUS.md](docs/development/STATUS.md). **Lizenz:** GPL-3.0-only. **Plattform:** Linux First. **Stack:** C++23, Qt 6 Widgets, CMake/Ninja, SQLite, versionierte SQL-Dateien, UCI. Versionsnummern und Leistungsgrenzen sind Zielwerte.
+**Verbindlich:** Produkt- und Entwicklungsziele. Der Projektname lautet ZelyraChess. Die unten stehenden Punkte sind geplant; nur verifizierte Aufgaben werden abgehakt. Der tatsächliche Stand steht in [STATUS.md](docs/development/STATUS.md). **Lizenz:** GPL-3.0-or-later. **Plattform:** Linux First. **Stack:** C++23, Qt 6 Widgets, CMake/Ninja, SQLite, versionierte SQL-Dateien, UCI. Versionsnummern und Leistungsgrenzen sind Zielwerte.
 
 ## 1. Produktmission
 
@@ -91,9 +91,12 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 - [x] 0.6.1 Streaming-PGN-Import, Batch-Transaktionen, Fehlerprotokoll, Dubletten (lokal und GitHub Actions Run `50009223789` verifiziert; veröffentlicht als [v0.6.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.1); 10k synthetische Spiele: 5 Release-Läufe, median 6.581,70 Partien/s; noch kein 100k/1M/10M-Roadmap-Benchmark)
 - [x] 0.6.2 Filter nach Spielern, Elo, ECO, Datum, Ergebnis und Turnier plus gemeldete GUI-Korrekturen (lokal und GitHub Actions Run `50013675536` verifiziert; veröffentlicht als [v0.6.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2); Abfragepläne auf 100k geprüft, keine Latenzmessung)
 - [x] 0.6.3 Stellungssuche mit Kollisionsprüfung, Material- und Mustersuche (lokale Debug/Release/Perft/ASan/UBSan-/Wayland-Gates und GitHub Actions Run [`50020134116`](https://github.com/sf1976/ZelyraChess/actions/runs/50020134116) bestanden; veröffentlicht als [v0.6.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.3))
-- [ ] 0.6.4 Mehrere Datenbanken, gespeicherte Filter, Export und Batch-Analyse
+- [x] 0.6.4 Mehrere Datenbanken, gespeicherte Filter, Export und Batch-Analyse (Debug/Release, relevante Datenbanktests, Core-/GUI-Sanitizer, Fuzzing und Wayland in GitHub Actions Run [`50162384901`](https://github.com/sf1976/ZelyraChess/actions/runs/50162384901) bestanden; veröffentlicht als [v0.6.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.4). Explorative Suchmessungen sind dokumentiert, aber wegen Referenzhardware/Last nicht als Leistungsnachweis gewertet; abschließende Hardware- und Performancekontrollen stehen unter Post-3.0.)
+- [ ] 0.6.5 Open Chess Database & Package Management: Quellenregister und getrennte Datenlizenzen, offenes signiertes Paketformat, optionale Online-Kataloge, Offline-Installation, Prüfsummen, Update/Rollback, Streaming-Datenpipeline und Datenbankzugang über die Oberfläche ([Issue #5](https://github.com/sf1976/ZelyraChess/issues/5); **in Arbeit:** Manifest-/Signatur-/Lizenzprüfung, ZIP-Prüfer, sichere Staging-Extraktion, PGN-Import in SQLite, versionierte lokale Paketregistrierung, atomare Aktivierung/Rollback, Fingerprint-bestätigter Ed25519-Schlüsselspeicher, asynchroner lokaler GUI-Import, Store-Recovery, nutzerkonfigurierter HTTPS-Katalog, abbrechbarer SHA-256-geprüfter Download und lokale Paketversionsverwaltung; offizielle Signierschlüssel, Erstanbieter-Datenkatalog und veröffentlichte Datenpakete fehlen; Spezifikation: [DATABASE_ROADMAP.md](docs/DATABASE_ROADMAP.md))
 
-**Release-Gate:** Benchmarks mit 100k/1M/10M Partien; Abbruch und Wiederanlauf; keine stillen Datenverluste; Treffer gegen Referenzsuche prüfen.
+**Release-Gate:** Build und relevante Funktionstests; Abbruch und Wiederanlauf; keine stillen Datenverluste; Treffer gegen Referenzsuche prüfen. Formale Performance- und Hardwarevergleiche sind kein Gate dieses Releases und werden unter Post-3.0 kontrolliert nachgeholt.
+
+Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Millionen Partien steht in [docs/DATABASE_ROADMAP.md](docs/DATABASE_ROADMAP.md). Paketgrößen und Leistungswerte darin sind Ziele, keine Behauptungen über den heutigen Stand.
 
 ### 0.7 – Opening & Endgame
 
@@ -293,6 +296,20 @@ Codex darf eigenständig reversible Entscheidungen treffen. Keine Lizenzänderun
 
 Unverbindliche Planung für einen erfahrenen Entwickler mit KI-Unterstützung: 0.1–0.4 etwa 1–3 Monate, 0.5–1.0 weitere 5–12 Monate, 1.x–2.0 weitere 6–18 Monate, 3.0 weitere 12–24 Monate. Aufwand hängt stark von verfügbarer Arbeitszeit, Bibliotheken, Testhardware und Qualitätsanspruch ab. Keine Termingarantie.
 
-Offen: Markenverfügbarkeit ZelyraChess, konkrete unterstützte Distributionen und Qt-Versionen, Referenzhardware, Auswahl und Lizenz des Chess Core, Rechte an Figurensätzen und Datenbeständen, verfügbare Vergleichslizenzen, DGT-Hardware, Release-Infrastruktur. Diese Punkte vor der jeweils betroffenen Phase klären. Die Roadmap ist Planung und belegt weder Implementierung noch Benchmarks; Ergebnisse sind im Status festzuhalten.
+Offen: Markenverfügbarkeit ZelyraChess, konkrete unterstützte Distributionen und Qt-Versionen, Auswahl und Lizenz des Chess Core, Rechte an Figurensätzen und Datenbeständen, verfügbare Vergleichslizenzen, DGT-Hardware, Release-Infrastruktur. Diese Punkte vor der jeweils betroffenen Phase klären. Die Roadmap ist Planung und belegt weder Implementierung noch Benchmarks; Ergebnisse sind im Status festzuhalten.
 
 **Aktuelles Qualitätsrisiko:** Die geordnete Wiederherstellung läuft im Hintergrund, verwendet eine prozessübergreifende Sperre für kooperierende Instanzen mit manuellem Wiederholungsversuch bei unveränderter Partie; die Wiederherstellung nach hartem Prozessabbruch wird auf lokalem temporärem Dateisystem getestet; ausstehende Sicherungen können bei abruptem Abbruch verloren gehen und hängende Datei-I/O kann das reguläre Schließen verzögern; eine Statusmeldung weist darauf hin, beendet die Operation aber nicht. Latenzbudgets sind nicht gemessen.
+
+## 10. Post-3.0: Qualitätskontrollen und Verbesserungen
+
+Nach 3.0 folgt ein eigener Validierungs- und Optimierungsabschnitt auf dokumentierter, leistungsfähiger Referenzhardware. Diese Prüfungen werden nicht als schon erreicht dargestellt und blockieren die funktionalen Zwischenreleases nicht.
+
+- [ ] Referenzhardware für Einsteiger- und Profilsysteme festlegen (CPU, Kerne, RAM, Massenspeicher, Distribution, Kernel, Qt und SQLite); Vergleichsgeräte und Testdatum dokumentieren.
+- [ ] Such- und Importbenchmarks mit realistischen Datensätzen bei 100k, 1M, 10M und 100M Partien wiederholen; Cachezustand, CPU-Last, Stromprofil und Hintergrunddienste dokumentieren.
+- [ ] Mindestens fünf Wiederholungen, Median und geeignetes p95 berichten; kalte und warme Caches trennen; Speicherpeak kontinuierlich messen.
+- [ ] Materialisierte Suchseiten per kontrolliertem A/B-Test auf 100k/1M/10M bewerten; Treffer, Sortierung und Pagination gegen Referenz prüfen.
+- [ ] SQLite, DuckDB/Parquet und mögliche kompakte Datenbankformate mit identischen Daten und Suchfällen vergleichen.
+- [ ] Darauf basierend Leistungsbudgets aktualisieren, Engpässe priorisieren, Optimierungen umsetzen und dieselbe Testsuite wiederholen.
+- [ ] Ergebnisse, Rohdaten, Hardwareinventar und verbleibende Einschränkungen in `PERFORMANCE.md`, `docs/PERFORMANCE_BENCHMARKS.md` und `docs/development/STATUS.md` veröffentlichen.
+
+**Abschlusskriterium:** Reproduzierbare Messungen auf den vereinbarten Rechnern, dokumentierte Verbesserungen und offene Grenzen; keine unbelegten Konkurrenz- oder Leistungsbehauptungen.

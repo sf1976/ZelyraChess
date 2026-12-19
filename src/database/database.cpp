@@ -74,7 +74,10 @@ std::optional<DatabaseError> checkIntegrity(sqlite3* db) {
 std::optional<DatabaseError> checkSchema(sqlite3* db, int version) {
     std::int64_t tables = 0;
     auto result = scalar(db,
-        version >= 3
+        version >= 4
+            ? "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN "
+              "('database_metadata','players','events','games','game_positions','saved_game_filters','game_analysis')"
+        : version >= 3
             ? "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN "
               "('database_metadata','players','events','games','game_positions')"
             : "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN "
@@ -82,7 +85,13 @@ std::optional<DatabaseError> checkSchema(sqlite3* db, int version) {
     if (result) return result;
     std::int64_t indexes = 0;
     result = scalar(db,
-        version >= 3
+        version >= 4
+            ? "SELECT count(*) FROM sqlite_master WHERE type='index' AND name IN "
+              "('games_played_on_idx','games_white_player_date_idx','games_black_player_date_idx',"
+              "'games_event_round_idx','games_result_idx','games_eco_idx','games_source_sha256_idx',"
+              "'players_name_nocase_idx','events_identity_idx','game_positions_hash_idx','game_positions_material_idx',"
+              "'game_analysis_lookup_idx')"
+        : version >= 3
             ? "SELECT count(*) FROM sqlite_master WHERE type='index' AND name IN "
               "('games_played_on_idx','games_white_player_date_idx','games_black_player_date_idx',"
               "'games_event_round_idx','games_result_idx','games_eco_idx','games_source_sha256_idx',"
@@ -97,7 +106,8 @@ std::optional<DatabaseError> checkSchema(sqlite3* db, int version) {
               "'games_event_round_idx','games_result_idx','games_eco_idx','games_source_sha256_idx')",
         indexes);
     if (result) return result;
-    if (tables != (version >= 3 ? 5 : 4) || indexes != (version >= 3 ? 11 : version >= 2 ? 9 : 7))
+    if (tables != (version >= 4 ? 7 : version >= 3 ? 5 : 4) ||
+        indexes != (version >= 4 ? 12 : version >= 3 ? 11 : version >= 2 ? 9 : 7))
         return error(ErrorCode::CorruptDatabase, "Database is missing required schema objects.");
     return std::nullopt;
 }
@@ -114,6 +124,8 @@ std::optional<DatabaseError> migrate(sqlite3* db, int& version) {
             failure = execute(db, migrations::kMigration0002);
         } else if (nextVersion == 3) {
             failure = execute(db, migrations::kMigration0003);
+        } else if (nextVersion == 4) {
+            failure = execute(db, migrations::kMigration0004);
         } else {
             failure = error(ErrorCode::UnsupportedSchema, "No migration is available for the requested schema version.");
         }

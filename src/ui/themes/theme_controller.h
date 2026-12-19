@@ -1,8 +1,11 @@
 #pragma once
 #include <QApplication>
+#include <QFont>
 #include <QPalette>
 #include <QSettings>
 #include <QString>
+#include <QStringList>
+#include <QWidget>
 
 // Settings are injected so the controller can be tested without touching a user's profile.
 class ThemeController {
@@ -16,8 +19,17 @@ public:
     [[nodiscard]] Theme theme() const { return theme_; }
     void apply(Theme theme) {
         theme_=theme;
-        if (theme==Theme::System) app_.setPalette(systemPalette_);
-        else app_.setPalette(palette(theme==Theme::Dark));
+        const QPalette selected = theme == Theme::System ? systemPalette_ : palette(theme == Theme::Dark);
+        app_.setPalette(selected);
+        // Existing widgets may have captured the platform palette when they were
+        // constructed. Update those as well as the application default so runtime
+        // theme changes repaint the already-open window and all dock panels.
+        app_.setPalette(selected, "QWidget");
+        for (auto* widget : QApplication::allWidgets()) widget->setPalette(selected);
+        const bool dark = theme == Theme::Dark || (theme == Theme::System &&
+            selected.color(QPalette::Window).lightness() < 128);
+        app_.setFont(QFont(QStringLiteral("Noto Sans"), 10));
+        app_.setStyleSheet(styleSheet(dark));
         settings_.setValue("appearance/theme",theme==Theme::Dark ? "dark" : theme==Theme::Light ? "light" : "system");
     }
 private:
@@ -34,10 +46,108 @@ private:
         p.setColor(QPalette::HighlightedText, QColor("#ffffff"));
         p.setColor(QPalette::ToolTipBase, dark ? QColor("#344039") : QColor("#ffffec"));
         p.setColor(QPalette::ToolTipText, dark ? QColor("#f1f3ef") : QColor("#1c2520"));
-        p.setColor(QPalette::Disabled, QPalette::Text, dark ? QColor("#929d95") : QColor("#68736c"));
-        p.setColor(QPalette::Disabled, QPalette::WindowText, dark ? QColor("#929d95") : QColor("#68736c"));
-        p.setColor(QPalette::Disabled, QPalette::ButtonText, dark ? QColor("#929d95") : QColor("#68736c"));
+        const QColor disabledText = dark ? QColor("#9bc9a6") : QColor("#315d40");
+        p.setColor(QPalette::Disabled, QPalette::Text, disabledText);
+        p.setColor(QPalette::Disabled, QPalette::WindowText, disabledText);
+        p.setColor(QPalette::Disabled, QPalette::ButtonText, disabledText);
+        p.setColor(QPalette::Disabled, QPalette::ToolTipText, disabledText);
         return p;
+    }
+    static QString styleSheet(bool dark) {
+        const QString window = dark ? QStringLiteral("#171e1c") : QStringLiteral("#f2f5f1");
+        const QString surface = dark ? QStringLiteral("#202925") : QStringLiteral("#ffffff");
+        const QString raised = dark ? QStringLiteral("#27332e") : QStringLiteral("#e8eee8");
+        const QString text = dark ? QStringLiteral("#f1f5f1") : QStringLiteral("#1c2822");
+        const QString secondary = dark ? QStringLiteral("#bac7bf") : QStringLiteral("#53645a");
+        const QString disabled = dark ? QStringLiteral("#9bc9a6") : QStringLiteral("#315d40");
+        const QString border = dark ? QStringLiteral("#39483f") : QStringLiteral("#d2ddd3");
+        const QString accent = dark ? QStringLiteral("#79c99a") : QStringLiteral("#287a50");
+        const QString accentHover = dark ? QStringLiteral("#91d9ad") : QStringLiteral("#216a45");
+        const QString selection = dark ? QStringLiteral("#31483a") : QStringLiteral("#dcecdf");
+        const QString menu = dark ? QStringLiteral("#202925") : QStringLiteral("#ffffff");
+        QString css = QStringLiteral(R"QSS(
+            QWidget { color: %1; font-family: "Noto Sans", sans-serif; font-size: 10pt; }
+            QMainWindow, QDialog { background: %2; }
+            QMenuBar { background: %3; color: %1; border-bottom: 1px solid %4; padding: 3px 8px; spacing: 3px; }
+            QMenuBar::item { background: transparent; padding: 8px 12px; margin: 1px 2px; border-radius: 6px; font-weight: 600; }
+            QMenuBar::item:selected, QMenuBar::item:pressed { background: %5; color: %1; }
+            QMenuBar::item:disabled { color: %6; }
+            QMenu { background: %7; color: %1; border: 1px solid %4; border-radius: 9px; padding: 7px; }
+            QMenu::item { background: transparent; min-height: 22px; padding: 7px 34px 7px 12px; border-radius: 5px; }
+            QMenu::item:selected { background: %8; color: %1; }
+            QMenu::item:disabled { color: %6; background: transparent; }
+            QMenu::separator { height: 1px; background: %4; margin: 5px 8px; }
+            QMenu::indicator { width: 15px; height: 15px; }
+            QToolBar { background: %3; border: none; border-bottom: 1px solid %4; spacing: 5px; padding: 7px 9px; }
+            QToolBar::separator { background: %4; width: 1px; margin: 5px 7px; }
+            QToolButton { background: transparent; color: %1; border: 1px solid transparent; border-radius: 7px; padding: 7px 9px; font-weight: 600; }
+            QToolButton:hover { background: %5; border-color: %4; }
+            QToolButton:pressed, QToolButton:checked { background: %8; border-color: %4; }
+            QToolButton:disabled { color: %6; background: transparent; }
+            QDockWidget { color: %1; font-weight: 600; }
+            QDockWidget::title { background: %9; padding: 9px 12px; border: 1px solid %4; border-bottom: 0; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+            QDockWidget::close-button, QDockWidget::float-button { border: none; background: transparent; padding: 3px; }
+            QTabWidget::pane { background: %2; border: 1px solid %4; border-radius: 8px; top: -1px; }
+            QTabBar::tab { background: %9; color: %10; border: 1px solid %4; padding: 8px 16px; margin-right: 3px; border-top-left-radius: 7px; border-top-right-radius: 7px; }
+            QTabBar::tab:selected { background: %2; color: %1; border-bottom-color: %2; font-weight: 700; }
+            QTabBar::tab:hover { background: %5; color: %1; }
+            QPushButton { background: %11; color: %1; border: 1px solid %4; border-radius: 7px; padding: 7px 12px; min-height: 18px; font-weight: 600; }
+            QPushButton:hover { background: %5; border-color: %12; }
+            QPushButton:pressed { background: %8; }
+            QPushButton:disabled { background: %11; color: %6; border-color: %4; }
+            QPushButton#analyzeEngineButton, QPushButton#analyzeWithEnginesButton { background: %13; color: %14; border-color: %13; font-weight: 700; }
+            QPushButton#analyzeEngineButton:hover, QPushButton#analyzeWithEnginesButton:hover { background: %15; border-color: %15; }
+            QPushButton#analyzeEngineButton:disabled, QPushButton#analyzeWithEnginesButton:disabled { background: %11; color: %6; border-color: %4; }
+            QLabel#gameSetupEyebrow { color: %13; font-size: 9pt; font-weight: 800; letter-spacing: 1.4px; }
+            QLabel#newGameTitle { color: %1; font-size: 22pt; font-weight: 800; padding: 1px 0; }
+            QLabel#newGameSubtitle { color: %10; font-size: 10.5pt; }
+            QFrame#newGameModeCard { background: %3; border: 1px solid %4; border-radius: 12px; }
+            QFrame#newGameModeCard[selected="true"] { background: %8; border: 2px solid %13; }
+            QFrame#newGameModeCard QToolButton#gameModeChoice { text-align: left; font-size: 10.5pt; font-weight: 750; padding: 8px; }
+            QLabel#gameModeDescription { color: %10; font-size: 9pt; }
+            QGroupBox { background: %3; border: 1px solid %4; border-radius: 10px; margin-top: 12px; padding: 14px 10px 10px 10px; font-weight: 700; }
+            QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 6px; color: %10; }
+            QSlider::groove:horizontal { height: 7px; background: %4; border-radius: 3px; }
+            QSlider::sub-page:horizontal { background: %13; border-radius: 3px; }
+            QSlider::handle:horizontal { background: %13; border: 2px solid %3; width: 18px; height: 18px; margin: -7px 0; border-radius: 10px; }
+            QLabel#difficultyValue { color: %13; font-size: 11pt; font-weight: 800; }
+            QPushButton#startGameButton { background: %13; color: %14; border: 1px solid %13; border-radius: 8px; padding: 9px 22px; font-size: 10.5pt; font-weight: 800; }
+            QPushButton#startGameButton:hover { background: %15; border-color: %15; }
+            QPushButton#startGameButton:disabled { background: %11; color: %6; border-color: %4; }
+            QLabel#gameSetupStatus, QLabel#engineInstallStatus { color: %10; padding: 5px 2px; }
+            QListWidget#installedEngineList { background: %3; border: 1px solid %4; border-radius: 8px; padding: 5px; }
+            QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox { background: %3; color: %1; border: 1px solid %4; border-radius: 6px; padding: 6px 8px; selection-background-color: %13; }
+            QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus { border: 1px solid %13; }
+            QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { width: 18px; border: none; background: %11; }
+            QComboBox QAbstractItemView { background: %7; color: %1; selection-background-color: %8; border: 1px solid %4; outline: 0; }
+            QTreeWidget, QTableWidget, QTableView, QPlainTextEdit, QTextEdit { background: %3; alternate-background-color: %11; color: %1; border: 1px solid %4; border-radius: 6px; selection-background-color: %8; selection-color: %1; }
+            QHeaderView::section { background: %9; color: %10; border: none; border-bottom: 1px solid %4; padding: 7px 9px; font-weight: 700; }
+            QTreeWidget::item, QTableView::item { padding: 5px 4px; }
+            QTreeWidget::item:selected, QTableView::item:selected { background: %8; color: %1; }
+            QLabel#engineStatus { color: %10; background: %11; border: 1px solid %4; border-radius: 8px; padding: 7px 10px; font-weight: 600; }
+            QLabel#engineScore { color: %1; background: %11; border-left: 3px solid %13; border-radius: 6px; padding: 10px 12px; font-size: 16pt; font-weight: 700; }
+            QLabel#enginePrincipalVariation { color: %10; background: %3; border: 1px solid %4; border-radius: 6px; padding: 8px 10px; }
+            QStatusBar { background: %3; color: %10; border-top: 1px solid %4; }
+            QStatusBar::item { border: none; }
+            QToolTip { color: %1; background: %7; border: 1px solid %4; padding: 6px 8px; }
+            QScrollBar:vertical { background: transparent; width: 11px; margin: 2px; }
+            QScrollBar::handle:vertical { background: %4; min-height: 26px; border-radius: 5px; }
+            QScrollBar::handle:vertical:hover { background: %10; }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+            QScrollBar:horizontal { background: transparent; height: 11px; margin: 2px; }
+            QScrollBar::handle:horizontal { background: %4; min-width: 26px; border-radius: 5px; }
+            QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }
+            QSplitter::handle { background: %4; }
+            QSplitter::handle:hover { background: %13; }
+            QCheckBox { spacing: 8px; }
+            QCheckBox:disabled { color: %6; }
+        )QSS");
+        const QStringList colors{text, window, surface, border, raised, disabled, menu, selection,
+                                 raised, secondary, raised, accent, accent,
+                                 dark ? QStringLiteral("#142019") : QStringLiteral("#ffffff"), accentHover};
+        for (qsizetype i = colors.size(); i > 0; --i)
+            css.replace(QStringLiteral("%") + QString::number(i), colors.at(i - 1));
+        return css;
     }
     QApplication& app_;
     QSettings& settings_;

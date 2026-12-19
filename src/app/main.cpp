@@ -62,7 +62,7 @@ int main(int argc, char** argv) {
     });
 
     window.board()->refresh();
-    if (!window.restoredGeometry()) window.resize(800, 800);
+    if (!window.restoredGeometry()) window.resize(1440, 900);
     window.show();
     window.checkRecovery();
     return app.exec();

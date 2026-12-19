@@ -1055,7 +1055,9 @@ public:
         if (wasStarting) engineMatch_.shutdown();
         else engineMatch_.stop();
         if (mode_ == Mode::EngineMatch) mode_ = Mode::Local;
-        if (clock_.control().enabled() && !clock_.snapshot().running && !clock_.snapshot().flagged) {
+        if (board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing &&
+            clockResult_.isEmpty() && clock_.control().enabled() && !clock_.snapshot().running &&
+            !clock_.snapshot().flagged) {
             clock_.resume(clockNow());
             clockTimer_.start();
         }
@@ -1124,7 +1126,7 @@ public:
         if (consent.clickedButton() != uploadButton) return;
 
         zelyrachess::notation::PgnError error;
-        const auto pgn = zelyrachess::notation::formatGamePgn(board_->game(), &error);
+        const auto pgn = zelyrachess::notation::formatGamePgn(board_->game(), &error, clockPgnOutcome_);
         if (!pgn) {
             QMessageBox::warning(this, tr("Could not share game"),
                 tr("The current game could not be exported as PGN: %1").arg(QString::fromStdString(error.message)));
@@ -2089,6 +2091,7 @@ private:
         clockHistory_.clear();
         clockHistory_.emplace(clockNodeId_, clock_.snapshot());
         clockResult_.clear();
+        clockPgnOutcome_.reset();
         clockTimer_.stop();
         if (selectedTimeControl_.enabled()) clockTimer_.start();
         updateClockDisplay();
@@ -2102,10 +2105,12 @@ private:
         std::size_t nodeId = 0;
         QString result;
         bool resumeOnActivation = false;
+        std::optional<zelyrachess::game::Outcome> pgnOutcome;
     };
     void rememberClockForTab(Board* tab, bool resumeOnActivation) {
         if (!tab) return;
-        tabClocks_[tab] = {clock_.control(), clock_.snapshot(), clockHistory_, clockNodeId_, clockResult_, resumeOnActivation};
+        tabClocks_[tab] = {clock_.control(), clock_.snapshot(), clockHistory_, clockNodeId_, clockResult_, resumeOnActivation,
+                           clockPgnOutcome_};
     }
     void pauseClockForTabSwitch(Board* tab) {
         if (const auto flagged = clock_.flaggedSide(clockNow())) expireClock(*flagged);
@@ -2126,6 +2131,7 @@ private:
         clockHistory_ = it->second.history;
         clockNodeId_ = it->second.nodeId;
         clockResult_ = it->second.result;
+        clockPgnOutcome_ = it->second.pgnOutcome;
         if (clock_.snapshot().running) clockTimer_.start();
         updateClockDisplay(); updateActions();
         rememberClockForTab(tab, it->second.resumeOnActivation);
@@ -2174,6 +2180,9 @@ private:
         clockResult_ = outcome == zelyrachess::game::Outcome::InsufficientMaterial || outcome == zelyrachess::game::Outcome::DeadPosition
             ? tr("Draw on time: the opponent cannot mate")
             : tr("%1 loses on time").arg(flaggedSide == 'w' ? tr("White") : tr("Black"));
+        clockPgnOutcome_ = outcome == zelyrachess::game::Outcome::InsufficientMaterial || outcome == zelyrachess::game::Outcome::DeadPosition
+            ? zelyrachess::game::Outcome::DrawAgreed
+            : flaggedSide == 'w' ? zelyrachess::game::Outcome::WhiteResigned : zelyrachess::game::Outcome::BlackResigned;
         statusBar()->showMessage(clockResult_);
         rememberClockForTab(board_, false);
         board_->setEnabled(false);
@@ -2946,7 +2955,12 @@ private:
         offerDraw_->setEnabled(enabled && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && mode_ != Mode::Engine);
         resign_->setEnabled(enabled && mode_ != Mode::EngineMatch && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
         if (engineMatchAction_) engineMatchAction_->setEnabled(enabled && mode_ != Mode::EngineMatch && !pendingEngineMatchStart_);
-        if (stopEngineMatchAction_) stopEngineMatchAction_->setEnabled(enabled && (mode_ == Mode::EngineMatch || pendingEngineMatchStart_));
+        if (stopEngineMatchAction_) {
+            const bool canStopMatch = pendingEngineMatchStart_ ||
+                (mode_ == Mode::EngineMatch && clockResult_.isEmpty() &&
+                 board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
+            stopEngineMatchAction_->setEnabled(enabled && canStopMatch);
+        }
         timeControlAction_->setEnabled(enabled);
         retryRecovery_->setEnabled(enabled && recoveryLockFailed_ && !board_->game().hasUnsavedChanges());
         const bool canNavigate = clockResult_.isEmpty() && mode_ != Mode::EngineMatch && (mode_ != Mode::Engine || !engine_.isSearching());
@@ -4922,5 +4936,6 @@ private:
     std::unordered_map<Board*, TabClockState> tabClocks_;
     std::size_t clockNodeId_ = 0;
     QString clockResult_;
+    std::optional<zelyrachess::game::Outcome> clockPgnOutcome_;
     ClockSource clockSource_;
 };

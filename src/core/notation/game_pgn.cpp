@@ -8,8 +8,9 @@
 namespace zelyrachess::notation {
 namespace {
 
-std::string resultFor(const game::Game& game, std::size_t nodeId) {
-    const auto outcome = game.outcomeAt(nodeId).value_or(game.statusAt(nodeId).outcome);
+std::string resultFor(const game::Game& game, std::size_t nodeId,
+                      std::optional<game::Outcome> resultOverride = std::nullopt) {
+    const auto outcome = resultOverride.value_or(game.outcomeAt(nodeId).value_or(game.statusAt(nodeId).outcome));
     switch (outcome) {
     case game::Outcome::Checkmate: {
         const auto position = game.positionAt(nodeId);
@@ -32,10 +33,11 @@ std::string resultFor(const game::Game& game, std::size_t nodeId) {
 
 } // namespace
 
-std::optional<std::string> formatGamePgn(const game::Game& source, PgnError* error) {
+std::optional<std::string> formatGamePgn(const game::Game& source, PgnError* error,
+                                         std::optional<game::Outcome> resultOverride) {
     PgnGame game;
     game.initialPosition = source.initialPosition();
-    game.result = resultFor(source, 0);
+    game.result = resultFor(source, 0, resultOverride);
     game.hasExplicitResult = true;
     game.tags = {{"Event", "ZelyraChess game"}, {"Site", "?"}, {"Date", "????.??.??"},
                  {"Round", "?"}, {"White", "?"}, {"Black", "?"}, {"Result", game.result}};
@@ -76,7 +78,7 @@ std::optional<std::string> formatGamePgn(const game::Game& source, PgnError* err
     if (!roots.empty()) {
         auto endpoint = roots.front();
         while (!source.childrenOf(endpoint).empty()) endpoint = source.childrenOf(endpoint).front();
-        game.result = resultFor(source, endpoint);
+        game.result = resultFor(source, endpoint, resultOverride);
         game.tags.back().value = game.result;
         game.mainline = lineFrom(roots.front(), 0, true);
         if (game.mainline.plies.empty()) {

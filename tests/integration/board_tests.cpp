@@ -1275,6 +1275,8 @@ private slots:
         QCOMPARE(QString::fromStdString(history[2]), QStringLiteral("g4"));
         QCOMPARE(QString::fromStdString(history[3]), QStringLiteral("Qh4#"));
         QVERIFY(!window.board()->isEnabled());
+        auto* stop = window.findChild<QAction*>("actionStopEngineMatch"); QVERIFY(stop);
+        QVERIFY(!stop->isEnabled());
         QTimer answer;
         QObject::connect(&answer, &QTimer::timeout, [] {
             if (auto* dialog = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))

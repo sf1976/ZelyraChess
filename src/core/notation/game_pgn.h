@@ -12,6 +12,7 @@ namespace zelyrachess::notation {
 // current Game model has no editable PGN tags or annotations; only metadata
 // available in Game is emitted.
 [[nodiscard]] std::optional<std::string> formatGamePgn(const game::Game& game,
-                                                       PgnError* error = nullptr);
+                                                       PgnError* error = nullptr,
+                                                       std::optional<game::Outcome> resultOverride = std::nullopt);
 
 } // namespace zelyrachess::notation

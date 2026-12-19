@@ -68,6 +68,11 @@ int main(int argc, char** argv) {
     if (!agreedAtStart.finish(game::Outcome::DrawAgreed)) return 32;
     const auto agreedPgn = notation::formatGamePgn(agreedAtStart);
     if (!agreedPgn || agreedPgn->find("[Result \"1/2-1/2\"]") == std::string::npos) return 33;
+    game::Game flagged(*initial);
+    const auto flaggedPgn = notation::formatGamePgn(flagged, nullptr, game::Outcome::WhiteResigned);
+    const auto flaggedDrawPgn = notation::formatGamePgn(flagged, nullptr, game::Outcome::DrawAgreed);
+    if (!flaggedPgn || flaggedPgn->find("[Result \"0-1\"]") == std::string::npos ||
+        !flaggedDrawPgn || flaggedDrawPgn->find("[Result \"1/2-1/2\"]") == std::string::npos) return 34;
 
     const QByteArray encoded = QByteArray::fromStdString(*pgn);
     const auto request = services::pgnShareRequestBody(encoded);

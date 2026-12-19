@@ -137,6 +137,8 @@ private slots:
         QCOMPARE(QObject::tr("Set up your next game"), QString::fromUtf8("Richte deine nächste Partie ein"));
         QCOMPARE(QObject::tr("Manage Syzygy tablebases…"), QString::fromUtf8("Syzygy-Tabellenbasen verwalten…"));
         QCOMPARE(QObject::tr("Syzygy · White: %1").arg(QObject::tr("Win")), QString::fromUtf8("Syzygy · Weiß: Gewinn"));
+        QCOMPARE(QObject::tr("Depth %1").arg(16), QString::fromUtf8("Tiefe 16"));
+        QCOMPARE(QObject::tr("Selective depth %1").arg(24), QString::fromUtf8("Selektive Tiefe 24"));
         QCOMPARE(QObject::tr("Manage engines"), QString::fromUtf8("Engines verwalten"));
         QMainWindow window; auto* board=new Board(&window); window.setCentralWidget(board); board->refresh();
         QCOMPARE(window.statusBar()->currentMessage(), QString::fromUtf8("Weiß am Zug"));
@@ -512,13 +514,19 @@ private slots:
         QVERIFY(!analyze->accessibleName().isEmpty());
 
         auto* scroll = window.findChild<QScrollArea*>("engineAnalysisScrollArea"); QVERIFY(scroll);
+        auto* analysisTree = window.findChild<QTreeWidget*>("multiEngineAnalysis"); QVERIFY(analysisTree);
         window.resizeDocks({dock}, {510}, Qt::Horizontal);
         QTRY_VERIFY(dock->width() >= 500);
         QTRY_VERIFY(scroll->viewport()->width() < 500);
         auto* score = window.findChild<QLabel*>("engineScore"); QVERIFY(score);
         auto* pv = window.findChild<QLabel*>("enginePrincipalVariation"); QVERIFY(pv);
-        score->setText(QStringLiteral("+1.23  W: 70%  D: 20%  L: 10%  ").repeated(8));
+        score->setText(QStringLiteral("+0.50\nDepth 16  ·  Selective depth 24  ·  Nodes 1,234,567  ·  "
+                                    "NPS 1,234,567  ·  Time 250 ms  ·  WDL 55.0/30.0/15.0%"));
         pv->setText(QStringLiteral("PV 1: ").append(QStringLiteral("e4 e5 Nf3 Nc6 ").repeated(45)));
+        auto* longLine = new QTreeWidgetItem(analysisTree);
+        longLine->setText(0, QStringLiteral("PV 1 · Depth 48 · ").append(QStringLiteral("e4 e5 Nf3 Nc6 ").repeated(80)));
+        longLine->setText(1, QStringLiteral("+1.23 W: 70% D: 20% L: 10%"));
+        longLine->setToolTip(0, longLine->text(0));
         QCoreApplication::processEvents();
         layout->getItemPosition(layout->indexOf(analyze), &row, &column, &rowSpan, &columnSpan);
         QCOMPARE(row, 3);
@@ -530,6 +538,11 @@ private slots:
         QVERIFY(analyze->isVisible());
         QVERIFY(analyze->geometry().right() <= analyze->parentWidget()->contentsRect().right());
         QCOMPARE(scroll->horizontalScrollBarPolicy(), Qt::ScrollBarAlwaysOff);
+        QCOMPARE(analysisTree->horizontalScrollBarPolicy(), Qt::ScrollBarAlwaysOff);
+        QTRY_COMPARE(scroll->horizontalScrollBar()->maximum(), 0);
+        QTRY_COMPARE(analysisTree->horizontalScrollBar()->maximum(), 0);
+        QVERIFY(scroll->widget()->width() <= scroll->viewport()->width());
+        QVERIFY(!longLine->toolTip(0).isEmpty());
     }
     void capturePositionEditorScreenshot() {
         QTemporaryDir settingsDirectory;
@@ -941,6 +954,7 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains("Best move: e2e4"),3000);
         auto* score=window.findChild<QLabel*>("engineScore"); QVERIFY(score);
         QTRY_VERIFY_WITH_TIMEOUT(score->text().contains("+0.23"),3000);
+        QVERIFY(score->text().contains(QStringLiteral("\nDepth 4")));
         auto* pv=window.findChild<QLabel*>("enginePrincipalVariation"); QVERIFY(pv);
         QTRY_VERIFY_WITH_TIMEOUT(pv->text().contains("e4 e5"),3000);
         window.close();

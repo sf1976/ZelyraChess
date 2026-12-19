@@ -34,13 +34,18 @@ Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.5](https://github.c
 - Umgebung: Linux Mint 22.3, GCC 13.3, Qt 6.4.2. Übersetzungscompiler erzeugte zuvor 606 vollständig übersetzte Einträge. Die finale GitHub-CI bestand Debug, Release, Core-/GUI-Sanitizer, Fuzzing und Wayland; Release-CI veröffentlichte v0.7.5. Fokusregressionen nach den letzten Korrekturen: `board_tests` und `pgn_share_tests` je 2/2 in Debug und Release.
 
 
-## In Arbeit – Release v0.7.6
+## Release-Kandidat v0.7.6 – auf `main`, Veröffentlichung ausstehend
 
-- Portiert optionale PayPal.Me-Unterstützung aus `codex/paypal-me-support`; der Quellbranch bestand bereits CI [50521967324](https://github.com/sf1976/ZelyraChess/actions/runs/50521967324), die Integration auf v0.7.5 wird erneut geprüft.
-- Im Update-Dialog werden lange Release-Notizen scrollbar; die Installationsaktion bleibt sichtbar.
-- Die Engine-Aktionsleiste verwendet die Breite des Scroll-Viewports und stapelt die Aktionen im schmalen Dock senkrecht. Lange Bewertungen umbrechen und erzeugen keine horizontale Scrollfläche.
-- Die Notationsglyphen werden neben dem Zugtext gezeichnet, ohne den Standarddelegate den Text ein zweites Mal rendern zu lassen.
-- GUI-Regressionen für lange Update-Notizen und Analyseausgabe bei schmaler Engine-Seitenleiste sind ergänzt; vollständige Verifikation des Integrations-PR steht aus.
+- PR [#24](https://github.com/sf1976/ZelyraChess/pull/24) ist in `main` übernommen (Merge-SHA `5f7e4dff823558f4d34f28ad2312dab5e3576966`); vollständige GitHub-CI für Debug, Release, Sanitizer und Fuzzing ist bestanden.
+- Im Update-Dialog bleiben lange Release-Notizen scrollbar; die Installationsaktion bleibt sichtbar. Die GUI-Regression prüft 100 Zeilen Release-Notizen.
+- Die gesamte Engine-Analyse bleibt ohne horizontales Scrollen: Aktionsleiste stapelt sich schmal, die Bewertung steht getrennt von den Suchdaten, Status und Bewertungen umbrechen, Variantenbaum passt seine Spalten ein und kürzt lange Ein-Zeilen-PVs mit Ellipse. Vollständige PVs bleiben über Tooltips lesbar. Regression prüft Scrollbar-Maxima und Widgetbreite bei langen Bewertungszeilen mit Tiefe/Knoten/NPS; Debug und Release `board_tests` je 1/1 bestanden. Deutsche Übersetzungsregression prüft „Tiefe“ und „Selektive Tiefe“.
+- Der Figurendelegate zeichnet den Zugtext nicht ein zweites Mal, wenn eine SVG-Figur daneben angezeigt wird.
+- Die Website `https://zelyra.eu/donations` antwortete am 2026-12-19 mit HTTP 200; die Seite enthält freiwillige Unterstützungsinformationen und den PayPal.Me-Einstieg.
+- Release-Version und -Notizen sind vorbereitet; die nach PR #24 ergänzten No-horizontal-scroll-Änderungen brauchen noch PR-CI. GitHub-Release/Release-CI sind noch nicht verifiziert.
+
+## Produktplanung – rechte Seitenleiste
+
+- Registerkarten in der rechten Seitenleiste sind für 1.1 vorgemerkt: Analyse, Eröffnung, Endspiel und Training sollen bei Bedarf nebeneinander als wechselbare Ansichten verfügbar sein. Der aktuelle 0.7.6-Fix hält die vorhandene Analyseansicht horizontal scrollbar-frei.
 
 ## Verifizierter Stand – Release v0.7.2
 

@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.6](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.6).** GitHub Actions [50533389030](https://github.com/sf1976/ZelyraChess/actions/runs/50533389030) bestand Debug, Release, Sanitizer, Fuzzing und Publish. GitHub stellt Quellcodearchive bereit, keine vorgebauten Binärpakete.
+Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.7](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.7).** Release-Branch-CI [50544300802](https://github.com/sf1976/ZelyraChess/actions/runs/50544300802) bestand Debug, Release, Sanitizer, Fuzzing, Wayland und Publish; PR [#26](https://github.com/sf1976/ZelyraChess/pull/26) ist in `main` übernommen. GitHub stellt Quellcodearchive bereit, keine vorgebauten Binärpakete.
 
 ## Verifizierter Stand – Release v0.7.3
 
@@ -43,14 +43,20 @@ Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.6](https://github.c
 - Die Website `https://zelyra.eu/donations` antwortete am 2026-12-19 mit HTTP 200; die Seite enthält freiwillige Unterstützungsinformationen und den PayPal.Me-Einstieg.
 - Release [v0.7.6](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.6) wurde aus `release/v0.7.6` veröffentlicht. Release-CI [50533389030](https://github.com/sf1976/ZelyraChess/actions/runs/50533389030) bestand Debug, Release, Sanitizer, Fuzzing und Publish. Lokale Umgebung: Linux Mint 22.3, GCC 13.3, Qt 6.4.2; optionale `python-chess`-SAN-Prüfung war lokal nicht registriert.
 
-## Arbeitsstand – nächster Release 0.7.7
+## Verifizierter Stand – Release v0.7.7
 
 - Diagnose des gemeldeten In-App-Updates 0.7.5 → 0.7.6: Die tatsächlich installierte `~/.local/bin/zelyrachess` hatte den Zeitstempel des soeben beendeten Updaters, meldete danach jedoch `ZelyraChess 0.7.5`. In v0.7.6 war `project(... VERSION 0.7.5)` in CMake noch fest codiert. Der Quellstand wurde also gebaut/installiert, aber die App zeigte eine falsche Versionsnummer. Ab jetzt wird die Version ausschließlich aus `VERSION` gelesen; CTest vergleicht `--version` mit diesem Wert und der Updater prüft die installierte Binärdatei, bevor er den Austausch als erfolgreich meldet.
-- Behoben: Das Minimieren meldet Docks und Werkzeugleisten vorübergehend als unsichtbar. Die verzögerte Sichtbarkeitssynchronisierung ignoriert diesen Zustand, sodass Menüaktionen ihre Aktivierung behalten und beim Wiederherstellen keine Leisten ausblenden.
-- Implementiert: Premove gegen Engine mit legaler Prüfung nach `bestmove`, Abbruch-/Stale-State-Cleanup und Rückmeldung bei illegalem Zug; lokale Bibliothek erfolgreich geteilter PGNs; ECO/Eröffnungs-/Varianten-Tags und Chess960-X-FEN; Spielernamen in PGN und Recovery V5; kompakterer Partieassistent mit Namen/Uhren; FEN-Präfixe; Zugmarkierungen im Bewertungsgraph.
-- Verifiziert lokal unter Linux Mint 22.3, GCC 13.3, Qt 6.4.2, SQLite 3.45.1: Debug-Build erfolgreich, CTest **46/46** (112,60 s); Release-Build erfolgreich, CTest **47/47** (128,44 s; `perft_deep` 76,05 s). Beide enthalten neue Premove-, Shared-Game-Store-, PGN-/Chess960-, Session-, GUI- und Versionsregressionen. `lrelease` erzeugte 682 fertige Übersetzungen. `git diff --check` und Shell-Syntaxprüfung bestanden.
-- Der gezielte GUI-Premove-Test unter Offscreen bestand: legal vorgemerkter Zug wird nach Engineantwort gespielt; illegaler Zug wird verworfen und angezeigt. Die Vollsuiten enthalten denselben Test.
-- Noch offen vor Veröffentlichung: unabhängige GitHub-CI (Debug, Release, Sanitizer, Fuzzing und Wayland), Merge/Release-Tag, finaler Update-Lauf aus dem veröffentlichten v0.7.7-Tag und Installation nach `/home/stefan/.local`. Reale Desktop-Minimierung auf X11/Wayland und Hardware-Performance bleiben nicht durch Offscreen-/Buildtests belegt.
+- Premove gegen Engine wird nach `bestmove` anhand der resultierenden Stellung vollständig legal geprüft; ungültige Vormerkungen werden verworfen. Lokale Bibliothek geteilter PGNs, ECO-/Eröffnungstags, Chess960-X-FEN, Spielernamen/Recovery V5, Uhren und FEN-Präfixe sind integriert.
+- Minimieren/Wiederherstellen erhält die Sichtbarkeit von Zugliste, Engine-Seitenleiste, Engine-Protokoll und Werkzeugleiste; Regression in lokalen Debug/Release und CI.
+- Debug CTest **46/46**, Release CTest **47/47** bestanden (Linux Mint 22.3, GCC 13.3, Qt 6.4.2, SQLite 3.45.1). Release enthält Perft Tiefe 5. GitHub-CI [50544300802](https://github.com/sf1976/ZelyraChess/actions/runs/50544300802) bestand Debug, Release, Sanitizer, Fuzzing, Wayland und Publish; PR [#26](https://github.com/sf1976/ZelyraChess/pull/26) wurde in `main` übernommen.
+- Der vollständige In-App-Updater wurde nach der Veröffentlichung mit Tag `v0.7.7` gegen `/home/stefan/.local` ausgeführt. Er klonte den exakten Tag, baute, installierte atomar und verifizierte `Installed ZelyraChess v0.7.7`; anschließend meldet `/home/stefan/.local/bin/zelyrachess --version` `ZelyraChess 0.7.7`. `desktop-file-validate` bestand.
+- Die Ursache des vorherigen 0.7.5→0.7.6-Berichts war die in v0.7.6 fest codierte CMake-Version `0.7.5`; v0.7.7 liest die Version aus `VERSION` und prüft sie nach Installation.
+
+## Arbeitsstand – nächster Release 0.7.8
+
+- Qt-Übersetzungen der Aktion und des Fensters „Shared games“ lagen unter `QDialog`, obwohl die Aktion `QObject::tr` und das Fenster `QWidget::tr` verwendet. Menütitel, Dialogtitel, Tabellenköpfe und Aktionen sind jetzt korrekt zugeordnet.
+- Gezielter GUI-Test `languageSelectionAndCompleteness`: **3/3 QtTest-Fälle in Debug und Release bestanden**. `lrelease` erzeugte 704 vollständige Übersetzungen. Vollständige Release-CI und Veröffentlichung stehen noch aus.
+- Reale X11-/Wayland-Minimierung und Hardware-Performance bleiben nicht durch Offscreen-/Buildtests belegt.
 
 ## Verifizierter Stand – Release v0.7.2
 

@@ -327,6 +327,10 @@ Das heruntergeladene Archiv bleibt nicht vertrauenswürdig, bis Anbietersignatur
       <source>Game</source>
       <translation>Partie</translation>
     </message>
+    <message>
+      <source>Shared games…</source>
+      <translation>Geteilte Partien …</translation>
+    </message>
     <message><source>Game toolbar</source><translation>Partie-Werkzeugleiste</translation></message>
     <message><source>Status bar</source><translation>Statusleiste</translation></message>
     <message><source>Click to show or hide this group.</source><translation>Anklicken, um diese Gruppe ein- oder auszublenden.</translation></message>
@@ -857,6 +861,28 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>No uncovered replies were found in the matching games.</source><translation>In den passenden Partien wurden keine ungedeckten Antworten gefunden.</translation></message>
     <message><source>Showing the first %1 gaps.</source><translation>Die ersten %1 Lücken werden angezeigt.</translation></message>
     <message><source>Analyzed %1 matching games for %2; found %3 repertoire gaps.</source><translation>%1 passende Partien für %2 analysiert; %3 Repertoirelücken gefunden.</translation></message>
+    <message><source>Close</source><translation>Schließen</translation></message>
+    <message><source>Game shared, local save failed</source><translation>Partie geteilt, lokal nicht gespeichert</translation></message>
+    <message><source>Game shared and saved</source><translation>Partie geteilt und gespeichert</translation></message>
+    <message><source>The game was shared, but could not be saved to the local shared-games database.</source><translation>Die Partie wurde geteilt, konnte aber nicht in der lokalen Datenbank geteilter Partien gespeichert werden.</translation></message>
+    <message><source>The game and its public link were saved in your local shared-games database.</source><translation>Die Partie und ihr öffentlicher Link wurden in deiner lokalen Datenbank geteilter Partien gespeichert.</translation></message>
+    <message><source>You can find it later under Game → Shared games…</source><translation>Du findest sie später unter Partie → Geteilte Partien …</translation></message>
+    <message><source>Shared games</source><translation>Geteilte Partien</translation></message>
+    <message><source>Previously shared games are kept in a private local database on this device.</source><translation>Zuvor geteilte Partien werden in einer privaten lokalen Datenbank auf diesem Gerät gespeichert.</translation></message>
+    <message><source>Shared</source><translation>Geteilt</translation></message>
+    <message><source>Opening</source><translation>Eröffnung</translation></message>
+    <message><source>Public link</source><translation>Öffentlicher Link</translation></message>
+    <message><source>Select a saved share to preview its PGN.</source><translation>Wähle einen gespeicherten Eintrag, um die PGN anzusehen.</translation></message>
+    <message><source>Copy link</source><translation>Link kopieren</translation></message>
+    <message><source>Open in browser</source><translation>Im Browser öffnen</translation></message>
+    <message><source>Export PGN…</source><translation>PGN exportieren …</translation></message>
+    <message><source>Delete</source><translation>Löschen</translation></message>
+    <message><source>Could not load shared games</source><translation>Geteilte Partien konnten nicht geladen werden</translation></message>
+    <message><source>Could not delete shared game</source><translation>Geteilte Partie konnte nicht gelöscht werden</translation></message>
+    <message><source>Export shared game as PGN</source><translation>Geteilte Partie als PGN exportieren</translation></message>
+    <message><source>PGN files (*.pgn);;All files (*)</source><translation>PGN-Dateien (*.pgn);;Alle Dateien (*)</translation></message>
+    <message><source>Could not export PGN</source><translation>PGN konnte nicht exportiert werden</translation></message>
+    <message><source>The PGN could not be written to the selected file.</source><translation>Die PGN konnte nicht in die ausgewählte Datei geschrieben werden.</translation></message>
   </context>
   <context>
     <name>DatabaseBatchAnalyzer</name>
@@ -973,7 +999,6 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>White player</source><translation>Spieler Weiß</translation></message>
     <message><source>Black player</source><translation>Spieler Schwarz</translation></message>
     <message><source>You</source><translation>Du</translation></message>
-    <message><source>Shared games…</source><translation>Geteilte Partien …</translation></message>
     <message><source>Game shared, local save failed</source><translation>Partie geteilt, lokal nicht gespeichert</translation></message>
     <message><source>Game shared and saved</source><translation>Partie geteilt und gespeichert</translation></message>
     <message><source>The game was shared, but could not be saved to the local shared-games database.</source><translation>Die Partie wurde geteilt, konnte aber nicht in der lokalen Datenbank geteilter Partien gespeichert werden.</translation></message>

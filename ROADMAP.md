@@ -107,6 +107,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 0.7.2 Repertoires, Lückenanalyse, Gegnervorbereitung
 - [ ] 0.7.3 Syzygy lokal, WDL/DTZ, 50-Züge-Kontext, optimale Züge
 - [ ] 0.7.4 lokaler GitHub-Updater für stabile Tags, Buildprüfung, benutzerspezifische Installation und Rollback
+- [ ] 0.7.5 Premove im Spiel gegen Engine: Zug vormerken, nach Engineantwort auf Legalität prüfen, ausführen oder sicher verwerfen
 
 **Release-Gate:** Polyglot-Hash-Testvektoren; statistische Summen korrekt; Syzygy-Ergebnisse gegen Referenz prüfen; fehlende Dateien sauber behandeln.
 

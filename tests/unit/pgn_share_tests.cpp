@@ -26,9 +26,11 @@ int main(int argc, char** argv) {
     const auto e5Node = game.currentNodeId();
     const auto e5 = *notation::parseUci(game.position(), "e7e5");
     if (!game.play(e5)) return 3;
+    const auto mainlineEndNode = game.currentNodeId();
     if (!game.selectNode(e5Node)) return 4;
     const auto c5 = *notation::parseUci(game.position(), "c7c5");
     if (!game.play(c5)) return 5;
+    const auto c5Node = game.currentNodeId();
     if (!game.selectNode(e5Node)) return 25;
     const auto e6 = *notation::parseUci(game.position(), "e7e6");
     if (!game.play(e6)) return 26;
@@ -69,10 +71,14 @@ int main(int argc, char** argv) {
     const auto agreedPgn = notation::formatGamePgn(agreedAtStart);
     if (!agreedPgn || agreedPgn->find("[Result \"1/2-1/2\"]") == std::string::npos) return 33;
     game::Game flagged(*initial);
-    const auto flaggedPgn = notation::formatGamePgn(flagged, nullptr, game::Outcome::WhiteResigned);
-    const auto flaggedDrawPgn = notation::formatGamePgn(flagged, nullptr, game::Outcome::DrawAgreed);
+    const auto flaggedPgn = notation::formatGamePgn(flagged, nullptr, game::Outcome::WhiteResigned, 0);
+    const auto flaggedDrawPgn = notation::formatGamePgn(flagged, nullptr, game::Outcome::DrawAgreed, 0);
     if (!flaggedPgn || flaggedPgn->find("[Result \"0-1\"]") == std::string::npos ||
         !flaggedDrawPgn || flaggedDrawPgn->find("[Result \"1/2-1/2\"]") == std::string::npos) return 34;
+    const auto unrelatedVariationTimeout = notation::formatGamePgn(game, nullptr, game::Outcome::WhiteResigned, c5Node);
+    const auto mainlineTimeout = notation::formatGamePgn(game, nullptr, game::Outcome::WhiteResigned, mainlineEndNode);
+    if (!unrelatedVariationTimeout || unrelatedVariationTimeout->find("[Result \"*\"]") == std::string::npos ||
+        !mainlineTimeout || mainlineTimeout->find("[Result \"0-1\"]") == std::string::npos) return 35;
 
     const QByteArray encoded = QByteArray::fromStdString(*pgn);
     const auto request = services::pgnShareRequestBody(encoded);

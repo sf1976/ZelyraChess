@@ -34,7 +34,8 @@ std::string resultFor(const game::Game& game, std::size_t nodeId,
 } // namespace
 
 std::optional<std::string> formatGamePgn(const game::Game& source, PgnError* error,
-                                         std::optional<game::Outcome> resultOverride) {
+                                         std::optional<game::Outcome> resultOverride,
+                                         std::optional<std::size_t> resultNodeId) {
     PgnGame game;
     game.initialPosition = source.initialPosition();
     game.result = resultFor(source, 0, resultOverride);
@@ -78,13 +79,20 @@ std::optional<std::string> formatGamePgn(const game::Game& source, PgnError* err
     if (!roots.empty()) {
         auto endpoint = roots.front();
         while (!source.childrenOf(endpoint).empty()) endpoint = source.childrenOf(endpoint).front();
-        game.result = resultFor(source, endpoint, resultOverride);
+        std::optional<game::Outcome> endpointOverride;
+        if (resultNodeId && *resultNodeId == endpoint) endpointOverride = resultOverride;
+        game.result = resultFor(source, endpoint, endpointOverride);
         game.tags.back().value = game.result;
         game.mainline = lineFrom(roots.front(), 0, true);
         if (game.mainline.plies.empty()) {
             if (error) error->message = "Could not serialize the game tree";
             return std::nullopt;
         }
+    } else {
+        std::optional<game::Outcome> endpointOverride;
+        if (resultNodeId && *resultNodeId == 0) endpointOverride = resultOverride;
+        game.result = resultFor(source, 0, endpointOverride);
+        game.tags.back().value = game.result;
     }
     if (variationDepthExceeded) {
         if (error) error->message = "PGN variation nesting exceeds 32";

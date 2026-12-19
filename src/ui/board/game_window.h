@@ -1133,7 +1133,8 @@ public:
         if (consent.clickedButton() != uploadButton) return;
 
         zelyrachess::notation::PgnError error;
-        const auto pgn = zelyrachess::notation::formatGamePgn(board_->game(), &error, clockPgnOutcome_);
+        const auto pgn = zelyrachess::notation::formatGamePgn(
+            board_->game(), &error, clockPgnOutcome_, clockPgnOutcomeNodeId_);
         if (!pgn) {
             QMessageBox::warning(this, tr("Could not share game"),
                 tr("The current game could not be exported as PGN: %1").arg(QString::fromStdString(error.message)));
@@ -2099,6 +2100,7 @@ private:
         clockHistory_.emplace(clockNodeId_, clock_.snapshot());
         clockResult_.clear();
         clockPgnOutcome_.reset();
+        clockPgnOutcomeNodeId_.reset();
         clockTimer_.stop();
         if (selectedTimeControl_.enabled()) clockTimer_.start();
         updateClockDisplay();
@@ -2113,11 +2115,12 @@ private:
         QString result;
         bool resumeOnActivation = false;
         std::optional<zelyrachess::game::Outcome> pgnOutcome;
+        std::optional<std::size_t> pgnOutcomeNodeId;
     };
     void rememberClockForTab(Board* tab, bool resumeOnActivation) {
         if (!tab) return;
         tabClocks_[tab] = {clock_.control(), clock_.snapshot(), clockHistory_, clockNodeId_, clockResult_, resumeOnActivation,
-                           clockPgnOutcome_};
+                           clockPgnOutcome_, clockPgnOutcomeNodeId_};
     }
     void pauseClockForTabSwitch(Board* tab) {
         if (const auto flagged = clock_.flaggedSide(clockNow())) expireClock(*flagged);
@@ -2139,6 +2142,7 @@ private:
         clockNodeId_ = it->second.nodeId;
         clockResult_ = it->second.result;
         clockPgnOutcome_ = it->second.pgnOutcome;
+        clockPgnOutcomeNodeId_ = it->second.pgnOutcomeNodeId;
         if (clock_.snapshot().running) clockTimer_.start();
         updateClockDisplay(); updateActions();
         rememberClockForTab(tab, it->second.resumeOnActivation);
@@ -2190,6 +2194,7 @@ private:
         clockPgnOutcome_ = outcome == zelyrachess::game::Outcome::InsufficientMaterial || outcome == zelyrachess::game::Outcome::DeadPosition
             ? zelyrachess::game::Outcome::DrawAgreed
             : flaggedSide == 'w' ? zelyrachess::game::Outcome::WhiteResigned : zelyrachess::game::Outcome::BlackResigned;
+        clockPgnOutcomeNodeId_ = board_->game().currentNodeId();
         statusBar()->showMessage(clockResult_);
         rememberClockForTab(board_, false);
         board_->setEnabled(false);
@@ -4943,5 +4948,6 @@ private:
     std::size_t clockNodeId_ = 0;
     QString clockResult_;
     std::optional<zelyrachess::game::Outcome> clockPgnOutcome_;
+    std::optional<std::size_t> clockPgnOutcomeNodeId_;
     ClockSource clockSource_;
 };

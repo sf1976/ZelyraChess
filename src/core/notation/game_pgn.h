@@ -13,6 +13,7 @@ namespace zelyrachess::notation {
 // available in Game is emitted.
 [[nodiscard]] std::optional<std::string> formatGamePgn(const game::Game& game,
                                                        PgnError* error = nullptr,
-                                                       std::optional<game::Outcome> resultOverride = std::nullopt);
+                                                       std::optional<game::Outcome> resultOverride = std::nullopt,
+                                                       std::optional<std::size_t> resultNodeId = std::nullopt);
 
 } // namespace zelyrachess::notation

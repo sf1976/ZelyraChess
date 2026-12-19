@@ -572,6 +572,35 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Add or install a UCI engine before starting an engine game.</source><translation>Füge eine UCI-Engine hinzu oder installiere sie, bevor du gegen eine Engine spielst.</translation></message>
     <message><source>Install or add at least one UCI engine before starting an engine match.</source><translation>Installiere oder füge mindestens eine UCI-Engine hinzu, bevor du eine Engine-Partie startest.</translation></message>
     <message><source>Engine-versus-engine games currently use standard chess. Choose Standard chess to continue.</source><translation>Engine-Partien verwenden derzeit Standardschach. Wähle zum Fortfahren Standardschach.</translation></message>
+    <message><source>Syzygy tablebases are not configured</source><translation>Syzygy-Tabellenbasen sind nicht eingerichtet</translation></message>
+    <message><source>Syzygy tablebases configured (%1 directories)</source><translation>Syzygy-Tabellenbasen eingerichtet (%1 Verzeichnisse)</translation></message>
+    <message><source>Syzygy tablebases</source><translation>Syzygy-Tabellenbasen</translation></message>
+    <message><source>Add local directories containing Syzygy .rtbw and .rtbz files. Tablebases are optional and are never downloaded automatically.</source><translation>Füge lokale Verzeichnisse mit Syzygy-.rtbw- und .rtbz-Dateien hinzu. Tabellenbasen sind optional und werden niemals automatisch heruntergeladen.</translation></message>
+    <message><source>Add directory…</source><translation>Verzeichnis hinzufügen…</translation></message>
+    <message><source>Remove selected</source><translation>Auswahl entfernen</translation></message>
+    <message><source>Select Syzygy directory</source><translation>Syzygy-Verzeichnis auswählen</translation></message>
+    <message><source>Manage Syzygy tablebases…</source><translation>Syzygy-Tabellenbasen verwalten…</translation></message>
+    <message><source>Checking local Syzygy tablebases…</source><translation>Lokale Syzygy-Tabellenbasen werden geprüft…</translation></message>
+    <message><source>No Syzygy result for this position</source><translation>Für diese Stellung liegt kein Syzygy-Ergebnis vor</translation></message>
+    <message><source>Win</source><translation>Gewinn</translation></message>
+    <message><source>Cursed win</source><translation>Gewinn nach Theorie, Remis nach 50-Züge-Regel</translation></message>
+    <message><source>Draw</source><translation>Remis</translation></message>
+    <message><source>Blessed loss</source><translation>Verlust nach Theorie, Remis nach 50-Züge-Regel</translation></message>
+    <message><source>Loss</source><translation>Verlust</translation></message>
+    <message><source>Syzygy · White: %1</source><translation>Syzygy · Weiß: %1</translation></message>
+    <message><source> · DTZ %1</source><translation> · DTZ %1</translation></message>
+    <message><source> · Best move: %1</source><translation> · Bester Zug: %1</translation></message>
+    <message><source>No usable Syzygy tablebase files were found in the selected directories.</source><translation>In den ausgewählten Verzeichnissen wurden keine nutzbaren Syzygy-Dateien gefunden.</translation></message>
+    <message><source>This tablebase set does not cover the current position.</source><translation>Diese Tabellenbasis deckt die aktuelle Stellung nicht ab.</translation></message>
+    <message><source>Syzygy cannot be used while castling rights remain.</source><translation>Syzygy kann nicht verwendet werden, solange Rochaderechte bestehen.</translation></message>
+    <message><source>Syzygy probing is currently available for standard chess only.</source><translation>Syzygy-Abfragen sind derzeit nur für Standardschach verfügbar.</translation></message>
+    <message><source>The current position is not valid for Syzygy probing.</source><translation>Die aktuelle Stellung ist für eine Syzygy-Abfrage ungültig.</translation></message>
+    <message><source>Checkmate</source><translation>Schachmatt</translation></message>
+    <message><source>Stalemate</source><translation>Patt</translation></message>
+    <message><source>Draw by the automatic 75-move rule.</source><translation>Remis durch die automatische 75-Züge-Regel.</translation></message>
+    <message><source>The Syzygy position could not be probed.</source><translation>Die Stellung konnte mit Syzygy nicht abgefragt werden.</translation></message>
+    <message><source> · available through %1 pieces</source><translation> · verfügbar bis %1 Figuren</translation></message>
+    <message><source> · up to %1 pieces</source><translation> · bis zu %1 Figuren</translation></message>
   </context>
   <context>
     <name>QWidget</name>

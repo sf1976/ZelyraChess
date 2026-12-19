@@ -21,6 +21,7 @@
 #include "packages/package_download.h"
 #include "opening/opening_catalog.h"
 #include "opening/repertoire.h"
+#include "tablebase/syzygy.h"
 #include <QtConcurrent/QtConcurrentRun>
 #include <QFutureWatcher>
 #include <QJsonDocument>
@@ -158,7 +159,7 @@ public:
             resetEvaluationGraphForBoard(board_);
             installBoardHandler(board_);
             activateClockForTab(board_);
-            updateMoves(); updateActions(); updateModeLabel();
+            updateMoves(); updateActions(); updateModeLabel(); probeCurrentPosition();
         });
         QObject::connect(tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) {
             if (index < 0 || tabs_->count() < 2) return;
@@ -223,6 +224,9 @@ public:
         enginePv_->setObjectName("enginePrincipalVariation");
         enginePv_->setWordWrap(true);
         enginePv_->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+        tablebaseStatus_ = new QLabel(QObject::tr("Syzygy tablebases are not configured"), enginePanel);
+        tablebaseStatus_->setObjectName("tablebaseStatus");
+        tablebaseStatus_->setWordWrap(true);
         evaluationGraph_ = new zelyrachess::ui::EvaluationGraph(enginePanel);
         evaluationGraph_->setNodeSelectionHandler([this](std::size_t nodeId) {
             if (board_) (void)board_->selectGameNode(nodeId);
@@ -339,6 +343,7 @@ public:
             control->setToolButtonStyle(Qt::ToolButtonTextOnly);
         }
         engineLayout->addWidget(engineStatus_); engineLayout->addWidget(engineScore_); engineLayout->addWidget(enginePv_);
+        engineLayout->addWidget(tablebaseStatus_);
         engineLayout->addWidget(engineControls);
         engineLayout->addWidget(analysisControls);
         engineLayout->addWidget(evaluationGraph_);
@@ -379,6 +384,9 @@ public:
         engineOptionsAction_=engineMenu_->addAction(QObject::tr("Engine options…"),this,[this] { showEngineOptions(); });
         engineOptionsAction_->setObjectName("actionEngineOptions");
         engineOptionsAction_->setEnabled(false);
+        manageTablebasesAction_ = engineMenu_->addAction(QObject::tr("Manage Syzygy tablebases…"), this,
+            [this] { manageSyzygyTablebases(); });
+        manageTablebasesAction_->setObjectName("actionManageSyzygyTablebases");
         cancelAnalysisQueueAction_ = engineMenu_->addAction(QObject::tr("Cancel full-game analysis"), this, [this] {
             cancelFullGameAnalysis(tr("Full-game analysis cancelled."));
         });
@@ -765,6 +773,12 @@ public:
         toolbar_->addSeparator(); toolbar_->addAction(flip_);
 
         installBoardHandler(board_);
+        tablebasePaths_ = settings_ ? settings_->value(QStringLiteral("tablebase/syzygyPaths")).toStringList() : QStringList{};
+        tablebaseWatcher_ = new QFutureWatcher<std::pair<quint64, zelyrachess::tablebase::Probe>>(this);
+        QObject::connect(tablebaseWatcher_, &QFutureWatcher<std::pair<quint64, zelyrachess::tablebase::Probe>>::finished,
+                         this, [this] { finishTablebaseProbe(); });
+        updateTablebaseStatus();
+        probeCurrentPosition();
         resetEvaluationGraphForBoard(board_);
         modeLabel_ = new QLabel(this);
         modeLabel_->setObjectName("gameModeStatus");
@@ -1350,6 +1364,7 @@ private:
                 activeAnalysisPositionFen_.clear();
             }
             syncClockToGame(); updateMoves(); updateActions();
+            probeCurrentPosition();
             if (engine_.isPondering() && engineAnalyzedPosition_ &&
                 engineAnalyzedPosition_->toFen() == board_->game().position().toFen()) {
                 activeEngineNodeId_ = board_->game().currentNodeId();
@@ -1370,6 +1385,128 @@ private:
                 else engineMatch_.stop();
             } else board_->setEnabled(board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty());
         });
+    }
+    void updateTablebaseStatus() {
+        if (!tablebaseStatus_) return;
+        tablebaseStatus_->setText(tablebasePaths_.isEmpty()
+            ? QObject::tr("Syzygy tablebases are not configured")
+            : QObject::tr("Syzygy tablebases configured (%1 directories)").arg(tablebasePaths_.size()));
+        tablebaseStatus_->setProperty("tablebaseResult", false);
+    }
+    void manageSyzygyTablebases() {
+        QDialog dialog(this);
+        dialog.setWindowTitle(QObject::tr("Syzygy tablebases"));
+        dialog.setMinimumWidth(520);
+        auto* layout = new QVBoxLayout(&dialog);
+        auto* description = new QLabel(QObject::tr("Add local directories containing Syzygy .rtbw and .rtbz files. Tablebases are optional and are never downloaded automatically."), &dialog);
+        description->setWordWrap(true);
+        layout->addWidget(description);
+        auto* paths = new QListWidget(&dialog);
+        paths->setObjectName(QStringLiteral("syzygyPathList"));
+        paths->addItems(tablebasePaths_);
+        layout->addWidget(paths);
+        auto* controls = new QHBoxLayout;
+        auto* add = new QPushButton(QObject::tr("Add directory…"), &dialog);
+        add->setObjectName(QStringLiteral("addSyzygyPath"));
+        auto* remove = new QPushButton(QObject::tr("Remove selected"), &dialog);
+        remove->setObjectName(QStringLiteral("removeSyzygyPath"));
+        controls->addWidget(add);
+        controls->addWidget(remove);
+        controls->addStretch();
+        layout->addLayout(controls);
+        QObject::connect(add, &QPushButton::clicked, &dialog, [&dialog, paths] {
+            const auto directory = QFileDialog::getExistingDirectory(&dialog, QObject::tr("Select Syzygy directory"));
+            if (directory.isEmpty()) return;
+            for (int i = 0; i < paths->count(); ++i)
+                if (paths->item(i)->text() == directory) return;
+            paths->addItem(directory);
+        });
+        QObject::connect(remove, &QPushButton::clicked, &dialog, [paths] {
+            if (paths->currentRow() >= 0) delete paths->takeItem(paths->currentRow());
+        });
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+        layout->addWidget(buttons);
+        QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        if (dialog.exec() != QDialog::Accepted) return;
+        tablebasePaths_.clear();
+        for (int i = 0; i < paths->count(); ++i) tablebasePaths_.push_back(paths->item(i)->text());
+        if (settings_) settings_->setValue(QStringLiteral("tablebase/syzygyPaths"), tablebasePaths_);
+        updateTablebaseStatus();
+        probeCurrentPosition();
+    }
+    void probeCurrentPosition() {
+        if (!board_ || !tablebaseWatcher_) return;
+        ++tablebaseGeneration_;
+        const auto position = board_->game().position();
+        tablebaseFen_ = QString::fromStdString(position.toFen());
+        if (tablebasePaths_.isEmpty()) {
+            updateTablebaseStatus();
+            return;
+        }
+        tablebaseStatus_->setText(QObject::tr("Checking local Syzygy tablebases…"));
+        tablebaseStatus_->setProperty("tablebaseResult", false);
+        const auto paths = tablebasePaths_;
+        (void)tablebaseGeneration_;
+        tablebaseWatcher_->setFuture(QtConcurrent::run([paths, position, generation = tablebaseGeneration_] {
+            std::vector<std::string> directories;
+            directories.reserve(static_cast<std::size_t>(paths.size()));
+            for (const auto& path : paths) directories.push_back(path.toStdString());
+            return std::pair{generation, zelyrachess::tablebase::probeSyzygy(directories, position)};
+        }));
+    }
+    void finishTablebaseProbe() {
+        if (!board_ || !tablebaseWatcher_ || tablebaseFen_ != QString::fromStdString(board_->game().position().toFen())) return;
+        const auto [generation, result] = tablebaseWatcher_->result();
+        if (generation != tablebaseGeneration_) return;
+        if (!result.whiteWdl) {
+            QString message;
+            switch (result.status) {
+            case zelyrachess::tablebase::ProbeStatus::NotConfigured:
+                message = QObject::tr("No usable Syzygy tablebase files were found in the selected directories."); break;
+            case zelyrachess::tablebase::ProbeStatus::TooManyPieces:
+                message = QObject::tr("This tablebase set does not cover the current position."); break;
+            case zelyrachess::tablebase::ProbeStatus::CastlingRights:
+                message = QObject::tr("Syzygy cannot be used while castling rights remain."); break;
+            case zelyrachess::tablebase::ProbeStatus::UnsupportedVariant:
+                message = QObject::tr("Syzygy probing is currently available for standard chess only."); break;
+            case zelyrachess::tablebase::ProbeStatus::InvalidPosition:
+                message = QObject::tr("The current position is not valid for Syzygy probing."); break;
+            case zelyrachess::tablebase::ProbeStatus::Checkmate: message = QObject::tr("Checkmate"); break;
+            case zelyrachess::tablebase::ProbeStatus::Stalemate: message = QObject::tr("Stalemate"); break;
+            case zelyrachess::tablebase::ProbeStatus::AutomaticDraw75MoveRule:
+                message = QObject::tr("Draw by the automatic 75-move rule."); break;
+            case zelyrachess::tablebase::ProbeStatus::ProbeFailed:
+                message = QObject::tr("The Syzygy position could not be probed."); break;
+            case zelyrachess::tablebase::ProbeStatus::Success:
+            case zelyrachess::tablebase::ProbeStatus::WdlOnly:
+                message = QObject::tr("No Syzygy result for this position"); break;
+            }
+            if (result.largestSupported >= 3)
+                message += QObject::tr(" · available through %1 pieces").arg(result.largestSupported);
+            tablebaseStatus_->setText(message);
+            tablebaseStatus_->setProperty("tablebaseResult", false);
+            return;
+        }
+        QString outcome;
+        switch (*result.whiteWdl) {
+        case zelyrachess::tablebase::Wdl::Win: outcome = QObject::tr("Win"); break;
+        case zelyrachess::tablebase::Wdl::CursedWin: outcome = QObject::tr("Cursed win"); break;
+        case zelyrachess::tablebase::Wdl::Draw: outcome = QObject::tr("Draw"); break;
+        case zelyrachess::tablebase::Wdl::BlessedLoss: outcome = QObject::tr("Blessed loss"); break;
+        case zelyrachess::tablebase::Wdl::Loss: outcome = QObject::tr("Loss"); break;
+        }
+        QString text = QObject::tr("Syzygy · White: %1").arg(outcome);
+        if (result.distanceToZero) text += QObject::tr(" · DTZ %1").arg(*result.distanceToZero);
+        if (result.largestSupported >= 3)
+            text += QObject::tr(" · up to %1 pieces").arg(result.largestSupported);
+        if (result.bestMove) {
+            const auto san = zelyrachess::notation::formatSan(board_->game().position(), *result.bestMove);
+            if (san) text += QObject::tr(" · Best move: %1").arg(QString::fromStdString(*san));
+        }
+        tablebaseStatus_->setText(text);
+        tablebaseStatus_->setToolTip(result.message.empty() ? text : QString::fromStdString(result.message));
+        tablebaseStatus_->setProperty("tablebaseResult", true);
     }
     struct TabRecovery {
         zelyrachess::ui::SessionStore store;
@@ -4240,6 +4377,7 @@ private:
     bool restoredDockLayout_ = false;
     QMenu* fileMenu_ = nullptr;
     QMenu* engineMenu_;
+    QAction* manageTablebasesAction_ = nullptr;
     QMenu* databaseMenu_ = nullptr;
     QStringList databaseCatalog_;
     QString selectedDatabasePath_;
@@ -4253,6 +4391,11 @@ private:
     QLabel* engineStatus_;
     QLabel* engineScore_;
     QLabel* enginePv_;
+    QLabel* tablebaseStatus_ = nullptr;
+    QFutureWatcher<std::pair<quint64, zelyrachess::tablebase::Probe>>* tablebaseWatcher_ = nullptr;
+    QStringList tablebasePaths_;
+    QString tablebaseFen_;
+    quint64 tablebaseGeneration_ = 0;
     zelyrachess::ui::EvaluationGraph* evaluationGraph_ = nullptr;
     QPlainTextEdit* engineOutput_;
     QTreeWidget* analysisTree_ = nullptr;

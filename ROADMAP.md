@@ -26,7 +26,7 @@ Abhängigkeiten zeigen vom UI und den Adaptern zu fachlichen Schnittstellen, nic
 
 Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate abgeschlossen. Unterversionen sind eigenständige Arbeitspakete; bei Bedarf Patch-Releases für Fehlerkorrekturen.
 
-Die verbindliche Mindest-Featureliste, ihre Zuordnung zu Releases sowie Lizenz- und Machbarkeitsvorbehalte stehen in [FEATURE_ROADMAP.md](docs/FEATURE_ROADMAP.md). Sie ist bis 3.0 Teil dieser Roadmap; dort beschriebene Funktionen werden erst nach Integration und Verifikation als umgesetzt geführt.
+Die verbindliche Mindest-Featureliste und ihre Zuordnung stehen in [FEATURE_ROADMAP.md](docs/FEATURE_ROADMAP.md); der erweiterte Zielkatalog mit KI, Varianten, Onlinefunktionen, Hardware, Wissenschaft und Automatisierung in [ADVANCED_FEATURE_ROADMAP.md](docs/ADVANCED_FEATURE_ROADMAP.md). Beide Dokumente sind bis 3.0 Teil dieser Roadmap. Ziele gelten erst nach Integration und Verifikation als umgesetzt.
 
 ### 0.1 – Foundation
 

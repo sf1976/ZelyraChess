@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.7.9] - in Arbeit
+## [0.7.9] - 2026-12-20
 
 - Lokale Mensch-gegen-Mensch-Partien können in DualView auf zwei synchronisierten Brettern gespielt werden: Weiß zieht links, Schwarz rechts. Linke und rechte Leisten werden temporär ausgeblendet und danach in ihren vorherigen Sichtbarkeitszustand zurückgesetzt.
 - Der Dialog „Neue Partie“ vereinheitlicht die Maße und Typografie sämtlicher Kombinationsfelder, Namensfelder und Positionsauswahl über lokale, Engine- und Engine-Match-Modi hinweg. Deutsche Labels verwenden „Spieler Weiß“, „Spieler Schwarz“ und „Zeiteinstellung“.

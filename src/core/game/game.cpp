@@ -134,6 +134,17 @@ bool isBoundedSearchDeadPosition(const chess::Position& root, const std::vector<
 }
 }
 Game::Game(chess::Position initial) : history_{State{std::move(initial),std::nullopt,{},std::nullopt,{},std::nullopt}} {}
+bool Game::setPlayerNames(std::string white, std::string black) {
+    const auto valid = [](const std::string& value) {
+        return value.size() <= 256 && std::none_of(value.begin(), value.end(), [](unsigned char ch) {
+            return ch == '\0' || ch == '\r' || ch == '\n' || ch < 0x20;
+        });
+    };
+    if (!valid(white) || !valid(black)) return false;
+    whitePlayerName_ = std::move(white);
+    blackPlayerName_ = std::move(black);
+    return true;
+}
 const chess::Position& Game::initialPosition() const { return history_.front().position; }
 const chess::Position& Game::position() const { return history_[cursor_].position; }
 std::optional<chess::Move> Game::lastMove() const { return history_[cursor_].lastMove; }

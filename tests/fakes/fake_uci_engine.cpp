@@ -92,6 +92,12 @@ int main(int argc,char** argv) {
             else if(mode=="wdl")
                 std::cout<<"info depth 4 score cp -24 wdl 320 410 270 pv e2e4 e7e5\n"
                          <<"bestmove e2e4 ponder e7e5\n"<<std::flush;
+            else if(mode=="premove-delay" && line.rfind("go wtime ",0)==0) {
+                std::cout<<"info string premove search started\n"<<std::flush;
+                std::this_thread::sleep_for(std::chrono::milliseconds(1200));
+                if(positionCommand.find(" moves e2e4")!=std::string::npos) std::cout<<"bestmove e7e5\n"<<std::flush;
+                else std::cout<<"bestmove a1a1\n"<<std::flush;
+            }
             else if(mode=="delay-clock" && line.rfind("go wtime ",0)==0) {
                 std::cout<<"info string clock search started\n"<<std::flush;
                 std::this_thread::sleep_for(std::chrono::milliseconds(400));

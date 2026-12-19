@@ -64,6 +64,38 @@ std::optional<Position> Position::fromFen(std::string_view fen, bool chess960) {
     if (fileCastling) {
         for (char c = 'H'; c >= 'A'; --c) if (castle.find(c) != std::string::npos) p.castling_ += c;
         for (char c = 'h'; c >= 'a'; --c) if (castle.find(c) != std::string::npos) p.castling_ += c;
+    } else if (p.chess960_ && standardCastling) {
+        // X-FEN KQkq rights identify the outer rook on each side of the king.
+        // Convert them to the internal file-letter form used by move generation.
+        for (char right : std::string_view("KQkq")) {
+            if (castle.find(right) == std::string::npos) continue;
+            const bool whiteSide = right == 'K' || right == 'Q';
+            const bool kingSide = right == 'K' || right == 'k';
+            const int rankIndex = whiteSide ? 0 : 7;
+            const char king = whiteSide ? 'K' : 'k';
+            const char rook = whiteSide ? 'R' : 'r';
+            int kingFile = -1;
+            for (int fileIndex = 0; fileIndex < 8; ++fileIndex)
+                if (p.squares_[static_cast<std::size_t>(rankIndex * 8 + fileIndex)] == king) {
+                    kingFile = fileIndex;
+                    break;
+                }
+            int rookFile = -1;
+            if (kingFile >= 0) {
+                for (int fileIndex = 0; fileIndex < 8; ++fileIndex) {
+                    if ((fileIndex > kingFile) != kingSide ||
+                        p.squares_[static_cast<std::size_t>(rankIndex * 8 + fileIndex)] != rook) continue;
+                    if (rookFile < 0 || (kingSide ? fileIndex > rookFile : fileIndex < rookFile)) rookFile = fileIndex;
+                }
+            }
+            if (rookFile < 0) p.castling_ += right;
+            else p.castling_ += static_cast<char>((whiteSide ? 'A' : 'a') + rookFile);
+        }
+        std::string ordered;
+        for (char file = 'H'; file >= 'A'; --file) if (p.castling_.find(file) != std::string::npos) ordered += file;
+        for (char file = 'h'; file >= 'a'; --file) if (p.castling_.find(file) != std::string::npos) ordered += file;
+        for (char right : std::string_view("KQkq")) if (p.castling_.find(right) != std::string::npos) ordered += right;
+        p.castling_ = std::move(ordered);
     } else {
         for (char c : std::string_view("KQkq")) if (castle.find(c) != std::string::npos) p.castling_ += c;
     }

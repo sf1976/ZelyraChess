@@ -77,8 +77,17 @@ int main() {
     if (!resigned.play({12,28}) || !resigned.finish(Outcome::WhiteResigned)) return 24;
     const auto resignedData = serializeSession(resigned);
     const auto resignedRestored = resignedData ? deserializeSession(*resignedData) : std::nullopt;
-    if (!resignedData || resignedData->find("ZELYRA_SESSION_V4") != 0 || !resignedRestored ||
+    if (!resignedData || resignedData->find("ZELYRA_SESSION_V5") != 0 || !resignedRestored ||
         resignedRestored->status().outcome != Outcome::WhiteResigned || resignedRestored->position().toFen() != resigned.position().toFen()) return 25;
+    Game named(pos("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+    if (!named.setPlayerNames("Müller \"White\"", "Élodie Black") || !named.play({12,28})) return 33;
+    const auto namedData = serializeSession(named);
+    const auto namedRestored = namedData ? deserializeSession(*namedData) : std::nullopt;
+    if (!namedRestored || namedRestored->whitePlayerName() != "Müller \"White\"" ||
+        namedRestored->blackPlayerName() != "Élodie Black") return 34;
+    constexpr std::string_view legacyV4 = "ZELYRA_SESSION_V4\ninitial_fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nvariant standard\nselected_node 0\nnode_count 0\nroot_result none\nresult none\nclaim none\nclaim_index 0\nclaim_active 0\nclaim_intended none\n";
+    const auto legacyTree = deserializeSession(legacyV4);
+    if (!legacyTree || legacyTree->whitePlayerName() != "?" || legacyTree->blackPlayerName() != "?") return 35;
     Game draw(pos("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
     if (!draw.finish(Outcome::DrawAgreed)) return 26;
     const auto drawData = serializeSession(draw);

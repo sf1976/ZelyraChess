@@ -35,13 +35,19 @@ std::string resultFor(const game::Game& game, std::size_t nodeId,
 
 std::optional<std::string> formatGamePgn(const game::Game& source, PgnError* error,
                                          std::optional<game::Outcome> resultOverride,
-                                         std::optional<std::size_t> resultNodeId) {
+                                         std::optional<std::size_t> resultNodeId,
+                                         const std::vector<PgnTag>& additionalTags) {
     PgnGame game;
     game.initialPosition = source.initialPosition();
     game.result = resultFor(source, 0, resultOverride);
     game.hasExplicitResult = true;
     game.tags = {{"Event", "ZelyraChess game"}, {"Site", "?"}, {"Date", "????.??.??"},
-                 {"Round", "?"}, {"White", "?"}, {"Black", "?"}, {"Result", game.result}};
+                 {"Round", "?"}, {"White", source.whitePlayerName()}, {"Black", source.blackPlayerName()},
+                 {"Result", game.result}};
+    for (const auto& tag : additionalTags) {
+        if (tag.name == "ECO" || tag.name == "Opening" || tag.name == "Variation")
+            game.tags.push_back(tag);
+    }
 
     bool variationDepthExceeded = false;
     std::function<PgnLine(std::size_t, std::size_t, bool)> lineFrom;
@@ -82,7 +88,9 @@ std::optional<std::string> formatGamePgn(const game::Game& source, PgnError* err
         std::optional<game::Outcome> endpointOverride;
         if (resultNodeId && *resultNodeId == endpoint) endpointOverride = resultOverride;
         game.result = resultFor(source, endpoint, endpointOverride);
-        game.tags.back().value = game.result;
+        const auto resultTag = std::find_if(game.tags.begin(), game.tags.end(),
+            [](const PgnTag& tag) { return tag.name == "Result"; });
+        if (resultTag != game.tags.end()) resultTag->value = game.result;
         game.mainline = lineFrom(roots.front(), 0, true);
         if (game.mainline.plies.empty()) {
             if (error) error->message = "Could not serialize the game tree";
@@ -92,7 +100,9 @@ std::optional<std::string> formatGamePgn(const game::Game& source, PgnError* err
         std::optional<game::Outcome> endpointOverride;
         if (resultNodeId && *resultNodeId == 0) endpointOverride = resultOverride;
         game.result = resultFor(source, 0, endpointOverride);
-        game.tags.back().value = game.result;
+        const auto resultTag = std::find_if(game.tags.begin(), game.tags.end(),
+            [](const PgnTag& tag) { return tag.name == "Result"; });
+        if (resultTag != game.tags.end()) resultTag->value = game.result;
     }
     if (variationDepthExceeded) {
         if (error) error->message = "PGN variation nesting exceeds 32";

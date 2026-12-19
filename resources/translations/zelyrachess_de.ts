@@ -643,6 +643,12 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Choose and start a UCI engine first.</source><translation>Wähle zuerst eine UCI-Engine aus und starte sie.</translation></message>
     <message><source>The engine rejected option %1.</source><translation>Die Engine hat die Option %1 abgelehnt.</translation></message>
     <message><source>White</source><translation>Weiß</translation></message>
+    <message><source>Premove queued — press Escape to cancel.</source><translation>Vorgemerkter Zug — mit Escape abbrechen.</translation></message>
+    <message><source>Premove cancelled.</source><translation>Vorgemerkter Zug abgebrochen.</translation></message>
+    <message><source>Premove played.</source><translation>Vorgemerkter Zug ausgeführt.</translation></message>
+    <message><source>Premove was not legal and was discarded.</source><translation>Der vorgemerkte Zug war nicht legal und wurde verworfen.</translation></message>
+    <message><source>Choose one of your pieces for the premove.</source><translation>Wähle eine deiner Figuren für den vorgemerkten Zug.</translation></message>
+    <message><source>Premove promotion defaults to queen.</source><translation>Ein vorgemerkter Umwandlungszug wandelt standardmäßig in eine Dame um.</translation></message>
     <message><source>Offer draw</source><translation>Remis anbieten</translation></message>
     <message><source>Resign</source><translation>Aufgeben</translation></message>
     <message><source>Both players agree to end this game as a draw?</source><translation>Stimmen beide Spieler einem Remis zu?</translation></message>
@@ -962,5 +968,34 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Israeli new shekel</source><translation>Neuer Israelischer Schekel</translation></message>
     <message><source>Hungarian forint</source><translation>Ungarischer Forint</translation></message>
     <message><source>New Taiwan dollar</source><translation>Neuer Taiwan-Dollar</translation></message>
+    <message><source>White player name</source><translation>Name von Weiß</translation></message>
+    <message><source>Black player name</source><translation>Name von Schwarz</translation></message>
+    <message><source>White player</source><translation>Spieler Weiß</translation></message>
+    <message><source>Black player</source><translation>Spieler Schwarz</translation></message>
+    <message><source>You</source><translation>Du</translation></message>
+    <message><source>Shared games…</source><translation>Geteilte Partien …</translation></message>
+    <message><source>Game shared, local save failed</source><translation>Partie geteilt, lokal nicht gespeichert</translation></message>
+    <message><source>Game shared and saved</source><translation>Partie geteilt und gespeichert</translation></message>
+    <message><source>The game was shared, but could not be saved to the local shared-games database.</source><translation>Die Partie wurde geteilt, konnte aber nicht in der lokalen Datenbank geteilter Partien gespeichert werden.</translation></message>
+    <message><source>The game and its public link were saved in your local shared-games database.</source><translation>Die Partie und ihr öffentlicher Link wurden in deiner lokalen Datenbank geteilter Partien gespeichert.</translation></message>
+    <message><source>You can find it later under Game → Shared games…</source><translation>Du findest sie später unter Partie → Geteilte Partien …</translation></message>
+    <message><source>Shared games</source><translation>Geteilte Partien</translation></message>
+    <message><source>Previously shared games are kept in a private local database on this device.</source><translation>Zuvor geteilte Partien werden in einer privaten lokalen Datenbank auf diesem Gerät gespeichert.</translation></message>
+    <message><source>Shared</source><translation>Geteilt</translation></message>
+    <message><source>Opening</source><translation>Eröffnung</translation></message>
+    <message><source>Public link</source><translation>Öffentlicher Link</translation></message>
+    <message><source>Select a saved share to preview its PGN.</source><translation>Wähle einen gespeicherten Eintrag, um die PGN anzusehen.</translation></message>
+    <message><source>Export PGN…</source><translation>PGN exportieren …</translation></message>
+    <message><source>Delete</source><translation>Löschen</translation></message>
+    <message><source>Unknown opening</source><translation>Unbekannte Eröffnung</translation></message>
+    <message><source>Could not load shared games</source><translation>Geteilte Partien konnten nicht geladen werden</translation></message>
+    <message><source>Could not delete shared game</source><translation>Geteilte Partie konnte nicht gelöscht werden</translation></message>
+    <message><source>Export shared game as PGN</source><translation>Geteilte Partie als PGN exportieren</translation></message>
+    <message><source>PGN files (*.pgn);;All files (*)</source><translation>PGN-Dateien (*.pgn);;Alle Dateien (*)</translation></message>
+    <message><source>Could not export PGN</source><translation>PGN konnte nicht exportiert werden</translation></message>
+    <message><source>The PGN could not be written to the selected file.</source><translation>Die PGN konnte nicht in die ausgewählte Datei geschrieben werden.</translation></message>
+    <message><source>Opening: not classified</source><translation>Eröffnung: nicht klassifiziert</translation></message>
+    <message><source>The current move sequence has no matching opening in the built-in catalog.</source><translation>Die aktuelle Zugfolge ist im integrierten Eröffnungskatalog nicht enthalten.</translation></message>
+    <message><source>Opening and variation: %1 · ECO %2</source><translation>Eröffnung und Variante: %1 · ECO %2</translation></message>
   </context>
 </TS>

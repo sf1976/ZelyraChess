@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QPushButton>
 #include <QFile>
+#include <QImage>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QScrollBar>
@@ -262,7 +263,7 @@ private slots:
             QSKIP("The isolated headless Weston test has no wl_seat, so the Wayland clipboard is unavailable.");
         QCOMPARE(QApplication::clipboard()->text(), QString::fromStdString(window.board()->game().position().toFen()));
         const QString customFen = QStringLiteral("4k3/8/8/8/8/8/8/4K3 w - - 0 1");
-        QApplication::clipboard()->setText(customFen);
+        QApplication::clipboard()->setText(QStringLiteral("FEN: ") + customFen);
         paste->trigger();
         QCOMPARE(QString::fromStdString(window.board()->game().position().toFen()), customFen);
         QVERIFY(window.board()->hasUnsavedChanges());
@@ -960,6 +961,18 @@ private slots:
         window.close();
         QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
     }
+    void openingIsClassifiedAndShownDuringGame() {
+        GameWindow window(nullptr, {});
+        auto* label = window.findChild<QLabel*>("openingStatus"); QVERIFY(label);
+        QCOMPARE(label->text(), QStringLiteral("Opening: not classified"));
+        const auto e4 = zelyrachess::notation::parseUci(window.board()->game().position(), "e2e4"); QVERIFY(e4);
+        QVERIFY(window.board()->playMove(*e4));
+        const auto e5 = zelyrachess::notation::parseUci(window.board()->game().position(), "e7e5"); QVERIFY(e5);
+        QVERIFY(window.board()->playMove(*e5));
+        QVERIFY(label->text().contains(QStringLiteral("C20")));
+        QVERIFY(label->text().contains(QStringLiteral("King's Pawn Game")));
+        QVERIFY(label->toolTip().contains(QStringLiteral("ECO C20")));
+    }
     void humanCanPlayAgainstUciEngine() {
         const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
         if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
@@ -992,6 +1005,99 @@ private slots:
         });
         answer.start(10);
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
+        answer.stop();
+    }
+    void premoveIsPlayedOnlyAfterEngineReplyAndLegalCheck() {
+        using namespace std::chrono_literals;
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("premove.ini"), QSettings::IniFormat);
+        settings.setValue(QStringLiteral("game/time_control_preset_v1"), 1);
+        zelyrachess::engine::saveProfiles(settings, {{QStringLiteral("Test engine"), program,
+            {QStringLiteral("premove-delay")}, false}});
+        auto now = 0ms;
+        GameWindow window(&settings, {}, nullptr, [&now] { return now; });
+        window.resize(980, 780);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QVERIFY(window.startEngineProgram(program, {QStringLiteral("premove-delay")}));
+        auto* status = window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"), 3000);
+        acceptNewGameSetupSoon();
+        window.findChild<QAction*>("actionPlayAgainstEngine")->trigger();
+        auto* board = window.board(); QVERIFY(board);
+        QVERIFY(!board->premoveInputEnabled());
+        QVERIFY(board->playMove({12, 28})); // e4; the engine is now thinking as Black.
+        QTRY_VERIFY_WITH_TIMEOUT(board->premoveInputEnabled(), 1000);
+
+        const auto rect = board->boardRect();
+        const int cell = rect.width() / 8;
+        const auto square = [rect, cell](int file, int rank) {
+            return QPoint(rect.x() + file * cell + cell / 2,
+                          rect.y() + (7 - rank) * cell + cell / 2);
+        };
+        QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, square(6, 0)); // Ng1
+        QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, square(5, 2)); // Nf3 premove
+        QVERIFY(board->premoveIntent());
+        QTRY_COMPARE_WITH_TIMEOUT(board->sanHistory().size(), std::size_t(3), 3000);
+        QCOMPARE(QString::fromStdString(board->sanHistory()[0]), QStringLiteral("e4"));
+        QCOMPARE(QString::fromStdString(board->sanHistory()[1]), QStringLiteral("e5"));
+        QCOMPARE(QString::fromStdString(board->sanHistory()[2]), QStringLiteral("Nf3"));
+
+        QTimer answer;
+        QObject::connect(&answer, &QTimer::timeout, [] {
+            if (auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                if (auto* yes = message->button(QMessageBox::Yes)) yes->click();
+        });
+        answer.start(10);
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
+        answer.stop();
+    }
+    void illegalPremoveIsDiscardedWithoutChangingThePosition() {
+        using namespace std::chrono_literals;
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("illegal-premove.ini"), QSettings::IniFormat);
+        settings.setValue(QStringLiteral("game/time_control_preset_v1"), 1);
+        zelyrachess::engine::saveProfiles(settings, {{QStringLiteral("Test engine"), program,
+            {QStringLiteral("premove-delay")}, false}});
+        auto now = 0ms;
+        GameWindow window(&settings, {}, nullptr, [&now] { return now; });
+        window.resize(980, 780);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QVERIFY(window.startEngineProgram(program, {QStringLiteral("premove-delay")}));
+        auto* status = window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
+        QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"), 3000);
+        acceptNewGameSetupSoon();
+        window.findChild<QAction*>("actionPlayAgainstEngine")->trigger();
+        auto* board = window.board(); QVERIFY(board);
+        QVERIFY(board->playMove({12, 28})); // e4
+        QTRY_VERIFY_WITH_TIMEOUT(board->premoveInputEnabled(), 1000);
+
+        const auto rect = board->boardRect();
+        const int cell = rect.width() / 8;
+        const auto square = [rect, cell](int file, int rank) {
+            return QPoint(rect.x() + file * cell + cell / 2,
+                          rect.y() + (7 - rank) * cell + cell / 2);
+        };
+        QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, square(3, 1)); // d2
+        QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, square(3, 4)); // d5 is not a legal reply
+        QTRY_VERIFY_WITH_TIMEOUT(window.statusBar()->currentMessage().contains(QStringLiteral("not legal")), 3000);
+        QCOMPARE(board->sanHistory().size(), std::size_t(2));
+        QCOMPARE(QString::fromStdString(board->sanHistory()[0]), QStringLiteral("e4"));
+        QCOMPARE(QString::fromStdString(board->sanHistory()[1]), QStringLiteral("e5"));
+        QVERIFY(!board->premoveIntent());
+
+        QTimer answer;
+        QObject::connect(&answer, &QTimer::timeout, [] {
+            if (auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                if (auto* yes = message->button(QMessageBox::Yes)) yes->click();
+        });
+        answer.start(10);
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
         answer.stop();
     }
     void newGameDialogAppliesEngineSettings() {
@@ -1123,14 +1229,46 @@ private slots:
         auto* moveDockAction = window.findChild<QAction*>(QStringLiteral("actionToggleMoveHistoryDock"));
         moveDock->close();
         QTRY_VERIFY(!moveDock->isVisible());
-        QVERIFY(!moveDockAction->isChecked());
+        QTRY_VERIFY(!moveDockAction->isChecked());
         moveDockAction->trigger();
         QTRY_VERIFY(moveDock->isVisible());
-        QVERIFY(moveDockAction->isChecked());
+        QTRY_VERIFY(moveDockAction->isChecked());
         toggle(QStringLiteral("actionToggleEngineDock"), engineDock);
         toggle(QStringLiteral("actionToggleEngineLogDock"), logDock);
         toggle(QStringLiteral("actionToggleGameToolbar"), toolbar);
         toggle(QStringLiteral("actionToggleStatusBar"), window.statusBar());
+    }
+    void minimizingAndRestoringKeepsWindowBarsEnabled() {
+        GameWindow window;
+        window.resize(1100, 800);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        const QList<QPair<QString, QString>> bars{
+            {QStringLiteral("moveHistoryDock"), QStringLiteral("actionToggleMoveHistoryDock")},
+            {QStringLiteral("engineAnalysisDock"), QStringLiteral("actionToggleEngineDock")},
+            {QStringLiteral("engineOutputDock"), QStringLiteral("actionToggleEngineLogDock")},
+            {QStringLiteral("gameToolbar"), QStringLiteral("actionToggleGameToolbar")}
+        };
+        for (const auto& [widgetName, actionName] : bars) {
+            auto* widget = window.findChild<QWidget*>(widgetName);
+            auto* action = window.findChild<QAction*>(actionName);
+            QVERIFY2(widget, qPrintable(widgetName));
+            QVERIFY2(action, qPrintable(actionName));
+            QVERIFY(widget->isVisible());
+            QVERIFY(action->isChecked());
+        }
+
+        window.showMinimized();
+        QCoreApplication::processEvents();
+        window.showNormal();
+        QTRY_VERIFY(window.isVisible());
+        for (const auto& [widgetName, actionName] : bars) {
+            auto* widget = window.findChild<QWidget*>(widgetName);
+            auto* action = window.findChild<QAction*>(actionName);
+            QTRY_VERIFY2(widget->isVisible(), qPrintable(widgetName));
+            QTRY_VERIFY2(action->isChecked(), qPrintable(actionName));
+        }
     }
     void analysisSidebarSectionsCanCollapseAndRememberTheirState() {
         QTemporaryDir directory; QVERIFY(directory.isValid());
@@ -1501,16 +1639,14 @@ private slots:
         const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
         if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
         auto now=0ms;
-        GameWindow window(nullptr,{},nullptr,[&now] { return now; }); window.resize(800,800); window.show();
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("clock-flag-fall.ini"), QSettings::IniFormat);
+        settings.setValue(QStringLiteral("game/time_control_preset_v1"), 1);
+        GameWindow window(&settings,{},nullptr,[&now] { return now; }); window.resize(800,800); window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         QVERIFY(window.startEngineProgram(program,{QStringLiteral("delay-clock")}));
         auto* status=window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
         QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
-        QTimer::singleShot(0,[] {
-            auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
-            auto* combo=dialog->findChild<QComboBox*>(); QVERIFY(combo); combo->setCurrentIndex(1); dialog->accept();
-        });
-        window.findChild<QAction*>("actionTimeControl")->trigger();
         acceptNewGameSetupSoon();
         window.findChild<QAction*>("actionPlayAgainstEngine")->trigger();
         QVERIFY(window.board()->playMove({12,28}));
@@ -2477,11 +2613,16 @@ private slots:
                             zelyrachess::engine::ScoreBound::Exact};
             samples.push_back(sample);
         }
-        graph.setSamples(std::move(samples), {0, 1});
+        graph.setSamples(std::move(samples), {0, 1, 2, 3});
         const auto whiteWin = graph.pointForNodeId(0); QVERIFY(whiteWin);
         const auto blackWin = graph.pointForNodeId(1); QVERIFY(blackWin);
         QVERIFY(whiteWin->y() < graph.height() * 0.30);
         QVERIFY(blackWin->y() > graph.height() * 0.70);
+        QImage rendered(graph.size(), QImage::Format_ARGB32_Premultiplied);
+        rendered.fill(Qt::transparent);
+        graph.render(&rendered);
+        const int markerX = 46 + static_cast<int>(std::lround((graph.width() - 58) * (2.0 / 3.0)));
+        QVERIFY(rendered.pixelColor(markerX, 65) != rendered.pixelColor(markerX + 5, 65));
     }
 };
 QTEST_MAIN(BoardTests)

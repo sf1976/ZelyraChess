@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.5](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.5).** GitHub Actions [50523064962](https://github.com/sf1976/ZelyraChess/actions/runs/50523064962) bestand Debug, Release, Core-/GUI-Sanitizer, Fuzzing, Wayland und Publish. Ältere Releases: [v0.1.0–v0.7.4](https://github.com/sf1976/ZelyraChess/releases). GitHub stellt Quellcodearchive bereit, keine vorgebauten Binärpakete.
+Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.6](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.6).** GitHub Actions [50533389030](https://github.com/sf1976/ZelyraChess/actions/runs/50533389030) bestand Debug, Release, Sanitizer, Fuzzing und Publish. GitHub stellt Quellcodearchive bereit, keine vorgebauten Binärpakete.
 
 ## Verifizierter Stand – Release v0.7.3
 
@@ -34,18 +34,23 @@ Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.5](https://github.c
 - Umgebung: Linux Mint 22.3, GCC 13.3, Qt 6.4.2. Übersetzungscompiler erzeugte zuvor 606 vollständig übersetzte Einträge. Die finale GitHub-CI bestand Debug, Release, Core-/GUI-Sanitizer, Fuzzing und Wayland; Release-CI veröffentlichte v0.7.5. Fokusregressionen nach den letzten Korrekturen: `board_tests` und `pgn_share_tests` je 2/2 in Debug und Release.
 
 
-## Release-Kandidat v0.7.6 – auf `main`, Veröffentlichung ausstehend
+## Verifizierter Stand – Release v0.7.6
 
-- PR [#24](https://github.com/sf1976/ZelyraChess/pull/24) ist in `main` übernommen (Merge-SHA `5f7e4dff823558f4d34f28ad2312dab5e3576966`); vollständige GitHub-CI für Debug, Release, Sanitizer und Fuzzing ist bestanden.
+- PR [#24](https://github.com/sf1976/ZelyraChess/pull/24) und PR [#25](https://github.com/sf1976/ZelyraChess/pull/25) sind in `main` übernommen; vollständige GitHub-CI bestand für Debug, Release, Sanitizer, Fuzzing und Wayland.
 - Im Update-Dialog bleiben lange Release-Notizen scrollbar; die Installationsaktion bleibt sichtbar. Die GUI-Regression prüft 100 Zeilen Release-Notizen.
-- Die gesamte Engine-Analyse bleibt ohne horizontales Scrollen: Aktionsleiste stapelt sich schmal, die Bewertung steht getrennt von den Suchdaten, Status und Bewertungen umbrechen, Variantenbaum passt seine Spalten ein und kürzt lange Ein-Zeilen-PVs mit Ellipse. Vollständige PVs bleiben über Tooltips lesbar. Regression prüft Scrollbar-Maxima und Widgetbreite bei langen Bewertungszeilen mit Tiefe/Knoten/NPS; Debug und Release `board_tests` je 1/1 bestanden. Deutsche Übersetzungsregression prüft „Tiefe“ und „Selektive Tiefe“.
+- Die gesamte Engine-Analyse bleibt ohne horizontales Scrollen: Aktionsleiste stapelt sich schmal, die Bewertung steht getrennt von den Suchdaten, Status und Bewertungen umbrechen, Variantenbaum passt seine Spalten ein und kürzt lange Ein-Zeilen-PVs mit Ellipse. Vollständige PVs bleiben über Tooltips lesbar. Regression prüft Scrollbar-Maxima und Widgetbreite bei langen Bewertungszeilen mit Tiefe/Knoten/NPS; lokale Debug- und Release-`board_tests` bestanden. Deutsche Übersetzungsregression prüft „Tiefe“ und „Selektive Tiefe“.
 - Der Figurendelegate zeichnet den Zugtext nicht ein zweites Mal, wenn eine SVG-Figur daneben angezeigt wird.
 - Die Website `https://zelyra.eu/donations` antwortete am 2026-12-19 mit HTTP 200; die Seite enthält freiwillige Unterstützungsinformationen und den PayPal.Me-Einstieg.
-- Release-Version und -Notizen sind vorbereitet; die nach PR #24 ergänzten No-horizontal-scroll-Änderungen brauchen noch PR-CI. GitHub-Release/Release-CI sind noch nicht verifiziert.
+- Release [v0.7.6](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.6) wurde aus `release/v0.7.6` veröffentlicht. Release-CI [50533389030](https://github.com/sf1976/ZelyraChess/actions/runs/50533389030) bestand Debug, Release, Sanitizer, Fuzzing und Publish. Lokale Umgebung: Linux Mint 22.3, GCC 13.3, Qt 6.4.2; optionale `python-chess`-SAN-Prüfung war lokal nicht registriert.
 
-## Produktplanung – rechte Seitenleiste
+## Arbeitsstand – nächster Release 0.7.7
 
-- Registerkarten in der rechten Seitenleiste sind für 1.1 vorgemerkt: Analyse, Eröffnung, Endspiel und Training sollen bei Bedarf nebeneinander als wechselbare Ansichten verfügbar sein. Der aktuelle 0.7.6-Fix hält die vorhandene Analyseansicht horizontal scrollbar-frei.
+- Diagnose des gemeldeten In-App-Updates 0.7.5 → 0.7.6: Die tatsächlich installierte `~/.local/bin/zelyrachess` hatte den Zeitstempel des soeben beendeten Updaters, meldete danach jedoch `ZelyraChess 0.7.5`. In v0.7.6 war `project(... VERSION 0.7.5)` in CMake noch fest codiert. Der Quellstand wurde also gebaut/installiert, aber die App zeigte eine falsche Versionsnummer. Ab jetzt wird die Version ausschließlich aus `VERSION` gelesen; CTest vergleicht `--version` mit diesem Wert und der Updater prüft die installierte Binärdatei, bevor er den Austausch als erfolgreich meldet.
+- Behoben: Das Minimieren meldet Docks und Werkzeugleisten vorübergehend als unsichtbar. Die verzögerte Sichtbarkeitssynchronisierung ignoriert diesen Zustand, sodass Menüaktionen ihre Aktivierung behalten und beim Wiederherstellen keine Leisten ausblenden.
+- Implementiert: Premove gegen Engine mit legaler Prüfung nach `bestmove`, Abbruch-/Stale-State-Cleanup und Rückmeldung bei illegalem Zug; lokale Bibliothek erfolgreich geteilter PGNs; ECO/Eröffnungs-/Varianten-Tags und Chess960-X-FEN; Spielernamen in PGN und Recovery V5; kompakterer Partieassistent mit Namen/Uhren; FEN-Präfixe; Zugmarkierungen im Bewertungsgraph.
+- Verifiziert lokal unter Linux Mint 22.3, GCC 13.3, Qt 6.4.2, SQLite 3.45.1: Debug-Build erfolgreich, CTest **46/46** (112,60 s); Release-Build erfolgreich, CTest **47/47** (128,44 s; `perft_deep` 76,05 s). Beide enthalten neue Premove-, Shared-Game-Store-, PGN-/Chess960-, Session-, GUI- und Versionsregressionen. `lrelease` erzeugte 682 fertige Übersetzungen. `git diff --check` und Shell-Syntaxprüfung bestanden.
+- Der gezielte GUI-Premove-Test unter Offscreen bestand: legal vorgemerkter Zug wird nach Engineantwort gespielt; illegaler Zug wird verworfen und angezeigt. Die Vollsuiten enthalten denselben Test.
+- Noch offen vor Veröffentlichung: unabhängige GitHub-CI (Debug, Release, Sanitizer, Fuzzing und Wayland), Merge/Release-Tag, finaler Update-Lauf aus dem veröffentlichten v0.7.7-Tag und Installation nach `/home/stefan/.local`. Reale Desktop-Minimierung auf X11/Wayland und Hardware-Performance bleiben nicht durch Offscreen-/Buildtests belegt.
 
 ## Verifizierter Stand – Release v0.7.2
 

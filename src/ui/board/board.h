@@ -1,5 +1,6 @@
 #pragma once
 #include "core/game/game.h"
+#include "core/game/premove.h"
 #include "core/notation/san.h"
 #include <QAction>
 #include <QApplication>
@@ -42,6 +43,11 @@ public:
         updateAccessibility();
     }
     [[nodiscard]] const Game& game() const { return game_; }
+    bool setPlayerNames(std::string white, std::string black) {
+        if (!game_.setPlayerNames(std::move(white), std::move(black))) return false;
+        if (gameChanged_) gameChanged_();
+        return true;
+    }
     [[nodiscard]] quint64 sessionGeneration() const { return sessionGeneration_; }
     [[nodiscard]] const Position& currentPosition() const { return game_.position(); }
     [[nodiscard]] std::vector<std::string> sanHistory() const { return game_.sanHistory(); }
@@ -60,6 +66,27 @@ public:
         return {(width() - side) / 2, (height() - side) / 2, side, side};
     }
     void setGameChangedHandler(std::function<void()> handler) { gameChanged_ = std::move(handler); }
+    void setPremoveIntentHandler(std::function<void(std::optional<zelyrachess::game::PremoveIntent>)> handler) {
+        premoveIntentHandler_ = std::move(handler);
+    }
+    void setPremoveInputEnabled(bool enabled, char humanSide) {
+        premoveInputEnabled_ = enabled;
+        premoveHumanSide_ = humanSide;
+        selected_ = -1;
+        dragging_ = false;
+        dragEnabled_ = false;
+        updateAccessibility();
+        update();
+    }
+    [[nodiscard]] bool premoveInputEnabled() const { return premoveInputEnabled_; }
+    void setPremoveIntent(std::optional<zelyrachess::game::PremoveIntent> intent) {
+        premoveIntent_ = std::move(intent);
+        selected_ = -1;
+        dragging_ = false;
+        updateAccessibility();
+        update();
+    }
+    [[nodiscard]] std::optional<zelyrachess::game::PremoveIntent> premoveIntent() const { return premoveIntent_; }
     void loadGame(Game game) {
         ++sessionGeneration_;
         game_ = std::move(game);
@@ -190,14 +217,16 @@ protected:
             const QColor light = dark_ ? QColor("#c2cbbf") : QColor("#f3e8d1");
             const QColor dark = dark_ ? QColor("#456f5e") : QColor("#73947a");
             p.fillRect(rect, (file + rank) % 2 ? light : dark);
+            if (premoveIntent_ && (premoveIntent_->from == sq || premoveIntent_->to == sq))
+                p.fillRect(rect, QColor(117, 74, 175, premoveIntent_->from == sq ? 85 : 130));
             if (lastMove && (lastMove->from == sq || lastMove->to == sq)) p.fillRect(rect, QColor(232, 185, 54, 115));
             const char king = position.sideToMove() == 'w' ? 'K' : 'k';
             if (inCheck && position.at(file, rank) == king) p.fillRect(rect, QColor(199, 55, 55, 170));
-            if (ongoing && sq == selected_) p.fillRect(rect, QColor(246, 202, 71, 150));
+            if (ongoing && sq == selected_) p.fillRect(rect, premoveInputEnabled_ ? QColor(117, 74, 175, 150) : QColor(246, 202, 71, 150));
             if (hasFocus() && sq == keyboardSquare_) {
                 p.setPen(QPen(QColor("#e9ad43"), std::max(2, cell / 42))); p.setBrush(Qt::NoBrush); p.drawRect(rect.adjusted(3, 3, -3, -3));
             }
-            if (ongoing && selected_ >= 0 && std::any_of(legal.begin(), legal.end(), [&](Move m) { return m.from == selected_ && m.to == sq; })) {
+            if (ongoing && !premoveInputEnabled_ && selected_ >= 0 && std::any_of(legal.begin(), legal.end(), [&](Move m) { return m.from == selected_ && m.to == sq; })) {
                 p.setPen(Qt::NoPen); p.setBrush(QColor(30, 60, 42, 110)); p.drawEllipse(rect.center(), cell / 8, cell / 8);
             }
             if (!(dragging_ && sq == selected_)) {
@@ -238,6 +267,44 @@ protected:
         const int x = static_cast<int>(event->position().x()) - ox, y = static_cast<int>(event->position().y()) - oy;
         if (x < 0 || y < 0 || x >= cell * 8 || y >= cell * 8) return;
         const int col = x / cell, row = y / cell, sq = (flipped_ ? row : 7 - row) * 8 + (flipped_ ? 7 - col : col);
+        if (premoveInputEnabled_) {
+            dragStart_ = event->position().toPoint();
+            dragPos_ = dragStart_;
+            dragging_ = false;
+            dragEnabled_ = true;
+            if (selected_ < 0) {
+                const char piece = game_.position().at(sq % 8, sq / 8);
+                const char pieceSide = piece >= 'A' && piece <= 'Z' ? 'w' : 'b';
+                if (piece == '.' || pieceSide != premoveHumanSide_) {
+                    if (auto* main = qobject_cast<QMainWindow*>(window()))
+                        main->statusBar()->showMessage(tr("Choose one of your pieces for the premove."), 3000);
+                    selected_ = -1;
+                    update();
+                    return;
+                }
+                selected_ = sq;
+                update();
+                return;
+            }
+            const int from = selected_;
+            selected_ = -1;
+            dragEnabled_ = false;
+            if (from == sq) { update(); return; }
+            const char piece = game_.position().at(from % 8, from / 8);
+            char promotion = 0;
+            const int targetRank = sq / 8;
+            if (std::toupper(static_cast<unsigned char>(piece)) == 'P' &&
+                ((premoveHumanSide_ == 'w' && targetRank == 7) || (premoveHumanSide_ == 'b' && targetRank == 0))) {
+                promotion = 'q';
+                if (auto* main = qobject_cast<QMainWindow*>(window()))
+                    main->statusBar()->showMessage(tr("Premove promotion defaults to queen."), 4000);
+            }
+            premoveIntent_ = zelyrachess::game::PremoveIntent{from, sq, promotion};
+            updateAccessibility();
+            update();
+            if (premoveIntentHandler_) premoveIntentHandler_(premoveIntent_);
+            return;
+        }
         const auto moves = game_.position().legalMoves();
         std::vector<Move> candidates;
         for (auto m : moves) if (m.from == selected_ && m.to == sq) candidates.push_back(m);
@@ -289,6 +356,17 @@ protected:
         case Qt::Key_Up: rank = std::clamp(rank + direction, 0, 7); break;
         case Qt::Key_Down: rank = std::clamp(rank - direction, 0, 7); break;
         case Qt::Key_Escape:
+            if (premoveInputEnabled_ && (selected_ >= 0 || premoveIntent_)) {
+                const bool hadIntent = premoveIntent_.has_value();
+                selected_ = -1;
+                dragging_ = false;
+                dragEnabled_ = false;
+                premoveIntent_.reset();
+                updateAccessibility();
+                update();
+                if (hadIntent && premoveIntentHandler_) premoveIntentHandler_(std::nullopt);
+                return;
+            }
             selected_ = -1;
             dragging_ = false;
             updateAccessibility();
@@ -330,6 +408,8 @@ private:
     quint64 sessionGeneration_ = 0;
     bool modifiedStartingPosition_ = false;
     std::function<void()> gameChanged_;
+    std::function<void(std::optional<zelyrachess::game::PremoveIntent>)> premoveIntentHandler_;
+    std::optional<zelyrachess::game::PremoveIntent> premoveIntent_;
     std::map<char, std::unique_ptr<QSvgRenderer>> pieces_;
     int selected_ = -1;
     int keyboardSquare_ = 12;
@@ -337,5 +417,7 @@ private:
     QPoint dragPos_;
     bool dragEnabled_ = false;
     bool dragging_ = false;
+    bool premoveInputEnabled_ = false;
+    char premoveHumanSide_ = 'w';
     bool flipped_ = false, dark_ = false;
 };

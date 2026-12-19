@@ -93,6 +93,27 @@ protected:
                                 step == 0 ? Qt::SolidLine : Qt::DotLine));
             painter.drawLine(QPointF(plot.left(), y), QPointF(plot.right(), y));
         }
+        const int maxPly = path_.empty() ? 0 : static_cast<int>(path_.size() - 1);
+        const int fullMoves = maxPly / 2;
+        if (fullMoves > 0) {
+            QColor moveMarker = accentColor;
+            moveMarker.setAlpha(dark ? 42 : 34);
+            QColor moveTick = accentColor;
+            moveTick.setAlpha(dark ? 150 : 120);
+            const double pixelsPerMove = plot.width() / static_cast<double>(fullMoves);
+            for (int move = 1; move <= fullMoves; ++move) {
+                const double x = plyToX(move * 2, maxPly, plot);
+                if (pixelsPerMove >= 18.0) {
+                    painter.setPen(QPen(moveMarker, 1.1, Qt::SolidLine, Qt::RoundCap));
+                    painter.drawLine(QPointF(x, plot.top() + 5), QPointF(x, plot.bottom() - 5));
+                }
+                painter.setPen(QPen(moveTick, pixelsPerMove >= 18.0 ? 1.8 : 1.2,
+                                    Qt::SolidLine, Qt::RoundCap));
+                const double tickWidth = std::min(5.0, std::max(1.0, pixelsPerMove * 0.28));
+                painter.drawLine(QPointF(x - tickWidth, plot.bottom() - 2),
+                                 QPointF(x + tickWidth, plot.bottom() - 2));
+            }
+        }
         painter.restore();
 
         QFont axisFont = painter.font();
@@ -124,7 +145,6 @@ protected:
             return;
         }
 
-        const int maxPly = path_.empty() ? 0 : static_cast<int>(path_.size() - 1);
         for (std::size_t index = 0; index < samples_.size(); ++index) {
             const auto& sample = samples_[index];
             if (sample.ply < 0 || sample.ply > maxPly) continue;

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.7] - 2026-12-19
+
+- Engine-Partien unterstützen sichere Premove-Züge: Eingaben können während der Engine-Suche vorgemerkt und abgebrochen werden; nach der Engineantwort wird ausschließlich ein auf der neuen Stellung legaler Zug ausgeführt. Ungültige Vormerkungen werden verworfen.
+- Geteilte Partien werden nach erfolgreichem Upload samt PGN, öffentlichem Viewer-Link und Zeitstempel in einer privaten lokalen SQLite-Bibliothek abgelegt. Einträge lassen sich ansehen, kopieren, öffnen, exportieren und löschen.
+- PGN-Ausgabe ergänzt erkannte ECO-, Eröffnungs- und Varianten-Tags; Chess960-Stellungen verwenden X-FEN-kompatible Rochaderechte. Spielernamen werden in PGN und Sitzungswiederherstellung gespeichert.
+- Neue-Partie-Dialog zeigt Spielernamen, kompaktere Auswahlfelder, Zeitkontrolle und sichtbare Schachuhren. FEN-Einfügen akzeptiert zusätzlich `FEN:` und PGN-FEN-Tag-Präfixe.
+- Bewertungsgraph erhält klare Markierungen je vollem Zug; Fensterleisten bleiben nach Minimieren und Wiederherstellen synchron.
+- Behebt einen Release-Updatefehler: CMake las die App-Version fest aus einem veralteten Literal statt aus `VERSION`. Installierte Updates konnten deshalb intern weiterhin 0.7.5 melden. Build und Updateinstallation prüfen jetzt die erwartete Versionsnummer.
+- `--version` wird als CTest-Releaseprüfung gegen `VERSION` ausgeführt.
+
 ## [0.7.6] - 2026-12-19
 
 - Optionale PayPal.Me-Unterstützung mit frei wählbarem Betrag und Währung; nur nach ausdrücklicher Nutzeraktion, keine Zahlungs-API, SDK oder Speicherung von Zahlungsdaten. Build-Link für Distributionen und Forks konfigurierbar oder deaktivierbar.
@@ -33,8 +43,6 @@
 - „Stellung bearbeiten…“ öffnet einen grafischen Editor mit dem ZelyraChess-SVG-Figurensatz. Figuren lassen sich platzieren und entfernen; Zugrecht, Rochaderechte, en-passant-Feld, Halbzugzähler und Zugnummer sind einstellbar. Die FEN-Vorschau wird validiert und nur nach Bestätigung übernommen.
 - GUI-Regressionen prüfen Figurenplatzierung, Ablehnung unvollständiger Stellungen, responsive Engine-Aktionen, deutsche Menütexte und Screenshots.
 - Bild-, Foto- und Kameraerkennung sind nicht enthalten; diese bleiben ein Forschungsziel nach 3.0.
-
-## [Unreleased]
 
 ## [0.7.2] - 2026-12-19
 

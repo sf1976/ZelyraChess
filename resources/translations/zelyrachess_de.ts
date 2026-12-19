@@ -564,6 +564,8 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Playing strength</source><translation>Spielstärke</translation></message>
     <message><source>Engine skill and Elo controls are used when supported. Other engines receive a matching search limit.</source><translation>Wenn verfügbar, werden die Optionen für Spielstärke und Elo der Engine verwendet. Andere Engines erhalten passende Suchlimits.</translation></message>
     <message><source>Engine against engine</source><translation>Engine gegen Engine</translation></message>
+    <message><source>Engine playing White</source><translation>Engine spielt mit Weiß</translation></message>
+    <message><source>Engine playing Black</source><translation>Engine spielt mit Schwarz</translation></message>
     <message><source>With no clock, the strength slider limits search depth. Time controls manage both engines&#x27; clocks.</source><translation>Ohne Uhr begrenzt der Regler die Suchtiefe. Mit Bedenkzeit werden die Uhren beider Engines gesteuert.</translation></message>
     <message><source>Manage or install engines…</source><translation>Engines verwalten oder installieren…</translation></message>
     <message><source>Start game</source><translation>Partie starten</translation></message>

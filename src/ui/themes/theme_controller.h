@@ -105,6 +105,9 @@ private:
             QFrame#newGameModeCard[selected="true"] { background: %8; border: 2px solid %13; }
             QFrame#newGameModeCard QToolButton#gameModeChoice { text-align: left; font-size: 10.5pt; font-weight: 750; padding: 8px; }
             QLabel#gameModeDescription { color: %10; font-size: 9pt; }
+            QFrame#whiteEngineCard, QFrame#blackEngineCard { background: %11; border: 1px solid %4; border-radius: 9px; }
+            QLabel#engineMatchSide { color: %13; font-size: 12pt; font-weight: 800; }
+            QLabel#engineMatchDetail { color: %10; font-size: 9pt; }
             QGroupBox { background: %3; border: 1px solid %4; border-radius: 10px; margin-top: 12px; padding: 14px 10px 10px 10px; font-weight: 700; }
             QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 6px; color: %10; }
             QSlider::groove:horizontal { height: 7px; background: %4; border-radius: 3px; }

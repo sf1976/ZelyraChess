@@ -1984,7 +1984,11 @@ private:
 
         auto* matchGroup = new QGroupBox(QObject::tr("Engine against engine"), &dialog);
         matchGroup->setObjectName(QStringLiteral("engineMatchSetup"));
-        auto* matchForm = new QFormLayout(matchGroup);
+        auto* matchLayout = new QVBoxLayout(matchGroup);
+        matchLayout->setContentsMargins(12, 16, 12, 12);
+        matchLayout->setSpacing(12);
+        auto* enginesRow = new QHBoxLayout;
+        enginesRow->setSpacing(12);
         auto* whiteEngine = new QComboBox(matchGroup);
         whiteEngine->setObjectName(QStringLiteral("whiteMatchEngine"));
         prepareSetupSelection(whiteEngine);
@@ -1994,12 +1998,31 @@ private:
         addProfiles(whiteEngine);
         addProfiles(blackEngine);
         if (blackEngine->count() > 1) blackEngine->setCurrentIndex(1);
-        matchForm->addRow(QObject::tr("White"), whiteEngine);
-        matchForm->addRow(QObject::tr("Black"), blackEngine);
+        const auto addEngineCard = [&](const QString& side, const QString& detail, QComboBox* engine, const char* objectName) {
+            auto* card = new QFrame(matchGroup);
+            card->setObjectName(QString::fromLatin1(objectName));
+            card->setFrameShape(QFrame::NoFrame);
+            card->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+            auto* cardLayout = new QVBoxLayout(card);
+            cardLayout->setContentsMargins(12, 10, 12, 12);
+            cardLayout->setSpacing(5);
+            auto* sideLabel = new QLabel(side, card);
+            sideLabel->setObjectName(QStringLiteral("engineMatchSide"));
+            auto* detailLabel = new QLabel(detail, card);
+            detailLabel->setObjectName(QStringLiteral("engineMatchDetail"));
+            detailLabel->setWordWrap(true);
+            cardLayout->addWidget(sideLabel);
+            cardLayout->addWidget(detailLabel);
+            cardLayout->addWidget(engine);
+            enginesRow->addWidget(card, 1);
+        };
+        addEngineCard(QObject::tr("White"), QObject::tr("Engine playing White"), whiteEngine, "whiteEngineCard");
+        addEngineCard(QObject::tr("Black"), QObject::tr("Engine playing Black"), blackEngine, "blackEngineCard");
+        matchLayout->addLayout(enginesRow);
         auto* matchHint = new QLabel(QObject::tr("With no clock, the strength slider limits search depth. Time controls manage both engines' clocks."), matchGroup);
         matchHint->setObjectName(QStringLiteral("gameModeDescription"));
         matchHint->setWordWrap(true);
-        matchForm->addRow(QString{}, matchHint);
+        matchLayout->addWidget(matchHint);
         setupLayout->addWidget(matchGroup);
 
         auto* engineManagerRow = new QHBoxLayout;

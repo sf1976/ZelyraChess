@@ -64,6 +64,10 @@ int main(int argc, char** argv) {
     const auto matePgn = notation::formatGamePgn(mated);
     if (!matePgn || matePgn->find("[Result \"0-1\"]") == std::string::npos ||
         matePgn->find(" 0-1") == std::string::npos) return 31;
+    game::Game agreedAtStart(*initial);
+    if (!agreedAtStart.finish(game::Outcome::DrawAgreed)) return 32;
+    const auto agreedPgn = notation::formatGamePgn(agreedAtStart);
+    if (!agreedPgn || agreedPgn->find("[Result \"1/2-1/2\"]") == std::string::npos) return 33;
 
     const QByteArray encoded = QByteArray::fromStdString(*pgn);
     const auto request = services::pgnShareRequestBody(encoded);

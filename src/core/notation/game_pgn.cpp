@@ -35,7 +35,7 @@ std::string resultFor(const game::Game& game, std::size_t nodeId) {
 std::optional<std::string> formatGamePgn(const game::Game& source, PgnError* error) {
     PgnGame game;
     game.initialPosition = source.initialPosition();
-    game.result = "*";
+    game.result = resultFor(source, 0);
     game.hasExplicitResult = true;
     game.tags = {{"Event", "ZelyraChess game"}, {"Site", "?"}, {"Date", "????.??.??"},
                  {"Round", "?"}, {"White", "?"}, {"Black", "?"}, {"Result", game.result}};

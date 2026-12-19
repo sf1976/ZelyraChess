@@ -39,6 +39,7 @@ public:
     [[nodiscard]] bool canRedo() const;
     [[nodiscard]] std::vector<std::string> sanHistory() const;
     [[nodiscard]] Status status() const;
+    [[nodiscard]] Status statusAt(std::size_t nodeId) const;
     [[nodiscard]] bool canClaim(DrawClaim claim, std::optional<chess::Move> intended = std::nullopt) const;
     bool claimDraw(DrawClaim claim, std::optional<chess::Move> intended = std::nullopt);
     bool finish(Outcome result);

@@ -29,12 +29,41 @@ int main(int argc, char** argv) {
     if (!game.selectNode(e5Node)) return 4;
     const auto c5 = *notation::parseUci(game.position(), "c7c5");
     if (!game.play(c5)) return 5;
+    if (!game.selectNode(e5Node)) return 25;
+    const auto e6 = *notation::parseUci(game.position(), "e7e6");
+    if (!game.play(e6)) return 26;
+    if (!game.selectNode(0)) return 27;
+    const auto d4 = *notation::parseUci(game.position(), "d2d4");
+    if (!game.play(d4)) return 28;
     const auto pgn = notation::formatGamePgn(game);
-    if (!pgn || pgn->find("(1... c5 )") == std::string::npos || pgn->find("[Result \"*\"]") == std::string::npos || pgn->find("[White \"?\"]") == std::string::npos) {
+    const auto countOccurrences = [](const std::string& value, const std::string& needle) {
+        std::size_t count = 0;
+        for (std::size_t at = 0; (at = value.find(needle, at)) != std::string::npos; at += needle.size()) ++count;
+        return count;
+    };
+    if (!pgn || pgn->find("(1... c5 )") == std::string::npos ||
+        pgn->find("(1... e6 )") == std::string::npos ||
+        pgn->find("(1. d4 )") == std::string::npos ||
+        countOccurrences(*pgn, "c5") != 1 || countOccurrences(*pgn, "e6") != 1 ||
+        countOccurrences(*pgn, "d4") != 1 ||
+        pgn->find("[Result \"*\"]") == std::string::npos || pgn->find("[White \"?\"]") == std::string::npos) {
         std::cerr << (pgn ? *pgn : "game serialization failed") << '\n'; return 6;
     }
     const auto roundTrip = notation::parsePgn(*pgn);
-    if (!roundTrip || roundTrip.game->mainline.plies[1].variations.size() != 1) { if (roundTrip.error) std::cerr << roundTrip.error->message << "\n"; return 7; }
+    if (!roundTrip || roundTrip.game->mainline.plies[0].variations.size() != 1 ||
+        roundTrip.game->mainline.plies[1].variations.size() != 2) { if (roundTrip.error) std::cerr << roundTrip.error->message << "\n"; return 7; }
+
+    // Sharing always exports the mainline result, even if the user has navigated back to the start.
+    game::Game mated(*initial);
+    for (const auto* uci : {"f2f3", "e7e5", "g2g4", "d8h4"}) {
+        const auto move = notation::parseUci(mated.position(), uci);
+        if (!move || !mated.play(*move)) return 29;
+    }
+    const auto mateNode = mated.currentNodeId();
+    if (mated.statusAt(mateNode).outcome != game::Outcome::Checkmate || !mated.selectNode(0)) return 30;
+    const auto matePgn = notation::formatGamePgn(mated);
+    if (!matePgn || matePgn->find("[Result \"0-1\"]") == std::string::npos ||
+        matePgn->find(" 0-1") == std::string::npos) return 31;
 
     const QByteArray encoded = QByteArray::fromStdString(*pgn);
     const auto request = services::pgnShareRequestBody(encoded);

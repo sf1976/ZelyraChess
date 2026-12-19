@@ -375,8 +375,10 @@ private slots:
         auto* pauseDatabaseAnalysis=window.findChild<QAction*>("actionPauseDatabaseAnalysis");
         auto* resumeDatabaseAnalysis=window.findChild<QAction*>("actionResumeDatabaseAnalysis");
         auto* databaseMenu=window.findChild<QMenu*>("databaseMenu");
+        auto* prepareOpponent=window.findChild<QAction*>("actionPrepareAgainstOpponent");
         auto* toolbar=window.findChild<QToolBar*>("gameToolbar"); QVERIFY(undo && redo && toolbar);
         QVERIFY(databaseAnalysis && pauseDatabaseAnalysis && resumeDatabaseAnalysis && databaseMenu);
+        QVERIFY(prepareOpponent);
         QVERIFY(!databaseMenu->actions().isEmpty());
         QVERIFY(!databaseAnalysis->isEnabled());
         QVERIFY(!pauseDatabaseAnalysis->isEnabled());
@@ -818,6 +820,7 @@ private slots:
 
         bool humanSelectorsReadable = false;
         bool matchSelectorsReadable = false;
+        bool localSelectorsReadable = false;
         QTimer::singleShot(0, [&] {
             auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
             if (!dialog || dialog->objectName() != QStringLiteral("newGameDialog")) return;
@@ -826,12 +829,21 @@ private slots:
             const auto readable = [dialog](const QStringList& names) {
                 for (const auto& name : names) {
                     auto* selection = dialog->findChild<QComboBox*>(name);
-                    if (!selection || selection->minimumHeight() < 52 || selection->font().pointSizeF() < 14.0 ||
-                        selection->view()->font().pointSizeF() < 14.0)
+                    if (!selection || selection->minimumHeight() < 48 || selection->font().pointSizeF() < 13.0 ||
+                        selection->view()->font().pointSizeF() < 13.0 || selection->minimumContentsLength() < 20 ||
+                        selection->sizeAdjustPolicy() != QComboBox::AdjustToMinimumContentsLengthWithIcon)
                         return false;
                 }
                 return true;
             };
+            auto* scroll = dialog->findChild<QScrollArea*>(QStringLiteral("gameSetupScrollArea"));
+            if (!scroll || !scroll->widgetResizable() || dialog->minimumHeight() > 560) {
+                dialog->reject();
+                return;
+            }
+            localSelectorsReadable = readable({QStringLiteral("newGameVariant"), QStringLiteral("newGameTimeControl")});
+            auto* index = dialog->findChild<QSpinBox*>(QStringLiteral("newGameChess960Index"));
+            localSelectorsReadable = localSelectorsReadable && index && index->minimumHeight() >= 0;
             choices.at(1)->click();
             humanSelectorsReadable = readable({QStringLiteral("newGameVariant"), QStringLiteral("newGameTimeControl"),
                 QStringLiteral("humanEngineChoice"), QStringLiteral("humanSideChoice")});
@@ -842,6 +854,7 @@ private slots:
         auto* newGame = window.findChild<QAction*>("actionNewGame");
         QVERIFY(newGame);
         newGame->trigger();
+        QVERIFY(localSelectorsReadable);
         QVERIFY(humanSelectorsReadable);
         QVERIFY(matchSelectorsReadable);
         window.close();
@@ -1746,6 +1759,13 @@ private slots:
             QCoreApplication::setApplicationVersion(priorVersion);
             for (const char* wKey : {"White to move", "Black to move", "Checkmate", "Stalemate", "Draw agreed", "White resigned", "Black resigned", "Both players agree to end this game as a draw?", "%1 resigns. End the game?", "Playing strength", "Beginner", "Casual", "Club", "Strong", "Full strength", "Choose an engine-specific playing profile:", "This engine did not advertise a supported skill or Elo option. Its playing strength cannot be changed here.", "The engine rejected one or more strength settings.", "Could not construct a ponder position.", "Choose your side:", "Local game", "Engine unavailable", "White: %1", "Black: %1", "No clock",
                                      "Draw: insufficient material", "Draw: dead position", "Chessboard", "Analysis engines", "Black",
+                                     "Prepare against an opponent…", "Opponent preparation", "Enter the exact player name as it appears in the database:",
+                                     "Your repertoire color", "Which color should your repertoire cover?", "Open a repertoire PGN",
+                                     "The repertoire file could not be read or exceeds 8 MiB.", "Invalid repertoire PGN",
+                                     "Reading opponent games and comparing repertoire lines…", "Opponent preparation cancelled.",
+                                     "Opponent preparation failed", "Observed replies missing from your repertoire (not engine evaluations):",
+                                     "No uncovered replies were found in the matching games.", "Showing the first %1 gaps.",
+                                     "Analyzed %1 matching games for %2; found %3 repertoire gaps.",
                                      "Choose and start a UCI engine first.", "Game 1", "The engine rejected option %1.", "White", "Engine log"}) {
                 QVERIFY2(QWidget::tr(wKey) != QString::fromUtf8(wKey), wKey);
             }

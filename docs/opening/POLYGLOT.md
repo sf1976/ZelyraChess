@@ -23,6 +23,7 @@ Die Zugbits enthalten Zielfeld, Startfeld und optionale Umwandlung. Rochaden wer
 ## Sicherheit und Grenzen
 
 - Eingabedateien sind auf 512 MiB begrenzt und müssen aus vollständigen, nach Schlüssel sortierten Datensätzen bestehen.
+- Schreiben nutzt eine privat erzeugte temporäre Datei mit atomarem Namensschutz und ersetzt das Ziel per atomarem Rename. Ein vorab platzierter Symlink mit vorhersehbarem `.tmp`-Namen wird nicht geöffnet.
 - Standard-Polyglot ist für Standard-Schach implementiert. Chess960 wird zurückgewiesen, weil das ursprüngliche Rochaderechte-Hashing unterschiedliche Rochadetürme nicht eindeutig abbildet.
 - Buchgewichte sind quellenabhängige Qualitäts-/Auswahlwerte und keine Partieanzahl oder Gewinnwahrscheinlichkeit.
 - Die Schreib-API speichert die übergebenen Werte und sortiert nach Schlüssel. Sie führt keine PGN-Auswertung oder Gewichtsschätzung durch.

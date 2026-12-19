@@ -84,6 +84,17 @@ int main() {
     check("writer normalizes unsorted input", opening::PolyglotBook::write(unsorted, disorder, &error));
     auto sorted = opening::PolyglotBook::load(unsorted, &error);
     check("writer output is sorted and reloadable", sorted && sorted->entries()[0].key == 2);
+    const auto sentinel = root / "sentinel.txt";
+    const auto protectedBook = root / "protected.bin";
+    const auto predictableTemporary = root / "protected.bin.tmp";
+    { std::ofstream out(sentinel); out << "preserve"; }
+    std::filesystem::create_symlink(sentinel, predictableTemporary);
+    check("writer ignores a planted predictable temporary symlink",
+          opening::PolyglotBook::write(protectedBook, disorder, &error));
+    std::ifstream sentinelIn(sentinel);
+    std::string sentinelContents;
+    sentinelIn >> sentinelContents;
+    check("writer does not overwrite the symlink target", sentinelContents == "preserve");
 
     opening::OpeningTree tree;
     const std::array line{chess::Move{12, 28, 0, false}, chess::Move{52, 36, 0, false}};

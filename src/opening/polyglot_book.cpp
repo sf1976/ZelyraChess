@@ -5,10 +5,11 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
+#include <cerrno>
+#include <cstring>
 #include <fstream>
-#include <limits>
 #include <unordered_map>
+#include <unistd.h>
 
 namespace zelyrachess::opening {
 namespace {
@@ -59,14 +60,15 @@ std::uint32_t read32(const unsigned char* p) {
 std::uint16_t read16(const unsigned char* p) {
     return static_cast<std::uint16_t>((static_cast<unsigned>(p[0]) << 8) | p[1]);
 }
-void put16(std::ostream& out, std::uint16_t v) {
-    out.put(static_cast<char>(v >> 8)); out.put(static_cast<char>(v));
-}
-void put32(std::ostream& out, std::uint32_t v) {
-    for (int shift = 24; shift >= 0; shift -= 8) out.put(static_cast<char>(v >> shift));
-}
-void put64(std::ostream& out, std::uint64_t v) {
-    for (int shift = 56; shift >= 0; shift -= 8) out.put(static_cast<char>(v >> shift));
+bool writeAll(int fd, const unsigned char* data, std::size_t size) {
+    std::size_t written = 0;
+    while (written < size) {
+        const auto count = ::write(fd, data + written, size - written);
+        if (count < 0 && errno == EINTR) continue;
+        if (count <= 0) return false;
+        written += static_cast<std::size_t>(count);
+    }
+    return true;
 }
 
 std::optional<std::uint16_t> encodeLegalMove(const chess::Position& position, const chess::Move& move) {
@@ -179,21 +181,34 @@ bool PolyglotBook::write(const std::filesystem::path& path,
             setError(error, "cannot write invalid Polyglot move encoding"); return false;
         }
     }
-    auto temporary = path; temporary += ".tmp";
-    {
-        std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-        if (!out) { setError(error, "cannot create temporary Polyglot book"); return false; }
-        for (const auto& entry : sorted) {
-            put64(out, entry.key); put16(out, entry.move); put16(out, entry.weight); put32(out, entry.learn);
-        }
-        out.flush();
-        if (!out) { setError(error, "failed while writing temporary Polyglot book"); out.close(); std::filesystem::remove(temporary); return false; }
+    auto temporary = path.string() + ".tmp.XXXXXX";
+    std::vector<char> templatePath(temporary.begin(), temporary.end());
+    templatePath.push_back('\0');
+    const int fd = ::mkstemp(templatePath.data());
+    if (fd < 0) { setError(error, "cannot create private temporary Polyglot book: " + std::string(std::strerror(errno))); return false; }
+    const std::string temporaryPath(templatePath.data());
+    bool success = true;
+    for (const auto& entry : sorted) {
+        std::array<unsigned char, 16> raw{};
+        for (int i = 0; i < 8; ++i) raw[static_cast<std::size_t>(i)] = static_cast<unsigned char>(entry.key >> (56 - i * 8));
+        raw[8] = static_cast<unsigned char>(entry.move >> 8); raw[9] = static_cast<unsigned char>(entry.move);
+        raw[10] = static_cast<unsigned char>(entry.weight >> 8); raw[11] = static_cast<unsigned char>(entry.weight);
+        for (int i = 0; i < 4; ++i) raw[static_cast<std::size_t>(12 + i)] = static_cast<unsigned char>(entry.learn >> (24 - i * 8));
+        if (!writeAll(fd, raw.data(), raw.size())) { success = false; break; }
     }
-    std::error_code ec;
-    std::filesystem::rename(temporary, path, ec);
-    if (ec) {
-        std::filesystem::remove(temporary);
-        setError(error, "cannot atomically replace Polyglot book: " + ec.message());
+    if (success && ::fsync(fd) != 0) success = false;
+    const int writeError = success ? 0 : errno;
+    const bool closeFailed = ::close(fd) != 0;
+    if (!success || closeFailed) {
+        const int savedError = closeFailed ? errno : writeError;
+        ::unlink(temporaryPath.c_str());
+        setError(error, "failed while writing temporary Polyglot book: " + std::string(std::strerror(savedError)));
+        return false;
+    }
+    if (::rename(temporaryPath.c_str(), path.c_str()) != 0) {
+        const auto renameError = errno;
+        ::unlink(temporaryPath.c_str());
+        setError(error, "cannot atomically replace Polyglot book: " + std::string(std::strerror(renameError)));
         return false;
     }
     return true;

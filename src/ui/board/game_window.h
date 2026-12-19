@@ -1808,9 +1808,9 @@ private:
         dialog.setMinimumHeight(600);
         const auto prepareSetupSelection = [](QComboBox* selection) {
             auto selectionFont = selection->font();
-            selectionFont.setPointSizeF(12.0);
+            selectionFont.setPointSizeF(14.0);
             selection->setFont(selectionFont);
-            selection->setMinimumHeight(44);
+            selection->setMinimumHeight(52);
             selection->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
             selection->view()->setFont(selectionFont);
         };

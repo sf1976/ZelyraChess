@@ -1,4 +1,5 @@
 #include "ui/board/game_window.h"
+#include "ui/board/update_prompt.h"
 #include "ui/i18n/language_controller.h"
 #include "ui/i18n/translation_paths.h"
 #include "ui/themes/theme_controller.h"
@@ -10,6 +11,7 @@
 #include <QFile>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QScrollBar>
 #include <QSemaphore>
 #include <QProcess>
 #include <QEventLoop>
@@ -508,6 +510,26 @@ private slots:
         QCOMPARE(column, 1);
         QCOMPARE(analyze->text(), QStringLiteral("Analyze position"));
         QVERIFY(!analyze->accessibleName().isEmpty());
+
+        auto* scroll = window.findChild<QScrollArea*>("engineAnalysisScrollArea"); QVERIFY(scroll);
+        window.resizeDocks({dock}, {510}, Qt::Horizontal);
+        QTRY_VERIFY(dock->width() >= 500);
+        QTRY_VERIFY(scroll->viewport()->width() < 500);
+        auto* score = window.findChild<QLabel*>("engineScore"); QVERIFY(score);
+        auto* pv = window.findChild<QLabel*>("enginePrincipalVariation"); QVERIFY(pv);
+        score->setText(QStringLiteral("+1.23  W: 70%  D: 20%  L: 10%  ").repeated(8));
+        pv->setText(QStringLiteral("PV 1: ").append(QStringLiteral("e4 e5 Nf3 Nc6 ").repeated(45)));
+        QCoreApplication::processEvents();
+        layout->getItemPosition(layout->indexOf(analyze), &row, &column, &rowSpan, &columnSpan);
+        QCOMPARE(row, 3);
+        QCOMPARE(column, 0);
+        for (const auto* name : {"analyzeEngineButton", "stopEngineButton"}) {
+            auto* control = window.findChild<QToolButton*>(name); QVERIFY(control);
+            QVERIFY(control->geometry().right() <= control->parentWidget()->contentsRect().right());
+        }
+        QVERIFY(analyze->isVisible());
+        QVERIFY(analyze->geometry().right() <= analyze->parentWidget()->contentsRect().right());
+        QCOMPARE(scroll->horizontalScrollBarPolicy(), Qt::ScrollBarAlwaysOff);
     }
     void capturePositionEditorScreenshot() {
         QTemporaryDir settingsDirectory;
@@ -2191,6 +2213,19 @@ private slots:
             QCOMPARE(restored.language(), zelyrachess::ui::LanguageController::Language::English);
             QVERIFY(!restored.germanActive());
         }
+    }
+    void updatePromptKeepsInstallButtonVisibleWithLongNotes() {
+        QString notes;
+        for (int line = 0; line < 100; ++line)
+            notes += QStringLiteral("Release note %1: improved chess analysis and database handling.\n").arg(line + 1);
+        zelyrachess::ui::UpdatePromptDialog dialog(QStringLiteral("A new version is available"), notes);
+        dialog.resize(640, 480);
+        dialog.show();
+        QTRY_VERIFY_WITH_TIMEOUT(dialog.isVisible(), 1000);
+        auto* releaseNotes = dialog.findChild<QPlainTextEdit*>("updateReleaseNotes"); QVERIFY(releaseNotes);
+        auto* install = dialog.findChild<QPushButton*>("updateBuildInstallButton"); QVERIFY(install);
+        QVERIFY(install->isVisible());
+        QVERIFY(releaseNotes->verticalScrollBar()->maximum() > 0);
     }
     void darkBoardPersistenceAndKeyboard() {
         QTemporaryDir directory;

@@ -1,6 +1,12 @@
 # Changelog
 
-## [0.7.5] - in Arbeit
+## [0.7.6] - in Arbeit
+
+- Optionale PayPal.Me-Unterstützung mit frei wählbarem Betrag und Währung; nur nach ausdrücklicher Nutzeraktion, keine Zahlungs-API, SDK oder Speicherung von Zahlungsdaten. Build-Link für Distributionen und Forks konfigurierbar oder deaktivierbar.
+- Das Updatefenster zeigt lange Release-Notizen scrollbar an und hält „Build and install“ sichtbar.
+- Responsive Engine-Aktionen richten sich nach der realen Scrollflächenbreite und stapeln sich im schmalen Dock senkrecht. Lange Engine-Bewertungen umbrechen ohne horizontales Scrollen; die Notationsglyphen übermalen den Zugtext nicht.
+
+## [0.7.5] - 2026-12-19
 
 - Engine-gegen-Engine: einstellbare Pause zwischen Zügen von 0 bis 5 Sekunden, bereits beim Spielstart auswählbar und während der Partie änderbar. Anzeigezeit wird nicht von der Schachuhr abgezogen.
 - Zugliste: die Hauptvariante läuft neueste Züge oben und ältere darunter; Weiß und Schwarz bleiben nebeneinander, aktive Halbzüge sind einzeln markiert und Links/Rechts navigiert zurück/vor. Kleine SVG-Figuren zeigen nach der Notation, welche Figur gezogen wurde, falls die Spaltenbreite ausreicht.

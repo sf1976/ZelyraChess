@@ -1,10 +1,10 @@
 # Changelog
 
-## [0.7.6] - in Arbeit
+## [0.7.6] - 2026-12-19
 
 - Optionale PayPal.Me-Unterstützung mit frei wählbarem Betrag und Währung; nur nach ausdrücklicher Nutzeraktion, keine Zahlungs-API, SDK oder Speicherung von Zahlungsdaten. Build-Link für Distributionen und Forks konfigurierbar oder deaktivierbar.
 - Das Updatefenster zeigt lange Release-Notizen scrollbar an und hält „Build and install“ sichtbar.
-- Responsive Engine-Aktionen richten sich nach der realen Scrollflächenbreite und stapeln sich im schmalen Dock senkrecht. Lange Engine-Bewertungen umbrechen ohne horizontales Scrollen; die Notationsglyphen übermalen den Zugtext nicht.
+- Die Engine-Analyse kommt ohne horizontales Scrollen aus: Aktionsknöpfe stapeln sich schmal, die Bewertung steht getrennt von den Suchdaten, lange Bewertungen umbrechen und Multi-Engine-Varianten werden in die verfügbare Breite eingepasst; vollständige Varianten bleiben per Tooltip lesbar. „Depth“ wird auf Deutsch als „Tiefe“ angezeigt. Notationsglyphen übermalen den Zugtext nicht.
 
 ## [0.7.5] - 2026-12-19
 

@@ -332,6 +332,11 @@ public:
         analysisTree_->setHeaderLabels({QObject::tr("Analysis engine and lines"), QObject::tr("Evaluation")});
         analysisTree_->setRootIsDecorated(true);
         analysisTree_->setAlternatingRowColors(true);
+        analysisTree_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        analysisTree_->setTextElideMode(Qt::ElideRight);
+        analysisTree_->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+        analysisTree_->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+        analysisTree_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         analysisTree_->setMinimumHeight(120);
         QObject::connect(analysisTree_, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item, int) {
             playAnalysisVariation(item);
@@ -720,7 +725,7 @@ public:
                 if(info->timeMs) detail+=QStringLiteral("  ·  ")+tr("Time %1 ms").arg(*info->timeMs);
                 if(wdl) detail+=QStringLiteral("  ·  ")+QString::fromStdString(zelyrachess::engine::formatWhiteWdl(*wdl));
                 const auto scoreText=QString::fromStdString(zelyrachess::engine::formatWhiteScore(score));
-                engineScore_->setText(detail.isEmpty()?scoreText:scoreText+QStringLiteral("    ")+detail);
+                engineScore_->setText(detail.isEmpty()?scoreText:scoreText+QLatin1Char('\n')+detail);
             } else if (wdl) {
                 engineScore_->setText(QString::fromStdString(zelyrachess::engine::formatWhiteWdl(*wdl)));
             }
@@ -4387,10 +4392,12 @@ private:
         if (info->depth) detail += QStringLiteral(" · ") + tr("Depth %1").arg(*info->depth);
         pvItem->setText(0, detail + QStringLiteral("   ") + sanMoves.join(QLatin1Char(' ')));
         pvItem->setText(1, wdl.isEmpty() ? score : score + QStringLiteral(" · ") + wdl);
+        pvItem->setToolTip(0, tr("Double-click to add this line to the game tree.") +
+            QStringLiteral("\n") + pvItem->text(0));
+        pvItem->setToolTip(1, pvItem->text(1));
         QStringList pv;
         for (const auto& move : info->pvUci) pv.push_back(QString::fromStdString(move));
         pvItem->setData(0, Qt::UserRole + 2, pv);
-        pvItem->setToolTip(0, tr("Double-click to add this line to the game tree."));
         engineItem->setExpanded(true);
     }
     bool fullGameNodeStillCurrent(const FullGamePosition& entry) const {

@@ -38,7 +38,11 @@ public:
     bool removeEngine(quint64 id);
     [[nodiscard]] std::vector<quint64> engineIds() const;
     [[nodiscard]] QString engineName(quint64 id) const;
+    [[nodiscard]] QString engineFingerprint(quint64 id) const;
+    [[nodiscard]] QJsonObject completedRequestProvenance(quint64 id, quint64 requestId) const;
     [[nodiscard]] UciProcess::State engineState(quint64 id) const;
+    [[nodiscard]] bool engineReadyForAnalysis(quint64 id) const;
+    [[nodiscard]] bool hasActiveRequest() const;
     [[nodiscard]] std::size_t engineCount() const { return engines_.size(); }
     [[nodiscard]] quint64 currentRequestId() const;
     [[nodiscard]] bool allStopped() const;

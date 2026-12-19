@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zelyrachess.org/schemas/package-publisher-key-v1.schema.json",
+  "title": "ZelyraChess package publisher Ed25519 public key",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["keyId", "publicKey"],
+  "properties": {
+    "keyId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+    },
+    "publicKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{43}=$",
+      "description": "Base64 encoding of a raw 32-byte Ed25519 public key."
+    }
+  }
+}

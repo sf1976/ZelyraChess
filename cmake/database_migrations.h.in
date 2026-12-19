@@ -10,4 +10,7 @@ inline constexpr char kMigration0002[] = R"ZELYRACHESS_SQL(
 inline constexpr char kMigration0003[] = R"ZELYRACHESS_SQL(
 @ZELYRACHESS_DB_MIGRATION_0003@
 )ZELYRACHESS_SQL";
+inline constexpr char kMigration0004[] = R"ZELYRACHESS_SQL(
+@ZELYRACHESS_DB_MIGRATION_0004@
+)ZELYRACHESS_SQL";
 }

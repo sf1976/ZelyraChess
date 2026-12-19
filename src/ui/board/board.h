@@ -155,9 +155,18 @@ public:
 protected:
     void paintEvent(QPaintEvent*) override {
         QPainter p(this); p.setRenderHint(QPainter::Antialiasing);
-        const int size = std::min(width(), height()), cell = size / 8;
+        const int size = std::max(0, std::min(width(), height()) - 20), cell = size / 8;
         if (cell <= 0) return;
         const int ox = (width() - cell * 8) / 2, oy = (height() - cell * 8) / 2;
+        const QRectF boardRect(ox, oy, cell * 8, cell * 8);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(0, 0, 0, dark_ ? 80 : 34));
+        p.drawRoundedRect(boardRect.adjusted(-7, -3, 7, 11), 12, 12);
+        p.setBrush(dark_ ? QColor("#17211d") : QColor("#526a58"));
+        p.drawRoundedRect(boardRect.adjusted(-7, -7, 7, 7), 12, 12);
+        p.setPen(QPen(dark_ ? QColor("#334a3e") : QColor("#80927c"), 1));
+        p.setBrush(Qt::NoBrush);
+        p.drawRoundedRect(boardRect.adjusted(-6.5, -6.5, 6.5, 6.5), 10, 10);
         const auto& position = game_.position();
         const bool ongoing = game_.status().outcome == Outcome::Ongoing;
         const auto legal = ongoing ? position.legalMoves() : std::vector<Move>{};
@@ -166,15 +175,15 @@ protected:
         for (int row = 0; row < 8; ++row) for (int col = 0; col < 8; ++col) {
             const int file = flipped_ ? 7 - col : col, rank = flipped_ ? row : 7 - row, sq = rank * 8 + file;
             const QRect rect(ox + col * cell, oy + row * cell, cell, cell);
-            const QColor light = dark_ ? QColor("#a4a8a4") : QColor("#eee1c6");
-            const QColor dark = dark_ ? QColor("#4d625d") : QColor("#779077");
+            const QColor light = dark_ ? QColor("#c2cbbf") : QColor("#f3e8d1");
+            const QColor dark = dark_ ? QColor("#456f5e") : QColor("#73947a");
             p.fillRect(rect, (file + rank) % 2 ? light : dark);
             if (lastMove && (lastMove->from == sq || lastMove->to == sq)) p.fillRect(rect, QColor(232, 185, 54, 115));
             const char king = position.sideToMove() == 'w' ? 'K' : 'k';
             if (inCheck && position.at(file, rank) == king) p.fillRect(rect, QColor(199, 55, 55, 170));
             if (ongoing && sq == selected_) p.fillRect(rect, QColor(246, 202, 71, 150));
             if (hasFocus() && sq == keyboardSquare_) {
-                p.setPen(QPen(QColor("#1c5bba"), 3)); p.setBrush(Qt::NoBrush); p.drawRect(rect.adjusted(2, 2, -2, -2));
+                p.setPen(QPen(QColor("#e9ad43"), std::max(2, cell / 42))); p.setBrush(Qt::NoBrush); p.drawRect(rect.adjusted(3, 3, -3, -3));
             }
             if (ongoing && selected_ >= 0 && std::any_of(legal.begin(), legal.end(), [&](Move m) { return m.from == selected_ && m.to == sq; })) {
                 p.setPen(Qt::NoPen); p.setBrush(QColor(30, 60, 42, 110)); p.drawEllipse(rect.center(), cell / 8, cell / 8);
@@ -201,7 +210,7 @@ protected:
     }
     void mousePressEvent(QMouseEvent* event) override {
         if (event->button() != Qt::LeftButton) return;
-        const int cell = std::min(width(), height()) / 8;
+        const int cell = (std::min(width(), height()) - 20) / 8;
         if (cell <= 0) return;
         if (game_.status().outcome != Outcome::Ongoing) {
             selected_ = -1; dragging_ = false; dragEnabled_ = false;
@@ -273,7 +282,7 @@ protected:
             update();
             return;
         case Qt::Key_Space: case Qt::Key_Return: case Qt::Key_Enter: {
-            const int cell = std::min(width(), height()) / 8;
+            const int cell = (std::min(width(), height()) - 20) / 8;
             if (cell <= 0) return;
             const int ox = (width() - cell * 8) / 2, oy = (height() - cell * 8) / 2;
             const int col = flipped_ ? 7 - file : file, row = flipped_ ? rank : 7 - rank;

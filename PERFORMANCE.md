@@ -27,6 +27,48 @@ Median: **1,51936 s** bzw. **6.581,70 Partien/s**; Median des vom Benchmark ausg
 
 Der Import-Regressionstest verarbeitet zusätzlich 1.500 PGN-Partien und prüft, dass der Partie-Puffer auf die konfigurierte Höchstgröße begrenzt bleibt.
 
+### Datenbank-Suchbenchmark (ZC-0.6.4)
+
+`database_search_benchmark` erzeugt synthetische PGNs, importiert sie in eine frische SQLite-Datei und misst je 30 Aufrufe einschließlich exakter Gesamttrefferzahl und der standardmäßig begrenzten Ergebnisseite. Erfasst werden exakte Spielersuche, ein selektives Ereignis, ECO und die Stellung nach 1.e4. Reproduktion: `cmake --preset release && cmake --build --preset release --target database_search_benchmark --parallel 2`, danach `build/zelyra-release/database_search_benchmark 100000` oder `1000000`. Eine optionale Wiederholungszahl (5–100) kann als zweites Argument angegeben werden.
+
+Einzelne Release-Läufe auf der oben dokumentierten Referenzhardware, SQLite 3.45.1, Linux Mint 22.3 und GCC 13.3.0. Abfragen wurden direkt nacheinander ausgeführt; Cachezustand nicht separat kontrolliert. Die Eingaben sind synthetisch und enthalten kurze Zweizug-Partien, einen gemeinsamen Spieler und ECO-Code sowie je Partie ein eigenes Ereignis. Die angegebenen p95-Werte sind empirische Werte aus 30 Wiederholungen und keine Stabilitätsgarantie.
+
+| Partien | DB-Größe | Import (s) | Abfrage | Median (ms) | p95 (ms) | Treffer |
+|---:|---:|---:|---|---:|---:|---:|
+| 100.000 | 158.732.288 Byte | 22,956 | Spieler exakt | 147,4 | 194,9 | 100.000 |
+| 100.000 | 158.732.288 Byte | 22,956 | Ereignis exakt | 0,112 | 0,319 | 1 |
+| 100.000 | 158.732.288 Byte | 22,956 | ECO exakt | 138,9 | 262,2 | 100.000 |
+| 100.000 | 158.732.288 Byte | 22,956 | Stellung nach 1.e4 | 433,9 | 654,6 | 100.000 |
+| 1.000.000 | 1.597.530.112 Byte | 403,558 | Spieler exakt | 2.341,4 | 10.097,1 | 1.000.000 |
+| 1.000.000 | 1.597.530.112 Byte | 403,558 | Ereignis exakt | 0,093 | 0,143 | 1 |
+| 1.000.000 | 1.597.530.112 Byte | 403,558 | ECO exakt | 1.482,6 | 1.662,2 | 1.000.000 |
+| 1.000.000 | 1.597.530.112 Byte | 403,558 | Stellung nach 1.e4 | 4.372,7 | 11.189,6 | 1.000.000 |
+
+Für den 1M-Lauf maß der Prozess während des Imports ungefähr 11 MiB RSS in einer punktuellen Beobachtung und während der Suchphase ungefähr 58 MiB. Das ist keine kontinuierliche Peak-Messung. Die Suchlatenzen für breite Filter verfehlen das vorläufige Ziel von p95 <= 500 ms deutlich; der selektive Ereignisfilter erfüllt es in diesem Test. Der Positionssuchpfad wurde im selben Lauf gegen den vorherigen Benchmarklauf verbessert (Median 4,37 s statt 6,43 s), bleibt aber weit außerhalb des Ziels und weist ein hohes p95 auf. Dieser Einzelvergleich ist wegen nicht kontrollierter Cachezustände kein reproduzierbarer Leistungsnachweis.
+
+**Einordnung:** Diese explorative Messreihe ist kein formaler Hardware- oder Leistungsnachweis und blockiert 0.6.4 nicht. Die Werte werden nicht als erfüllte Leistungsziele ausgegeben. Kontrollierte Prüfungen und darauf beruhende Verbesserungen sind in [ROADMAP.md, Post-3.0](ROADMAP.md) eingeplant.
+
+#### Seitenergebnis-Experiment mit materialisiertem CTE
+
+Metadaten- und exakte Positionssuche materialisieren jetzt zunächst die sortierte Seite aus Partie-IDs und laden erst danach Spielernamen und Ereignisdetails. Das begrenzt die Detail-Joins auf die angeforderte Seite; SQL-Ergebnis, Sortierung, Trefferzahl und Pagination bleiben unverändert. Dafür ist SQLite 3.35+ erforderlich (`AS MATERIALIZED`).
+
+Ein Folgebenchmark mit 100k Partien und fünf Wiederholungen ergab Import 127,673 s; Spielersuche 228,7 ms Median / 539,8 ms p95; Ereignis 0,319 / 0,464 ms; ECO 274,4 / 405,1 ms; Stellung nach 1.e4 544,0 / 675,8 ms. Währenddessen lag die Host-Load-Average bei etwa 7–8; der Import war mehr als fünfmal langsamer als im vorherigen 100k-Lauf. Daher ist der Lauf kein A/B-Nachweis für die CTE-Änderung und wird nicht mit der Baseline-Tabelle vermischt. Eine 1M-Messung mit der neuen Abfrageform steht aus; bis dahin wird kein Suchgewinn behauptet.
+
+### Skalierungsläufe für ZC-0.6.4
+
+Release-Benchmark mit synthetischen Zweizug-Partien, Batchgröße 500 und frischem Prozess/SQLite-Datei pro Lauf. Die fünf Wiederholungen je Größe liefen nacheinander; die OS-Cache-Zustände wurden nicht getrennt und nicht kontrolliert.
+
+Reproduktion eines Einzelwerts: `cmake --build --preset release --target pgn_import_benchmark` und anschließend `build/zelyra-release/pgn_import_benchmark 100000`, `... 1000000` oder `... 10000000`. Der 10M-Lauf dauerte hier mehr als 73 Minuten. Für die dokumentierten Wiederholungen wurde jeder Befehl fünfmal nacheinander gestartet.
+
+| Partien | PGN-Größe (Byte) | Laufzeiten (s) | Median (s) | Median (Partien/s) | Max. Partie-Puffer |
+|---:|---:|---|---:|---:|---:|
+| 100.000 | 11.688.890 | 35,501 · 28,515 · 34,763 · 41,550 · 33,416 | **34,763** | **2.876,67** | 117 Byte |
+| 1.000.000 | 117.888.890 | 302,990 · 277,261 · 353,198 · 433,214 · 335,606 | **335,606** | **2.979,68** | 118 Byte |
+
+Einzelne 10M-Messung: Eingabe 1.188.888.890 Byte, Import 4.385,14 s, 2.280,43 Partien/s, größter Partie-Puffer 119 Byte. Eine externe `/proc`-Stichprobe über 1.427 Abfragen sah maximal 11.756 KiB VmRSS; dies ist der größte beobachtete Wert, kein garantierter Prozesspeak. Der im Benchmark ausgegebene `process_peak_rss_delta_kib` war 0, da `ru_maxrss` vor dem Import bereits gesetzt war. Die fünf 100k-/1M-Wiederholungen meldeten dasselbe unbrauchbare Delta überwiegend ebenfalls als 0; daraus lässt sich kein RAM-Bedarf ableiten.
+
+Die Eingaben sind synthetisch und enthalten nur sehr kurze Partien; Messungen umfassen keine Positionssuche, Metadatenfilter, Indexneuaufbau, reale PGN-Längen oder p95. Die erheblich schwankenden Laufzeiten verlangen Messungen unter kontrollierter Referenzlast, bevor daraus Leistungszusagen abgeleitet werden. Für 10M fehlen Wiederholungen; Datenbankabfrage-Latenzen und echte Datenpakete sind noch nicht gemessen.
+
 Keine der GUI-Kennzahlen (Kaltstart, FPS, GUI-Latenz) ist bislang mit mindestens fünf Wiederholungen, Median und p95 gemessen worden. Die Laufzeiten aus `ctest` sind Testlaufzeiten unter variabler Systemlast und keine Leistungszusagen. Vor jeder weiteren Performance-Aussage werden Build-Konfiguration, Datensatz, Messverfahren, Wiederholungen, Median und p95 dokumentiert.
 
 ## Metadaten-Suchpläne (0.6.2)

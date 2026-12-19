@@ -8,11 +8,19 @@
 #include "engine/uci/engine_match.h"
 #include "engine/uci/analysis_manager.h"
 #include "engine/uci/analysis_queue.h"
+#include "engine/uci/database_batch_analyzer.h"
 #include "engine/uci/uci_info.h"
 #include "engine/uci/engine_registry.h"
 #include "analysis/move_quality.h"
 #include "core/notation/uci.h"
 #include "core/game/time_control.h"
+#include "packages/package_store.h"
+#include "packages/package_trust_store.h"
+#include "packages/package_download.h"
+#include <QtConcurrent/QtConcurrentRun>
+#include <QFutureWatcher>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTimer>
 #include <QCoreApplication>
 #include <QCloseEvent>
@@ -33,8 +41,14 @@
 #include <QVBoxLayout>
 #include <QSpinBox>
 #include <QFileInfo>
+#include <QDir>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QButtonGroup>
+#include <QFrame>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QListWidget>
 #include <QFormLayout>
 #include <QCheckBox>
 #include <QComboBox>
@@ -46,11 +60,15 @@
 #include <QSignalBlocker>
 #include <QUrl>
 #include <QProcess>
+#include <QPointer>
 #include <QTabWidget>
 #include <QTabBar>
 #include <QClipboard>
 #include <QPlainTextEdit>
+#include <QScrollArea>
 #include <QProgressDialog>
+#include <QSlider>
+#include <QToolButton>
 #include <QTableWidget>
 #include <QHeaderView>
 #include <QRandomGenerator>
@@ -62,6 +80,7 @@
 #include <unordered_map>
 #include <set>
 #include <map>
+#include <atomic>
 
 class VariationTreeWidget : public QTreeWidget {
 public:
@@ -94,6 +113,11 @@ public:
               : std::move(analysisQueuePath)),
           sessionStore_(std::move(recoveryPath)),
           recoveryLease_(std::make_shared<zelyrachess::ui::RecoveryLease>(sessionStore_.filePath())), clockSource_(std::move(clockSource)) {
+        databaseBatchAnalyzer_ = std::make_unique<zelyrachess::engine::DatabaseBatchAnalyzer>(analysisManager_, this);
+        if (settings_) {
+            databaseCatalog_ = settings_->value(QStringLiteral("database/catalog")).toStringList();
+            selectedDatabasePath_ = settings_->value(QStringLiteral("database/selectedPath")).toString();
+        }
         tabs_ = new QTabWidget(this);
         tabs_->setObjectName("gameTabs");
         tabs_->setTabsClosable(true);
@@ -151,7 +175,10 @@ public:
         engineDock_ = new QDockWidget(QObject::tr("Engine analysis"), this);
         engineDock_->setObjectName("engineAnalysisDock");
         auto* enginePanel = new QWidget(engineDock_);
+        enginePanel->setObjectName("enginePanel");
         auto* engineLayout = new QVBoxLayout(enginePanel);
+        engineLayout->setContentsMargins(12, 12, 12, 12);
+        engineLayout->setSpacing(10);
         engineStatus_ = new QLabel(QObject::tr("No engine selected"), enginePanel);
         engineStatus_->setObjectName("engineStatus");
         engineScore_ = new QLabel(QObject::tr("No analysis yet"), enginePanel);
@@ -174,13 +201,18 @@ public:
         QObject::connect(analysisTree_, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item, int) {
             playAnalysisVariation(item);
         });
-        engineOutput_ = new QPlainTextEdit(enginePanel);
+        engineOutputDock_ = new QDockWidget(QWidget::tr("Engine log"), this);
+        engineOutputDock_->setObjectName("engineOutputDock");
+        engineOutput_ = new QPlainTextEdit(engineOutputDock_);
         engineOutput_->setObjectName("engineOutput");
         engineOutput_->setReadOnly(true);
         engineOutput_->document()->setMaximumBlockCount(400);
+        engineOutputDock_->setWidget(engineOutput_);
         auto* engineControls = new QWidget(enginePanel);
+        engineControls->setObjectName("engineControls");
         auto* controlsLayout = new QHBoxLayout(engineControls);
-        controlsLayout->setContentsMargins(0,0,0,0);
+        controlsLayout->setContentsMargins(0, 7, 0, 0);
+        controlsLayout->setSpacing(7);
         chooseEngine_ = new QPushButton(QObject::tr("Choose engine…"), engineControls);
         analyzeEngine_ = new QPushButton(QObject::tr("Analyze position"), engineControls);
         analyzeEngine_->setObjectName("analyzeEngineButton");
@@ -191,8 +223,10 @@ public:
         continuousAnalysis_ = new QCheckBox(QObject::tr("Continuous"),engineControls);
         continuousAnalysis_->setObjectName("continuousAnalysis");
         auto* analysisControls = new QWidget(enginePanel);
+        analysisControls->setObjectName("analysisControls");
         auto* analysisControlsLayout = new QHBoxLayout(analysisControls);
-        analysisControlsLayout->setContentsMargins(0,0,0,0);
+        analysisControlsLayout->setContentsMargins(0, 0, 0, 0);
+        analysisControlsLayout->setSpacing(6);
         addAnalysisEngine_ = new QPushButton(QObject::tr("Add analysis engine…"), analysisControls);
         addAnalysisEngine_->setObjectName("addAnalysisEngineButton");
         removeAnalysisEngine_ = new QPushButton(QObject::tr("Remove engine"), analysisControls);
@@ -223,14 +257,26 @@ public:
         engineLayout->addWidget(engineStatus_); engineLayout->addWidget(engineScore_); engineLayout->addWidget(enginePv_);
         engineLayout->addWidget(evaluationGraph_);
         engineLayout->addWidget(analysisTree_); engineLayout->addWidget(analysisControls);
-        engineLayout->addWidget(engineOutput_); engineLayout->addWidget(engineControls);
-        engineDock_->setWidget(enginePanel);
-        addDockWidget(Qt::BottomDockWidgetArea,engineDock_);
-        engineDock_->hide();
+        engineLayout->addWidget(engineControls);
+        auto* engineScroll = new QScrollArea(engineDock_);
+        engineScroll->setWidgetResizable(true);
+        engineScroll->setFrameShape(QFrame::NoFrame);
+        engineScroll->setMinimumSize(0, 0);
+        enginePanel->setMinimumSize(0, 0);
+        engineScroll->setWidget(enginePanel);
+        engineDock_->setWidget(engineScroll);
+        addDockWidget(Qt::RightDockWidgetArea, engineDock_);
+        splitDockWidget(engineDock_, dock_, Qt::Vertical);
+        addDockWidget(Qt::BottomDockWidgetArea, engineOutputDock_);
+        fileMenu_ = menuBar()->addMenu(QObject::tr("File"));
+        fileMenu_->setObjectName("fileMenu");
+        databaseMenu_ = menuBar()->addMenu(QObject::tr("Database"));
+        databaseMenu_->setObjectName("databaseMenu");
+        updateDatabaseMenu();
         engineMenu_ = menuBar()->addMenu(QObject::tr("Engine"));
         playEngineAction_ = engineMenu_->addAction(QObject::tr("Play against engine…"), this, [this] { startEngineGame(); });
         playEngineAction_->setObjectName("actionPlayAgainstEngine");
-        playEngineAction_->setEnabled(false);
+        playEngineAction_->setEnabled(true);
         engineMatchAction_ = engineMenu_->addAction(QObject::tr("Engine vs. engine…"), this, [this] { chooseEngineMatch(); });
         engineMatchAction_->setObjectName("actionEngineMatch");
         stopEngineMatchAction_ = engineMenu_->addAction(QObject::tr("Stop engine match"), this, [this] { stopEngineMatch(); });
@@ -238,6 +284,8 @@ public:
         stopEngineMatchAction_->setEnabled(false);
         chooseEngineAction_=engineMenu_->addAction(chooseEngine_->text(),this,[this] { chooseEngine(); });
         chooseEngineAction_->setObjectName("actionChooseEngine");
+        manageEnginesAction_ = engineMenu_->addAction(QObject::tr("Manage engines…"), this, [this] { showEngineManager(); });
+        manageEnginesAction_->setObjectName("actionManageEngines");
         analyzeEngineAction_=engineMenu_->addAction(analyzeEngine_->text(),this,[this] { analyzePosition(); });
         analyzeEngineAction_->setObjectName("actionAnalyzeEngine");
         stopEngineAction_=engineMenu_->addAction(stopEngine_->text(),this,[this] { engine_.stopSearch(); });
@@ -249,6 +297,54 @@ public:
         });
         cancelAnalysisQueueAction_->setObjectName("actionCancelAnalysisQueue");
         cancelAnalysisQueueAction_->setEnabled(false);
+        engineMenu_->addSeparator();
+        analyzeDatabaseAction_ = engineMenu_->addAction(QObject::tr("Analyze database…"), this, [this] { analyzeDatabase(); });
+        analyzeDatabaseAction_->setObjectName("actionAnalyzeDatabase");
+        analyzeDatabaseAction_->setEnabled(analysisManager_.engineCount() > 0);
+        pauseDatabaseAnalysisAction_ = engineMenu_->addAction(QObject::tr("Pause database analysis"), this, [this] {
+            if (databaseBatchAnalyzer_ && databaseBatchAnalyzer_->pause()) {
+                pauseDatabaseAnalysisAction_->setEnabled(false);
+                resumeDatabaseAnalysisAction_->setEnabled(true);
+            }
+        });
+        pauseDatabaseAnalysisAction_->setObjectName("actionPauseDatabaseAnalysis");
+        pauseDatabaseAnalysisAction_->setEnabled(false);
+        resumeDatabaseAnalysisAction_ = engineMenu_->addAction(QObject::tr("Resume database analysis"), this, [this] { resumeDatabaseAnalysis(); });
+        resumeDatabaseAnalysisAction_->setObjectName("actionResumeDatabaseAnalysis");
+        resumeDatabaseAnalysisAction_->setEnabled(false);
+        cancelDatabaseAnalysisAction_ = engineMenu_->addAction(QObject::tr("Cancel database analysis"), this, [this] {
+            if (databaseBatchAnalyzer_ && databaseBatchAnalyzer_->cancel()) {
+                cancelDatabaseAnalysisAction_->setEnabled(false);
+                pauseDatabaseAnalysisAction_->setEnabled(false);
+                resumeDatabaseAnalysisAction_->setEnabled(false);
+            }
+        });
+        cancelDatabaseAnalysisAction_->setObjectName("actionCancelDatabaseAnalysis");
+        cancelDatabaseAnalysisAction_->setEnabled(false);
+        QObject::connect(databaseBatchAnalyzer_.get(), &zelyrachess::engine::DatabaseBatchAnalyzer::progressChanged,
+                         this, [this](std::size_t completed, std::size_t total) {
+            statusBar()->showMessage(tr("Database analysis: %1 of %2 positions")
+                .arg(static_cast<qulonglong>(completed)).arg(static_cast<qulonglong>(total)));
+        });
+        QObject::connect(databaseBatchAnalyzer_.get(), &zelyrachess::engine::DatabaseBatchAnalyzer::finished,
+                         this, [this](bool success, const QString& message) {
+            analyzeDatabaseAction_->setEnabled(analysisManager_.engineCount() > 0);
+            pauseDatabaseAnalysisAction_->setEnabled(false);
+            cancelDatabaseAnalysisAction_->setEnabled(false);
+            resumeDatabaseAnalysisAction_->setEnabled(databaseBatchAnalyzer_->state() == zelyrachess::engine::AnalysisQueue::State::Paused);
+            if (closeAfterDatabaseAnalysis_) {
+                closeAfterDatabaseAnalysis_ = false;
+                closeApproved_ = true;
+                QTimer::singleShot(0, this, [this] { close(); });
+                return;
+            }
+            statusBar()->showMessage(message, 8000);
+            if (!success) QMessageBox::warning(this, tr("Database analysis"), message);
+        });
+        resumeDatabaseAnalysisAction_->setEnabled(false);
+        QObject::connect(databaseBatchAnalyzer_.get(), &zelyrachess::engine::DatabaseBatchAnalyzer::savedQueueLoaded,
+                         this, [this](bool available) { resumeDatabaseAnalysisAction_->setEnabled(available); });
+        (void)databaseBatchAnalyzer_->loadSavedQueue(databaseAnalysisQueuePath());
         strengthAction_=engineMenu_->addAction(QObject::tr("Playing strength…"),this,[this] { chooseStrengthProfile(); });
         strengthAction_->setObjectName("actionStrengthProfile"); strengthAction_->setEnabled(false);
         ponderAction_=engineMenu_->addAction(QObject::tr("Pondering"));
@@ -287,6 +383,7 @@ public:
             item->setText(0, name);
             analyzeWithEngines_->setEnabled(analysisManager_.engineCount() > 0);
             analyzeFullGame_->setEnabled(analysisManager_.engineCount() > 0);
+            analyzeDatabaseAction_->setEnabled(analysisManager_.engineCount() > 0);
         });
         QObject::connect(&analysisManager_, &zelyrachess::engine::AnalysisManager::engineRemoved, this, [this](quint64 id) {
             if (auto* item = analysisEngineItem(id)) delete item;
@@ -294,6 +391,7 @@ public:
             refreshEvaluationGraph();
             analyzeWithEngines_->setEnabled(analysisManager_.engineCount() > 0);
             analyzeFullGame_->setEnabled(analysisManager_.engineCount() > 0);
+            analyzeDatabaseAction_->setEnabled(analysisManager_.engineCount() > 0);
             std::erase(fullGameEngineIds_, id);
             if (fullGameAnalysisRunning_ && fullGamePendingEngines_.erase(id) > 0 && fullGamePendingEngines_.empty())
                 QTimer::singleShot(0, this, [this] { advanceFullGameAnalysis(); });
@@ -331,7 +429,7 @@ public:
         });
         QObject::connect(&engine_,&zelyrachess::engine::UciProcess::stateChanged,this,[this](auto state) {
             updateEngineStatus(state);
-            playEngineAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
+            playEngineAction_->setEnabled(true);
             analyzeEngine_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
             analyzeEngineAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
             engineOptionsAction_->setEnabled(state==zelyrachess::engine::UciProcess::State::Ready);
@@ -348,6 +446,18 @@ public:
                 QMessageBox::warning(this,tr("Engine unavailable"),tr("The engine stopped responding. The game has been switched to local play."));
             }
             if(state==zelyrachess::engine::UciProcess::State::Ready && !engineConfigurationInitialized_) applySavedEngineOptions();
+            if (state == zelyrachess::engine::UciProcess::State::Ready && pendingNewGameSetup_)
+                completePendingEngineGame();
+            if (state == zelyrachess::engine::UciProcess::State::Failed && pendingNewGameSetup_) {
+                const auto message = engine_.errorString();
+                pendingNewGameSetup_.reset();
+                mode_ = Mode::Local;
+                board_->setEnabled(true);
+                updateModeLabel();
+                updateActions();
+                QMessageBox::warning(this, QObject::tr("Engine unavailable"),
+                    message.isEmpty() ? QObject::tr("The selected engine could not be started.") : message);
+            }
             if(state==zelyrachess::engine::UciProcess::State::Stopped && !pendingEngineProgram_.isEmpty()) {
                 const auto program=std::exchange(pendingEngineProgram_,{});
                 const auto arguments=std::exchange(pendingEngineArguments_,{});
@@ -470,6 +580,22 @@ public:
         newGame_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_FileIcon), QObject::tr("New game"));
         newGame_->setObjectName("actionNewGame"); newGame_->setShortcut(QKeySequence::New);
         QObject::connect(newGame_, &QAction::triggered, this, [this] { startLocalGame(); });
+        fileMenu_->addAction(newGame_);
+        fileMenu_->addSeparator();
+        installDataPackageAction_ = fileMenu_->addAction(QObject::tr("Install data package…"), this, [this] { installDataPackage(); });
+        installDataPackageAction_->setObjectName("actionInstallDataPackage");
+        browsePackageCatalogAction_ = fileMenu_->addAction(QObject::tr("Browse package catalog…"), this, [this] { browsePackageCatalog(); });
+        browsePackageCatalogAction_->setObjectName("actionBrowsePackageCatalog");
+        managePackagesAction_ = fileMenu_->addAction(QObject::tr("Manage installed data packages…"), this, [this] { manageInstalledPackages(); });
+        managePackagesAction_->setObjectName("actionManagePackages");
+        trustPackageKeyAction_ = fileMenu_->addAction(QObject::tr("Trust package publisher key…"), this, [this] { trustPackagePublisherKey(); });
+        trustPackageKeyAction_->setObjectName("actionTrustPackageKey");
+        revokePackageKeyAction_ = fileMenu_->addAction(QObject::tr("Revoke package publisher key…"), this, [this] { revokePackagePublisherKey(); });
+        revokePackageKeyAction_->setObjectName("actionRevokePackageKey");
+        fileMenu_->addSeparator();
+        exitAction_ = fileMenu_->addAction(QObject::tr("Exit"), this, [this] { close(); });
+        exitAction_->setObjectName("actionExit");
+        exitAction_->setShortcut(QKeySequence::Quit);
         newChess960Game_ = gameMenu_->addAction(QObject::tr("New Chess960 game…"));
         newChess960Game_->setObjectName("actionNewChess960Game");
         QObject::connect(newChess960Game_, &QAction::triggered, this, [this] { startChess960Game(); });
@@ -480,13 +606,15 @@ public:
         editPosition_ = gameMenu_->addAction(QObject::tr("Edit position…"));
         editPosition_->setObjectName("actionEditPosition");
         QObject::connect(editPosition_, &QAction::triggered, this, [this] { editPosition(); });
-        copyFen_ = gameMenu_->addAction(QObject::tr("Copy FEN"));
+        copyFen_ = gameMenu_->addAction(QWidget::tr("Copy FEN"));
+        copyFen_->setObjectName("actionCopyFen");
         copyFen_->setObjectName("actionCopyFen");
         QObject::connect(copyFen_, &QAction::triggered, this, [this] {
             QApplication::clipboard()->setText(QString::fromStdString(board_->game().position().toFen()));
             statusBar()->showMessage(tr("Position FEN copied to clipboard."), 3000);
         });
-        pasteFen_ = gameMenu_->addAction(QObject::tr("Paste FEN"));
+        pasteFen_ = gameMenu_->addAction(QWidget::tr("Paste FEN"));
+        pasteFen_->setObjectName("actionPasteFen");
         pasteFen_->setObjectName("actionPasteFen");
         QObject::connect(pasteFen_, &QAction::triggered, this, [this] { loadFen(QApplication::clipboard()->text()); });
         undo_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_ArrowBack), QObject::tr("Undo"));
@@ -532,8 +660,12 @@ public:
         aboutAction_->setObjectName("actionAbout");
         QObject::connect(aboutAction_, &QAction::triggered, this, [this] {
             QMessageBox::about(this, QObject::tr("About ZelyraChess"),
-                QObject::tr("Version %1 (GPL-3.0-only)").arg(QCoreApplication::applicationVersion()));
+                QObject::tr("Version %1 (GPL-3.0-or-later)").arg(QCoreApplication::applicationVersion()));
         });
+
+        // Keep the familiar order: File, Game, View, Engine, Database, Help.
+        menuBar()->insertMenu(helpMenu_->menuAction(), databaseMenu_);
+        menuBar()->insertMenu(databaseMenu_->menuAction(), engineMenu_);
 
         toolbar_ = addToolBar(QObject::tr("Game"));
         toolbar_->setObjectName("gameToolbar"); toolbar_->setMovable(true);
@@ -561,8 +693,15 @@ public:
             const bool savedDark = settings_->value("appearance/dark_board_v1", false).toBool();
             darkBoard_->setChecked(savedDark);
             restoredGeometry_ = restoreGeometry(settings_->value("window/geometry_v1").toByteArray());
-            restoreState(settings_->value("window/docks_v1").toByteArray(), 1);
+            const auto dockState = settings_->value("window/docks_v2").toByteArray();
+            restoredDockLayout_ = !dockState.isEmpty() && restoreState(dockState, 2);
         }
+        if (!restoredDockLayout_) QTimer::singleShot(0, this, [this] {
+            if (width() <= 0 || height() <= 0) return;
+            resizeDocks({engineDock_}, {width() / 2}, Qt::Horizontal);
+            resizeDocks({engineDock_, dock_}, {height() / 3, height() / 3}, Qt::Vertical);
+            resizeDocks({engineOutputDock_}, {height() / 4}, Qt::Vertical);
+        });
     }
 
     [[nodiscard]] Board* board() const { return board_; }
@@ -576,9 +715,10 @@ public:
         return engine_.state()!=zelyrachess::engine::UciProcess::State::Failed;
     }
     bool startEngineMatchProgram(const QString& whiteProgram, const QString& blackProgram,
-                                 const QStringList& whiteArguments = {}, const QStringList& blackArguments = {}) {
+                                 const QStringList& whiteArguments = {}, const QStringList& blackArguments = {},
+                                 bool confirmDiscard = true) {
         if (whiteProgram.isEmpty() || blackProgram.isEmpty() || pendingEngineMatchStart_ ||
-            !board_->confirmDiscard()) return false;
+            (confirmDiscard && !board_->confirmDiscard())) return false;
         pendingEngineMatchWhiteProgram_ = whiteProgram;
         pendingEngineMatchBlackProgram_ = blackProgram;
         pendingEngineMatchWhiteArguments_ = whiteArguments;
@@ -666,14 +806,22 @@ public:
     void retranslateUi() {
         setWindowTitle(QObject::tr("ZelyraChess"));
         dock_->setWindowTitle(QObject::tr("Move history"));
+        engineOutputDock_->setWindowTitle(QWidget::tr("Engine log"));
         moves_->setAccessibleName(QObject::tr("Move history"));
         gameMenu_->setTitle(QObject::tr("Game"));
+        fileMenu_->setTitle(QObject::tr("File"));
+        exitAction_->setText(QObject::tr("Exit"));
+        installDataPackageAction_->setText(QObject::tr("Install data package…"));
+        browsePackageCatalogAction_->setText(QObject::tr("Browse package catalog…"));
+        managePackagesAction_->setText(QObject::tr("Manage installed data packages…"));
+        trustPackageKeyAction_->setText(QObject::tr("Trust package publisher key…"));
+        revokePackageKeyAction_->setText(QObject::tr("Revoke package publisher key…"));
         newGame_->setText(QObject::tr("New game"));
         newChess960Game_->setText(QObject::tr("New Chess960 game…"));
         newTab_->setText(QObject::tr("New game tab"));
         editPosition_->setText(QObject::tr("Edit position…"));
-        copyFen_->setText(QObject::tr("Copy FEN"));
-        pasteFen_->setText(QObject::tr("Paste FEN"));
+        copyFen_->setText(QWidget::tr("Copy FEN"));
+        pasteFen_->setText(QWidget::tr("Paste FEN"));
         undo_->setText(QObject::tr("Undo"));
         redo_->setText(QObject::tr("Redo"));
         claimDraw_->setText(QObject::tr("Claim draw"));
@@ -689,6 +837,8 @@ public:
         aboutAction_->setText(QObject::tr("About ZelyraChess"));
         toolbar_->setWindowTitle(QObject::tr("Game"));
         engineMenu_->setTitle(QObject::tr("Engine"));
+        databaseMenu_->setTitle(QObject::tr("Database"));
+        updateDatabaseMenu();
         engineDock_->setWindowTitle(QObject::tr("Engine analysis"));
         chooseEngine_->setText(QObject::tr("Choose engine…"));
         playEngineAction_->setText(QObject::tr("Play against engine…"));
@@ -710,6 +860,10 @@ public:
         stopAnalyses_->setText(QObject::tr("Pause analysis"));
         resumeFullGame_->setText(QObject::tr("Resume full-game analysis"));
         cancelAnalysisQueueAction_->setText(QObject::tr("Cancel full-game analysis"));
+        analyzeDatabaseAction_->setText(QObject::tr("Analyze database…"));
+        pauseDatabaseAnalysisAction_->setText(QObject::tr("Pause database analysis"));
+        resumeDatabaseAnalysisAction_->setText(QObject::tr("Resume database analysis"));
+        cancelDatabaseAnalysisAction_->setText(QObject::tr("Cancel database analysis"));
         analysisMultiPv_->setPrefix(QObject::tr("Lines "));
         updateEngineStatus(engine_.state());
         recoveryStatus_->retranslate();
@@ -727,7 +881,26 @@ public:
 
 protected:
     void closeEvent(QCloseEvent* event) override {
+        if ((packageCatalogWatcher_ && packageCatalogWatcher_->isRunning()) ||
+            (packageDownloadWatcher_ && packageDownloadWatcher_->isRunning())) {
+            closeAfterPackageNetwork_ = true;
+            if (packageNetworkCancellation_) packageNetworkCancellation_->store(true, std::memory_order_relaxed);
+            event->ignore();
+            return;
+        }
+        if (packageInstallWatcher_ && packageInstallWatcher_->isRunning()) {
+            closeAfterPackageInstall_ = true;
+            if (packageInstallCancellation_) packageInstallCancellation_->store(true, std::memory_order_relaxed);
+            event->ignore();
+            return;
+        }
         if (closeApproved_) {
+            if (databaseBatchAnalyzer_ && databaseBatchAnalyzer_->busy()) {
+                event->ignore();
+                closeAfterDatabaseAnalysis_ = true;
+                (void)databaseBatchAnalyzer_->cancel();
+                return;
+            }
             if (!analysisManager_.allStopped()) {
                 event->ignore();
                 if (!analysisShutdownRequested_) {
@@ -749,7 +922,7 @@ protected:
             }
             if (settings_) {
                 settings_->setValue("window/geometry_v1",saveGeometry());
-                settings_->setValue("window/docks_v1",saveState(1));
+                settings_->setValue("window/docks_v2",saveState(2));
             }
             event->accept(); return;
         }
@@ -768,6 +941,13 @@ protected:
 
 private:
     enum class Mode { Local, Engine, EngineMatch };
+    enum class SetupMode { Local, HumanVsEngine, EngineMatch };
+    struct PendingGameSetup final {
+        zelyrachess::engine::EngineProfile profile;
+        zelyrachess::chess::Position position;
+        char humanSide = 'w';
+        int difficulty = 4;
+    };
     struct FullGamePosition {
         std::size_t nodeId = 0;
         std::size_t parentId = 0;
@@ -977,9 +1157,164 @@ private:
                 tr("Rapid — 10 min Fischer"), tr("Classical — 90 min / 40 moves, then 30 min"),
                 tr("Bronstein — 5 min + 2 sec delay")};
     }
+    QVector<zelyrachess::engine::EngineProfile> availableEngineProfiles() const {
+        using zelyrachess::engine::EngineProfile;
+        auto profiles = zelyrachess::engine::detectInstalledEngines();
+        if (settings_) {
+            for (const auto& saved : zelyrachess::engine::loadSavedProfiles(*settings_)) {
+                const auto canonicalPath = [](const QString& path) {
+                    const QFileInfo info(path);
+                    return info.canonicalFilePath().isEmpty() ? info.absoluteFilePath() : info.canonicalFilePath();
+                };
+                const auto duplicate = std::find_if(profiles.begin(), profiles.end(), [&](const auto& profile) {
+                    return canonicalPath(profile.program) == canonicalPath(saved.program);
+                });
+                if (duplicate == profiles.end()) profiles.push_back(saved);
+                else if (!saved.name.isEmpty()) duplicate->name = saved.name;
+            }
+        }
+        if (!engineProgram_.isEmpty()) {
+            const QFileInfo info(engineProgram_);
+            const auto canonical = info.canonicalFilePath().isEmpty() ? info.absoluteFilePath() : info.canonicalFilePath();
+            const auto active = std::find_if(profiles.begin(), profiles.end(), [&](const auto& profile) {
+                const QFileInfo candidate(profile.program);
+                const auto path = candidate.canonicalFilePath().isEmpty() ? candidate.absoluteFilePath() : candidate.canonicalFilePath();
+                return path == canonical;
+            });
+            if (active == profiles.end())
+                profiles.push_back({info.completeBaseName(), canonical, engineArguments_, false});
+            else active->arguments = engineArguments_;
+        }
+        return profiles;
+    }
+    void showEngineManager() {
+        QDialog dialog(this);
+        dialog.setObjectName(QStringLiteral("engineManagerDialog"));
+        dialog.setWindowTitle(QObject::tr("Manage engines"));
+        dialog.setMinimumWidth(560);
+        auto* layout = new QVBoxLayout(&dialog);
+        auto* title = new QLabel(QObject::tr("Your chess engines"), &dialog);
+        title->setObjectName(QStringLiteral("newGameTitle"));
+        auto* intro = new QLabel(QObject::tr("Engines run locally on your computer. Add a UCI engine or install Fairy-Stockfish from your system package manager."), &dialog);
+        intro->setWordWrap(true);
+        layout->addWidget(title);
+        layout->addWidget(intro);
+        auto* list = new QListWidget(&dialog);
+        list->setObjectName(QStringLiteral("installedEngineList"));
+        layout->addWidget(list, 1);
+        auto* status = new QLabel(&dialog);
+        status->setObjectName(QStringLiteral("engineInstallStatus"));
+        status->setWordWrap(true);
+        layout->addWidget(status);
+        auto* controls = new QHBoxLayout;
+        auto* addEngine = new QPushButton(QObject::tr("Add engine from file…"), &dialog);
+        addEngine->setObjectName(QStringLiteral("addEngineFromFileButton"));
+        auto* installFairy = new QPushButton(QObject::tr("Install Fairy-Stockfish"), &dialog);
+        installFairy->setObjectName(QStringLiteral("installFairyStockfishButton"));
+        controls->addWidget(addEngine);
+        controls->addStretch(1);
+        controls->addWidget(installFairy);
+        layout->addLayout(controls);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+        layout->addWidget(buttons);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+
+        const QPointer<QListWidget> listGuard(list);
+        const QPointer<QPushButton> installGuard(installFairy);
+        const QPointer<QLabel> statusGuard(status);
+        const auto refresh = [this, listGuard, installGuard, statusGuard] {
+            if (!listGuard || !installGuard || !statusGuard) return;
+            auto* list = listGuard.data();
+            auto* installFairy = installGuard.data();
+            auto* status = statusGuard.data();
+            list->clear();
+            bool fairyInstalled = false;
+            for (const auto& profile : availableEngineProfiles()) {
+                const auto fileName = QFileInfo(profile.program).fileName();
+                auto* item = new QListWidgetItem(QStringLiteral("%1\n%2").arg(profile.name, profile.program), list);
+                item->setToolTip(profile.program + (profile.arguments.isEmpty()
+                    ? QString{} : QStringLiteral("\n") + profile.arguments.join(QLatin1Char(' '))));
+                if (fileName.compare(QStringLiteral("fairy-stockfish"), Qt::CaseInsensitive) == 0)
+                    fairyInstalled = true;
+            }
+            if (list->count() == 0) list->addItem(QObject::tr("No engines found yet. Add a UCI-compatible engine to get started."));
+            const bool canInstall = !fairyInstalled && !engineInstallerProcess_ &&
+                !QStandardPaths::findExecutable(QStringLiteral("pkexec")).isEmpty() &&
+                !QStandardPaths::findExecutable(QStringLiteral("apt-get")).isEmpty();
+            installFairy->setEnabled(canInstall);
+            if (fairyInstalled) status->setText(QObject::tr("Fairy-Stockfish is installed and ready to use."));
+            else if (!canInstall && !engineInstallerProcess_)
+                status->setText(QObject::tr("Automatic installation is available on Debian and Ubuntu systems with PolicyKit. You can still add any local UCI engine manually."));
+        };
+        refresh();
+        QObject::connect(addEngine, &QPushButton::clicked, &dialog, [this, &dialog, refresh] {
+            const auto program = QFileDialog::getOpenFileName(&dialog, QObject::tr("Choose UCI engine"));
+            if (program.isEmpty()) return;
+            bool argsAccepted = false;
+            const auto argsText = QInputDialog::getText(&dialog, QObject::tr("Engine arguments"),
+                QObject::tr("Optional command-line arguments:"), QLineEdit::Normal, QString(), &argsAccepted);
+            if (!argsAccepted) return;
+            bool nameAccepted = false;
+            const auto name = QInputDialog::getText(&dialog, QObject::tr("Save engine profile"),
+                QObject::tr("Profile name:"), QLineEdit::Normal, QFileInfo(program).completeBaseName(), &nameAccepted);
+            if (!nameAccepted) return;
+            if (settings_) {
+                auto profiles = availableEngineProfiles();
+                profiles.erase(std::remove_if(profiles.begin(), profiles.end(), [&](const auto& profile) {
+                    return QFileInfo(profile.program).canonicalFilePath() == QFileInfo(program).canonicalFilePath() ||
+                           profile.name.compare(name.trimmed(), Qt::CaseInsensitive) == 0;
+                }), profiles.end());
+                if (profiles.size() < 64)
+                    profiles.push_back({name.trimmed().isEmpty() ? QFileInfo(program).completeBaseName() : name.trimmed(),
+                                        QFileInfo(program).canonicalFilePath().isEmpty() ? QFileInfo(program).absoluteFilePath()
+                                                                                         : QFileInfo(program).canonicalFilePath(),
+                                        QProcess::splitCommand(argsText), false});
+                zelyrachess::engine::saveProfiles(*settings_, profiles);
+            }
+            refresh();
+        });
+        QObject::connect(installFairy, &QPushButton::clicked, &dialog, [this, installFairy, status, refresh] {
+            if (engineInstallerProcess_) return;
+            engineInstallerProcess_ = new QProcess(this);
+            QPointer<QProcess> process(engineInstallerProcess_);
+            QPointer<QPushButton> installGuard(installFairy);
+            QPointer<QLabel> statusGuard(status);
+            installFairy->setEnabled(false);
+            status->setText(QObject::tr("Requesting system authorization and installing Fairy-Stockfish…"));
+            QObject::connect(engineInstallerProcess_, &QProcess::finished, this,
+                [this, process, installGuard, statusGuard, refresh](int exitCode, QProcess::ExitStatus exitStatus) {
+                    if (!process) return;
+                    const auto output = QString::fromLocal8Bit(process->readAllStandardError()).trimmed();
+                    const auto standardOutput = QString::fromLocal8Bit(process->readAllStandardOutput()).trimmed();
+                    const bool succeeded = exitStatus == QProcess::NormalExit && exitCode == 0;
+                    process->deleteLater();
+                    if (engineInstallerProcess_ == process) engineInstallerProcess_ = nullptr;
+                    refresh();
+                    if (statusGuard) statusGuard->setText(succeeded
+                        ? QObject::tr("Fairy-Stockfish installed. It is now available in new-game and engine-match setup.")
+                        : QObject::tr("Engine installation was not completed. %1").arg(output.isEmpty() ? standardOutput : output));
+                    if (installGuard) installGuard->setEnabled(!succeeded &&
+                        !QStandardPaths::findExecutable(QStringLiteral("pkexec")).isEmpty() &&
+                        !QStandardPaths::findExecutable(QStringLiteral("apt-get")).isEmpty());
+                });
+            QObject::connect(engineInstallerProcess_, &QProcess::errorOccurred, this,
+                [this, process, statusGuard](QProcess::ProcessError) {
+                    if (!process) return;
+                    if (statusGuard) statusGuard->setText(QObject::tr("Could not start the system package installer."));
+                    process->deleteLater();
+                    if (engineInstallerProcess_ == process) engineInstallerProcess_ = nullptr;
+                });
+            engineInstallerProcess_->start(QStandardPaths::findExecutable(QStringLiteral("pkexec")),
+                {QStandardPaths::findExecutable(QStringLiteral("apt-get")), QStringLiteral("install"),
+                 QStringLiteral("-y"), QStringLiteral("fairy-stockfish")});
+        });
+        dialog.exec();
+    }
     void applyTimeControlPreset(int index) {
         using namespace std::chrono_literals;
-        switch (index) {
+        selectedTimeControlPreset_ = std::clamp(index, 0, 5);
+        switch (selectedTimeControlPreset_) {
         case 1: selectedTimeControl_ = {zelyrachess::game::ClockRule::Fischer, 3min, 2s}; break;
         case 2: selectedTimeControl_ = {zelyrachess::game::ClockRule::Fischer, 5min, 3s}; break;
         case 3: selectedTimeControl_ = {zelyrachess::game::ClockRule::Fischer, 10min}; break;
@@ -1265,16 +1600,327 @@ private:
             modeLabel_->setText(tr("%1 vs. %2").arg(QFileInfo(engineMatchWhiteProgram_).fileName(), QFileInfo(engineMatchBlackProgram_).fileName()));
         else modeLabel_->setText(tr("Local game"));
     }
-    void startLocalGame() {
+    static QStringList gameDifficultyNames() {
+        return {QObject::tr("Beginner"), QObject::tr("Casual"), QObject::tr("Club"),
+                QObject::tr("Strong"), QObject::tr("Full strength")};
+    }
+    static int gameDepthForDifficulty(int level) {
+        static constexpr std::array<int, 5> depths{2, 4, 7, 11, 16};
+        return depths[static_cast<std::size_t>(std::clamp(level, 0, 4))];
+    }
+    void startLocalGame() { showNewGameDialog(SetupMode::Local); }
+    void showNewGameDialog(SetupMode initialMode = SetupMode::Local) {
+        auto profiles = availableEngineProfiles();
+        QDialog dialog(this);
+        dialog.setObjectName(QStringLiteral("newGameDialog"));
+        dialog.setWindowTitle(QObject::tr("New game"));
+        dialog.setMinimumWidth(650);
+        dialog.setMinimumHeight(600);
+        auto* root = new QVBoxLayout(&dialog);
+        root->setContentsMargins(22, 20, 22, 18);
+        root->setSpacing(13);
+
+        auto* eyebrow = new QLabel(QObject::tr("ZELYRACHESS  /  GAME STUDIO"), &dialog);
+        eyebrow->setObjectName(QStringLiteral("gameSetupEyebrow"));
+        auto* title = new QLabel(QObject::tr("Set up your next game"), &dialog);
+        title->setObjectName(QStringLiteral("newGameTitle"));
+        auto* subtitle = new QLabel(QObject::tr("Choose how you want to play. Your settings are ready as soon as the board opens."), &dialog);
+        subtitle->setObjectName(QStringLiteral("newGameSubtitle"));
+        subtitle->setWordWrap(true);
+        root->addWidget(eyebrow);
+        root->addWidget(title);
+        root->addWidget(subtitle);
+
+        auto* modeRow = new QHBoxLayout;
+        modeRow->setSpacing(10);
+        auto* modeGroup = new QButtonGroup(&dialog);
+        modeGroup->setExclusive(true);
+        const auto addModeCard = [&](SetupMode mode, const QString& heading, const QString& description,
+                                     QStyle::StandardPixmap icon) {
+            auto* card = new QFrame(&dialog);
+            card->setObjectName(QStringLiteral("newGameModeCard"));
+            card->setProperty("selected", mode == initialMode);
+            auto* cardLayout = new QVBoxLayout(card);
+            cardLayout->setContentsMargins(10, 10, 10, 10);
+            cardLayout->setSpacing(5);
+            auto* choice = new QToolButton(card);
+            choice->setObjectName(QStringLiteral("gameModeChoice"));
+            choice->setCheckable(true);
+            choice->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+            choice->setIcon(style()->standardIcon(icon));
+            choice->setIconSize(QSize(23, 23));
+            choice->setText(heading);
+            choice->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+            modeGroup->addButton(choice, static_cast<int>(mode));
+            choice->setChecked(mode == initialMode);
+            auto* descriptionLabel = new QLabel(description, card);
+            descriptionLabel->setWordWrap(true);
+            descriptionLabel->setObjectName(QStringLiteral("gameModeDescription"));
+            cardLayout->addWidget(choice);
+            cardLayout->addWidget(descriptionLabel);
+            modeRow->addWidget(card, 1);
+            QObject::connect(choice, &QToolButton::toggled, &dialog, [card](bool checked) {
+                card->setProperty("selected", checked);
+                card->style()->unpolish(card);
+                card->style()->polish(card);
+                card->update();
+            });
+            return choice;
+        };
+        addModeCard(SetupMode::Local, QObject::tr("Local game"),
+                    QObject::tr("Two players at this computer."), QStyle::SP_DialogYesButton);
+        addModeCard(SetupMode::HumanVsEngine, QObject::tr("Play an engine"),
+                    QObject::tr("Choose your color and the engine's strength."), QStyle::SP_ComputerIcon);
+        addModeCard(SetupMode::EngineMatch, QObject::tr("Engine match"),
+                    QObject::tr("Let two installed engines play a complete game."), QStyle::SP_BrowserReload);
+        root->addLayout(modeRow);
+
+        auto* general = new QGroupBox(QObject::tr("Game settings"), &dialog);
+        general->setObjectName(QStringLiteral("gameSetupSettings"));
+        auto* generalForm = new QFormLayout(general);
+        auto* variant = new QComboBox(general);
+        variant->setObjectName(QStringLiteral("newGameVariant"));
+        variant->addItem(QObject::tr("Standard chess"), false);
+        variant->addItem(QObject::tr("Chess960"), true);
+        auto* chess960Index = new QSpinBox(general);
+        chess960Index->setObjectName(QStringLiteral("newGameChess960Index"));
+        chess960Index->setRange(0, 959);
+        chess960Index->setValue(518);
+        auto* variantRow = new QWidget(general);
+        auto* variantLayout = new QHBoxLayout(variantRow);
+        variantLayout->setContentsMargins(0, 0, 0, 0);
+        variantLayout->addWidget(variant, 1);
+        variantLayout->addWidget(new QLabel(QObject::tr("Position"), variantRow));
+        variantLayout->addWidget(chess960Index);
+        generalForm->addRow(QObject::tr("Variant"), variantRow);
+        auto* timeControl = new QComboBox(general);
+        timeControl->setObjectName(QStringLiteral("newGameTimeControl"));
+        timeControl->addItems(timeControlChoices());
+        const int savedTimeControl = settings_
+            ? std::clamp(settings_->value(QStringLiteral("game/time_control_preset_v1"), selectedTimeControlPreset_).toInt(), 0, timeControl->count() - 1)
+            : std::clamp(selectedTimeControlPreset_, 0, timeControl->count() - 1);
+        timeControl->setCurrentIndex(savedTimeControl);
+        generalForm->addRow(QObject::tr("Time control"), timeControl);
+        root->addWidget(general);
+
+        auto addProfiles = [&](QComboBox* combo) {
+            combo->clear();
+            for (qsizetype i = 0; i < profiles.size(); ++i) {
+                const auto& profile = profiles.at(i);
+                combo->addItem(QStringLiteral("%1  ·  %2").arg(profile.name, QFileInfo(profile.program).fileName()),
+                               static_cast<int>(i));
+            }
+            if (profiles.isEmpty()) combo->addItem(QObject::tr("No UCI engines found"), -1);
+            if (!engineProgram_.isEmpty()) {
+                for (int i = 0; i < combo->count(); ++i) {
+                    const int profileIndex = combo->itemData(i).toInt();
+                    if (profileIndex >= 0 && profiles.at(profileIndex).program == engineProgram_) {
+                        combo->setCurrentIndex(i);
+                        break;
+                    }
+                }
+            }
+        };
+
+        auto* engineGroup = new QGroupBox(QObject::tr("You against an engine"), &dialog);
+        engineGroup->setObjectName(QStringLiteral("humanEngineSetup"));
+        auto* engineForm = new QFormLayout(engineGroup);
+        auto* engineChoice = new QComboBox(engineGroup);
+        engineChoice->setObjectName(QStringLiteral("humanEngineChoice"));
+        addProfiles(engineChoice);
+        engineForm->addRow(QObject::tr("Engine"), engineChoice);
+        auto* sideChoice = new QComboBox(engineGroup);
+        sideChoice->setObjectName(QStringLiteral("humanSideChoice"));
+        sideChoice->addItem(QObject::tr("Play White"), 0);
+        sideChoice->addItem(QObject::tr("Play Black"), 1);
+        sideChoice->addItem(QObject::tr("Random color"), 2);
+        engineForm->addRow(QObject::tr("Your color"), sideChoice);
+        auto* difficultySlider = new QSlider(Qt::Horizontal, engineGroup);
+        difficultySlider->setObjectName(QStringLiteral("newGameDifficulty"));
+        difficultySlider->setRange(0, 4);
+        const int savedDifficulty = settings_
+            ? std::clamp(settings_->value(QStringLiteral("engine/game_difficulty_v1"), 2).toInt(), 0, 4) : 2;
+        difficultySlider->setValue(savedDifficulty);
+        difficultySlider->setTickPosition(QSlider::TicksBelow);
+        difficultySlider->setTickInterval(1);
+        auto* difficultyRow = new QWidget(engineGroup);
+        auto* difficultyLayout = new QHBoxLayout(difficultyRow);
+        difficultyLayout->setContentsMargins(0, 0, 0, 0);
+        difficultyLayout->addWidget(difficultySlider, 1);
+        auto* difficultyName = new QLabel(gameDifficultyNames().at(savedDifficulty), difficultyRow);
+        difficultyName->setObjectName(QStringLiteral("difficultyValue"));
+        difficultyName->setMinimumWidth(105);
+        difficultyLayout->addWidget(difficultyName);
+        engineForm->addRow(QObject::tr("Playing strength"), difficultyRow);
+        auto* difficultyHint = new QLabel(QObject::tr("Engine skill and Elo controls are used when supported. Other engines receive a matching search limit."), engineGroup);
+        difficultyHint->setObjectName(QStringLiteral("gameModeDescription"));
+        difficultyHint->setWordWrap(true);
+        engineForm->addRow(QString{}, difficultyHint);
+        root->addWidget(engineGroup);
+
+        auto* matchGroup = new QGroupBox(QObject::tr("Engine against engine"), &dialog);
+        matchGroup->setObjectName(QStringLiteral("engineMatchSetup"));
+        auto* matchForm = new QFormLayout(matchGroup);
+        auto* whiteEngine = new QComboBox(matchGroup);
+        whiteEngine->setObjectName(QStringLiteral("whiteMatchEngine"));
+        auto* blackEngine = new QComboBox(matchGroup);
+        blackEngine->setObjectName(QStringLiteral("blackMatchEngine"));
+        addProfiles(whiteEngine);
+        addProfiles(blackEngine);
+        if (blackEngine->count() > 1) blackEngine->setCurrentIndex(1);
+        matchForm->addRow(QObject::tr("White"), whiteEngine);
+        matchForm->addRow(QObject::tr("Black"), blackEngine);
+        auto* matchHint = new QLabel(QObject::tr("With no clock, the strength slider limits search depth. Time controls manage both engines' clocks."), matchGroup);
+        matchHint->setObjectName(QStringLiteral("gameModeDescription"));
+        matchHint->setWordWrap(true);
+        matchForm->addRow(QString{}, matchHint);
+        root->addWidget(matchGroup);
+
+        auto* engineManagerRow = new QHBoxLayout;
+        auto* manageEngines = new QPushButton(QObject::tr("Manage or install engines…"), &dialog);
+        manageEngines->setObjectName(QStringLiteral("openEngineManagerButton"));
+        engineManagerRow->addWidget(manageEngines);
+        engineManagerRow->addStretch(1);
+        root->addLayout(engineManagerRow);
+        auto* setupStatus = new QLabel(&dialog);
+        setupStatus->setObjectName(QStringLiteral("gameSetupStatus"));
+        setupStatus->setWordWrap(true);
+        root->addWidget(setupStatus);
+
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+        buttons->button(QDialogButtonBox::Ok)->setText(QObject::tr("Start game"));
+        buttons->button(QDialogButtonBox::Ok)->setObjectName(QStringLiteral("startGameButton"));
+        root->addWidget(buttons);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
+            const auto selectedMode = static_cast<SetupMode>(modeGroup->checkedId());
+            if (selectedMode == SetupMode::HumanVsEngine && profiles.isEmpty()) {
+                setupStatus->setText(QObject::tr("Add or install a UCI engine before starting an engine game."));
+                return;
+            }
+            if (selectedMode == SetupMode::EngineMatch && profiles.isEmpty()) {
+                setupStatus->setText(QObject::tr("Install or add at least one UCI engine before starting an engine match."));
+                return;
+            }
+            if (selectedMode == SetupMode::EngineMatch && variant->currentData().toBool()) {
+                setupStatus->setText(QObject::tr("Engine-versus-engine games currently use standard chess. Choose Standard chess to continue."));
+                return;
+            }
+            dialog.accept();
+        });
+
+        const auto updateSections = [&] {
+            const auto selectedMode = static_cast<SetupMode>(modeGroup->checkedId());
+            engineGroup->setVisible(selectedMode == SetupMode::HumanVsEngine);
+            matchGroup->setVisible(selectedMode == SetupMode::EngineMatch);
+            const bool isMatch = selectedMode == SetupMode::EngineMatch;
+            variant->setEnabled(!isMatch);
+            chess960Index->setEnabled(!isMatch && variant->currentData().toBool());
+            manageEngines->setVisible(selectedMode != SetupMode::Local || profiles.isEmpty());
+        };
+        QObject::connect(modeGroup, &QButtonGroup::idToggled, &dialog, [&] { updateSections(); });
+        QObject::connect(variant, &QComboBox::currentIndexChanged, &dialog, [&] { updateSections(); });
+        QObject::connect(difficultySlider, &QSlider::valueChanged, &dialog, [difficultyName](int level) {
+            difficultyName->setText(gameDifficultyNames().at(std::clamp(level, 0, 4)));
+        });
+        QObject::connect(manageEngines, &QPushButton::clicked, &dialog, [this, &dialog, &profiles, addProfiles,
+                engineChoice, whiteEngine, blackEngine, updateSections] {
+            dialog.hide();
+            showEngineManager();
+            profiles = availableEngineProfiles();
+            addProfiles(engineChoice);
+            addProfiles(whiteEngine);
+            addProfiles(blackEngine);
+            if (blackEngine->count() > 1) blackEngine->setCurrentIndex(1);
+            updateSections();
+            dialog.show();
+        });
+        updateSections();
+
+        if (modeGroup->button(static_cast<int>(initialMode))) modeGroup->button(static_cast<int>(initialMode))->setChecked(true);
+        if (dialog.exec() != QDialog::Accepted) return;
         if (!board_->confirmDiscard()) return;
-        mode_ = Mode::Local;
+
+        const auto selectedMode = static_cast<SetupMode>(modeGroup->checkedId());
+        const bool chess960 = variant->currentData().toBool();
+        const auto startPosition = chess960
+            ? zelyrachess::chess::Position::chess960Start(static_cast<unsigned>(chess960Index->value()))
+            : zelyrachess::chess::Position::fromValidatedFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        if (!startPosition) return;
+        const int timeIndex = timeControl->currentIndex();
+        applyTimeControlPreset(timeIndex);
+        if (settings_) settings_->setValue(QStringLiteral("game/time_control_preset_v1"), timeIndex);
+        const int difficulty = difficultySlider->value();
+        gameDifficultyLevel_ = difficulty;
+        gameSearchDepth_ = gameDepthForDifficulty(difficulty);
+        if (settings_) settings_->setValue(QStringLiteral("engine/game_difficulty_v1"), difficulty);
+
+        if (selectedMode == SetupMode::Local) {
+            pendingNewGameSetup_.reset();
+            pendingEngineMatchStart_ = false;
+            engineMatch_.stop();
+            (void)engine_.stopSearch();
+            mode_ = Mode::Local;
+            board_->setEnabled(true);
+            if (chess960) board_->loadPosition(*startPosition);
+            else board_->reset();
+            resetClock('w');
+            updateModeLabel();
+            return;
+        }
+        if (selectedMode == SetupMode::EngineMatch) {
+            const int whiteIndex = whiteEngine->currentData().toInt();
+            const int blackIndex = blackEngine->currentData().toInt();
+            if (whiteIndex < 0 || blackIndex < 0 || whiteIndex >= profiles.size() || blackIndex >= profiles.size()) return;
+            (void)startEngineMatchProgram(profiles.at(whiteIndex).program, profiles.at(blackIndex).program,
+                                          profiles.at(whiteIndex).arguments, profiles.at(blackIndex).arguments, false);
+            return;
+        }
+
+        const int profileIndex = engineChoice->currentData().toInt();
+        if (profileIndex < 0 || profileIndex >= profiles.size()) return;
+        int sideIndex = sideChoice->currentData().toInt();
+        const char humanSide = sideIndex == 2 ? (QRandomGenerator::global()->bounded(2) == 0 ? 'w' : 'b')
+                                               : sideIndex == 1 ? 'b' : 'w';
+        pendingNewGameSetup_ = PendingGameSetup{profiles.at(profileIndex), *startPosition, humanSide, difficulty};
         pendingEngineMatchStart_ = false;
         engineMatch_.stop();
-        (void)engine_.stopSearch();
-        resetClock('w');
+        mode_ = Mode::Local;
+        board_->setEnabled(false);
+        engineDock_->show();
+        const auto& selectedProfile = profiles.at(profileIndex);
+        if (engine_.state() == zelyrachess::engine::UciProcess::State::Ready &&
+            engineProgram_ == selectedProfile.program && engineArguments_ == selectedProfile.arguments) {
+            completePendingEngineGame();
+        } else {
+            launchEngine(selectedProfile.program, selectedProfile.arguments, selectedProfile.arguments.join(QLatin1Char(' ')));
+        }
+    }
+    void completePendingEngineGame() {
+        if (!pendingNewGameSetup_ || engine_.state() != zelyrachess::engine::UciProcess::State::Ready) return;
+        auto setup = std::move(*pendingNewGameSetup_);
+        pendingNewGameSetup_.reset();
+        if (setup.position.isChess960() && !engine_.options().contains(QStringLiteral("UCI_Chess960"))) {
+            mode_ = Mode::Local;
+            board_->setEnabled(true);
+            QMessageBox::information(this, QObject::tr("Chess960 is not supported"),
+                QObject::tr("The selected engine does not advertise UCI_Chess960. Choose a standard-chess engine or another engine."));
+            updateModeLabel();
+            return;
+        }
+        humanSide_ = setup.humanSide;
+        gameStrengthUsesUciOption_ = !strengthValues().isEmpty();
+        if (gameStrengthUsesUciOption_ && !applyStrengthProfile(setup.difficulty)) {
+            gameStrengthUsesUciOption_ = false;
+            statusBar()->showMessage(QObject::tr("This engine rejected its strength setting; the selected search limit will be used."), 7000);
+        }
+        mode_ = Mode::Engine;
         board_->setEnabled(true);
-        board_->reset();
+        board_->loadPosition(std::move(setup.position));
+        resetClock('w');
         updateModeLabel();
+        updateActions();
+        startEngineTurn();
     }
     bool sendEnginePosition(const QString& fen, const QStringList& moves, bool chess960) {
         const QString optionName = QStringLiteral("UCI_Chess960");
@@ -1295,27 +1941,7 @@ private:
         updateActions();
     }
     void startEngineGame() {
-        if (engine_.state() != zelyrachess::engine::UciProcess::State::Ready) {
-            QMessageBox::information(this, tr("Play against engine"), tr("Choose and start a UCI engine first."));
-            return;
-        }
-        if (board_->game().position().isChess960() && !engine_.options().contains(QStringLiteral("UCI_Chess960"))) {
-            QMessageBox::information(this, tr("Play against engine"), tr("The selected engine does not support Chess960."));
-            return;
-        }
-        if (!board_->confirmDiscard()) return;
-        const QStringList sides{tr("White"), tr("Black"), tr("Random")};
-        bool accepted = false;
-        const auto choice = QInputDialog::getItem(this, tr("Play against engine"), tr("Choose your side:"), sides, 0, false, &accepted);
-        if (!accepted) return;
-        humanSide_ = choice == sides[1] ? 'b' : choice == sides[2]
-            ? (QRandomGenerator::global()->bounded(2) == 0 ? 'w' : 'b') : 'w';
-        mode_ = Mode::Engine;
-        (void)engine_.stopSearch();
-        resetClock('w');
-        board_->setEnabled(true);
-        if (!board_->game().initialPosition().isChess960()) board_->reset();
-        updateModeLabel();
+        showNewGameDialog(SetupMode::HumanVsEngine);
     }
     void startEngineTurn() {
         if (mode_ != Mode::Engine || engine_.state() != zelyrachess::engine::UciProcess::State::Ready ||
@@ -1352,8 +1978,17 @@ private:
                 const auto engineMoves = position.sideToMove() == 'w' ? snapshot.whiteMovesInPeriod : snapshot.blackMovesInPeriod;
                 movesToGo = static_cast<int>(selectedTimeControl_.movesPerPeriod - engineMoves);
             }
+            if (!gameStrengthUsesUciOption_) {
+                static constexpr std::array<int, 5> thinkingCapsMs{300, 800, 2000, 5000, 0};
+                const int cap = thinkingCapsMs[static_cast<std::size_t>(std::clamp(gameDifficultyLevel_, 0, 4))];
+                if (cap > 0) {
+                    if (position.sideToMove() == 'w') white = std::min<std::int64_t>(white, cap);
+                    else black = std::min<std::int64_t>(black, cap);
+                }
+            }
             searchStarted = engine_.goClock(static_cast<int>(white), static_cast<int>(black), static_cast<int>(winc), static_cast<int>(binc), movesToGo);
-        } else if (searchStarted) searchStarted = engine_.goDepth(depth_->value());
+        } else if (searchStarted) searchStarted = engine_.goDepth(
+            gameStrengthUsesUciOption_ ? depth_->value() : gameSearchDepth_);
         if (!searchStarted) {
             engineAnalyzedPosition_.reset();
             engineOutput_->appendPlainText(tr("Could not start the engine move."));
@@ -1368,12 +2003,7 @@ private:
         engineDock_->show();
     }
     void chooseEngineMatch() {
-        const auto white = QFileDialog::getOpenFileName(this, tr("Choose White engine"), engineProgram_);
-        if (white.isEmpty()) return;
-        const auto black = QFileDialog::getOpenFileName(this, tr("Choose Black engine"), white);
-        if (black.isEmpty()) return;
-        if (!startEngineMatchProgram(white, black))
-            QMessageBox::warning(this, tr("Engine match"), tr("The two engines could not be started."));
+        showNewGameDialog(SetupMode::EngineMatch);
     }
     void startPendingEngineMatchProcesses() {
         if (!pendingEngineMatchStart_ || !engineMatch_.start(pendingEngineMatchWhiteProgram_, pendingEngineMatchWhiteArguments_,
@@ -1417,7 +2047,7 @@ private:
             position = *next;
         }
         zelyrachess::engine::EngineMatch::SearchLimits limits;
-        limits.depth = depth_->value();
+        limits.depth = gameSearchDepth_;
         limits.useClock = clock_.control().enabled();
         if (limits.useClock) {
             const auto now = clockNow();
@@ -1434,6 +2064,12 @@ private:
                 const auto snapshot = clock_.snapshot();
                 const auto completed = position.sideToMove() == 'w' ? snapshot.whiteMovesInPeriod : snapshot.blackMovesInPeriod;
                 limits.movesToGo = static_cast<int>(selectedTimeControl_.movesPerPeriod - completed);
+            }
+            static constexpr std::array<int, 5> thinkingCapsMs{300, 800, 2000, 5000, 0};
+            const int cap = thinkingCapsMs[static_cast<std::size_t>(std::clamp(gameDifficultyLevel_, 0, 4))];
+            if (cap > 0) {
+                if (position.sideToMove() == 'w') limits.whiteTimeMs = std::min(limits.whiteTimeMs, cap);
+                else limits.blackTimeMs = std::min(limits.blackTimeMs, cap);
             }
         }
         if (!engineMatch_.search(position.sideToMove(), position, moves, limits)) {
@@ -1507,6 +2143,554 @@ private:
         if (target->hasUnsavedChanges())
             queueRecoveryWrite(zelyrachess::game::makeSessionSnapshot(target->game()), false, target);
         else queueRecoveryWrite(std::nullopt, false, target);
+    }
+    QString packageTrustStorePath() const {
+        const auto directory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        return directory.isEmpty() ? QString{} : directory + QStringLiteral("/trusted-package-keys.json");
+    }
+    void trustPackagePublisherKey() {
+        const auto path = QFileDialog::getOpenFileName(this, tr("Trust package publisher key"), {},
+            tr("ZelyraChess publisher keys (*.zkey *.json);;All files (*)"));
+        if (path.isEmpty()) return;
+        if (packageTrustStorePath().isEmpty()) {
+            QMessageBox::warning(this, tr("Publisher key storage unavailable"), tr("A writable application data directory is not available."));
+            return;
+        }
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly) || file.size() > 16 * 1024) {
+            QMessageBox::warning(this, tr("Invalid publisher key"), tr("The publisher key file could not be read or is too large."));
+            return;
+        }
+        QJsonParseError parseError;
+        const auto document = QJsonDocument::fromJson(file.readAll(), &parseError);
+        const auto object = document.object();
+        const auto keyId = object.value(QStringLiteral("keyId")).toString();
+        const auto encoded = object.value(QStringLiteral("publicKey")).toString().toLatin1();
+        const auto publicKey = QByteArray::fromBase64(encoded, QByteArray::AbortOnBase64DecodingErrors);
+        if (parseError.error != QJsonParseError::NoError || !document.isObject() || keyId.isEmpty() ||
+            publicKey.size() != 32 || publicKey.toBase64() != encoded) {
+            QMessageBox::warning(this, tr("Invalid publisher key"), tr("The file must contain a keyId and a raw 32-byte Ed25519 publicKey in Base64."));
+            return;
+        }
+        const auto fingerprint = zelyrachess::packages::packageKeyFingerprint(publicKey);
+        bool fingerprintAccepted = false;
+        const auto confirmation = QInputDialog::getText(this, tr("Confirm publisher fingerprint"),
+            tr("Compare the fingerprint with the publisher's independent value. Key %1: %2. Enter the exact fingerprint to continue:").arg(keyId, fingerprint),
+            QLineEdit::Normal, {}, &fingerprintAccepted);
+        if (!fingerprintAccepted) return;
+        const auto trusted = zelyrachess::packages::trustPackageKey(packageTrustStorePath(), keyId, publicKey, confirmation);
+        if (!trusted) {
+            QMessageBox::warning(this, tr("Publisher key not trusted"), trusted.error);
+            return;
+        }
+        statusBar()->showMessage(tr("Trusted package publisher key %1").arg(keyId), 5000);
+    }
+    void revokePackagePublisherKey() {
+        if (packageTrustStorePath().isEmpty()) {
+            QMessageBox::warning(this, tr("Publisher key storage unavailable"), tr("A writable application data directory is not available."));
+            return;
+        }
+        const auto trusted = zelyrachess::packages::loadTrustedPackageKeys(packageTrustStorePath());
+        if (!trusted) {
+            QMessageBox::warning(this, tr("Package publisher keys"), trusted.error);
+            return;
+        }
+        if (trusted.keys.isEmpty()) {
+            QMessageBox::information(this, tr("Package publisher keys"), tr("No publisher keys are trusted."));
+            return;
+        }
+        QStringList ids = trusted.keys.keys();
+        ids.sort();
+        bool accepted = false;
+        const auto keyId = QInputDialog::getItem(this, tr("Revoke publisher key"),
+            tr("Choose a trusted publisher key to revoke:"), ids, 0, false, &accepted);
+        if (!accepted) return;
+        if (QMessageBox::question(this, tr("Revoke publisher key"),
+                tr("Packages signed with %1 will no longer be accepted. Continue?").arg(keyId),
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+        const auto result = zelyrachess::packages::revokePackageKey(packageTrustStorePath(), keyId);
+        if (!result) QMessageBox::warning(this, tr("Could not revoke publisher key"), result.error);
+        else statusBar()->showMessage(tr("Revoked package publisher key %1").arg(keyId), 5000);
+    }
+    void manageInstalledPackages() {
+        if (packageInstallWatcher_ && packageInstallWatcher_->isRunning()) return;
+        const auto appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        if (appData.isEmpty()) {
+            QMessageBox::warning(this, tr("Package storage unavailable"), tr("A writable application data directory is not available."));
+            return;
+        }
+        const auto dataDirectory = std::filesystem::path((appData + QStringLiteral("/package-store")).toStdString());
+        auto* progress = new QProgressDialog(tr("Reading installed packages…"), QString(), 0, 0, this);
+        progress->setWindowModality(Qt::WindowModal);
+        progress->setMinimumDuration(0);
+        progress->setCancelButton(nullptr);
+        auto* watcher = new QFutureWatcher<zelyrachess::packages::PackageStoreReport>(this);
+        packageInstallWatcher_ = watcher;
+        QObject::connect(watcher, &QFutureWatcher<zelyrachess::packages::PackageStoreReport>::finished,
+                         this, [this, watcher, progress, dataDirectory] {
+            zelyrachess::packages::PackageStoreReport report;
+            try { report = watcher->result(); }
+            catch (const std::exception& error) { report.error = QString::fromUtf8(error.what()); }
+            progress->close(); progress->deleteLater(); watcher->deleteLater();
+            packageInstallWatcher_ = nullptr; packageInstallCancellation_.reset();
+            if (closeAfterPackageInstall_) {
+                closeAfterPackageInstall_ = false;
+                QTimer::singleShot(0, this, [this] { close(); });
+                return;
+            }
+            if (!report) { QMessageBox::warning(this, tr("Could not read installed packages"), report.error); return; }
+            if (report.packages.empty()) { QMessageBox::information(this, tr("Installed packages"), tr("No data packages are installed.")); return; }
+            QStringList choices;
+            for (const auto& package : report.packages) {
+                choices.push_back(QStringLiteral("%1 — %2 (%3)%4")
+                    .arg(package.title, package.version, package.id, package.active ? tr(" [active]") : QString()));
+            }
+            bool selected = false;
+            const auto selectedText = QInputDialog::getItem(this, tr("Installed packages"),
+                tr("Select a package version:"), choices, 0, false, &selected);
+            if (!selected) return;
+            const auto index = choices.indexOf(selectedText);
+            if (index < 0 || static_cast<std::size_t>(index) >= report.packages.size()) return;
+            const auto package = report.packages[static_cast<std::size_t>(index)];
+            QStringList operations{tr("Activate selected version")};
+            if (!package.active) operations.push_back(tr("Remove selected version"));
+            bool operationSelected = false;
+            const auto operation = QInputDialog::getItem(this, tr("Package version"),
+                tr("Choose an action:"), operations, 0, false, &operationSelected);
+            if (!operationSelected) return;
+            const bool remove = operation == tr("Remove selected version");
+            if (remove && databaseBatchAnalyzer_ && databaseBatchAnalyzer_->busy()) {
+                QMessageBox::information(this, tr("Database analysis running"), tr("Wait for database analysis to finish before removing this package."));
+                return;
+            }
+            if (remove && QFileInfo(selectedDatabasePath_).absoluteFilePath() == QFileInfo(
+                    QString::fromStdString(package.databasePath.string())).absoluteFilePath()) {
+                QMessageBox::information(this, tr("Package database is selected"), tr("Select another database before removing this package version."));
+                return;
+            }
+            if (remove && QMessageBox::question(this, tr("Remove package version?"),
+                    tr("Remove %1 version %2 from this computer?").arg(package.title, package.version),
+                    QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes) return;
+            auto* operationProgress = new QProgressDialog(remove ? tr("Removing package version…") : tr("Checking package database…"),
+                QString(), 0, 0, this);
+            operationProgress->setWindowModality(Qt::WindowModal);
+            operationProgress->setMinimumDuration(0);
+            operationProgress->setCancelButton(nullptr);
+            auto* operationWatcher = new QFutureWatcher<zelyrachess::packages::PackageStoreReport>(this);
+            packageInstallWatcher_ = operationWatcher;
+            const auto id = package.id;
+            const auto version = package.version;
+            QObject::connect(operationWatcher, &QFutureWatcher<zelyrachess::packages::PackageStoreReport>::finished,
+                             this, [this, operationWatcher, operationProgress, package, remove] {
+                zelyrachess::packages::PackageStoreReport result;
+                try { result = operationWatcher->result(); }
+                catch (const std::exception& error) { result.error = QString::fromUtf8(error.what()); }
+                operationProgress->close(); operationProgress->deleteLater(); operationWatcher->deleteLater();
+                packageInstallWatcher_ = nullptr;
+                if (closeAfterPackageInstall_) {
+                    closeAfterPackageInstall_ = false;
+                    QTimer::singleShot(0, this, [this] { close(); });
+                    return;
+                }
+                if (!result) { QMessageBox::warning(this, tr("Package operation failed"), result.error); return; }
+                if (remove) {
+                    const auto path = QFileInfo(QString::fromStdString(package.databasePath.string())).absoluteFilePath();
+                    databaseCatalog_.removeAll(path);
+                    if (settings_) settings_->setValue(QStringLiteral("database/catalog"), databaseCatalog_);
+                    if (selectedDatabasePath_.isEmpty() || !QFileInfo::exists(selectedDatabasePath_)) {
+                        selectedDatabasePath_ = databaseCatalog_.isEmpty() ? QString() : databaseCatalog_.last();
+                        if (settings_) settings_->setValue(QStringLiteral("database/selectedPath"), selectedDatabasePath_);
+                    }
+                    updateDatabaseMenu();
+                    statusBar()->showMessage(tr("Package version removed."), 5000);
+                } else {
+                    addDatabaseToCatalog(QString::fromStdString(package.databasePath.string()));
+                    statusBar()->showMessage(tr("Package version activated."), 5000);
+                }
+                if (!result.warning.isEmpty()) QMessageBox::warning(this, tr("Package operation warning"), result.warning);
+            });
+            operationWatcher->setFuture(QtConcurrent::run([dataDirectory, id, version, remove] {
+                return remove ? zelyrachess::packages::removePackageVersion(dataDirectory, id, version)
+                              : zelyrachess::packages::activatePackageVersion(dataDirectory, id, version);
+            }));
+            operationProgress->show();
+        });
+        watcher->setFuture(QtConcurrent::run([dataDirectory] {
+            return zelyrachess::packages::installedPackages(dataDirectory);
+        }));
+        progress->show();
+    }
+
+    void browsePackageCatalog() {
+        if ((packageCatalogWatcher_ && packageCatalogWatcher_->isRunning()) ||
+            (packageDownloadWatcher_ && packageDownloadWatcher_->isRunning())) return;
+        const auto previous = settings_->value(QStringLiteral("packages/catalogUrl")).toString();
+        bool accepted = false;
+        const auto text = QInputDialog::getText(this, tr("Open package catalog"),
+            tr("Catalog HTTPS address:"), QLineEdit::Normal, previous, &accepted).trimmed();
+        if (!accepted || text.isEmpty()) return;
+        const QUrl url(text, QUrl::StrictMode);
+        if (!url.isValid() || url.scheme() != QStringLiteral("https") || url.host().isEmpty() ||
+            !url.userInfo().isEmpty() || url.hasFragment()) {
+            QMessageBox::warning(this, tr("Invalid catalog address"), tr("Catalog URL must use HTTPS and may not include credentials or a fragment."));
+            return;
+        }
+        settings_->setValue(QStringLiteral("packages/catalogUrl"), url.toString());
+        auto* progress = new QProgressDialog(tr("Loading package catalog…"), tr("Cancel"), 0, 0, this);
+        progress->setWindowModality(Qt::WindowModal);
+        progress->setMinimumDuration(0);
+        progress->setAutoClose(false);
+        progress->setAutoReset(false);
+        auto* watcher = new QFutureWatcher<zelyrachess::packages::CatalogFetchResult>(this);
+        auto cancelled = std::make_shared<std::atomic_bool>(false);
+        packageCatalogWatcher_ = watcher;
+        packageNetworkCancellation_ = cancelled;
+        QObject::connect(progress, &QProgressDialog::canceled, this, [cancelled, progress] {
+            cancelled->store(true, std::memory_order_relaxed);
+            progress->setLabelText(QObject::tr("Canceling catalog request…"));
+            progress->setCancelButton(nullptr);
+        });
+        QObject::connect(watcher, &QFutureWatcher<zelyrachess::packages::CatalogFetchResult>::finished,
+                         this, [this, watcher, progress] {
+            zelyrachess::packages::CatalogFetchResult result;
+            try { result = watcher->result(); }
+            catch (const std::exception& error) { result.error = QString::fromUtf8(error.what()); }
+            progress->close(); progress->deleteLater(); watcher->deleteLater();
+            packageCatalogWatcher_ = nullptr; packageNetworkCancellation_.reset();
+            if (closeAfterPackageNetwork_) {
+                closeAfterPackageNetwork_ = false;
+                QTimer::singleShot(0, this, [this] { close(); });
+                return;
+            }
+            if (!result) {
+                if (!result.error.contains(QStringLiteral("canceled"), Qt::CaseInsensitive))
+                    QMessageBox::warning(this, tr("Could not load package catalog"), result.error);
+                return;
+            }
+            if (result.catalog->packages.empty()) {
+                QMessageBox::information(this, tr("Package catalog"), tr("This catalog contains no packages."));
+                return;
+            }
+            QStringList choices;
+            for (const auto& package : result.catalog->packages)
+                choices.push_back(QStringLiteral("%1 — %2 (%3)").arg(package.title, package.version, package.id));
+            bool selected = false;
+            const auto choice = QInputDialog::getItem(this, result.catalog->name,
+                tr("Select a package to download:"), choices, 0, false, &selected);
+            if (!selected) return;
+            const auto index = choices.indexOf(choice);
+            if (index < 0 || static_cast<std::size_t>(index) >= result.catalog->packages.size()) return;
+            const auto package = result.catalog->packages[static_cast<std::size_t>(index)];
+            const auto archiveMiB = static_cast<double>(package.archiveSize) / (1024.0 * 1024.0);
+            const auto details = tr("Publisher: %1\nLicense: %2\nGames: %3\nDownload size: %4 MiB\n\nThe downloaded archive is still untrusted until its publisher signature and source license are verified.")
+                .arg(package.publisher, package.licenseSpdx).arg(package.gameCount)
+                .arg(QLocale().toString(archiveMiB, 'f', 1));
+            if (QMessageBox::question(this, tr("Download package?"), details,
+                    QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes) return;
+            startCatalogPackageDownload(package);
+        });
+        progress->show();
+        watcher->setFuture(QtConcurrent::run([url, cancelled] {
+            return zelyrachess::packages::fetchPackageCatalog(url, {},
+                [cancelled] { return cancelled->load(std::memory_order_relaxed); });
+        }));
+    }
+
+    void startCatalogPackageDownload(const zelyrachess::packages::CatalogPackage& package) {
+        const auto cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/package-downloads");
+        if (cache.isEmpty() || !QDir().mkpath(cache)) {
+            QMessageBox::warning(this, tr("Package download unavailable"), tr("Could not create the package download cache."));
+            return;
+        }
+        const auto path = QDir(cache).filePath(package.id + QLatin1Char('-') + package.version + QStringLiteral(".zcp"));
+        auto* progress = new QProgressDialog(tr("Downloading %1…").arg(package.title), tr("Cancel"), 0, 100, this);
+        progress->setWindowModality(Qt::WindowModal);
+        progress->setMinimumDuration(0);
+        progress->setAutoClose(false);
+        progress->setAutoReset(false);
+        auto* watcher = new QFutureWatcher<zelyrachess::packages::PackageDownloadResult>(this);
+        auto cancelled = std::make_shared<std::atomic_bool>(false);
+        packageDownloadWatcher_ = watcher;
+        packageNetworkCancellation_ = cancelled;
+        QObject::connect(progress, &QProgressDialog::canceled, this, [cancelled, progress] {
+            cancelled->store(true, std::memory_order_relaxed);
+            progress->setLabelText(QObject::tr("Canceling package download…"));
+            progress->setCancelButton(nullptr);
+        });
+        QObject::connect(watcher, &QFutureWatcher<zelyrachess::packages::PackageDownloadResult>::finished,
+                         this, [this, watcher, progress, package] {
+            zelyrachess::packages::PackageDownloadResult result;
+            try { result = watcher->result(); }
+            catch (const std::exception& error) { result.error = QString::fromUtf8(error.what()); }
+            progress->close(); progress->deleteLater(); watcher->deleteLater();
+            packageDownloadWatcher_ = nullptr; packageNetworkCancellation_.reset();
+            if (closeAfterPackageNetwork_) {
+                closeAfterPackageNetwork_ = false;
+                QTimer::singleShot(0, this, [this] { close(); });
+                return;
+            }
+            if (!result) {
+                if (!result.error.contains(QStringLiteral("canceled"), Qt::CaseInsensitive))
+                    QMessageBox::warning(this, tr("Package download failed"), result.error);
+                return;
+            }
+            const auto verifiedSize = QFileInfo(result.savedPath).size();
+            if (verifiedSize < 0 || static_cast<quint64>(verifiedSize) != package.archiveSize) {
+                QMessageBox::warning(this, tr("Package download failed"), tr("Downloaded package size changed before installation."));
+                return;
+            }
+            installDataPackage(result.savedPath);
+        });
+        progress->show();
+        watcher->setFuture(QtConcurrent::run([package, path, cancelled, progress] {
+            return zelyrachess::packages::downloadCatalogPackage(package, path,
+                [cancelled] { return cancelled->load(std::memory_order_relaxed); },
+                [progress, cancelled](const zelyrachess::packages::PackageDownloadProgress& event) {
+                    QMetaObject::invokeMethod(progress, [progress, cancelled, event] {
+                        if (cancelled->load(std::memory_order_relaxed)) return;
+                        const auto percent = event.total == 0 ? 0 : static_cast<int>(
+                            std::min<long double>(100.0L, static_cast<long double>(event.received) * 100.0L / event.total));
+                        progress->setLabelText(QObject::tr("Downloaded %1 of %2 MiB")
+                            .arg(static_cast<double>(event.received) / (1024.0 * 1024.0), 0, 'f', 1)
+                            .arg(static_cast<double>(event.total) / (1024.0 * 1024.0), 0, 'f', 1));
+                        progress->setValue(percent);
+                    }, Qt::QueuedConnection);
+                });
+        }));
+    }
+
+    void installDataPackage(const QString& selectedArchive = {}) {
+        if (packageInstallWatcher_ && packageInstallWatcher_->isRunning()) return;
+        const auto archive = selectedArchive.isEmpty()
+            ? QFileDialog::getOpenFileName(this, tr("Install data package"), {},
+                tr("ZelyraChess data packages (*.zcp);;All files (*)"))
+            : selectedArchive;
+        if (archive.isEmpty()) return;
+        const auto trusted = zelyrachess::packages::loadTrustedPackageKeys(packageTrustStorePath());
+        if (!trusted) {
+            QMessageBox::warning(this, tr("Could not load trusted publisher keys"), trusted.error);
+            return;
+        }
+        if (trusted.keys.isEmpty()) {
+            QMessageBox::information(this, tr("No trusted publisher keys"),
+                tr("First use Trust package publisher key… and verify its fingerprint through the publisher's independent channel."));
+            return;
+        }
+        QFile sourceRegistryFile(QStringLiteral(":/zelyrachess/packages/data-sources.json"));
+        if (!sourceRegistryFile.open(QIODevice::ReadOnly)) {
+            QMessageBox::warning(this, tr("Data source registry unavailable"), tr("The reviewed data source registry could not be loaded."));
+            return;
+        }
+        const auto sourceRegistry = zelyrachess::packages::parseDataSourceRegistry(sourceRegistryFile.readAll());
+        if (!sourceRegistry) {
+            QMessageBox::warning(this, tr("Data source registry invalid"), sourceRegistry.error);
+            return;
+        }
+        const auto dataDirectory = std::filesystem::path(
+            (QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/package-store")).toStdString());
+        if (QStandardPaths::writableLocation(QStandardPaths::AppDataLocation).isEmpty()) {
+            QMessageBox::warning(this, tr("Package storage unavailable"), tr("A writable application data directory is not available."));
+            return;
+        }
+        auto* progress = new QProgressDialog(tr("Verifying and installing package…"), tr("Cancel"), 0, 0, this);
+        progress->setWindowModality(Qt::WindowModal);
+        progress->setMinimumDuration(0);
+        progress->setAutoClose(false);
+        progress->setAutoReset(false);
+        auto* watcher = new QFutureWatcher<zelyrachess::packages::PackageStoreReport>(this);
+        auto cancelled = std::make_shared<std::atomic_bool>(false);
+        packageInstallWatcher_ = watcher;
+        packageInstallCancellation_ = cancelled;
+        QObject::connect(progress, &QProgressDialog::canceled, this, [cancelled, progress] {
+            cancelled->store(true, std::memory_order_relaxed);
+            progress->setLabelText(QObject::tr("Canceling package installation…"));
+            progress->setCancelButton(nullptr);
+        });
+        QObject::connect(watcher, &QFutureWatcher<zelyrachess::packages::PackageStoreReport>::finished,
+                         this, [this, watcher, progress] {
+            zelyrachess::packages::PackageStoreReport result;
+            try { result = watcher->result(); }
+            catch (const std::exception& error) { result.error = QString::fromUtf8(error.what()); }
+            progress->close();
+            progress->deleteLater();
+            packageInstallWatcher_ = nullptr;
+            packageInstallCancellation_.reset();
+            if (result) {
+                if (!result.packages.empty() && result.packages.back().active)
+                    addDatabaseToCatalog(QString::fromStdString(result.packages.back().databasePath.string()));
+                statusBar()->showMessage(tr("Data package installed."), 7000);
+                if (!result.warning.isEmpty()) QMessageBox::warning(this, tr("Package installed with a warning"), result.warning);
+            } else if (!result.error.contains(QStringLiteral("cancel"), Qt::CaseInsensitive)) {
+                QMessageBox::warning(this, tr("Package installation failed"), result.error);
+            }
+            watcher->deleteLater();
+            if (closeAfterPackageInstall_) {
+                closeAfterPackageInstall_ = false;
+                QTimer::singleShot(0, this, [this] { close(); });
+            }
+        });
+        progress->show();
+        const auto archivePath = std::filesystem::path(archive.toStdString());
+        const auto trustedKeys = trusted.keys;
+        packageInstallWatcher_->setFuture(QtConcurrent::run([archivePath, trustedKeys, sourceRegistry,
+                dataDirectory, cancelled, progress] {
+            try {
+                const auto reportProgress = [progress, cancelled](const zelyrachess::packages::PackageInstallProgress& event) {
+                    QMetaObject::invokeMethod(progress, [progress, cancelled, event] {
+                        if (cancelled->load(std::memory_order_relaxed)) {
+                            progress->setLabelText(QObject::tr("Canceling package installation…"));
+                            return;
+                        }
+                        quint64 completed = event.completed;
+                        quint64 total = event.total;
+                        switch (event.stage) {
+                        case zelyrachess::packages::PackageInstallProgress::Stage::Verifying:
+                            progress->setLabelText(QObject::tr("Verifying package…"));
+                            break;
+                        case zelyrachess::packages::PackageInstallProgress::Stage::Extracting:
+                            progress->setLabelText(QObject::tr("Extracting package files…"));
+                            break;
+                        case zelyrachess::packages::PackageInstallProgress::Stage::Importing:
+                            progress->setLabelText(QObject::tr("Importing games: %1 of %2")
+                                .arg(event.completed).arg(event.total));
+                            break;
+                        case zelyrachess::packages::PackageInstallProgress::Stage::Finalizing:
+                            progress->setLabelText(QObject::tr("Finalizing package installation…"));
+                            completed = total;
+                            break;
+                        }
+                        if (total == 0) progress->setRange(0, 0);
+                        else {
+                            progress->setRange(0, 100);
+                            const auto percentage = static_cast<int>(std::min<long double>(100.0L,
+                                static_cast<long double>(completed) * 100.0L / static_cast<long double>(total)));
+                            progress->setValue(percentage);
+                        }
+                    }, Qt::QueuedConnection);
+                };
+                return zelyrachess::packages::installPgnPackage(archivePath, trustedKeys, sourceRegistry,
+                    dataDirectory, {}, [cancelled] { return cancelled->load(std::memory_order_relaxed); }, reportProgress);
+            } catch (const std::exception& error) {
+                zelyrachess::packages::PackageStoreReport failed;
+                failed.error = QString::fromUtf8(error.what());
+                return failed;
+            }
+        }));
+    }
+    void updateDatabaseMenu() {
+        if (!databaseMenu_) return;
+        databaseMenu_->clear();
+        databaseMenu_->addAction(QObject::tr("Add database to library…"), this, [this] {
+            const auto path = QFileDialog::getOpenFileName(this, tr("Add database to library"),
+                selectedDatabasePath_, tr("ZelyraChess databases (*.sqlite *.db);;All files (*)"));
+            if (!path.isEmpty()) addDatabaseToCatalog(path);
+        });
+        databaseMenu_->addSeparator();
+        for (const auto& path : databaseCatalog_) {
+            auto* action = databaseMenu_->addAction(QFileInfo(path).fileName().isEmpty() ? path : QFileInfo(path).fileName());
+            action->setCheckable(true);
+            action->setChecked(path == selectedDatabasePath_);
+            action->setToolTip(path);
+            QObject::connect(action, &QAction::triggered, this, [this, path] {
+                selectedDatabasePath_ = path;
+                if (settings_) settings_->setValue(QStringLiteral("database/selectedPath"), path);
+                for (auto* item : databaseMenu_->actions())
+                    if (item->isCheckable()) item->setChecked(item->toolTip() == selectedDatabasePath_);
+                statusBar()->showMessage(tr("Selected database: %1").arg(path), 5000);
+            });
+        }
+        if (!databaseCatalog_.isEmpty()) {
+            databaseMenu_->addSeparator();
+            databaseMenu_->addAction(QObject::tr("Remove selected database from library"), this, [this] {
+                if (selectedDatabasePath_.isEmpty()) return;
+                databaseCatalog_.removeAll(selectedDatabasePath_);
+                selectedDatabasePath_ = databaseCatalog_.isEmpty() ? QString() : databaseCatalog_.last();
+                if (settings_) {
+                    settings_->setValue(QStringLiteral("database/catalog"), databaseCatalog_);
+                    settings_->setValue(QStringLiteral("database/selectedPath"), selectedDatabasePath_);
+                }
+                QTimer::singleShot(0, this, [this] { updateDatabaseMenu(); });
+            });
+        }
+    }
+    void addDatabaseToCatalog(const QString& path) {
+        const auto normalized = QFileInfo(path).canonicalFilePath().isEmpty()
+            ? QFileInfo(path).absoluteFilePath() : QFileInfo(path).canonicalFilePath();
+        if (!databaseCatalog_.contains(normalized)) databaseCatalog_.push_back(normalized);
+        selectedDatabasePath_ = normalized;
+        if (settings_) {
+            settings_->setValue(QStringLiteral("database/catalog"), databaseCatalog_);
+            settings_->setValue(QStringLiteral("database/selectedPath"), selectedDatabasePath_);
+        }
+        updateDatabaseMenu();
+    }
+    QString databaseAnalysisQueuePath() const {
+        return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/database-analysis-queue.json");
+    }
+    void analyzeDatabase() {
+        if (!databaseBatchAnalyzer_ || databaseBatchAnalyzer_->busy()) return;
+        auto databasePath = selectedDatabasePath_;
+        if (databasePath.isEmpty() || !QFileInfo::exists(databasePath)) {
+            databasePath = QFileDialog::getOpenFileName(this, tr("Select a chess database"), selectedDatabasePath_,
+                tr("ZelyraChess databases (*.sqlite *.db);;All files (*)"));
+            if (databasePath.isEmpty()) return;
+            addDatabaseToCatalog(databasePath);
+        }
+        QDialog dialog(this);
+        dialog.setWindowTitle(tr("Analyze database"));
+        auto* form = new QFormLayout(&dialog);
+        auto* player = new QLineEdit(&dialog);
+        player->setPlaceholderText(tr("Leave empty to analyze all games"));
+        auto* searchDepth = new QSpinBox(&dialog);
+        searchDepth->setRange(1, 128);
+        searchDepth->setValue(depth_ ? depth_->value() : 16);
+        auto* lines = new QSpinBox(&dialog);
+        lines->setRange(1, 8);
+        lines->setValue(analysisMultiPv_ ? analysisMultiPv_->value() : 1);
+        form->addRow(tr("Player (either color)"), player);
+        form->addRow(tr("Search depth"), searchDepth);
+        form->addRow(tr("Principal variations"), lines);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+        form->addRow(buttons);
+        QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        if (dialog.exec() != QDialog::Accepted) return;
+        zelyrachess::database::GameSearchOptions filter;
+        if (!player->text().trimmed().isEmpty()) filter.playerName = player->text().trimmed().toStdString();
+        if (settings_) settings_->setValue(QStringLiteral("database/lastBatchPath"), databasePath);
+        if (!databaseBatchAnalyzer_->start(databasePath, databaseAnalysisQueuePath(), std::move(filter),
+                                           searchDepth->value(), lines->value())) {
+            QMessageBox::warning(this, tr("Database analysis"),
+                tr("Add a ready analysis engine and choose valid analysis settings before starting."));
+            return;
+        }
+        if (settings_) {
+            settings_->setValue(QStringLiteral("database/batchDepth"), searchDepth->value());
+            settings_->setValue(QStringLiteral("database/batchMultiPv"), lines->value());
+        }
+        analyzeDatabaseAction_->setEnabled(false);
+        pauseDatabaseAnalysisAction_->setEnabled(true);
+        cancelDatabaseAnalysisAction_->setEnabled(true);
+        resumeDatabaseAnalysisAction_->setEnabled(false);
+    }
+    void resumeDatabaseAnalysis() {
+        if (!databaseBatchAnalyzer_ || databaseBatchAnalyzer_->busy()) return;
+        auto path = selectedDatabasePath_;
+        if (path.isEmpty() || !QFileInfo::exists(path))
+            path = QFileDialog::getOpenFileName(this, tr("Select the original database to resume"), {},
+                tr("ZelyraChess databases (*.sqlite *.db);;All files (*)"));
+        if (path.isEmpty()) return;
+        if (settings_) settings_->setValue(QStringLiteral("database/lastBatchPath"), path);
+        const auto depth = settings_ ? settings_->value(QStringLiteral("database/batchDepth"), 16).toInt() : 16;
+        const auto multiPv = settings_ ? settings_->value(QStringLiteral("database/batchMultiPv"), 1).toInt() : 1;
+        if (!databaseBatchAnalyzer_->resumeSaved(path, databaseAnalysisQueuePath(), depth, multiPv)) {
+            QMessageBox::warning(this, tr("Database analysis"), tr("The saved queue could not be resumed. Add a ready analysis engine and verify the database."));
+            return;
+        }
+        analyzeDatabaseAction_->setEnabled(false);
+        pauseDatabaseAnalysisAction_->setEnabled(true);
+        cancelDatabaseAnalysisAction_->setEnabled(true);
+        resumeDatabaseAnalysisAction_->setEnabled(false);
     }
     void chooseEngine() {
         using zelyrachess::engine::EngineProfile;
@@ -2449,6 +3633,7 @@ private:
     QTabWidget* tabs_ = nullptr;
     std::map<int, std::unique_ptr<TabRecovery>> tabRecovery_;
     QDockWidget* dock_; // owned by QMainWindow
+    QDockWidget* engineOutputDock_ = nullptr;
     VariationTreeWidget* moves_; // owned by dock_
     bool rebuildingMoves_ = false;
     QSettings* settings_; // non-owning; must outlive the window
@@ -2460,6 +3645,7 @@ private:
     zelyrachess::engine::UciProcess engine_;
     zelyrachess::engine::EngineMatch engineMatch_;
     zelyrachess::engine::AnalysisManager analysisManager_;
+    std::unique_ptr<zelyrachess::engine::DatabaseBatchAnalyzer> databaseBatchAnalyzer_;
     QString engineProgram_;
     QString engineMatchWhiteProgram_;
     QString engineMatchBlackProgram_;
@@ -2469,9 +3655,20 @@ private:
     QString pendingEngineMatchBlackProgram_;
     QStringList pendingEngineMatchWhiteArguments_;
     QStringList pendingEngineMatchBlackArguments_;
+    std::optional<PendingGameSetup> pendingNewGameSetup_;
+    QProcess* engineInstallerProcess_ = nullptr;
+    int gameSearchDepth_ = 7;
+    int gameDifficultyLevel_ = 2;
+    bool gameStrengthUsesUciOption_ = false;
     QDockWidget* engineDock_;
+    bool restoredDockLayout_ = false;
+    QMenu* fileMenu_ = nullptr;
     QMenu* engineMenu_;
+    QMenu* databaseMenu_ = nullptr;
+    QStringList databaseCatalog_;
+    QString selectedDatabasePath_;
     QAction* playEngineAction_;
+    QAction* manageEnginesAction_ = nullptr;
     QAction* engineMatchAction_ = nullptr;
     QAction* stopEngineMatchAction_ = nullptr;
     QLabel* modeLabel_ = nullptr;
@@ -2524,6 +3721,19 @@ private:
     QMenu* viewMenu_;
     QMenu* helpMenu_;
     QAction* aboutAction_;
+    QAction* exitAction_ = nullptr;
+    QAction* installDataPackageAction_ = nullptr;
+    QAction* browsePackageCatalogAction_ = nullptr;
+    QAction* managePackagesAction_ = nullptr;
+    QAction* trustPackageKeyAction_ = nullptr;
+    QAction* revokePackageKeyAction_ = nullptr;
+    QFutureWatcher<zelyrachess::packages::PackageStoreReport>* packageInstallWatcher_ = nullptr;
+    QFutureWatcher<zelyrachess::packages::CatalogFetchResult>* packageCatalogWatcher_ = nullptr;
+    QFutureWatcher<zelyrachess::packages::PackageDownloadResult>* packageDownloadWatcher_ = nullptr;
+    std::shared_ptr<std::atomic_bool> packageInstallCancellation_;
+    std::shared_ptr<std::atomic_bool> packageNetworkCancellation_;
+    bool closeAfterPackageInstall_ = false;
+    bool closeAfterPackageNetwork_ = false;
     QToolBar* toolbar_;
     QAction* newGame_;
     QAction* newChess960Game_;
@@ -2545,6 +3755,10 @@ private:
     QAction* stopEngineAction_;
     QAction* engineOptionsAction_;
     QAction* cancelAnalysisQueueAction_ = nullptr;
+    QAction* analyzeDatabaseAction_ = nullptr;
+    QAction* pauseDatabaseAnalysisAction_ = nullptr;
+    QAction* resumeDatabaseAnalysisAction_ = nullptr;
+    QAction* cancelDatabaseAnalysisAction_ = nullptr;
     QAction* engineLimitsAction_;
     QAction* strengthAction_;
     QAction* ponderAction_;
@@ -2555,10 +3769,12 @@ private:
     bool engineShutdownRequested_ = false;
     bool engineShutdownComplete_ = false;
     bool analysisShutdownRequested_ = false;
+    bool closeAfterDatabaseAnalysis_ = false;
     bool engineConfigurationInitialized_ = false;
     bool pendingEngineMatchStart_ = false;
     bool restoredGeometry_ = false;
     zelyrachess::game::TimeControl selectedTimeControl_;
+    int selectedTimeControlPreset_ = 0;
     zelyrachess::game::GameClock clock_{selectedTimeControl_};
     QTimer clockTimer_;
     QLabel* whiteClockLabel_ = nullptr;

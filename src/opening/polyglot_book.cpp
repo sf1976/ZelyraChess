@@ -98,8 +98,9 @@ std::optional<std::uint64_t> PolyglotBook::hash(const chess::Position& position,
         setError(error, "standard Polyglot hashing does not represent Chess960 castling rights");
         return std::nullopt;
     }
+    const auto fen = position.toFen();
     bool fieldsOk = false;
-    const auto fields = fenFields(position.toFen(), fieldsOk);
+    const auto fields = fenFields(fen, fieldsOk);
     if (!fieldsOk) { setError(error, "position FEN has an unexpected field count"); return std::nullopt; }
     std::uint64_t key = 0;
     for (int rank = 0; rank < 8; ++rank) {

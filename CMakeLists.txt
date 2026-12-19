@@ -320,7 +320,9 @@ if(BUILD_TESTING)
     target_link_libraries(board_tests PRIVATE zelyrachess_core zelyrachess_tablebase zelyrachess_opening zelyrachess_opening_analysis zelyrachess_engine zelyrachess_package_install Qt6::Widgets Qt6::Svg Qt6::Concurrent Qt6::Test)
     target_compile_options(board_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME board_tests COMMAND board_tests)
-    set_tests_properties(board_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ZELYRACHESS_FAKE_UCI_ENGINE=$<TARGET_FILE:fake_uci_engine>" TIMEOUT 60)
+    # This GUI integration suite runs under ASan/UBSan in CI too; keep a
+    # generous timeout so sanitizer overhead does not kill a healthy run.
+    set_tests_properties(board_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ZELYRACHESS_FAKE_UCI_ENGINE=$<TARGET_FILE:fake_uci_engine>" TIMEOUT 120)
     add_test(NAME install_smoke COMMAND ${CMAKE_COMMAND}
       -DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}
       -DINSTALL_BINDIR=${CMAKE_INSTALL_BINDIR}

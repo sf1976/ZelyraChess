@@ -37,7 +37,7 @@ Diese Roadmap ordnet den erweiterten Wunschkatalog des Projektverantwortlichen i
 
 ## 5. Professionelles Eröffnungsmanagement
 
-- **0.7:** ECO, Transpositionen, Polyglot-Grundlagen und Statistiken; GUI-Buchverwaltung und interaktiver Baum folgen in 0.7.7–0.7.8.
+- **0.7:** ECO, Transpositionen, Polyglot-Grundlagen und Statistiken; GUI-Buchverwaltung und interaktiver Baum folgen nach dem Datenpaketkatalog in 0.7.10.
 - **0.7.2/1.1–1.4:** getrennte und mehrere persönliche Weiß-/Schwarzrepertoires, Lücken-/schwache Varianten-Erkennung, Zugumstellungen, Buchvergleich, Import/Export, Versionierung, Buchtiefe, Statistiken nach Elo/Zeitraum/Bedenkzeit und Eröffnungslernen.
 - **1.4/2.3:** Gegnerpräferenzen, gegnerbezogene Vorbereitung, Eröffnungsfallen/-neuerungen/-seltene Varianten und Empfehlungen aus lokaler Datenbank plus Engine.
 - **2.x:** visuelle Eröffnungskarten und automatischer Buchgenerator; statistische Stichprobengröße/Quelle ist in jeder Ansicht sichtbar.
@@ -45,7 +45,7 @@ Diese Roadmap ordnet den erweiterten Wunschkatalog des Projektverantwortlichen i
 
 ## 6. Erweiterte Endspielfunktionen
 
-- **0.7.4/0.7.10:** Syzygy lokal, WDL/DTZ, 50-Züge-Kontext, optimale Züge, automatische Abfrage und Dateiverwaltung.
+- **0.7.4/0.7.12:** Syzygy lokal, WDL/DTZ, 50-Züge-Kontext, optimale Züge, automatische Abfrage und Dateiverwaltung.
 - **1.x–2.x:** Erkennung theoretischer Ergebnisse, Endspielklassifizierung, Zugzwang-/kritische-Felder-Visualisierung, Generator und Simulation/Training gegen perfekte Tablebase-Züge.
 - Sieben-Steine-Unterstützung hängt von installierten Dateien und Ressourcen ab und wird nicht allein durch GUI-Unterstützung garantiert.
 - Nalimov, Gaviota und Shredderbases sowie DTM werden anhand offizieller Lizenz-/Formatquellen einzeln bewertet. Onlineabfragen und automatische Downloads benötigen Einwilligung, Quelle, Bandbreiten- und Rechtehinweise. Keine Tablebase-Dateien ohne explizite Weiterverbreitungsrechte bündeln.

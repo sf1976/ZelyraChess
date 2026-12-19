@@ -2223,6 +2223,8 @@ private slots:
             QCOMPARE(window.findChild<QAction*>("actionNewGameTab")->text(), QString::fromUtf8("Neuer Partie-Tab"));
             QCOMPARE(window.findChild<QAction*>("actionEditPosition")->text(), QString::fromUtf8("Stellung bearbeiten…"));
             QCOMPARE(window.findChild<QAction*>("actionShareGame")->text(), QString::fromUtf8("Partie teilen …"));
+            QCOMPARE(window.findChild<QAction*>("actionSharedGames")->text(), QString::fromUtf8("Geteilte Partien …"));
+            QCOMPARE(QWidget::tr("Shared games"), QString::fromUtf8("Geteilte Partien"));
             QCOMPARE(window.findChild<QAction*>("actionPrepareAgainstOpponent")->text(), QString::fromUtf8("Gegner vorbereiten…"));
             auto* engineGroup = window.findChild<QGroupBox*>("engineActionGroup"); QVERIFY(engineGroup);
             QCOMPARE(engineGroup->title(), QString{});

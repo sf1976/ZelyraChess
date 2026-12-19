@@ -1,11 +1,19 @@
 # Changelog
 
+## [0.7.3] - 2026-12-19
+
+- Engine-Aktionen im rechten Dock behalten klare Textbeschriftungen und ordnen sich abhängig von der verfügbaren Breite in einer oder zwei Spalten an. Helle und dunkle Themes stimmen Gruppen, Primäraktionen, Fokus, Hover und deaktivierte Zustände aufeinander ab.
+- Deutsche Bezeichnungen für „Neuer Partie-Tab“, „Stellung bearbeiten…“ und „Gegner vorbereiten…“ verwenden den passenden Übersetzungskontext. Der Partie-/Stellungseditor ist deutsch und englisch beschriftet.
+- „Stellung bearbeiten…“ öffnet einen grafischen Editor mit dem ZelyraChess-SVG-Figurensatz. Figuren lassen sich platzieren und entfernen; Zugrecht, Rochaderechte, en-passant-Feld, Halbzugzähler und Zugnummer sind einstellbar. Die FEN-Vorschau wird validiert und nur nach Bestätigung übernommen.
+- GUI-Regressionen prüfen Figurenplatzierung, Ablehnung unvollständiger Stellungen, responsive Engine-Aktionen, deutsche Menütexte und Screenshots.
+- Bild-, Foto- und Kameraerkennung sind nicht enthalten; diese bleiben ein Forschungsziel nach 3.0.
+
 ## [Unreleased]
 
 ## [0.7.2] - 2026-12-19
 
 - **Zugliste:** Weiß und Schwarz werden pro Zugnummer in einer gemeinsamen Zeile gezeigt; bei deutscher Spracheinstellung verwendet die sichtbare SAN-Notation K, D, T, L und S, auch für Umwandlungen.
-- **Engine-Seitenleiste:** Aktionen sind kompakte Icon-Schaltflächen mit lokalisierten Tooltips und zugänglichen Namen. Die Steuerelemente bleiben in einem schmalen Dock sichtbar.
+- **Engine-Seitenleiste:** Aktionen sind kompakte, klar beschriftete Schaltflächen mit lokalisierten Texten und zugänglichen Namen. Die Steuerelemente bleiben in einem schmalen Dock sichtbar.
 - **GitHub-README:** echte Screenshots des hellen und dunklen Anwendungsfensters sowie ein reproduzierbarer Capture-Test ergänzt.
 - **Gegnervorbereitung und Repertoirekern:** lokale PGN-Repertoires erfassen Haupt- und Nebenvarianten pro vollständiger Stellung; eine Datenbankanalyse streamt gegnerbezogene Partien asynchron und gruppiert ungedeckte Antworten mit Ergebniszahlen. Anzeige weist Stichprobengrößen aus und gibt keine Enginebewertung vor.
 - **Dialog „Neue Partie“:** alle Auswahlfelder wurden auf einheitliche 48-px-Mindesthöhe und 13-pt-Schrift gesetzt. Scrollbarer responsiver Bereich verhindert abgeschnittene Einstellungen; Theme-Regeln respektieren nun die Feldhöhe.

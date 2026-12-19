@@ -1,6 +1,7 @@
 #pragma once
 #include "ui/board/board.h"
 #include "ui/board/evaluation_graph.h"
+#include "ui/board/position_editor_dialog.h"
 #include "ui/board/session_store.h"
 #include "ui/board/recovery_queue.h"
 #include "ui/board/recovery_status.h"
@@ -143,7 +144,7 @@ public:
         tabs_->setTabsClosable(true);
         tabs_->setMovable(true);
         board_->setProperty("zelyraRecoveryId", 1);
-        tabs_->addTab(board_, tr("Game 1"));
+        tabs_->addTab(board_, QWidget::tr("Game %1").arg(1));
         setCentralWidget(tabs_);
         QObject::connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
             if (index < 0) return;
@@ -242,28 +243,27 @@ public:
         engineOutput_->setReadOnly(true);
         engineOutput_->document()->setMaximumBlockCount(400);
         engineOutputDock_->setWidget(engineOutput_);
-        auto* engineControls = new QWidget(enginePanel);
-        engineControls->setObjectName("engineControls");
+        auto* engineControls = engineControlGroup_ = new QGroupBox(QWidget::tr("Position analysis"), enginePanel);
+        engineControls->setObjectName("engineActionGroup");
         auto* controlsLayout = new QGridLayout(engineControls);
+        engineActionsLayout_ = controlsLayout;
+        controlsLayout->setObjectName(QStringLiteral("engineActionsLayout"));
         controlsLayout->setContentsMargins(0, 7, 0, 0);
         controlsLayout->setSpacing(7);
         chooseEngine_ = new QToolButton(engineControls);
         chooseEngine_->setText(QObject::tr("Choose engine…"));
-        chooseEngine_->setIcon(style()->standardIcon(QStyle::SP_DirOpenIcon));
-        chooseEngine_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        chooseEngine_->setToolButtonStyle(Qt::ToolButtonTextOnly);
         chooseEngine_->setToolTip(chooseEngine_->text());
         chooseEngine_->setAccessibleName(chooseEngine_->text());
         analyzeEngine_ = new QToolButton(engineControls);
         analyzeEngine_->setText(QObject::tr("Analyze position"));
-        analyzeEngine_->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
-        analyzeEngine_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        analyzeEngine_->setToolButtonStyle(Qt::ToolButtonTextOnly);
         analyzeEngine_->setToolTip(analyzeEngine_->text());
         analyzeEngine_->setAccessibleName(analyzeEngine_->text());
         analyzeEngine_->setObjectName("analyzeEngineButton");
         stopEngine_ = new QToolButton(engineControls);
         stopEngine_->setText(QObject::tr("Stop"));
-        stopEngine_->setIcon(style()->standardIcon(QStyle::SP_MediaStop));
-        stopEngine_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        stopEngine_->setToolButtonStyle(Qt::ToolButtonTextOnly);
         stopEngine_->setToolTip(stopEngine_->text());
         stopEngine_->setAccessibleName(stopEngine_->text());
         stopEngine_->setObjectName("stopEngineButton");
@@ -276,51 +276,47 @@ public:
         controlsLayout->addWidget(continuousAnalysis_, 1, 0);
         controlsLayout->addWidget(analyzeEngine_, 1, 1);
         controlsLayout->addWidget(stopEngine_, 1, 2);
-        auto* analysisControls = new QWidget(enginePanel);
-        analysisControls->setObjectName("analysisControls");
+        auto* analysisControls = gameAnalysisGroup_ = new QGroupBox(QWidget::tr("Game analysis"), enginePanel);
+        analysisControls->setObjectName("gameAnalysisGroup");
         auto* analysisControlsLayout = new QGridLayout(analysisControls);
+        analysisActionsLayout_ = analysisControlsLayout;
+        analysisControlsLayout->setObjectName(QStringLiteral("analysisActionsLayout"));
         analysisControlsLayout->setContentsMargins(0, 0, 0, 0);
         analysisControlsLayout->setSpacing(6);
         addAnalysisEngine_ = new QToolButton(analysisControls);
         addAnalysisEngine_->setText(QObject::tr("Add analysis engine…"));
-        addAnalysisEngine_->setIcon(style()->standardIcon(QStyle::SP_FileDialogNewFolder));
-        addAnalysisEngine_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        addAnalysisEngine_->setToolButtonStyle(Qt::ToolButtonTextOnly);
         addAnalysisEngine_->setToolTip(addAnalysisEngine_->text());
         addAnalysisEngine_->setAccessibleName(addAnalysisEngine_->text());
         addAnalysisEngine_->setObjectName("addAnalysisEngineButton");
         removeAnalysisEngine_ = new QToolButton(analysisControls);
         removeAnalysisEngine_->setText(QObject::tr("Remove engine"));
-        removeAnalysisEngine_->setIcon(style()->standardIcon(QStyle::SP_TrashIcon));
-        removeAnalysisEngine_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        removeAnalysisEngine_->setToolButtonStyle(Qt::ToolButtonTextOnly);
         removeAnalysisEngine_->setToolTip(removeAnalysisEngine_->text());
         removeAnalysisEngine_->setAccessibleName(removeAnalysisEngine_->text());
         removeAnalysisEngine_->setObjectName("removeAnalysisEngineButton");
         analyzeWithEngines_ = new QToolButton(analysisControls);
         analyzeWithEngines_->setText(QObject::tr("Analyze with engines"));
-        analyzeWithEngines_->setIcon(style()->standardIcon(QStyle::SP_ComputerIcon));
-        analyzeWithEngines_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        analyzeWithEngines_->setToolButtonStyle(Qt::ToolButtonTextOnly);
         analyzeWithEngines_->setToolTip(analyzeWithEngines_->text());
         analyzeWithEngines_->setAccessibleName(analyzeWithEngines_->text());
         analyzeWithEngines_->setObjectName("analyzeWithEnginesButton");
         analyzeFullGame_ = new QToolButton(analysisControls);
         analyzeFullGame_->setText(QObject::tr("Analyze full game"));
-        analyzeFullGame_->setIcon(style()->standardIcon(QStyle::SP_BrowserReload));
-        analyzeFullGame_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        analyzeFullGame_->setToolButtonStyle(Qt::ToolButtonTextOnly);
         analyzeFullGame_->setToolTip(analyzeFullGame_->text());
         analyzeFullGame_->setAccessibleName(analyzeFullGame_->text());
         analyzeFullGame_->setObjectName("analyzeFullGameButton");
         stopAnalyses_ = new QToolButton(analysisControls);
         stopAnalyses_->setText(QObject::tr("Stop analyses"));
-        stopAnalyses_->setIcon(style()->standardIcon(QStyle::SP_MediaPause));
-        stopAnalyses_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        stopAnalyses_->setToolButtonStyle(Qt::ToolButtonTextOnly);
         stopAnalyses_->setToolTip(QObject::tr("Pause analysis"));
         stopAnalyses_->setAccessibleName(QObject::tr("Pause analysis"));
         stopAnalyses_->setObjectName("stopAnalysesButton");
         stopAnalyses_->setText(QObject::tr("Pause analysis"));
         resumeFullGame_ = new QToolButton(analysisControls);
         resumeFullGame_->setText(QObject::tr("Resume full-game analysis"));
-        resumeFullGame_->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
-        resumeFullGame_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        resumeFullGame_->setToolButtonStyle(Qt::ToolButtonTextOnly);
         resumeFullGame_->setToolTip(resumeFullGame_->text());
         resumeFullGame_->setAccessibleName(resumeFullGame_->text());
         resumeFullGame_->setObjectName("resumeFullGameAnalysisButton");
@@ -337,8 +333,11 @@ public:
         analysisControlsLayout->addWidget(stopAnalyses_, 1, 2);
         analysisControlsLayout->addWidget(resumeFullGame_, 2, 0);
         for (auto* control : {chooseEngine_, analyzeEngine_, stopEngine_, addAnalysisEngine_, removeAnalysisEngine_,
-                              analyzeWithEngines_, analyzeFullGame_, stopAnalyses_, resumeFullGame_})
-            control->setIconSize(QSize(20, 20));
+                              analyzeWithEngines_, analyzeFullGame_, stopAnalyses_, resumeFullGame_}) {
+            control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+            control->setMinimumHeight(38);
+            control->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        }
         engineLayout->addWidget(engineStatus_); engineLayout->addWidget(engineScore_); engineLayout->addWidget(enginePv_);
         engineLayout->addWidget(engineControls);
         engineLayout->addWidget(analysisControls);
@@ -351,6 +350,8 @@ public:
         enginePanel->setMinimumSize(0, 0);
         engineScroll->setWidget(enginePanel);
         engineDock_->setWidget(engineScroll);
+        engineDock_->installEventFilter(this);
+        reflowEngineActions();
         addDockWidget(Qt::RightDockWidgetArea, engineDock_);
         splitDockWidget(engineDock_, dock_, Qt::Vertical);
         addDockWidget(Qt::BottomDockWidgetArea, engineOutputDock_);
@@ -685,11 +686,11 @@ public:
         newChess960Game_ = gameMenu_->addAction(QObject::tr("New Chess960 game…"));
         newChess960Game_->setObjectName("actionNewChess960Game");
         QObject::connect(newChess960Game_, &QAction::triggered, this, [this] { startChess960Game(); });
-        newTab_ = gameMenu_->addAction(QObject::tr("New game tab"));
+        newTab_ = gameMenu_->addAction(QWidget::tr("New game tab"));
         newTab_->setObjectName("actionNewGameTab");
         newTab_->setShortcut(QKeySequence::AddTab);
         QObject::connect(newTab_, &QAction::triggered, this, [this] { addGameTab(); });
-        editPosition_ = gameMenu_->addAction(QObject::tr("Edit position…"));
+        editPosition_ = gameMenu_->addAction(QWidget::tr("Edit position…"));
         editPosition_->setObjectName("actionEditPosition");
         QObject::connect(editPosition_, &QAction::triggered, this, [this] { editPosition(); });
         copyFen_ = gameMenu_->addAction(QWidget::tr("Copy FEN"));
@@ -916,8 +917,14 @@ public:
         revokePackageKeyAction_->setText(QObject::tr("Revoke package publisher key…"));
         newGame_->setText(QObject::tr("New game"));
         newChess960Game_->setText(QObject::tr("New Chess960 game…"));
-        newTab_->setText(QObject::tr("New game tab"));
-        editPosition_->setText(QObject::tr("Edit position…"));
+        newTab_->setText(QWidget::tr("New game tab"));
+        editPosition_->setText(QWidget::tr("Edit position…"));
+        for (int index = 0; index < tabs_->count(); ++index) {
+            auto* tabBoard = static_cast<Board*>(tabs_->widget(index));
+            if (!tabBoard) continue;
+            const auto tabId = tabBoard->property("zelyraRecoveryId").toULongLong();
+            tabs_->setTabText(index, QWidget::tr("Game %1").arg(static_cast<qulonglong>(tabId)));
+        }
         copyFen_->setText(QWidget::tr("Copy FEN"));
         pasteFen_->setText(QWidget::tr("Paste FEN"));
         undo_->setText(QObject::tr("Undo"));
@@ -939,6 +946,8 @@ public:
         databaseMenu_->setTitle(QObject::tr("Database"));
         updateDatabaseMenu();
         engineDock_->setWindowTitle(QObject::tr("Engine analysis"));
+        if (engineControlGroup_) engineControlGroup_->setTitle(QWidget::tr("Position analysis"));
+        if (gameAnalysisGroup_) gameAnalysisGroup_->setTitle(QWidget::tr("Game analysis"));
         chooseEngine_->setText(QObject::tr("Choose engine…"));
         chooseEngine_->setToolTip(chooseEngine_->text()); chooseEngine_->setAccessibleName(chooseEngine_->text());
         playEngineAction_->setText(QObject::tr("Play against engine…"));
@@ -977,7 +986,8 @@ public:
         updateEngineStatus(engine_.state());
         recoveryStatus_->retranslate();
         for (int i = 0; i < tabs_->count(); ++i)
-            tabs_->setTabText(i, tr("Game %1").arg(static_cast<Board*>(tabs_->widget(i))->property("zelyraRecoveryId").toInt()));
+            tabs_->setTabText(i, QWidget::tr("Game %1").arg(
+                static_cast<Board*>(tabs_->widget(i))->property("zelyraRecoveryId").toULongLong()));
         updateMoves();
         board_->refresh();
     }
@@ -1242,24 +1252,47 @@ private:
         if (id > 32) { delete next; return; }
         next->setProperty("zelyraRecoveryId", id);
         createTabRecovery(id);
-        const auto index = tabs_->addTab(next, tr("Game %1").arg(id));
+        const auto index = tabs_->addTab(next, QWidget::tr("Game %1").arg(id));
         tabs_->setCurrentIndex(index);
     }
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        const bool resizedEngineDock = watched == engineDock_ && event->type() == QEvent::Resize;
+        const bool result = QMainWindow::eventFilter(watched, event);
+        if (resizedEngineDock) QTimer::singleShot(0, this, [this] { reflowEngineActions(); });
+        return result;
+    }
+    void reflowEngineActions() {
+        if (!engineDock_ || !engineActionsLayout_ || !analysisActionsLayout_) return;
+        const bool compact = engineDock_->width() < 500;
+        const auto relocate = [](QGridLayout* layout, const QList<QPair<QWidget*, QList<int>>>& positions) {
+            for (const auto& entry : positions) layout->removeWidget(entry.first);
+            for (const auto& entry : positions) {
+                const auto& p = entry.second;
+                layout->addWidget(entry.first, p[0], p[1], p[2], p[3]);
+            }
+        };
+        if (compact) {
+            relocate(engineActionsLayout_, {{chooseEngine_,{0,0,1,1}}, {depth_,{1,0,1,1}}, {continuousAnalysis_,{2,0,1,1}},
+                {analyzeEngine_,{3,0,1,1}}, {stopEngine_,{4,0,1,1}}});
+            relocate(analysisActionsLayout_, {{addAnalysisEngine_,{0,0,1,1}}, {removeAnalysisEngine_,{1,0,1,1}},
+                {analysisMultiPv_,{2,0,1,1}}, {analyzeWithEngines_,{3,0,1,1}}, {analyzeFullGame_,{4,0,1,1}},
+                {stopAnalyses_,{5,0,1,1}}, {resumeFullGame_,{6,0,1,1}}});
+        } else {
+            relocate(engineActionsLayout_, {{chooseEngine_,{0,0,1,1}}, {depth_,{0,1,1,2}}, {continuousAnalysis_,{1,0,1,1}},
+                {analyzeEngine_,{1,1,1,1}}, {stopEngine_,{1,2,1,1}}});
+            relocate(analysisActionsLayout_, {{addAnalysisEngine_,{0,0,1,1}}, {removeAnalysisEngine_,{0,1,1,1}},
+                {analysisMultiPv_,{0,2,1,1}}, {analyzeWithEngines_,{1,0,1,1}}, {analyzeFullGame_,{1,1,1,1}},
+                {stopAnalyses_,{1,2,1,1}}, {resumeFullGame_,{2,0,1,1}}});
+        }
+        for (int col = 0; col < 3; ++col) {
+            engineActionsLayout_->setColumnStretch(col, 1);
+            analysisActionsLayout_->setColumnStretch(col, 1);
+        }
+    }
     void editPosition() {
-        QDialog dialog(this);
-        dialog.setWindowTitle(tr("Edit position"));
-        auto* layout = new QVBoxLayout(&dialog);
-        auto* fen = new QLineEdit(QString::fromStdString(board_->game().position().toFen()), &dialog);
-        fen->setObjectName("positionFenEditor");
-        fen->setAccessibleName(tr("Position FEN"));
-        layout->addWidget(new QLabel(tr("FEN (piece placement, turn, castling, en passant, and move counters):"), &dialog));
-        layout->addWidget(fen);
-        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Apply | QDialogButtonBox::Cancel, &dialog);
-        layout->addWidget(buttons);
-        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-        QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-        QObject::connect(buttons->button(QDialogButtonBox::Apply), &QPushButton::clicked, &dialog, &QDialog::accept);
-        if (dialog.exec() == QDialog::Accepted) loadFen(fen->text());
+        PositionEditorDialog dialog(QString::fromStdString(board_->game().position().toFen()),
+                                    board_->game().position().isChess960(), this);
+        if (dialog.exec() == QDialog::Accepted) loadFen(dialog.fen());
     }
     void loadFen(const QString& text) {
         const auto bytes = text.trimmed().toUtf8();
@@ -2940,7 +2973,7 @@ private:
     void updateDatabaseMenu() {
         if (!databaseMenu_) return;
         databaseMenu_->clear();
-        auto* prepareOpponent = databaseMenu_->addAction(QObject::tr("Prepare against an opponent…"), this,
+        auto* prepareOpponent = databaseMenu_->addAction(QWidget::tr("Prepare against an opponent…"), this,
             [this] { prepareAgainstOpponent(); });
         prepareOpponent->setObjectName(QStringLiteral("actionPrepareAgainstOpponent"));
         databaseMenu_->addAction(QObject::tr("Add database to library…"), this, [this] {
@@ -4246,6 +4279,10 @@ private:
     Board* graphBoard_ = nullptr;
     quint64 graphSessionGeneration_ = 0;
     std::unordered_map<quint64, std::map<std::size_t, zelyrachess::ui::EvaluationGraphSample>> evaluationSamples_;
+    QGroupBox* engineControlGroup_ = nullptr;
+    QGroupBox* gameAnalysisGroup_ = nullptr;
+    QGridLayout* engineActionsLayout_ = nullptr;
+    QGridLayout* analysisActionsLayout_ = nullptr;
     QToolButton* chooseEngine_;
     QToolButton* analyzeEngine_;
     QToolButton* stopEngine_;

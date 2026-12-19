@@ -32,7 +32,7 @@ Der erweiterte Zielkatalog – einschließlich KI-Assistent, Varianten, Wissensc
 - Partiefluss: Züge aufzeichnen, Partie speichern/laden, Unterbrechung und Fortsetzung, Wiederherstellung nach Absturz; Zugrücknahme und -wiederholung müssen mit Variantenbaum, Partieergebnis und Uhrzustand konsistent bleiben.
 - Brett und Notation: Brett drehen, Zugnavigation, ausgewählte Stellung anzeigen, Haupt- und Nebenvarianten, Kommentare, NAGs, Zwischenablage für Notation und FEN. Bedienung per Maus und Tastatur.
 - Stellungseingabe: Figuren setzen/entfernen, Brett leeren/Grundstellung herstellen, Zugrecht, Rochaderechte und en-passant-Feld prüfen; FEN importieren/exportieren und aus einer legalisierten Stellung eine Partie starten.
-- Zugvorschläge, Spielfehlerwarnungen und Premove im lokalen Spiel gegen Engine sind getrennte, abschaltbare Hilfen. Premove prüft den vorgemerkten Zug erst nach dem Enginezug gegen die neue Stellung und wird in [ZC-0.7.5](development/issues/0.7.5.md) umgesetzt.
+- Zugvorschläge, Spielfehlerwarnungen und Premove im lokalen Spiel gegen Engine sind getrennte, abschaltbare Hilfen. Premove prüft den vorgemerkten Zug erst nach dem Enginezug gegen die neue Stellung und wird in [ZC-0.7.6](development/issues/0.7.6.md) umgesetzt.
 - Vorgabepartien: eigene Startstellungen, Figuren- oder Zugvorgaben und gespeicherte Vorgabenbibliothek; Spielmodus, Engine-Farbwahl und Elo-Behandlung müssen dabei eindeutig sein.
 
 ## 0.5–0.7: Analyse, Datenbank, Eröffnungen und Endspiele
@@ -45,7 +45,7 @@ Der erweiterte Zielkatalog – einschließlich KI-Assistent, Varianten, Wissensc
 - Datenbanken: erstellen/öffnen/schließen, mehrere Sammlungen, Import/Export, bearbeiten/löschen, Sortierung, kombinierte Filter, Spieler-/Turnier-/Ort-/Datum-/Runden-/Ergebnis-Metadaten, automatische Partienspeicherung und Wiederherstellung. Unbegrenzte Dateigröße wird nicht versprochen: Grenzen und Skalierung werden durch Benchmarks und Speicherformatversionen bestimmt.
 - Eröffnungen: Polyglot lesen/schreiben, lokale Bücher erstellen/laden/bearbeiten/importieren/exportieren, Einträge bereinigen/optimieren und Partien übernehmen; Baum, ECO, Zugwahrscheinlichkeiten und W/D/L-Statistiken. Buchauswahl und Bearbeitungsoberfläche werden in 0.7.x/1.x integriert.
 - Online-Eröffnungsdaten sind optionale Adapter mit API-Limits und Datenschutzkontrolle; Offlinebücher bleiben vollständig nutzbar. Lernfunktion, Tiefe, Neuerungen und Repertoirelücken folgen in 0.7.2/1.1–1.4.
-- Endspiele: Syzygy lokal mit WDL/DTZ, Zugempfehlung und 50-Züge-Kontext in 0.7.3. Shredderbases und Nalimov werden erst nach Prüfung von Lizenz, Verfügbarkeit, Format und Weiterverbreitung eingeordnet. Online-Tablebases sind optional; Ergebnisse und Quellen werden sichtbar gekennzeichnet.
+- Endspiele: Syzygy lokal mit WDL/DTZ, Zugempfehlung und 50-Züge-Kontext in 0.7.4. Shredderbases und Nalimov werden erst nach Prüfung von Lizenz, Verfügbarkeit, Format und Weiterverbreitung eingeordnet. Online-Tablebases sind optional; Ergebnisse und Quellen werden sichtbar gekennzeichnet.
 
 ## 0.8–1.0: Turnier, Training und vollständiger erster Produktumfang
 
@@ -61,7 +61,7 @@ Der erweiterte Zielkatalog – einschließlich KI-Assistent, Varianten, Wissensc
 - Engine-Profile: beliebig viele UCI-Engines installieren/hinzufügen, entfernen, auswählen und pro Engine Optionen, Hash, Threads, Elo-/Stärkegrenzen, Tiefe und persistente Profile verwalten. UCI-Optionen bleiben dynamisch. „Lernfunktionen“ werden nur unterstützt, soweit Engine und Lizenz sie ausdrücklich anbieten.
 - Spielsimulation: Engine-Stärke, Elo-Begrenzung und Fehlerprofile sind Engine-Funktionen, keine garantierte Spielstärke. Menschliche Simulation darf nur auf dokumentierten Profilen und reproduzierbaren Einstellungen beruhen.
 - Mehrfenster/Ansichten: Brett, Notation, Analyse, Uhr, Zugstatistik und Partieprofil als ein-/ausblendbare, anpassbare Panels; skalierbare Figuren, Brettfarben, Hintergrund, Animation, Sound und optionale Zugansage. Stumme/animierte Bedienung bleibt barrierearm konfigurierbar.
-- Updates: automatische Updateprüfung bleibt optional und lädt nur nachvollziehbare signierte Releases; Installation erfordert klare Vorschau und erlaubt Rollback. Der lokale GitHub-Updater aus 0.7.4 wird nicht stillschweigend als unbeaufsichtigte Selbstinstallation verwendet.
+- Updates: automatische Updateprüfung bleibt optional und lädt nur nachvollziehbare signierte Releases; Installation erfordert klare Vorschau und erlaubt Rollback. Der lokale GitHub-Updater aus 0.7.5 wird nicht stillschweigend als unbeaufsichtigte Selbstinstallation verwendet.
 - 1.6–1.9: lokale/verteilte Worker, priorisierte Analyseaufträge, TLS/Auth, isolierte Plugin-Prozesse und versioniertes SDK; DGT zunächst über ein dokumentiertes Gerät mit Zugabgleich und Wiederverbindung. Auto232 ist als historische Schnittstelle zu bewerten; Umsetzung nur, wenn unterstützte Hardware/Protokolle und ein testbarer Bedarf feststehen.
 
 ## 2.0–3.0: skalierbare Plattform und Vergleich

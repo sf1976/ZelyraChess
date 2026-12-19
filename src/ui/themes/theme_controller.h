@@ -65,6 +65,7 @@ private:
         const QString accentHover = dark ? QStringLiteral("#91d9ad") : QStringLiteral("#216a45");
         const QString selection = dark ? QStringLiteral("#31483a") : QStringLiteral("#dcecdf");
         const QString menu = dark ? QStringLiteral("#202925") : QStringLiteral("#ffffff");
+        const QString error = dark ? QStringLiteral("#ff9992") : QStringLiteral("#a52a2a");
         QString css = QStringLiteral(R"QSS(
             QWidget { color: %1; font-family: "Noto Sans", sans-serif; font-size: 10pt; }
             QMainWindow, QDialog { background: %2; }
@@ -99,6 +100,12 @@ private:
             QPushButton#analyzeEngineButton:hover, QPushButton#analyzeWithEnginesButton:hover { background: %15; border-color: %15; }
             QPushButton#analyzeEngineButton:disabled, QPushButton#analyzeWithEnginesButton:disabled { background: %11; color: %6; border-color: %4; }
             QLabel#gameSetupEyebrow { color: %13; font-size: 9pt; font-weight: 800; letter-spacing: 1.4px; }
+            QLabel#positionEditorTitle { color: %1; font-size: 20pt; font-weight: 800; padding: 2px 0 5px; }
+            QDialog#positionEditorDialog QToolButton { padding: 3px; border-radius: 7px; }
+            QDialog#positionEditorDialog QToolButton[selected="true"], QDialog#positionEditorDialog QPushButton[selected="true"] { background: %8; border: 2px solid %13; }
+            QLabel#positionValidation[valid="true"] { color: %13; font-weight: 700; }
+            QLabel#positionValidation[valid="false"] { color: %16; font-weight: 700; }
+
             QLabel#newGameTitle { color: %1; font-size: 22pt; font-weight: 800; padding: 1px 0; }
             QLabel#newGameSubtitle { color: %10; font-size: 10.5pt; }
             QFrame#newGameModeCard { background: %3; border: 1px solid %4; border-radius: 12px; }
@@ -110,6 +117,24 @@ private:
             QLabel#engineMatchDetail { color: %10; font-size: 9pt; }
             QGroupBox { background: %3; border: 1px solid %4; border-radius: 10px; margin-top: 12px; padding: 14px 10px 10px 10px; font-weight: 700; }
             QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 6px; color: %10; }
+            QGroupBox#engineActionGroup, QGroupBox#gameAnalysisGroup { background: %3; border: 1px solid %4; border-radius: 10px; margin-top: 15px; padding: 16px 9px 9px; }
+            QGroupBox#engineActionGroup::title, QGroupBox#gameAnalysisGroup::title { color: %13; font-size: 9pt; font-weight: 800; }
+            QGroupBox#engineActionGroup QToolButton, QGroupBox#gameAnalysisGroup QToolButton { background: %11; color: %1; border: 1px solid %4; border-radius: 8px; padding: 8px 10px; text-align: left; font-weight: 650; }
+            QGroupBox#engineActionGroup QToolButton:hover, QGroupBox#gameAnalysisGroup QToolButton:hover { background: %5; border-color: %13; }
+            QGroupBox#engineActionGroup QToolButton:focus, QGroupBox#gameAnalysisGroup QToolButton:focus { border: 2px solid %13; }
+            QGroupBox#engineActionGroup QToolButton[selected="true"], QGroupBox#gameAnalysisGroup QToolButton[selected="true"], QPushButton[selected="true"] { background: %8; border: 2px solid %13; }
+            QGroupBox#engineActionGroup QToolButton#analyzeEngineButton, QGroupBox#gameAnalysisGroup QToolButton#analyzeWithEnginesButton { background: %13; color: %14; border-color: %13; font-weight: 750; }
+            QGroupBox#engineActionGroup QToolButton#analyzeEngineButton:hover, QGroupBox#gameAnalysisGroup QToolButton#analyzeWithEnginesButton:hover { background: %15; border-color: %15; }
+            QToolButton:disabled { background: %11; color: %6; border-color: %4; }
+            QGroupBox#engineActionGroup, QGroupBox#gameAnalysisGroup { background: %3; border: 1px solid %4; border-radius: 10px; margin-top: 15px; padding: 16px 9px 9px; }
+            QGroupBox#engineActionGroup::title, QGroupBox#gameAnalysisGroup::title { color: %13; font-size: 9pt; font-weight: 800; }
+            QGroupBox#engineActionGroup QToolButton, QGroupBox#gameAnalysisGroup QToolButton { background: %11; color: %1; border: 1px solid %4; border-radius: 8px; padding: 8px 10px; text-align: left; font-weight: 650; }
+            QGroupBox#engineActionGroup QToolButton:hover, QGroupBox#gameAnalysisGroup QToolButton:hover { background: %5; border-color: %13; }
+            QGroupBox#engineActionGroup QToolButton:focus, QGroupBox#gameAnalysisGroup QToolButton:focus { border: 2px solid %13; }
+            QGroupBox#engineActionGroup QToolButton[selected="true"], QGroupBox#gameAnalysisGroup QToolButton[selected="true"], QPushButton[selected="true"] { background: %8; border: 2px solid %13; }
+            QGroupBox#engineActionGroup QToolButton#analyzeEngineButton, QGroupBox#gameAnalysisGroup QToolButton#analyzeWithEnginesButton { background: %13; color: %14; border-color: %13; font-weight: 750; }
+            QGroupBox#engineActionGroup QToolButton#analyzeEngineButton:hover, QGroupBox#gameAnalysisGroup QToolButton#analyzeWithEnginesButton:hover { background: %15; border-color: %15; }
+            QToolButton:disabled { background: %11; color: %6; border-color: %4; }
             QSlider::groove:horizontal { height: 7px; background: %4; border-radius: 3px; }
             QSlider::sub-page:horizontal { background: %13; border-radius: 3px; }
             QSlider::handle:horizontal { background: %13; border: 2px solid %3; width: 18px; height: 18px; margin: -7px 0; border-radius: 10px; }
@@ -158,7 +183,7 @@ private:
         )QSS");
         const QStringList colors{text, window, surface, border, raised, disabled, menu, selection,
                                  raised, secondary, raised, accent, accent,
-                                 dark ? QStringLiteral("#142019") : QStringLiteral("#ffffff"), accentHover};
+                                 dark ? QStringLiteral("#142019") : QStringLiteral("#ffffff"), accentHover, error};
         for (qsizetype i = colors.size(); i > 0; --i)
             css.replace(QStringLiteral("%") + QString::number(i), colors.at(i - 1));
         return css;

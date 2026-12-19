@@ -252,10 +252,16 @@ private slots:
             QVERIFY(dialog);
             auto* fen = dialog->findChild<QLineEdit*>("positionFenEditor");
             QVERIFY(fen);
+            auto* queen = dialog->findChild<QToolButton*>("positionPiece_Q");
+            auto* square = dialog->findChild<QToolButton*>("positionSquare_d4");
+            QVERIFY(queen && square);
+            queen->click(); square->click();
+            QCOMPARE(fen->text(), QStringLiteral("4k3/8/8/8/3Q4/8/8/4K3 w - - 0 1"));
             fen->setText(QStringLiteral("4k3/8/8/8/8/8/8/3K4 b - - 7 12"));
+            QMetaObject::invokeMethod(fen, "editingFinished");
             auto* buttons = dialog->findChild<QDialogButtonBox*>();
             auto* apply = buttons ? buttons->button(QDialogButtonBox::Apply) : nullptr;
-            QVERIFY(apply);
+            QVERIFY(apply && apply->isEnabled());
             apply->click();
             QTimer::singleShot(0, [] {
                 if (auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) message->button(QMessageBox::Yes)->click();
@@ -396,6 +402,72 @@ private slots:
         QVERIFY(secondMove);
         QCOMPARE(secondMove->text(1), QString("Sf3"));
         QCOMPARE(secondMove->text(2), QString("Sf6"));
+    }
+    void positionEditorPlacesPiecesAndRejectsIncompleteBoards() {
+        PositionEditorDialog dialog(QStringLiteral("4k3/8/8/8/8/8/8/4K3 w - - 0 1"), false);
+        auto* fen = dialog.findChild<QLineEdit*>("positionFenEditor"); QVERIFY(fen);
+        auto* apply = dialog.findChild<QPushButton*>("positionEditorApply"); QVERIFY(apply && apply->isEnabled());
+        dialog.findChild<QToolButton*>("positionPiece_Q")->click();
+        dialog.findChild<QToolButton*>("positionSquare_d4")->click();
+        QCOMPARE(fen->text(), QStringLiteral("4k3/8/8/8/3Q4/8/8/4K3 w - - 0 1"));
+        dialog.findChild<QPushButton*>("positionClearBoardButton")->click();
+        QVERIFY(!apply->isEnabled());
+        dialog.findChild<QPushButton*>("positionStartingBoardButton")->click();
+        QVERIFY(apply->isEnabled());
+        QCOMPARE(fen->text(), QStringLiteral("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+    }
+    void engineActionControlsAdaptToDockWidth() {
+        GameWindow window;
+        auto* dock = window.findChild<QDockWidget*>("engineAnalysisDock"); QVERIFY(dock);
+        auto* analyze = window.findChild<QToolButton*>("analyzeEngineButton"); QVERIFY(analyze);
+        auto* layout = window.findChild<QGridLayout*>("engineActionsLayout"); QVERIFY(layout);
+        for (auto* button : window.findChildren<QToolButton*>()) {
+            if (button->objectName().endsWith(QStringLiteral("Button")) && button->parentWidget()->objectName().contains(QStringLiteral("Controls")))
+                QCOMPARE(button->toolButtonStyle(), Qt::ToolButtonTextOnly);
+        }
+        for (const auto* name : {"analyzeEngineButton", "stopEngineButton", "addAnalysisEngineButton",
+                                 "removeAnalysisEngineButton", "analyzeWithEnginesButton", "analyzeFullGameButton",
+                                 "stopAnalysesButton", "resumeFullGameAnalysisButton"}) {
+            auto* action = window.findChild<QToolButton*>(name); QVERIFY(action);
+            QCOMPARE(action->toolButtonStyle(), Qt::ToolButtonTextOnly);
+            QVERIFY(!action->text().isEmpty());
+            QCOMPARE(action->accessibleName(), action->text());
+        }
+        window.resize(1150, 800); window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
+        dock->setFixedWidth(390);
+        QTRY_VERIFY(dock->width() < 500);
+        QCoreApplication::processEvents();
+        int row = -1, column = -1, rowSpan = -1, columnSpan = -1;
+        layout->getItemPosition(layout->indexOf(analyze), &row, &column, &rowSpan, &columnSpan);
+        QCOMPARE(row, 3);
+        QCOMPARE(column, 0);
+        dock->setFixedWidth(650);
+        QTRY_VERIFY(dock->width() >= 500);
+        QCoreApplication::processEvents();
+        layout->getItemPosition(layout->indexOf(analyze), &row, &column, &rowSpan, &columnSpan);
+        QCOMPARE(row, 1);
+        QCOMPARE(column, 1);
+        QCOMPARE(analyze->text(), QStringLiteral("Analyze position"));
+        QVERIFY(!analyze->accessibleName().isEmpty());
+    }
+    void capturePositionEditorScreenshot() {
+        QTemporaryDir settingsDirectory;
+        QVERIFY(settingsDirectory.isValid());
+        QSettings settings(settingsDirectory.filePath(QStringLiteral("editor-theme.ini")), QSettings::IniFormat);
+        ThemeController theme(*qApp, settings);
+        theme.apply(ThemeController::Theme::Light);
+        QTranslator translator;
+        if (translator.load(QCoreApplication::applicationDirPath()+"/translations/zelyrachess_de.qm"))
+            QCoreApplication::installTranslator(&translator);
+        PositionEditorDialog dialog(QStringLiteral("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR w KQkq - 2 3"), false);
+        dialog.resize(900, 740); dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QTest::qWait(100);
+        auto outputPath = qEnvironmentVariable("ZELYRACHESS_SCREENSHOT_PATH");
+        if (outputPath.isEmpty()) outputPath = QDir::temp().filePath(QStringLiteral("zelyrachess-position-editor.png"));
+        QVERIFY(QDir().mkpath(QFileInfo(outputPath).absolutePath()));
+        QVERIFY(dialog.grab().save(outputPath, "PNG"));
+        QCoreApplication::removeTranslator(&translator);
     }
     void captureDocumentationScreenshot() {
         QTemporaryDir settingsDirectory;
@@ -1746,14 +1818,21 @@ private slots:
             QCOMPARE(QLocale().toString(1234.5, 'f', 1), QString::fromUtf8("1.234,5"));
             QCOMPARE(settings.value("appearance/language_v1").toString(), QString("de"));
             QCOMPARE(window.statusBar()->currentMessage(), QString::fromUtf8("Weiß am Zug"));
+            QCOMPARE(window.gameTabs()->tabText(0), QString::fromUtf8("Partie 1"));
             QCOMPARE(window.findChild<QAction*>("actionCopyFen")->text(), QString::fromUtf8("FEN kopieren"));
             QCOMPARE(window.findChild<QAction*>("actionPasteFen")->text(), QString::fromUtf8("FEN einfügen"));
+            QCOMPARE(window.findChild<QAction*>("actionNewGameTab")->text(), QString::fromUtf8("Neuer Partie-Tab"));
+            QCOMPARE(window.findChild<QAction*>("actionEditPosition")->text(), QString::fromUtf8("Stellung bearbeiten…"));
+            QCOMPARE(window.findChild<QAction*>("actionPrepareAgainstOpponent")->text(), QString::fromUtf8("Gegner vorbereiten…"));
+            auto* engineGroup = window.findChild<QGroupBox*>("engineActionGroup"); QVERIFY(engineGroup);
+            QCOMPARE(engineGroup->title(), QString::fromUtf8("Stellungsanalyse"));
             auto* dock = window.findChild<QDockWidget*>("moveHistoryDock");
             QVERIFY(dock);
             QCOMPARE(dock->windowTitle(), QString::fromUtf8("Zugliste"));
             auto* compactAnalysis = window.findChild<QToolButton*>("analyzeWithEnginesButton"); QVERIFY(compactAnalysis);
-            QCOMPARE(compactAnalysis->toolButtonStyle(), Qt::ToolButtonIconOnly);
-            QVERIFY(!compactAnalysis->icon().isNull());
+            QCOMPARE(compactAnalysis->toolButtonStyle(), Qt::ToolButtonTextOnly);
+            QVERIFY(compactAnalysis->icon().isNull());
+            QCOMPARE(compactAnalysis->text(), QString::fromUtf8("Mit Engines analysieren"));
             QCOMPARE(compactAnalysis->accessibleName(), QString::fromUtf8("Mit Engines analysieren"));
             QCOMPARE(compactAnalysis->toolTip(), compactAnalysis->accessibleName());
             auto* engineLog = window.findChild<QDockWidget*>("engineOutputDock"); QVERIFY(engineLog);
@@ -1780,6 +1859,11 @@ private slots:
                     "Update in progress", "Wait for the build and installation to finish before closing ZelyraChess."}) {
                 QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey), qobjKey);
             }
+            for (const char* dialogKey : {"Build a position", "Choose a piece, then place it on the board. Select Erase to remove a piece.",
+                    "Position", "Pieces and position", "Erase", "Clear board", "Starting position", "Side to move",
+                    "Castling rights", "En-passant square", "Halfmove clock", "Fullmove number", "FEN preview (editable):",
+                    "Valid position. Apply to use it in the current game.", "Apply", "Cancel", "White king", "Black king"})
+                QVERIFY2(QDialog::tr(dialogKey) != QString::fromUtf8(dialogKey), dialogKey);
             auto* updateAction = window.findChild<QAction*>("actionCheckForUpdates"); QVERIFY(updateAction);
             QCOMPARE(updateAction->text(), QString::fromUtf8("Nach Aktualisierungen suchen…"));
             QCOMPARE(window.findChild<QAction*>("actionNewChess960Game")->text(), QString::fromUtf8("Neue Chess960-Partie…"));
@@ -1817,7 +1901,7 @@ private slots:
             about->trigger();
             QVERIFY(aboutVersionShown);
             QCoreApplication::setApplicationVersion(priorVersion);
-            for (const char* wKey : {"White to move", "Black to move", "Checkmate", "Stalemate", "Draw agreed", "White resigned", "Black resigned", "Both players agree to end this game as a draw?", "%1 resigns. End the game?", "Playing strength", "Beginner", "Casual", "Club", "Strong", "Full strength", "Choose an engine-specific playing profile:", "This engine did not advertise a supported skill or Elo option. Its playing strength cannot be changed here.", "The engine rejected one or more strength settings.", "Could not construct a ponder position.", "Choose your side:", "Local game", "Engine unavailable", "White: %1", "Black: %1", "No clock",
+            for (const char* wKey : {"White to move", "Black to move", "New game tab", "Edit position…", "Position analysis", "Game analysis", "Checkmate", "Stalemate", "Draw agreed", "White resigned", "Black resigned", "Both players agree to end this game as a draw?", "%1 resigns. End the game?", "Playing strength", "Beginner", "Casual", "Club", "Strong", "Full strength", "Choose an engine-specific playing profile:", "This engine did not advertise a supported skill or Elo option. Its playing strength cannot be changed here.", "The engine rejected one or more strength settings.", "Could not construct a ponder position.", "Choose your side:", "Local game", "Engine unavailable", "White: %1", "Black: %1", "No clock",
                                      "Draw: insufficient material", "Draw: dead position", "Chessboard", "Analysis engines", "Black",
                                      "Prepare against an opponent…", "Opponent preparation", "Enter the exact player name as it appears in the database:",
                                      "Your repertoire color", "Which color should your repertoire cover?", "Open a repertoire PGN",
@@ -1826,7 +1910,7 @@ private slots:
                                      "Opponent preparation failed", "Observed replies missing from your repertoire (not engine evaluations):",
                                      "No uncovered replies were found in the matching games.", "Showing the first %1 gaps.",
                                      "Analyzed %1 matching games for %2; found %3 repertoire gaps.",
-                                     "Choose and start a UCI engine first.", "Game 1", "The engine rejected option %1.", "White", "Engine log"}) {
+                                     "Choose and start a UCI engine first.", "Game %1", "The engine rejected option %1.", "White", "Engine log"}) {
                 QVERIFY2(QWidget::tr(wKey) != QString::fromUtf8(wKey), wKey);
             }
             QVERIFY(controller.apply(zelyrachess::ui::LanguageController::Language::English));
@@ -1836,10 +1920,15 @@ private slots:
             QCOMPARE(window.findChild<QAction*>("actionNewChess960Game")->text(), QString::fromUtf8("New Chess960 game…"));
             QCOMPARE(window.findChild<QAction*>("actionCopyFen")->text(), QStringLiteral("Copy FEN"));
             QCOMPARE(window.findChild<QAction*>("actionPasteFen")->text(), QStringLiteral("Paste FEN"));
+            QCOMPARE(window.findChild<QAction*>("actionNewGameTab")->text(), QStringLiteral("New game tab"));
+            QCOMPARE(window.findChild<QAction*>("actionEditPosition")->text(), QStringLiteral("Edit position…"));
+            QCOMPARE(window.findChild<QAction*>("actionPrepareAgainstOpponent")->text(), QStringLiteral("Prepare against an opponent…"));
+            QCOMPARE(window.findChild<QGroupBox*>("engineActionGroup")->title(), QStringLiteral("Position analysis"));
             QCOMPARE(window.findChild<QToolButton*>("analyzeFullGameButton")->text(), QStringLiteral("Analyze full game"));
             QCOMPARE(compactAnalysis->accessibleName(), QStringLiteral("Analyze with engines"));
             QCOMPARE(window.findChild<QAction*>("actionAbout")->text(), QStringLiteral("About ZelyraChess"));
             QCOMPARE(window.statusBar()->currentMessage(), QString("White to move"));
+            QCOMPARE(window.gameTabs()->tabText(0), QStringLiteral("Game 1"));
             QCOMPARE(dock->windowTitle(), QString("Move history"));
             QCOMPARE(engineLog->windowTitle(), QStringLiteral("Engine log"));
             QVERIFY(menuTitles().contains(QString("Game")));

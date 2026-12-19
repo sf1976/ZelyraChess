@@ -92,7 +92,7 @@ Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate
 - [x] 0.6.2 Filter nach Spielern, Elo, ECO, Datum, Ergebnis und Turnier plus gemeldete GUI-Korrekturen (lokal und GitHub Actions Run `50013675536` verifiziert; veröffentlicht als [v0.6.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2); Abfragepläne auf 100k geprüft, keine Latenzmessung)
 - [x] 0.6.3 Stellungssuche mit Kollisionsprüfung, Material- und Mustersuche (lokale Debug/Release/Perft/ASan/UBSan-/Wayland-Gates und GitHub Actions Run [`50020134116`](https://github.com/sf1976/ZelyraChess/actions/runs/50020134116) bestanden; veröffentlicht als [v0.6.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.3))
 - [x] 0.6.4 Mehrere Datenbanken, gespeicherte Filter, Export und Batch-Analyse (Debug/Release, relevante Datenbanktests, Core-/GUI-Sanitizer, Fuzzing und Wayland in GitHub Actions Run [`50162384901`](https://github.com/sf1976/ZelyraChess/actions/runs/50162384901) bestanden; veröffentlicht als [v0.6.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.4). Explorative Suchmessungen sind dokumentiert, aber wegen Referenzhardware/Last nicht als Leistungsnachweis gewertet; abschließende Hardware- und Performancekontrollen stehen unter Post-3.0.)
-- [ ] 0.6.5 Open Chess Database & Package Management: Quellenregister und getrennte Datenlizenzen, offenes signiertes Paketformat, optionale Online-Kataloge, Offline-Installation, Prüfsummen, Update/Rollback, Streaming-Datenpipeline und Datenbankzugang über die Oberfläche ([Issue #5](https://github.com/sf1976/ZelyraChess/issues/5); **in Arbeit:** Manifest-/Signatur-/Lizenzprüfung, ZIP-Prüfer, sichere Staging-Extraktion, PGN-Import in SQLite, versionierte lokale Paketregistrierung, atomare Aktivierung/Rollback, Fingerprint-bestätigter Ed25519-Schlüsselspeicher, asynchroner lokaler GUI-Import, Store-Recovery, nutzerkonfigurierter HTTPS-Katalog, abbrechbarer SHA-256-geprüfter Download und lokale Paketversionsverwaltung; offizielle Signierschlüssel, Erstanbieter-Datenkatalog und veröffentlichte Datenpakete fehlen; Spezifikation: [DATABASE_ROADMAP.md](docs/DATABASE_ROADMAP.md))
+- [ ] 0.6.5 Open Chess Database & Package Management (**Grundlage veröffentlicht** als [v0.6.5](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.5), GitHub Actions Run [50447465091](https://github.com/sf1976/ZelyraChess/actions/runs/50447465091) vollständig erfolgreich): Quellenregister, Datenlizenzen, signiertes Paketformat, Offlineinstallation, optionale Kataloge, SHA-256-geprüfter Download, lokale Versionen und Rollback sind vorhanden. Issue #5 bleibt offen: Publisher-Schlüsselverwaltung für Erstanbieter, öffentlicher Datenkatalog, mindestens ein verteilbares CC0-Datenpaket und echter HTTPS-Katalog-Ende-zu-Ende-Test fehlen. Spezifikation: [DATABASE_ROADMAP.md](docs/DATABASE_ROADMAP.md))
 
 **Release-Gate:** Build und relevante Funktionstests; Abbruch und Wiederanlauf; keine stillen Datenverluste; Treffer gegen Referenzsuche prüfen. Formale Performance- und Hardwarevergleiche sind kein Gate dieses Releases und werden unter Post-3.0 kontrolliert nachgeholt.
 
@@ -102,10 +102,11 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 
 **Abhängigkeiten:** 0.6.
 
-- [ ] 0.7.0 ECO-Klassifikation und Transpositionen
+- [ ] 0.7.0 ECO-Klassifikation und Transpositionen (in Arbeit, [Issue #8](https://github.com/sf1976/ZelyraChess/issues/8))
 - [ ] 0.7.1 Eröffnungsbaum, Polyglot lesen/schreiben, Statistiken
 - [ ] 0.7.2 Repertoires, Lückenanalyse, Gegnervorbereitung
 - [ ] 0.7.3 Syzygy lokal, WDL/DTZ, 50-Züge-Kontext, optimale Züge
+- [ ] 0.7.4 lokaler GitHub-Updater für stabile Tags, Buildprüfung, benutzerspezifische Installation und Rollback
 
 **Release-Gate:** Polyglot-Hash-Testvektoren; statistische Summen korrekt; Syzygy-Ergebnisse gegen Referenz prüfen; fehlende Dateien sauber behandeln.
 

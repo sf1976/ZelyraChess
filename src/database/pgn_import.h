@@ -1,12 +1,14 @@
 #pragma once
 
 #include "database/database.h"
+#include "core/chess/position.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -19,6 +21,11 @@ struct PgnImportOptions {
     // Called at safe points between input lines. Return true to roll back the
     // active batch and stop; previously committed batches remain durable.
     std::function<bool(std::size_t gamesSeen)> shouldCancel;
+    // Optional source for inferring missing/invalid ECO tags. A supplied valid
+    // PGN ECO tag always takes precedence. The callback runs on the import
+    // worker and must not access GUI objects.
+    std::function<std::optional<std::string>(const chess::Position&,
+                                             std::span<const chess::Move>)> classifyEco;
 };
 
 struct PgnImportError {
@@ -33,6 +40,7 @@ struct PgnImportReport {
     std::size_t duplicates = 0;
     std::size_t gamesRejected = 0;
     std::size_t fingerprintCollisions = 0;
+    std::size_t gamesClassifiedEco = 0;
     std::size_t omittedErrors = 0;
     std::size_t maximumBufferedGameBytes = 0;
     bool cancelled = false;

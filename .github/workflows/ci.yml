@@ -56,6 +56,10 @@ jobs:
         run: |
           set -euo pipefail
           version="v${RELEASE_REF#release/v}"
-          gh release create "$version" --target "$GITHUB_SHA" \
-            --title "ZelyraChess $version" \
-            --notes-file "docs/releases/$version.md"
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "Release $version already exists; no second release will be created."
+          else
+            gh release create "$version" --target "$GITHUB_SHA" \
+              --title "ZelyraChess $version" \
+              --notes-file "docs/releases/$version.md"
+          fi

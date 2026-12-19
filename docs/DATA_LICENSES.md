@@ -25,6 +25,8 @@ Eine Lizenz des Codes, der den Datensatz herunterlädt oder analysiert, beantwor
 - Lichess Broadcasts: CC BY-SA 4.0, auf derselben offiziellen Seite getrennt angegeben.
 - Lichess Opening Names: Fakten-Datensatz gemeinfrei; soweit Schutz besteht, CC0 1.0 ([offizielles Repository](https://github.com/lichess-org/chess-openings/blob/master/README.md)).
 
+Das Opening Core enthält die fünf unveränderten Lichess-TSV-Dateien vom Commit `48a8c0e733facfdc9a3723fe882e51ec28014074`. Abrufdatum, Bytezahlen und SHA-256-Prüfsummen sind in [`resources/openings/lichess/manifest.json`](../resources/openings/lichess/manifest.json) dokumentiert; der offizielle CC0-Rechtstext liegt daneben. Der Build und das Programm benötigen keinen Netzwerkzugriff.
+
 Diese Einträge bestätigen die Upstream-Angabe, ersetzen keine Prüfung eines konkreten Pakets oder einer spezifischen rechtlichen Fragestellung.
 
 **Implementierungsstatus:** Der Paketkern prüft Manifestquelle und Datenlizenz gegen `config/data-sources.json`, weist nicht freigegebene bzw. bedingte Quellen ab und prüft tatsächliche Payload-SHA-256-Werte beim Lesen eines lokalen ZIP-Pakets. SPDX-Syntaxprüfung ist keine vollständige SPDX-Registry-Prüfung. Es existiert noch kein freigegebenes Datenpaket mit gepinnter Upstream-Version; Archivextraktion und Installation fehlen.

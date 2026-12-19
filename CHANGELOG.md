@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Roadmap-Audit: abgeschlossene Punkte 0.1.0–0.6.5 als verifiziert markiert; nicht umgesetzte Erweiterungen in zukünftige Releases verschoben. Veraltete GitHub-Issues #1, #2, #5 und #8 geschlossen; der verbleibende Datenpaket-Umfang ist als ZC-0.7.9 / Issue #16 offen.
+
 ## [0.7.1] - 2026-12-19
 
 - **Polyglot-Eröffnungsbücher:** Qt-freier ZelyraChess-Opening-Kern liest/schreibt Standard-Polyglot-Dateien, prüft Layout/Sortierung/Größenlimit und gibt nur legale Buchzüge aus. Hashing und Zugcodierung bestehen offizielle Polyglot-Referenzvektoren; Chess960 wird klar zurückgewiesen.

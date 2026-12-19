@@ -5,7 +5,7 @@ Diese Roadmap ordnet den erweiterten Wunschkatalog des Projektverantwortlichen i
 ## 1. Erweiterte Schachanalyse
 
 - **0.5:** vorhandene Multi-Engine-, MultiPV-, WDL-, Graph-, Partieanalyse-, Fehlerklassifikations-, Cache- und fortsetzbare Queue-Grundlagen weiterführen.
-- **0.5.5–0.5.7:** ausgewählte Abschnitte/Züge, Zug-Ausschlüsse, Shootout, kritische Stellungen, Matt-/Drohungssuche, Engine-Gegenprüfung und nachvollziehbare Konsensanzeige. Kein einzelner Konsenswert darf abweichende Engine-Urteile verdecken.
+- **1.4.4–1.5.6:** ausgewählte Abschnitte/Züge, Zug-Ausschlüsse, Shootout, kritische Stellungen, Matt-/Drohungssuche, Engine-Gegenprüfung und nachvollziehbare Konsensanzeige. Kein einzelner Konsenswert darf abweichende Engine-Urteile verdecken.
 - **0.9–1.5:** taktische und strategische Fehlermotive, verpasste Gewinne/Mattkombinationen, menschliche gegen Engine-Züge, Prozent-WDL und verständliche Stellungsprofile; Bewertungsunsicherheit und Suchbudget sichtbar machen.
 - **1.5:** Stellungsmerkmale und Visualisierung von Aktivität, Bauernstruktur, Königssicherheit, kontrollierten/gefährdeten Feldern und Angriff/Verteidigung; Heatmaps nur bei erklärbarer Datenherkunft.
 - **1.6–1.7:** verteilte Analyse auf mehreren Rechnern mit Jobs, Ressourcenplan, Wiederaufnahme und authentifizierter verschlüsselter Verbindung.
@@ -29,7 +29,7 @@ Diese Roadmap ordnet den erweiterten Wunschkatalog des Projektverantwortlichen i
 ## 4. Professionelle Schachdatenbank
 
 - **0.6:** SQLite, mehrere Datenbanken, PGN-Import/-Export, Metadatenfilter, Stellungssuche, Batchanalyse, Dubletten, Backups und versionierte Schema-Upgrades.
-- **0.6.6/1.x:** EPD, Volltext, Spieler-/Turnierstatistik, automatische ECO-Zuordnung, Namen-Normalisierung mit Korrekturvorschau, Datenbankzusammenführung, Hintergrundindex und Fehlerprotokoll.
+- **1.0.6/1.x:** EPD, Volltext, Spieler-/Turnierstatistik, automatische ECO-Zuordnung, Namen-Normalisierung mit Korrekturvorschau, Datenbankzusammenführung, Hintergrundindex und Fehlerprotokoll.
 - **1.2:** Komprimierung, schnellere Indizes und datenbankübergreifende Suche auf realen Profilen.
 - **2.1–2.2:** Millionen- bis Großdatenbank-Workflows, Ähnlichkeits-, Bauernstruktur-, Manöver- und Taktikmotifsuche, Datenbereinigung und historische Elo-Verläufe.
 - PostgreSQL/MariaDB werden erst nach reproduzierbarem Benchmark und konkretem Mehrbenutzerbedarf ergänzt; SQLite bleibt Standard für lokale Offline-Nutzung. Verschlüsselung, Porträts und automatische Aktualisierung benötigen klare Schlüssel-/Datenquellenregeln und explizite Einstellungen.
@@ -114,7 +114,7 @@ Diese Roadmap ordnet den erweiterten Wunschkatalog des Projektverantwortlichen i
 
 ## 15. Export und Veröffentlichung
 
-- **0.4/0.6:** PGN und FEN; **0.6.6/1.x:** EPD und CSV.
+- **0.4/0.6:** PGN und FEN; **1.0.6/1.x:** EPD und CSV.
 - **1.x–2.x:** JSON, HTML, SVG/PNG, druckbare Partie-/Trainingsberichte und Diagramme; Austauschdaten erhalten versionierte, dokumentierte Schemata.
 - **2.x–3.0:** PDF/LaTeX/Markdown, interaktive HTML-Bretter, Repertoire-/Buch-/Turnierberichte und QR-Codes für Stellungen.
 - GIF/MP4-Partieanimation und Buchgenerator erst nach stabilen Exportvorlagen und reproduzierbarer visueller Ausgabe; keine Assets ohne Lizenznachweis.
@@ -164,7 +164,7 @@ Die folgenden Arbeitsspuren erhalten bei konkurrierenden Features Vorrang, weil 
 
 ### 20. Intelligente Analyseverfahren — 0.5, 1.5–1.7
 
-0.5.5–0.5.7 ergänzen Abschnittsprofile, Fehlersuche und Gegenprüfung. 1.5 ordnet Wendepunkte, einzige Gewinn-/Remiszüge, erzwungene Linien, Opfer, Dauerschach und Phasenwechsel anhand legaler Varianten und Stellungsmerkmale ein. Festungen, prophylaktische/stille Züge, praktische Spielbarkeit, Fehlertoleranz und Horizont-Effekte erhalten Konfidenz/Unsicherheit statt pauschaler Gewissheit. Automatische Vertiefung bei instabiler oder widersprüchlicher Bewertung, Prioritäten und reproduzierbare Profile werden in 1.5–1.7 umgesetzt; Engine-Version, Netz, Optionen, Buch-/Tablebase-Nutzung, Limits und Hardwarekontext werden als Provenienz gespeichert.
+1.4.4–1.5.6 ergänzen Abschnittsprofile, Fehlersuche und Gegenprüfung. 1.5 ordnet Wendepunkte, einzige Gewinn-/Remiszüge, erzwungene Linien, Opfer, Dauerschach und Phasenwechsel anhand legaler Varianten und Stellungsmerkmale ein. Festungen, prophylaktische/stille Züge, praktische Spielbarkeit, Fehlertoleranz und Horizont-Effekte erhalten Konfidenz/Unsicherheit statt pauschaler Gewissheit. Automatische Vertiefung bei instabiler oder widersprüchlicher Bewertung, Prioritäten und reproduzierbare Profile werden in 1.5–1.7 umgesetzt; Engine-Version, Netz, Optionen, Buch-/Tablebase-Nutzung, Limits und Hardwarekontext werden als Provenienz gespeichert.
 
 ### 21. Persönliche Schachbibliothek — 1.4, 2.4–3.0
 

@@ -8,6 +8,7 @@
 #include <cmath>
 #include <fstream>
 #include <limits>
+#include <unordered_map>
 
 namespace zelyrachess::opening {
 namespace {
@@ -87,25 +88,6 @@ std::optional<std::uint16_t> encodeLegalMove(const chess::Position& position, co
     }
     return static_cast<std::uint16_t>((to % 8) | ((to / 8) << 3) |
         ((move.from % 8) << 6) | ((move.from / 8) << 9) | (promotion << 12));
-}
-
-std::optional<chess::Move> decodeMove(std::uint16_t raw, const chess::Position& position) {
-    if (raw == 0) return std::nullopt;
-    const int to = ((raw >> 3) & 7) * 8 + (raw & 7);
-    const int from = ((raw >> 9) & 7) * 8 + ((raw >> 6) & 7);
-    const unsigned promotionCode = (raw >> 12) & 7;
-    if (promotionCode > 4) return std::nullopt;
-    constexpr std::array<char, 5> promotions{0, 'n', 'b', 'r', 'q'};
-    const char promotion = promotions[promotionCode];
-    for (const auto& move : position.legalMoves()) {
-        if (move.from != from || move.promotion != promotion) continue;
-        if (move.castle) {
-            if (const auto rook = position.castlingRookFrom(move); rook && *rook == to) return move;
-        } else if (move.to == to) {
-            return move;
-        }
-    }
-    return std::nullopt;
 }
 
 } // namespace
@@ -228,10 +210,14 @@ std::vector<std::pair<chess::Move, PolyglotEntry>> PolyglotBook::legalMoves(
     const chess::Position& position) const {
     const auto key = hash(position);
     if (!key) return {};
+    std::unordered_map<std::uint16_t, chess::Move> legalByEncoding;
+    for (const auto& move : position.legalMoves()) {
+        if (const auto encoded = encodeLegalMove(position, move)) legalByEncoding.emplace(*encoded, move);
+    }
     std::vector<std::pair<chess::Move, PolyglotEntry>> result;
     for (const auto& entry : lookup(*key)) {
-        const auto move = decodeMove(entry.move, position);
-        if (move) result.emplace_back(*move, entry);
+        const auto move = legalByEncoding.find(entry.move);
+        if (move != legalByEncoding.end()) result.emplace_back(move->second, entry);
     }
     return result;
 }

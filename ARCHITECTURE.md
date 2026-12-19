@@ -22,6 +22,8 @@ Der ThemeController verwaltet Anwendungspaletten und speichert die Auswahl in QS
 
 Der lineare Game-Verlauf speichert Position und zugehörigen letzten Zug gemeinsam als Zustand. Die UI leitet daraus die Brettmarkierung ab; der Zustand bleibt ein vorläufiger linearer Verlauf, kein Variantenbaum.
 
+Das optionale „Partie teilen“ serialisiert den Game-Variantenbaum über `core/notation/game_pgn::formatGamePgn` und anschließend ausschließlich über den bestehenden `formatPgn`-Serializer. `services/pgn_share_protocol` baut den JSON-Umschlag, begrenzt die vollständige Anfrage auf 32 KiB und wertet die API-Antwort aus; `GameWindow` sendet sie nach öffentlicher Einwilligung asynchron mit Qt Network. Redirects werden nicht automatisch verfolgt, Viewer-Links werden auf HTTPS und `zelyra.eu` begrenzt. Das aktuelle Game-Modell enthält noch keine Partiekommentare oder benutzerdefinierten PGN-Tags.
+
 Das Fenster prüft beim Schließen und bei neuer Partie, ob ungespeicherte Änderungen verworfen würden. `SessionStore` sichert jeden Partietab atomar im Qt-unabhängigen Sitzungsformat. V4 speichert Variantenbaum, gewählten Knoten, Ergebnisse und Schachvariante; V1–V3 bleiben lesbar. Geordnete Hintergrundaufgaben verarbeiten Laden, Rekonstruktion, Serialisierung und Datei-I/O. Beschädigte Sicherungen bleiben erhalten. Dies ersetzt keine PGN-Dateiverwaltung oder SQLite-Datenbank.
 
 Das Brett kann mit einer vorgegebenen Position konstruiert werden; GUI-Sonderfalltests verwenden dies für kontrollierte Stellungen. Die Anwendung startet weiterhin mit der Standardstellung.

@@ -60,9 +60,11 @@ int main(int argc,char** argv) {
                 else std::cout<<"bestmove e2e4\n";
                 std::cout<<std::flush;
             }
-            else if(mode=="match" || mode=="match-pause") {
+            else if(mode=="match" || mode=="match-pause" || mode=="match-speed") {
                 if(mode=="match-pause" && positionCommand.find(" moves e2e4 e7e5")!=std::string::npos)
                     std::cout<<"info string waiting for match cancellation\n"<<std::flush;
+                else if(mode=="match-speed" && positionCommand.find(" moves e2e4 e7e5")!=std::string::npos)
+                    std::cout<<"bestmove d2d4\n"<<std::flush;
                 else if(positionCommand.find(" moves e2e4")!=std::string::npos)
                     std::cout<<"bestmove e7e5\n"<<std::flush;
                 else std::cout<<"bestmove e2e4\n"<<std::flush;

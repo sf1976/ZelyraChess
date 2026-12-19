@@ -108,6 +108,10 @@ private:
 
             QLabel#newGameTitle { color: %1; font-size: 22pt; font-weight: 800; padding: 1px 0; }
             QLabel#newGameSubtitle { color: %10; font-size: 10.5pt; }
+            QToolButton#positionAnalysisSectionHeader, QToolButton#gameAnalysisSectionHeader { background: transparent; color: %13; border: 0; border-radius: 7px; padding: 6px 8px; text-align: left; font-size: 10pt; font-weight: 800; }
+            QToolButton#positionAnalysisSectionHeader:hover, QToolButton#gameAnalysisSectionHeader:hover { background: %5; }
+            QToolButton#positionAnalysisSectionHeader:focus, QToolButton#gameAnalysisSectionHeader:focus { border: 2px solid %13; }
+            QGroupBox#engineActionGroup, QGroupBox#gameAnalysisGroup { margin-top: 2px; padding: 8px; }
             QFrame#newGameModeCard { background: %3; border: 1px solid %4; border-radius: 12px; }
             QFrame#newGameModeCard[selected="true"] { background: %8; border: 2px solid %13; }
             QFrame#newGameModeCard QToolButton#gameModeChoice { text-align: left; font-size: 10.5pt; font-weight: 750; padding: 8px; }

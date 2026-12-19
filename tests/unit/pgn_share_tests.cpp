@@ -1,0 +1,108 @@
+#include "core/chess/position.h"
+#include "core/game/game.h"
+#include "core/notation/game_pgn.h"
+#include "core/notation/pgn.h"
+#include "core/notation/uci.h"
+#include "services/pgn_share_protocol.h"
+
+#include <QCoreApplication>
+#include <QEventLoop>
+#include <QNetworkAccessManager>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QTimer>
+
+#include <iostream>
+
+using namespace zelyrachess;
+
+int main(int argc, char** argv) {
+    QCoreApplication app(argc, argv);
+    auto initial = chess::Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    if (!initial) return 1;
+    game::Game game(*initial);
+    const auto e4 = *notation::parseUci(game.position(), "e2e4");
+    if (!game.play(e4)) return 2;
+    const auto e5Node = game.currentNodeId();
+    const auto e5 = *notation::parseUci(game.position(), "e7e5");
+    if (!game.play(e5)) return 3;
+    if (!game.selectNode(e5Node)) return 4;
+    const auto c5 = *notation::parseUci(game.position(), "c7c5");
+    if (!game.play(c5)) return 5;
+    const auto pgn = notation::formatGamePgn(game);
+    if (!pgn || pgn->find("(1... c5 )") == std::string::npos || pgn->find("[Result \"*\"]") == std::string::npos || pgn->find("[White \"?\"]") == std::string::npos) {
+        std::cerr << (pgn ? *pgn : "game serialization failed") << '\n'; return 6;
+    }
+    const auto roundTrip = notation::parsePgn(*pgn);
+    if (!roundTrip || roundTrip.game->mainline.plies[1].variations.size() != 1) { if (roundTrip.error) std::cerr << roundTrip.error->message << "\n"; return 7; }
+
+    const QByteArray encoded = QByteArray::fromStdString(*pgn);
+    const auto request = services::pgnShareRequestBody(encoded);
+    if (!request) return 8;
+    QJsonParseError jsonError;
+    const auto payload = QJsonDocument::fromJson(*request, &jsonError);
+    if (jsonError.error != QJsonParseError::NoError || !payload.isObject() ||
+        payload.object().keys() != QStringList{QStringLiteral("pgn")} ||
+        payload.object().value(QStringLiteral("pgn")).toString().toUtf8() != encoded) return 9;
+    if (services::pgnShareRequestBody(QByteArray(services::kPgnShareMaxBytes + 1, 'x'))) return 10;
+    if (services::pgnShareRequestBody(QByteArray(services::kPgnShareMaxBytes, 'x'))) return 11;
+    if (!services::pgnShareRequestBody(QByteArray(services::kPgnShareMaxBytes - 128, 'x'))) return 20;
+
+    auto response = services::parsePgnShareResponse(201,
+        R"({"viewer_url":"https://zelyra.eu/pgn/AbCdEf"})");
+    if (response.status != services::PgnShareResponse::Status::Success) return 12;
+    if (services::parsePgnShareResponse(422, "{}").status != services::PgnShareResponse::Status::InvalidPgn) return 13;
+    if (services::parsePgnShareResponse(429, "{}").status != services::PgnShareResponse::Status::RateLimited) return 14;
+    if (services::parsePgnShareResponse(0, {}, true).status != services::PgnShareResponse::Status::NetworkError) return 15;
+    if (services::parsePgnShareResponse(200, "not json").status != services::PgnShareResponse::Status::InvalidResponse) return 16;
+    if (services::parsePgnShareResponse(200, R"({"viewer_url":"http://evil.example/"})").status != services::PgnShareResponse::Status::InvalidResponse) return 17;
+    if (services::parsePgnShareResponse(200, R"({"viewer_url":"https://evil.zelyra.eu/path"})").status != services::PgnShareResponse::Status::InvalidResponse) return 18;
+    if (services::parsePgnShareResponse(200, "{}", false, true).status != services::PgnShareResponse::Status::TooLarge) return 19;
+
+    QTcpServer server;
+    if (!server.listen(QHostAddress::LocalHost)) return 21;
+    QByteArray received;
+    bool requestValidated = false;
+    QObject::connect(&server, &QTcpServer::newConnection, &app, [&] {
+        auto* socket = server.nextPendingConnection();
+        QObject::connect(socket, &QTcpSocket::readyRead, socket, [&, socket] {
+            received += socket->readAll();
+            const auto headerEnd = received.indexOf("\r\n\r\n");
+            if (headerEnd < 0) return;
+            const auto header = received.left(headerEnd).toLower();
+            const auto lengthStart = header.indexOf("content-length: ");
+            if (lengthStart < 0) return;
+            const auto lengthEnd = header.indexOf("\r\n", lengthStart);
+            bool ok = false;
+            const auto contentLength = header.mid(lengthStart + 16,
+                (lengthEnd < 0 ? header.size() : lengthEnd) - lengthStart - 16).toInt(&ok);
+            if (!ok || received.size() < headerEnd + 4 + contentLength) return;
+            const auto requestHeader = received.left(headerEnd);
+            const auto requestBody = received.mid(headerEnd + 4, contentLength);
+            QJsonParseError parseError;
+            const auto requestJson = QJsonDocument::fromJson(requestBody, &parseError);
+            requestValidated = parseError.error == QJsonParseError::NoError && requestJson.isObject() &&
+                requestJson.object().keys() == QStringList{QStringLiteral("pgn")} &&
+                requestJson.object().value(QStringLiteral("pgn")).toString().toUtf8() == encoded &&
+                requestHeader.toLower().startsWith("post /pgn-api/games http/1.1") &&
+                requestHeader.toLower().contains("content-type: application/json");
+            const QByteArray responseBody = R"({"viewer_url":"https://zelyra.eu/pgn/test-link"})";
+            socket->write("HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: " +
+                QByteArray::number(responseBody.size()) + "\r\nConnection: close\r\n\r\n" + responseBody);
+            socket->flush();
+        });
+    });
+    QNetworkAccessManager manager;
+    QEventLoop loop;
+    auto* reply = services::postPgnShare(manager, encoded,
+        QUrl(QStringLiteral("http://127.0.0.1:%1/pgn-api/games").arg(server.serverPort())));
+    if (!reply) return 22;
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    QTimer::singleShot(5000, &loop, &QEventLoop::quit);
+    loop.exec();
+    if (!reply->isFinished() || reply->error() != QNetworkReply::NoError || !requestValidated) return 23;
+    const auto networkResponse = services::parsePgnShareResponse(
+        reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(), reply->readAll());
+    if (networkResponse.status != services::PgnShareResponse::Status::Success) return 24;
+    return 0;
+}

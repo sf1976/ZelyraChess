@@ -15,6 +15,8 @@
 #include "analysis/move_quality.h"
 #include "analysis/opponent_preparation.h"
 #include "core/notation/uci.h"
+#include "core/notation/game_pgn.h"
+#include "services/pgn_share_protocol.h"
 #include "core/game/time_control.h"
 #include "packages/package_store.h"
 #include "packages/package_trust_store.h"
@@ -34,9 +36,12 @@
 #include <QProcess>
 #include <QPlainTextEdit>
 #include <QDialogButtonBox>
+#include <QDesktopServices>
+#include <QClipboard>
 #include <QVBoxLayout>
 #include <QTextCursor>
 #include <QTimer>
+#include <QKeyEvent>
 #include <QCoreApplication>
 #include <QCloseEvent>
 #include <QDockWidget>
@@ -50,6 +55,10 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStyle>
+#include <QStyleOptionViewItem>
+#include <QStyledItemDelegate>
+#include <QPainter>
+#include <QIcon>
 #include <QToolBar>
 #include <QFileDialog>
 #include <QFile>
@@ -58,7 +67,6 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QDialog>
-#include <QDialogButtonBox>
 #include <QButtonGroup>
 #include <QFrame>
 #include <QGroupBox>
@@ -80,7 +88,6 @@
 #include <span>
 #include <QTabWidget>
 #include <QTabBar>
-#include <QClipboard>
 #include <QScrollArea>
 #include <QProgressDialog>
 #include <QSlider>
@@ -89,9 +96,9 @@
 #include <QHeaderView>
 #include <QTextEdit>
 #include <QRandomGenerator>
-#include <QTextEdit>
 #include <utility>
 #include <array>
+#include <cctype>
 #include <algorithm>
 #include <chrono>
 #include <functional>
@@ -107,6 +114,7 @@
 class VariationTreeWidget : public QTreeWidget {
 public:
     using ReorderHandler = std::function<void()>;
+    using NavigationHandler = std::function<void(int)>;
     explicit VariationTreeWidget(QWidget* parent = nullptr) : QTreeWidget(parent) {
         setDragEnabled(true);
         setAcceptDrops(true);
@@ -115,13 +123,77 @@ public:
         setDefaultDropAction(Qt::MoveAction);
     }
     void setReorderHandler(ReorderHandler handler) { reorderHandler_ = std::move(handler); }
+    void setNavigationHandler(NavigationHandler handler) { navigationHandler_ = std::move(handler); }
 protected:
+    void keyPressEvent(QKeyEvent* event) override {
+        if (navigationHandler_ && (event->key() == Qt::Key_Left || event->key() == Qt::Key_Right)) {
+            navigationHandler_(event->key() == Qt::Key_Left ? -1 : 1);
+            event->accept();
+            return;
+        }
+        QTreeWidget::keyPressEvent(event);
+    }
     void dropEvent(QDropEvent* event) override {
         QTreeWidget::dropEvent(event);
         if (reorderHandler_) reorderHandler_();
     }
 private:
     ReorderHandler reorderHandler_;
+    NavigationHandler navigationHandler_;
+};
+
+class MoveFigurineDelegate : public QStyledItemDelegate {
+public:
+    static constexpr int FigurineRole = Qt::UserRole + 1;
+
+    explicit MoveFigurineDelegate(QObject* parent = nullptr) : QStyledItemDelegate(parent) {
+        for (const char piece : std::string_view("KQRBNPkqrbnp")) {
+            const bool white = piece >= 'A' && piece <= 'Z';
+            const char type = static_cast<char>(std::toupper(static_cast<unsigned char>(piece)));
+            icons_.emplace(piece, QIcon(QStringLiteral(":/zelyrachess/pieces/%1%2.svg")
+                .arg(white ? QStringLiteral("w") : QStringLiteral("b"), QChar::fromLatin1(type))));
+        }
+    }
+
+    void paint(QPainter* painter, const QStyleOptionViewItem& source, const QModelIndex& index) const override {
+        const auto pieceValue = index.data(FigurineRole);
+        const auto icon = icons_.find(static_cast<char>(pieceValue.toInt()));
+        if (!pieceValue.isValid() || icon == icons_.end()) {
+            QStyledItemDelegate::paint(painter, source, index);
+            return;
+        }
+
+        QStyleOptionViewItem option(source);
+        initStyleOption(&option, index);
+        QRect textRect = option.widget
+            ? option.widget->style()->subElementRect(QStyle::SE_ItemViewItemText, &option, option.widget)
+            : option.rect.adjusted(6, 0, -6, 0);
+        const int iconSide = std::min(22, std::max(14, textRect.height() - 4));
+        constexpr int gap = 5;
+        const QFontMetrics metrics(option.font);
+        const int textWidth = metrics.horizontalAdvance(option.text);
+        if (textWidth + gap + iconSide > textRect.width()) {
+            QStyledItemDelegate::paint(painter, source, index);
+            return;
+        }
+
+        QStyleOptionViewItem background(option);
+        background.text.clear();
+        QStyledItemDelegate::paint(painter, background, index);
+        painter->save();
+        painter->setFont(option.font);
+        const bool selected = option.state.testFlag(QStyle::State_Selected);
+        painter->setPen(option.palette.color(QPalette::Active, selected ? QPalette::HighlightedText : QPalette::Text));
+        painter->drawText(QRect(textRect.left(), textRect.top(), textWidth + 2, textRect.height()),
+                          Qt::AlignLeft | Qt::AlignVCenter, option.text);
+        const QRect iconRect(textRect.left() + textWidth + gap,
+                             textRect.center().y() - iconSide / 2, iconSide, iconSide);
+        icon->second.paint(painter, iconRect, Qt::AlignCenter, QIcon::Normal, QIcon::Off);
+        painter->restore();
+    }
+
+private:
+    std::map<char, QIcon> icons_;
 };
 
 class GameWindow : public QMainWindow {
@@ -139,7 +211,11 @@ public:
         if (settings_) {
             databaseCatalog_ = settings_->value(QStringLiteral("database/catalog")).toStringList();
             selectedDatabasePath_ = settings_->value(QStringLiteral("database/selectedPath")).toString();
+            engineMatchDelayMs_ = settings_->value(QStringLiteral("game/engine_match_move_delay_ms_v1"), 1000).toInt();
         }
+        if (engineMatchDelayMs_ != 0 && engineMatchDelayMs_ != 250 && engineMatchDelayMs_ != 500 &&
+            engineMatchDelayMs_ != 1000 && engineMatchDelayMs_ != 2000 && engineMatchDelayMs_ != 5000)
+            engineMatchDelayMs_ = 1000;
         tabs_ = new QTabWidget(this);
         tabs_->setObjectName("gameTabs");
         tabs_->setTabsClosable(true);
@@ -186,10 +262,14 @@ public:
         moves_->setIndentation(0);
         moves_->setRootIsDecorated(false);
         moves_->setAlternatingRowColors(true);
-        moves_->setUniformRowHeights(true);
-        moves_->setSelectionBehavior(QAbstractItemView::SelectRows);
+        // The start marker reserves a viewport-height tail so any selected move can scroll to the top.
+        moves_->setUniformRowHeights(false);
+        moves_->setSelectionBehavior(QAbstractItemView::SelectItems);
+        moves_->setStyleSheet(QStringLiteral("QTreeWidget::item:selected { background-color: #247a63; color: #ffffff; border-radius: 4px; }"));
         moves_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
         moves_->setSelectionMode(QAbstractItemView::SingleSelection);
+        moves_->setItemDelegateForColumn(1, new MoveFigurineDelegate(moves_));
+        moves_->setItemDelegateForColumn(2, new MoveFigurineDelegate(moves_));
         QObject::connect(moves_->selectionModel(), &QItemSelectionModel::currentChanged, this,
             [this](const QModelIndex& current, const QModelIndex&) {
             if (!current.isValid() || rebuildingMoves_) return;
@@ -205,6 +285,16 @@ public:
             });
         });
         moves_->setReorderHandler([this] { applyVariationOrder(); });
+        moves_->setNavigationHandler([this](int direction) {
+            if (!board_ || mode_ == Mode::EngineMatch || (mode_ == Mode::Engine && engine_.isSearching())) return;
+            const auto node = board_->game().currentNodeId();
+            if (direction < 0) {
+                if (const auto parent = board_->game().parentOf(node)) (void)board_->selectGameNode(*parent);
+            } else {
+                const auto children = board_->game().childrenOf(node);
+                if (!children.empty()) (void)board_->selectGameNode(children.front());
+            }
+        });
         dock_->setWidget(moves_);
         addDockWidget(Qt::RightDockWidgetArea, dock_);
 
@@ -249,6 +339,7 @@ public:
         engineOutputDock_->setWidget(engineOutput_);
         auto* engineControls = engineControlGroup_ = new QGroupBox(QWidget::tr("Position analysis"), enginePanel);
         engineControls->setObjectName("engineActionGroup");
+        engineControls->setTitle(QString{});
         auto* controlsLayout = new QGridLayout(engineControls);
         engineActionsLayout_ = controlsLayout;
         controlsLayout->setObjectName(QStringLiteral("engineActionsLayout"));
@@ -282,6 +373,7 @@ public:
         controlsLayout->addWidget(stopEngine_, 1, 2);
         auto* analysisControls = gameAnalysisGroup_ = new QGroupBox(QWidget::tr("Game analysis"), enginePanel);
         analysisControls->setObjectName("gameAnalysisGroup");
+        analysisControls->setTitle(QString{});
         auto* analysisControlsLayout = new QGridLayout(analysisControls);
         analysisActionsLayout_ = analysisControlsLayout;
         analysisControlsLayout->setObjectName(QStringLiteral("analysisActionsLayout"));
@@ -344,10 +436,45 @@ public:
         }
         engineLayout->addWidget(engineStatus_); engineLayout->addWidget(engineScore_); engineLayout->addWidget(enginePv_);
         engineLayout->addWidget(tablebaseStatus_);
+        const auto makeAnalysisHeader = [enginePanel](const QString& name, const QString& title) {
+            auto* header = new QToolButton(enginePanel);
+            header->setObjectName(name);
+            header->setText(title);
+            header->setAccessibleName(title);
+            header->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+            header->setArrowType(Qt::DownArrow);
+            header->setCheckable(true);
+            header->setMinimumHeight(38);
+            header->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            return header;
+        };
+        positionAnalysisHeader_ = makeAnalysisHeader(QStringLiteral("positionAnalysisSectionHeader"), QWidget::tr("Position analysis"));
+        gameAnalysisHeader_ = makeAnalysisHeader(QStringLiteral("gameAnalysisSectionHeader"), QWidget::tr("Game analysis"));
+        engineLayout->addWidget(positionAnalysisHeader_);
         engineLayout->addWidget(engineControls);
+        engineLayout->addWidget(gameAnalysisHeader_);
         engineLayout->addWidget(analysisControls);
         engineLayout->addWidget(evaluationGraph_);
         engineLayout->addWidget(analysisTree_);
+        const auto configureAnalysisSection = [this](QToolButton* header, QGroupBox* section, bool defaultExpanded, const QString& settingKey) {
+            header->setToolTip(QObject::tr("Click to show or hide this group."));
+            const bool expanded = settings_ ? settings_->value(settingKey, defaultExpanded).toBool() : defaultExpanded;
+            header->setChecked(expanded);
+            header->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
+            section->setVisible(expanded);
+            const auto updateSection = [this, header, section, settingKey](bool visible) {
+                header->setArrowType(visible ? Qt::DownArrow : Qt::RightArrow);
+                section->setVisible(visible);
+                if (settings_) settings_->setValue(settingKey, visible);
+                section->updateGeometry();
+                QTimer::singleShot(0, this, [this] { reflowEngineActions(); });
+            };
+            QObject::connect(header, &QToolButton::toggled, this, [updateSection](bool visible) {
+                updateSection(visible);
+            });
+        };
+        configureAnalysisSection(positionAnalysisHeader_, engineControls, true, QStringLiteral("ui/engine_position_analysis_expanded_v1"));
+        configureAnalysisSection(gameAnalysisHeader_, analysisControls, false, QStringLiteral("ui/engine_game_analysis_expanded_v1"));
         auto* engineScroll = new QScrollArea(engineDock_);
         engineScroll->setWidgetResizable(true);
         engineScroll->setFrameShape(QFrame::NoFrame);
@@ -670,6 +797,8 @@ public:
             if (pendingEngineMatchStart_ && !closeApproved_) startPendingEngineMatchProcesses();
             else if (closeApproved_) QTimer::singleShot(0, this, [this] { close(); });
         });
+        engineMatchTurnTimer_.setSingleShot(true);
+        QObject::connect(&engineMatchTurnTimer_, &QTimer::timeout, this, [this] { startEngineMatchTurn(); });
 
         gameMenu_ = menuBar()->addMenu(QObject::tr("Game"));
         newGame_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_FileIcon), QObject::tr("New game"));
@@ -701,6 +830,8 @@ public:
         editPosition_ = gameMenu_->addAction(QWidget::tr("Edit position…"));
         editPosition_->setObjectName("actionEditPosition");
         QObject::connect(editPosition_, &QAction::triggered, this, [this] { editPosition(); });
+        shareGame_ = gameMenu_->addAction(QObject::tr("Share game…"), this, [this] { shareCurrentGame(); });
+        shareGame_->setObjectName("actionShareGame");
         copyFen_ = gameMenu_->addAction(QWidget::tr("Copy FEN"));
         copyFen_->setObjectName("actionCopyFen");
         copyFen_->setObjectName("actionCopyFen");
@@ -771,6 +902,57 @@ public:
         toolbar_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         toolbar_->addAction(newGame_); toolbar_->addAction(undo_); toolbar_->addAction(redo_);
         toolbar_->addSeparator(); toolbar_->addAction(flip_);
+        viewMenu_->addSeparator();
+        moveHistoryVisibilityAction_ = new QAction(QObject::tr("Move history"), this);
+        moveHistoryVisibilityAction_->setObjectName(QStringLiteral("actionToggleMoveHistoryDock"));
+        moveHistoryVisibilityAction_->setCheckable(true);
+        moveHistoryVisibilityAction_->setChecked(dock_->isVisible());
+        QObject::connect(moveHistoryVisibilityAction_, &QAction::toggled, dock_, &QDockWidget::setVisible);
+        QObject::connect(dock_, &QDockWidget::visibilityChanged, moveHistoryVisibilityAction_, &QAction::setChecked);
+        viewMenu_->addAction(moveHistoryVisibilityAction_);
+        engineVisibilityAction_ = new QAction(QObject::tr("Engine analysis"), this);
+        engineVisibilityAction_->setObjectName(QStringLiteral("actionToggleEngineDock"));
+        engineVisibilityAction_->setCheckable(true);
+        engineVisibilityAction_->setChecked(engineDock_->isVisible());
+        QObject::connect(engineVisibilityAction_, &QAction::toggled, engineDock_, &QDockWidget::setVisible);
+        QObject::connect(engineDock_, &QDockWidget::visibilityChanged, engineVisibilityAction_, &QAction::setChecked);
+        viewMenu_->addAction(engineVisibilityAction_);
+        engineLogVisibilityAction_ = new QAction(QWidget::tr("Engine log"), this);
+        engineLogVisibilityAction_->setObjectName(QStringLiteral("actionToggleEngineLogDock"));
+        engineLogVisibilityAction_->setCheckable(true);
+        engineLogVisibilityAction_->setChecked(engineOutputDock_->isVisible());
+        QObject::connect(engineLogVisibilityAction_, &QAction::toggled, engineOutputDock_, &QDockWidget::setVisible);
+        QObject::connect(engineOutputDock_, &QDockWidget::visibilityChanged, engineLogVisibilityAction_, &QAction::setChecked);
+        viewMenu_->addAction(engineLogVisibilityAction_);
+        toolbarVisibilityAction_ = new QAction(QObject::tr("Game toolbar"), this);
+        toolbarVisibilityAction_->setObjectName(QStringLiteral("actionToggleGameToolbar"));
+        toolbarVisibilityAction_->setCheckable(true);
+        toolbarVisibilityAction_->setChecked(toolbar_->isVisible());
+        QObject::connect(toolbarVisibilityAction_, &QAction::toggled, toolbar_, &QToolBar::setVisible);
+        QObject::connect(toolbar_, &QToolBar::visibilityChanged, toolbarVisibilityAction_, &QAction::setChecked);
+        viewMenu_->addAction(toolbarVisibilityAction_);
+        statusBarVisibilityAction_ = viewMenu_->addAction(QObject::tr("Status bar"));
+        statusBarVisibilityAction_->setObjectName(QStringLiteral("actionToggleStatusBar"));
+        statusBarVisibilityAction_->setCheckable(true);
+        statusBarVisibilityAction_->setChecked(true);
+        QObject::connect(statusBarVisibilityAction_, &QAction::toggled, statusBar(), &QStatusBar::setVisible);
+        toolbar_->addSeparator();
+        engineMatchPaceLabel_ = new QLabel(QObject::tr("Move pace"), toolbar_);
+        engineMatchPaceLabel_->setObjectName(QStringLiteral("engineMatchPaceLabel"));
+        toolbar_->addWidget(engineMatchPaceLabel_);
+        engineMatchPace_ = new QComboBox(toolbar_);
+        engineMatchPace_->setObjectName(QStringLiteral("engineMatchPace"));
+        populateEngineMatchPace(engineMatchPace_, engineMatchDelayMs_);
+        engineMatchPace_->setToolTip(QObject::tr("Pause before each engine turn so you can follow the moves."));
+        toolbar_->addWidget(engineMatchPace_);
+        engineMatchPaceLabel_->hide();
+        engineMatchPace_->hide();
+        QObject::connect(engineMatchPace_, &QComboBox::currentIndexChanged, this, [this](int index) {
+            if (index < 0) return;
+            engineMatchDelayMs_ = engineMatchPace_->currentData().toInt();
+            if (settings_) settings_->setValue(QStringLiteral("game/engine_match_move_delay_ms_v1"), engineMatchDelayMs_);
+            if (engineMatchTurnTimer_.isActive()) scheduleEngineMatchTurn();
+        });
 
         installBoardHandler(board_);
         tablebasePaths_ = settings_ ? settings_->value(QStringLiteral("tablebase/syzygyPaths")).toStringList() : QStringList{};
@@ -860,11 +1042,16 @@ public:
         return true;
     }
     void stopEngineMatch() {
+        engineMatchTurnTimer_.stop();
         const bool wasStarting = pendingEngineMatchStart_;
         pendingEngineMatchStart_ = false;
         if (wasStarting) engineMatch_.shutdown();
         else engineMatch_.stop();
         if (mode_ == Mode::EngineMatch) mode_ = Mode::Local;
+        if (clock_.control().enabled() && !clock_.snapshot().running && !clock_.snapshot().flagged) {
+            clock_.resume(clockNow());
+            clockTimer_.start();
+        }
         board_->setEnabled(board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty());
         updateModeLabel(); updateActions();
     }
@@ -916,6 +1103,107 @@ public:
             });
     }
 
+    void shareCurrentGame() {
+        if (!board_ || pgnShareReply_) return;
+        QMessageBox consent(this);
+        consent.setIcon(QMessageBox::Information);
+        consent.setWindowTitle(tr("Share game"));
+        consent.setText(tr("The complete current game, including its moves and variations, will be uploaded to the ZelyraChess PGN viewer."));
+        consent.setInformativeText(tr("Anyone who has the generated link will be able to view the PGN. Only the PGN is sent; no account details or other game data are included. Continue?"));
+        auto* uploadButton = consent.addButton(tr("Upload PGN"), QMessageBox::AcceptRole);
+        consent.addButton(QMessageBox::Cancel);
+        consent.setDefaultButton(QMessageBox::Cancel);
+        consent.exec();
+        if (consent.clickedButton() != uploadButton) return;
+
+        zelyrachess::notation::PgnError error;
+        const auto pgn = zelyrachess::notation::formatGamePgn(board_->game(), &error);
+        if (!pgn) {
+            QMessageBox::warning(this, tr("Could not share game"),
+                tr("The current game could not be exported as PGN: %1").arg(QString::fromStdString(error.message)));
+            return;
+        }
+        shareGame_->setEnabled(false);
+        auto* reply = zelyrachess::services::postPgnShare(
+            *updateNetwork_, QByteArray::fromStdString(*pgn));
+        if (!reply) {
+            shareGame_->setEnabled(true);
+            QMessageBox::warning(this, tr("PGN is too large"),
+                tr("The PGN sharing request exceeds the 32 KiB limit. No data was uploaded."));
+            return;
+        }
+        pgnShareReply_ = reply;
+        reply->setReadBufferSize(64 * 1024);
+        auto responseBody = std::make_shared<QByteArray>();
+        auto responseTooLarge = std::make_shared<bool>(false);
+        QObject::connect(reply, &QNetworkReply::readyRead, this, [reply, responseBody, responseTooLarge] {
+            const auto part = reply->readAll();
+            constexpr qsizetype maxResponseBytes = 64 * 1024;
+            if (part.size() > maxResponseBytes - std::min(maxResponseBytes, responseBody->size())) {
+                *responseTooLarge = true;
+                reply->abort();
+                return;
+            }
+            responseBody->append(part);
+        });
+        QObject::connect(reply, &QNetworkReply::finished, this,
+            [this, reply, responseBody, responseTooLarge] {
+                const auto tail = reply->readAll();
+                constexpr qsizetype maxResponseBytes = 64 * 1024;
+                if (!*responseTooLarge) {
+                    if (tail.size() > maxResponseBytes - std::min(maxResponseBytes, responseBody->size()))
+                        *responseTooLarge = true;
+                    else responseBody->append(tail);
+                }
+                const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+                const auto result = zelyrachess::services::parsePgnShareResponse(
+                    status, *responseBody, reply->error() != QNetworkReply::NoError, *responseTooLarge);
+                const auto networkMessage = reply->errorString();
+                pgnShareReply_ = nullptr;
+                shareGame_->setEnabled(true);
+                reply->deleteLater();
+
+                using ShareStatus = zelyrachess::services::PgnShareResponse::Status;
+                if (result.status == ShareStatus::Success) {
+                    QMessageBox success(this);
+                    success.setIcon(QMessageBox::Information);
+                    success.setWindowTitle(tr("Game shared"));
+                    success.setText(tr("Your game is available at this public link:"));
+                    success.setInformativeText(result.viewerUrl.toString());
+                    auto* copy = success.addButton(tr("Copy link"), QMessageBox::ActionRole);
+                    auto* open = success.addButton(tr("Open in browser"), QMessageBox::ActionRole);
+                    success.addButton(QMessageBox::Close);
+                    success.exec();
+                    if (success.clickedButton() == copy) {
+                        QApplication::clipboard()->setText(result.viewerUrl.toString());
+                        statusBar()->showMessage(tr("Share link copied to clipboard."), 4000);
+                    } else if (success.clickedButton() == open && !QDesktopServices::openUrl(result.viewerUrl)) {
+                        QMessageBox::warning(this, tr("Could not open link"), tr("The link was created, but no browser could be opened."));
+                    }
+                    return;
+                }
+                QString message;
+                switch (result.status) {
+                case ShareStatus::NetworkError:
+                    message = tr("The PGN viewer could not be reached. Check your internet connection and try again."); break;
+                case ShareStatus::TooLarge:
+                    message = tr("The server response was unexpectedly large. No share link was accepted."); break;
+                case ShareStatus::InvalidPgn:
+                    message = tr("The PGN viewer rejected this game (HTTP 422). Check that the game can be represented as valid PGN."); break;
+                case ShareStatus::RateLimited:
+                    message = tr("The PGN viewer is temporarily rate limiting requests (HTTP 429). Please wait and try again."); break;
+                case ShareStatus::HttpError:
+                    message = tr("The PGN viewer returned an HTTP error (%1). Please try again later.").arg(status); break;
+                case ShareStatus::InvalidResponse:
+                    message = tr("The PGN viewer returned an invalid response or an unsafe link. No link was opened."); break;
+                case ShareStatus::Success: break;
+                }
+                if (result.status == ShareStatus::NetworkError && !networkMessage.isEmpty())
+                    message += QStringLiteral("\n") + networkMessage;
+                QMessageBox::warning(this, tr("Could not share game"), message);
+            });
+    }
+
     void retranslateUi() {
         setWindowTitle(QObject::tr("ZelyraChess"));
         dock_->setWindowTitle(QObject::tr("Move history"));
@@ -933,6 +1221,7 @@ public:
         newChess960Game_->setText(QObject::tr("New Chess960 game…"));
         newTab_->setText(QWidget::tr("New game tab"));
         editPosition_->setText(QWidget::tr("Edit position…"));
+        shareGame_->setText(QObject::tr("Share game…"));
         for (int index = 0; index < tabs_->count(); ++index) {
             auto* tabBoard = static_cast<Board*>(tabs_->widget(index));
             if (!tabBoard) continue;
@@ -952,6 +1241,11 @@ public:
         viewMenu_->setTitle(QObject::tr("View"));
         flip_->setText(QObject::tr("Flip board"));
         darkBoard_->setText(QObject::tr("Dark board"));
+        moveHistoryVisibilityAction_->setText(QObject::tr("Move history"));
+        engineVisibilityAction_->setText(QObject::tr("Engine analysis"));
+        engineLogVisibilityAction_->setText(QWidget::tr("Engine log"));
+        toolbarVisibilityAction_->setText(QObject::tr("Game toolbar"));
+        statusBarVisibilityAction_->setText(QObject::tr("Status bar"));
         helpMenu_->setTitle(QObject::tr("Help"));
         updateAction_->setText(QObject::tr("Check for updates…"));
         aboutAction_->setText(QObject::tr("About ZelyraChess"));
@@ -960,8 +1254,16 @@ public:
         databaseMenu_->setTitle(QObject::tr("Database"));
         updateDatabaseMenu();
         engineDock_->setWindowTitle(QObject::tr("Engine analysis"));
-        if (engineControlGroup_) engineControlGroup_->setTitle(QWidget::tr("Position analysis"));
-        if (gameAnalysisGroup_) gameAnalysisGroup_->setTitle(QWidget::tr("Game analysis"));
+        if (engineControlGroup_) engineControlGroup_->setTitle(QString{});
+        if (gameAnalysisGroup_) gameAnalysisGroup_->setTitle(QString{});
+        if (positionAnalysisHeader_) {
+            positionAnalysisHeader_->setText(QWidget::tr("Position analysis"));
+            positionAnalysisHeader_->setAccessibleName(positionAnalysisHeader_->text());
+        }
+        if (gameAnalysisHeader_) {
+            gameAnalysisHeader_->setText(QWidget::tr("Game analysis"));
+            gameAnalysisHeader_->setAccessibleName(gameAnalysisHeader_->text());
+        }
         chooseEngine_->setText(QObject::tr("Choose engine…"));
         chooseEngine_->setToolTip(chooseEngine_->text()); chooseEngine_->setAccessibleName(chooseEngine_->text());
         playEngineAction_->setText(QObject::tr("Play against engine…"));
@@ -1381,8 +1683,8 @@ private:
             } else if (mode_ == Mode::EngineMatch) {
                 board_->setEnabled(false);
                 if (board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty())
-                    QTimer::singleShot(0, this, [this] { startEngineMatchTurn(); });
-                else engineMatch_.stop();
+                    scheduleEngineMatchTurn();
+                else { engineMatchTurnTimer_.stop(); engineMatch_.stop(); }
             } else board_->setEnabled(board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty());
         });
     }
@@ -2031,6 +2333,9 @@ private:
     }
     void updateModeLabel() {
         if (!modeLabel_) return;
+        const bool showingMatchPace = mode_ == Mode::EngineMatch;
+        if (engineMatchPaceLabel_) engineMatchPaceLabel_->setVisible(showingMatchPace);
+        if (engineMatchPace_) engineMatchPace_->setVisible(showingMatchPace);
         if (mode_ == Mode::Engine)
             modeLabel_->setText(tr("vs. %1 — %2").arg(QFileInfo(engineProgram_).fileName(), humanSide_ == 'w' ? tr("You are White") : tr("You are Black")));
         else if (mode_ == Mode::EngineMatch)
@@ -2040,6 +2345,17 @@ private:
     static QStringList gameDifficultyNames() {
         return {QObject::tr("Beginner"), QObject::tr("Casual"), QObject::tr("Club"),
                 QObject::tr("Strong"), QObject::tr("Full strength")};
+    }
+    static void populateEngineMatchPace(QComboBox* combo, int selectedDelayMs) {
+        if (!combo) return;
+        combo->addItem(QObject::tr("0 s"), 0);
+        combo->addItem(QObject::tr("0.25 s"), 250);
+        combo->addItem(QObject::tr("0.5 s"), 500);
+        combo->addItem(QObject::tr("1 s"), 1000);
+        combo->addItem(QObject::tr("2 s"), 2000);
+        combo->addItem(QObject::tr("5 s"), 5000);
+        const int index = combo->findData(selectedDelayMs);
+        combo->setCurrentIndex(index >= 0 ? index : combo->findData(1000));
     }
     static int gameDepthForDifficulty(int level) {
         static constexpr std::array<int, 5> depths{2, 4, 7, 11, 16};
@@ -2261,6 +2577,12 @@ private:
         addEngineCard(QObject::tr("White"), QObject::tr("Engine playing White"), whiteEngine, "whiteEngineCard");
         addEngineCard(QObject::tr("Black"), QObject::tr("Engine playing Black"), blackEngine, "blackEngineCard");
         matchLayout->addLayout(enginesRow);
+        auto* matchPace = new QComboBox(matchGroup);
+        matchPace->setObjectName(QStringLiteral("engineMatchPlaybackDelay"));
+        populateEngineMatchPace(matchPace, engineMatchDelayMs_);
+        auto* paceRow = new QFormLayout;
+        paceRow->addRow(QObject::tr("Pause between moves"), matchPace);
+        matchLayout->addLayout(paceRow);
         auto* matchHint = new QLabel(QObject::tr("With no clock, the strength slider limits search depth. Time controls manage both engines' clocks."), matchGroup);
         matchHint->setObjectName(QStringLiteral("gameModeDescription"));
         matchHint->setWordWrap(true);
@@ -2361,6 +2683,12 @@ private:
             return;
         }
         if (selectedMode == SetupMode::EngineMatch) {
+            engineMatchDelayMs_ = matchPace->currentData().toInt();
+            if (settings_) settings_->setValue(QStringLiteral("game/engine_match_move_delay_ms_v1"), engineMatchDelayMs_);
+            if (engineMatchPace_) {
+                const int paceIndex = engineMatchPace_->findData(engineMatchDelayMs_);
+                if (paceIndex >= 0) engineMatchPace_->setCurrentIndex(paceIndex);
+            }
             const int whiteIndex = whiteEngine->currentData().toInt();
             const int blackIndex = blackEngine->currentData().toInt();
             if (whiteIndex < 0 || blackIndex < 0 || whiteIndex >= profiles.size() || blackIndex >= profiles.size()) return;
@@ -2516,14 +2844,38 @@ private:
         if (!pendingEngineMatchStart_ || !engineMatch_.ready()) return;
         pendingEngineMatchStart_ = false;
         mode_ = Mode::EngineMatch;
+        engineMatchTurnTimer_.stop();
         resetClock('w');
         board_->setEnabled(false);
         board_->reset();
+        engineMatchTurnTimer_.stop();
         updateModeLabel(); updateActions();
+        QTimer::singleShot(0, this, [this] { startEngineMatchTurn(); });
+    }
+    void scheduleEngineMatchTurn() {
+        if (mode_ != Mode::EngineMatch || !engineMatch_.ready() || engineMatch_.active() ||
+            board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing || !clockResult_.isEmpty()) return;
+        engineMatchTurnTimer_.stop();
+        if (engineMatchDelayMs_ <= 0) {
+            QTimer::singleShot(0, this, [this] { startEngineMatchTurn(); });
+            return;
+        }
+        if (clock_.control().enabled() && clock_.snapshot().running) {
+            clock_.stop(clockNow());
+            clockTimer_.stop();
+            rememberClockForTab(board_, false);
+            updateClockDisplay();
+        }
+        engineMatchTurnTimer_.start(engineMatchDelayMs_);
     }
     void startEngineMatchTurn() {
         if (mode_ != Mode::EngineMatch || !engineMatch_.ready() || engineMatch_.active() ||
             board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing || !clockResult_.isEmpty()) return;
+        if (clock_.control().enabled() && !clock_.snapshot().running) {
+            clock_.resume(clockNow());
+            clockTimer_.start();
+            rememberClockForTab(board_, true);
+        }
         auto position = board_->game().initialPosition();
         QStringList moves;
         const auto history = board_->game().allMoves();
@@ -4245,6 +4597,13 @@ private:
             if (variation) label += tr(" (variation)");
             item->setText(column, label);
             item->setData(column, Qt::UserRole, QVariant::fromValue<qulonglong>(nodeId));
+            if (const auto parentNode = board_->game().parentOf(nodeId)) {
+                const auto before = board_->game().positionAt(*parentNode);
+                const auto move = board_->game().moveAt(nodeId);
+                if (before && move)
+                    item->setData(column, MoveFigurineDelegate::FigurineRole,
+                                  static_cast<int>(before->at(move->from % 8, move->from / 8)));
+            }
             if (variation) {
                 auto variationFont = moves_->font();
                 variationFont.setItalic(true);
@@ -4252,15 +4611,27 @@ private:
                 item->setToolTip(column, tr("Alternative move line"));
             }
         };
-        std::function<void(QTreeWidgetItem*, std::size_t)> appendTurns = [&](QTreeWidgetItem* parentItem, std::size_t parentId) {
+        std::function<void(QTreeWidgetItem*, std::size_t, bool)> appendTurns = [&](QTreeWidgetItem* parentItem, std::size_t parentId, bool mainLine) {
             const auto children = board_->game().childrenOf(parentId);
             const auto parentPosition = board_->game().positionAt(parentId);
             if (!parentPosition) return;
+            QTreeWidgetItem* mainLineAnchor = nullptr;
             for (std::size_t index = 0; index < children.size(); ++index) {
                 const auto childId = children[index];
                 const auto san = board_->game().sanAt(childId);
                 if (!san) continue;
-                auto* row = new QTreeWidgetItem(parentItem, {{}, {}, {}});
+                const bool followsMainLine = mainLine && index == 0;
+                auto* row = new QTreeWidgetItem;
+                if (followsMainLine) {
+                    moves_->insertTopLevelItem(0, row);
+                    mainLineAnchor = row;
+                } else if (mainLine && mainLineAnchor) {
+                    mainLineAnchor->addChild(row);
+                } else if (parentItem) {
+                    parentItem->addChild(row);
+                } else {
+                    moves_->addTopLevelItem(row);
+                }
                 for (int column = 0; column < moves_->columnCount(); ++column) row->setSizeHint(column, QSize(0, 38));
                 const auto moveNumber = QString::number(fullmoveNumber(*parentPosition));
                 if (parentPosition->sideToMove() == 'w') {
@@ -4279,20 +4650,24 @@ private:
                                 alternativeRow->setSizeHint(column, QSize(0, 38));
                             alternativeRow->setText(0, moveNumber + QStringLiteral("…"));
                             setMoveCell(alternativeRow, 2, blackId, *blackAlternative, true);
-                            appendTurns(alternativeRow, blackId);
+                            appendTurns(alternativeRow, blackId, false);
                         }
-                        appendTurns(row, blackChildren.front());
+                        appendTurns(followsMainLine ? nullptr : row, blackChildren.front(), followsMainLine);
                     } else {
-                        appendTurns(row, childId);
+                        appendTurns(followsMainLine ? nullptr : row, childId, followsMainLine);
                     }
                 } else {
                     row->setText(0, moveNumber + QStringLiteral("…"));
                     setMoveCell(row, 2, childId, *san, index > 0);
-                    appendTurns(row, childId);
+                    appendTurns(followsMainLine ? nullptr : row, childId, followsMainLine);
                 }
             }
         };
-        appendTurns(root, 0);
+        appendTurns(nullptr, 0, true);
+        const int startMarkerHeight = currentNode == 0
+            ? 40 : std::max(240, moves_->viewport()->height());
+        for (int column = 0; column < moves_->columnCount(); ++column)
+            root->setSizeHint(column, QSize(0, startMarkerHeight));
         std::function<QTreeWidgetItem*(QTreeWidgetItem*, std::size_t)> findNode = [&](QTreeWidgetItem* parentItem, std::size_t nodeId) -> QTreeWidgetItem* {
             for (int i = 0; i < parentItem->childCount(); ++i) {
                 auto* child = parentItem->child(i);
@@ -4302,15 +4677,29 @@ private:
             }
             return nullptr;
         };
-        if (currentNode == 0) moves_->setCurrentItem(root);
-        else if (auto* selected = findNode(root, currentNode)) {
+        const auto findTopLevelNode = [&](std::size_t nodeId) -> QTreeWidgetItem* {
+            for (int index = 0; index < moves_->topLevelItemCount(); ++index) {
+                auto* item = moves_->topLevelItem(index);
+                for (int column = 0; column < moves_->columnCount(); ++column)
+                    if (item->data(column, Qt::UserRole).isValid() && item->data(column, Qt::UserRole).toULongLong() == nodeId) return item;
+                if (auto* found = findNode(item, nodeId)) return found;
+            }
+            return nullptr;
+        };
+        if (currentNode == 0) {
+            moves_->setCurrentItem(root);
+            moves_->scrollToItem(root, QAbstractItemView::PositionAtTop);
+        }
+        else if (auto* selected = findTopLevelNode(currentNode)) {
             int column = 1;
             if (!selected->data(column, Qt::UserRole).isValid() || selected->data(column, Qt::UserRole).toULongLong() != currentNode)
                 column = 2;
             moves_->setCurrentItem(selected, column);
+            moves_->scrollToItem(selected, QAbstractItemView::PositionAtTop);
         }
         root->setExpanded(true);
         moves_->expandAll();
+        if (moves_->currentItem()) moves_->scrollToItem(moves_->currentItem(), QAbstractItemView::PositionAtTop);
         rebuildingMoves_ = false;
     }
     void applyVariationOrder() {
@@ -4325,8 +4714,8 @@ private:
             }
             for (int i = 0; i < item->childCount(); ++i) collect(item->child(i));
         };
-        if (moves_->topLevelItemCount() == 1) collect(moves_->topLevelItem(0));
-        bool valid = moves_->topLevelItemCount() == 1;
+        for (int index = 0; index < moves_->topLevelItemCount(); ++index) collect(moves_->topLevelItem(index));
+        bool valid = moves_->topLevelItemCount() > 0;
         std::vector<std::pair<std::size_t, std::vector<std::size_t>>> groups;
         for (auto& [parent, order] : orderedNodes) {
             const auto children = board_->game().childrenOf(parent);
@@ -4385,6 +4774,9 @@ private:
     QAction* manageEnginesAction_ = nullptr;
     QAction* engineMatchAction_ = nullptr;
     QAction* stopEngineMatchAction_ = nullptr;
+    QLabel* engineMatchPaceLabel_ = nullptr;
+    QComboBox* engineMatchPace_ = nullptr;
+    int engineMatchDelayMs_ = 1000;
     QLabel* modeLabel_ = nullptr;
     Mode mode_ = Mode::Local;
     char humanSide_ = 'w';
@@ -4424,6 +4816,8 @@ private:
     std::unordered_map<quint64, std::map<std::size_t, zelyrachess::ui::EvaluationGraphSample>> evaluationSamples_;
     QGroupBox* engineControlGroup_ = nullptr;
     QGroupBox* gameAnalysisGroup_ = nullptr;
+    QToolButton* positionAnalysisHeader_ = nullptr;
+    QToolButton* gameAnalysisHeader_ = nullptr;
     QGridLayout* engineActionsLayout_ = nullptr;
     QGridLayout* analysisActionsLayout_ = nullptr;
     QToolButton* chooseEngine_;
@@ -4442,10 +4836,17 @@ private:
     bool closeApproved_ = false;
     QMenu* gameMenu_;
     QMenu* viewMenu_;
+    QAction* moveHistoryVisibilityAction_ = nullptr;
+    QAction* engineVisibilityAction_ = nullptr;
+    QAction* engineLogVisibilityAction_ = nullptr;
+    QAction* toolbarVisibilityAction_ = nullptr;
+    QAction* statusBarVisibilityAction_ = nullptr;
     QMenu* helpMenu_;
     QAction* updateAction_ = nullptr;
     QAction* aboutAction_;
     QNetworkAccessManager* updateNetwork_ = nullptr;
+    QAction* shareGame_ = nullptr;
+    QPointer<QNetworkReply> pgnShareReply_;
     QProcess* updateProcess_ = nullptr;
     QDialog* updateProgressDialog_ = nullptr;
     QPlainTextEdit* updateLog_ = nullptr;
@@ -4505,6 +4906,7 @@ private:
     int selectedTimeControlPreset_ = 0;
     zelyrachess::game::GameClock clock_{selectedTimeControl_};
     QTimer clockTimer_;
+    QTimer engineMatchTurnTimer_;
     QLabel* whiteClockLabel_ = nullptr;
     QLabel* blackClockLabel_ = nullptr;
     std::unordered_map<std::size_t, zelyrachess::game::ClockSnapshot> clockHistory_;

@@ -16,10 +16,24 @@
 #include <QElapsedTimer>
 #include <atomic>
 #include <algorithm>
+#include <functional>
 #include <memory>
 #include <tuple>
 #include <QTranslator>
 #include <QtTest>
+static QTreeWidgetItem* moveListItemForNode(QTreeWidget* tree, qulonglong nodeId) {
+    std::function<QTreeWidgetItem*(QTreeWidgetItem*)> find = [&](QTreeWidgetItem* item) -> QTreeWidgetItem* {
+        if (!item) return nullptr;
+        for (int column = 0; column < tree->columnCount(); ++column)
+            if (item->data(column, Qt::UserRole).toULongLong() == nodeId) return item;
+        for (int index = 0; index < item->childCount(); ++index)
+            if (auto* found = find(item->child(index))) return found;
+        return nullptr;
+    };
+    for (int index = 0; index < tree->topLevelItemCount(); ++index)
+        if (auto* found = find(tree->topLevelItem(index))) return found;
+    return nullptr;
+}
 static void acceptNewGameSetupSoon() {
     QTimer::singleShot(0, [] {
         auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
@@ -333,13 +347,12 @@ private slots:
         QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,1));
         QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,3));
         auto* history=window.findChild<QTreeWidget*>("moveHistory"); QVERIFY(history);
-        QCOMPARE(history->topLevelItemCount(),1);
-        QCOMPARE(history->topLevelItem(0)->childCount(),1);
+        QCOMPARE(history->topLevelItemCount(),2);
+        QCOMPARE(history->topLevelItem(0)->text(1),QString("e4"));
         QCOMPARE(history->columnCount(),3);
-        QCOMPARE(history->topLevelItem(0)->child(0)->text(0),QString("1."));
-        QCOMPARE(history->topLevelItem(0)->child(0)->text(1),QString("e4"));
-        board->undo(); QCOMPARE(history->topLevelItem(0)->childCount(),1); // The move remains available as a redo branch.
-        board->redo(); QCOMPARE(history->topLevelItem(0)->childCount(),1);
+        QCOMPARE(history->topLevelItem(0)->text(0),QString("1."));
+        board->undo(); QCOMPARE(history->topLevelItem(0)->text(1),QString("e4")); // The move remains available as a redo branch.
+        board->redo(); QCOMPARE(history->topLevelItem(0)->text(1),QString("e4"));
         auto answer=[](QMessageBox::StandardButton choice) {
             QTimer::singleShot(0,[choice] { if (auto* dialog=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) dialog->button(choice)->click(); });
         };
@@ -350,7 +363,7 @@ private slots:
         QVERIFY(!settings.contains("window/docks_v2"));
         answer(QMessageBox::Yes); board->requestNewGame();
         QCOMPARE(window.statusBar()->currentMessage(),QString("White to move"));
-        QCOMPARE(history->topLevelItem(0)->childCount(),0);
+        QCOMPARE(history->topLevelItemCount(),1);
         QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,1));
         QTest::mouseClick(board,Qt::LeftButton,Qt::NoModifier,square(4,3));
         answer(QMessageBox::Yes); QVERIFY(window.close());
@@ -366,43 +379,64 @@ private slots:
         QVERIFY(board->playMove({52,36}));
         board->undo();
         QVERIFY(board->playMove({51,35}));
-        auto* root = tree->topLevelItem(0); QVERIFY(root);
+        auto* e4 = tree->topLevelItem(0); QVERIFY(e4);
         QCOMPARE(tree->indentation(), 0);
         QVERIFY(!tree->rootIsDecorated());
-        QCOMPARE(root->childCount(), 1);
-        auto* e4 = root->child(0);
+        QCOMPARE(tree->selectionBehavior(), QAbstractItemView::SelectItems);
+        QCOMPARE(tree->topLevelItemCount(), 2); // Latest move row plus the start-position marker.
+        QCOMPARE(e4->childCount(), 1);
         QCOMPARE(tree->columnCount(), 3);
         QCOMPARE(e4->text(0), QString("1."));
         QCOMPARE(e4->text(1), QString("e4"));
         QCOMPARE(e4->text(2), QString("e5"));
+        QCOMPARE(e4->data(1, MoveFigurineDelegate::FigurineRole).toInt(), static_cast<int>('P'));
+        QCOMPARE(e4->data(2, MoveFigurineDelegate::FigurineRole).toInt(), static_cast<int>('p'));
+        QVERIFY(tree->itemDelegateForColumn(1));
+        QVERIFY(tree->itemDelegateForColumn(2));
         const auto e4Node = static_cast<std::size_t>(e4->data(1, Qt::UserRole).toULongLong());
         QVERIFY(tree->visualItemRect(e4).height() >= 34);
         QCOMPARE(e4->childCount(), 1);
         auto* c5 = e4->child(0);
         QCOMPARE(c5->text(2), QString("d5 (variation)"));
         const auto e5Node = static_cast<std::size_t>(e4->data(2, Qt::UserRole).toULongLong());
-        QCOMPARE(tree->visualItemRect(root).x(), tree->visualItemRect(e4).x());
         QCOMPARE(tree->visualItemRect(e4).x(), tree->visualItemRect(c5).x());
         QVERIFY(c5->font(2).italic());
         tree->setCurrentItem(e4, 1);
         QTRY_COMPARE_WITH_TIMEOUT(board->sanHistory(), (std::vector<std::string>{"e4"}), 1000);
         QCOMPARE(board->currentPosition().sideToMove(), 'b');
-        e4 = tree->topLevelItem(0)->child(0);
+        e4 = moveListItemForNode(tree, static_cast<qulonglong>(e4Node));
+        QVERIFY(e4);
+        QVERIFY(tree->selectionModel()->isSelected(tree->indexFromItem(e4, 1)));
+        QVERIFY(!tree->selectionModel()->isSelected(tree->indexFromItem(e4, 2)));
+        QTest::keyClick(tree, Qt::Key_Right);
+        QTRY_COMPARE_WITH_TIMEOUT(board->sanHistory(), (std::vector<std::string>{"e4", "e5"}), 1000);
+        QTest::keyClick(tree, Qt::Key_Left);
+        QTRY_COMPARE_WITH_TIMEOUT(board->sanHistory(), (std::vector<std::string>{"e4"}), 1000);
+        QTest::keyClick(tree, Qt::Key_Right);
+        QTRY_COMPARE_WITH_TIMEOUT(board->sanHistory(), (std::vector<std::string>{"e4", "e5"}), 1000);
+        e4 = moveListItemForNode(tree, static_cast<qulonglong>(e4Node));
+        QVERIFY(e4);
+        QVERIFY(tree->selectionModel()->isSelected(tree->indexFromItem(e4, 2)));
+        QVERIFY(!tree->selectionModel()->isSelected(tree->indexFromItem(e4, 1)));
         tree->setCurrentItem(e4, 2);
         QTRY_COMPARE_WITH_TIMEOUT(board->sanHistory(), (std::vector<std::string>{"e4", "e5"}), 1000);
         QVERIFY(board->selectGameNode(e4Node));
         QVERIFY(board->playMove({51,35}));
-        QCOMPARE(tree->topLevelItem(0)->child(0)->childCount(), 1); // The alternate reply remains a single variation row.
+        e4 = moveListItemForNode(tree, static_cast<qulonglong>(e4Node));
+        QVERIFY(e4);
+        QCOMPARE(e4->childCount(), 1); // The alternate reply remains a single variation row.
         QVERIFY(board->selectGameNode(e5Node));
         for (const auto move : std::vector<zelyrachess::chess::Move>{{6,21},{57,42},{5,26},{62,45}}) {
             QVERIFY(board->playMove(move));
         }
-        auto* line = tree->topLevelItem(0);
-        while (line && line->childCount() > 0) {
-            auto* next = line->child(0);
-            QCOMPARE(tree->visualItemRect(line).x(), tree->visualItemRect(next).x());
-            line = next;
-        }
+        for (int index = 0; index + 1 < tree->topLevelItemCount(); ++index)
+            QCOMPARE(tree->visualItemRect(tree->topLevelItem(index)).x(), tree->visualItemRect(tree->topLevelItem(index + 1)).x());
+        QCOMPARE(board->game().currentIndex(), std::size_t(6));
+        tree->setFocus();
+        QTest::keyClick(tree, Qt::Key_Left);
+        QTRY_COMPARE_WITH_TIMEOUT(board->game().currentIndex(), std::size_t(5), 1000);
+        QTest::keyClick(tree, Qt::Key_Right);
+        QTRY_COMPARE_WITH_TIMEOUT(board->game().currentIndex(), std::size_t(6), 1000);
     }
     void germanNotationUsesGermanPieceLetters() {
         struct LocaleRestore {
@@ -415,11 +449,11 @@ private slots:
         auto* board = window.board();
         for (const auto move : std::vector<zelyrachess::chess::Move>{{12,28},{52,36},{6,21},{62,45}})
             QVERIFY(board->playMove(move));
-        const auto* firstMove = tree->topLevelItem(0)->child(0);
+        const auto* firstMove = tree->topLevelItem(1);
         QVERIFY(firstMove);
         QCOMPARE(firstMove->text(1), QString("e4"));
         QCOMPARE(firstMove->text(2), QString("e5"));
-        const auto* secondMove = firstMove->child(0);
+        const auto* secondMove = tree->topLevelItem(0);
         QVERIFY(secondMove);
         QCOMPARE(secondMove->text(1), QString("Sf3"));
         QCOMPARE(secondMove->text(2), QString("Sf6"));
@@ -454,16 +488,20 @@ private slots:
             QVERIFY(!action->text().isEmpty());
             QCOMPARE(action->accessibleName(), action->text());
         }
-        window.resize(1150, 800); window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
-        dock->setFixedWidth(390);
+        window.setFixedSize(1150, 800); window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.resizeDocks({dock}, {390}, Qt::Horizontal);
         QTRY_VERIFY(dock->width() < 500);
+        const int boardWidthAtCompactDock = window.board()->width();
         QCoreApplication::processEvents();
         int row = -1, column = -1, rowSpan = -1, columnSpan = -1;
         layout->getItemPosition(layout->indexOf(analyze), &row, &column, &rowSpan, &columnSpan);
         QCOMPARE(row, 3);
         QCOMPARE(column, 0);
-        dock->setFixedWidth(650);
+        window.resizeDocks({dock}, {650}, Qt::Horizontal);
         QTRY_VERIFY(dock->width() >= 500);
+        QTRY_VERIFY2(window.board()->width() < boardWidthAtCompactDock,
+                     qPrintable(QStringLiteral("board width %1, compact width %2, window width %3, dock width %4")
+                         .arg(window.board()->width()).arg(boardWidthAtCompactDock).arg(window.width()).arg(dock->width())));
         QCoreApplication::processEvents();
         layout->getItemPosition(layout->indexOf(analyze), &row, &column, &rowSpan, &columnSpan);
         QCOMPARE(row, 1);
@@ -756,13 +794,12 @@ private slots:
             answer.stop();
             auto* history = window.findChild<QTreeWidget*>("moveHistory");
             QVERIFY(history);
-            QCOMPARE(history->topLevelItemCount(), 1);
-            QCOMPARE(history->topLevelItem(0)->childCount(), 1);
-            QCOMPARE(history->topLevelItem(0)->child(0)->text(1), QString("e4"));
+            QCOMPARE(history->topLevelItemCount(), 2);
+            QCOMPARE(history->topLevelItem(0)->text(1), QString("e4"));
             QVERIFY(window.board()->canUndo());
             QVERIFY(window.board()->canRedo());
             window.board()->redo();
-            QCOMPARE(history->topLevelItem(0)->child(0)->text(2), QString("e5"));
+            QCOMPARE(history->topLevelItem(0)->text(2), QString("e5"));
             // Confirmed close removes the recovery file cleanly.
             QTimer::singleShot(0, [] {
                 if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
@@ -960,6 +997,131 @@ private slots:
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
         answer.stop();
     }
+    void boardStaysCenteredAndScalesWithItsAvailableArea() {
+        Board board;
+        board.resize(800, 600);
+        auto square = board.boardRect();
+        QCOMPARE(square.width(), square.height());
+        QCOMPARE(square.center().x(), 399);
+        QCOMPARE(square.center().y(), 299);
+        const int wideBoardSide = square.width();
+
+        board.resize(420, 700);
+        square = board.boardRect();
+        QCOMPARE(square.width(), square.height());
+        QCOMPARE(square.width(), 400);
+        QCOMPARE(square.center().x(), 209);
+        QCOMPARE(square.center().y(), 349);
+        QVERIFY(square.width() < wideBoardSide);
+
+        board.resize(900, 680);
+        square = board.boardRect();
+        QCOMPARE(square.width(), square.height());
+        QVERIFY(square.width() > wideBoardSide);
+        QCOMPARE(square.center().x(), 449);
+        QCOMPARE(square.center().y(), 339);
+    }
+    void currentMoveScrollsToTopOfLongMoveList() {
+        GameWindow window;
+        window.resize(1100, 780);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* board = window.board();
+        auto* tree = window.findChild<QTreeWidget*>(QStringLiteral("moveHistory"));
+        QVERIFY(tree);
+        board->reset();
+        QCOMPARE(QString::fromStdString(board->currentPosition().toFen()),
+                 QStringLiteral("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+        const auto legalFirst = board->currentPosition().legalMoves();
+        QVERIFY(std::any_of(legalFirst.begin(), legalFirst.end(), [](const auto& move) { return move.from == 1 && move.to == 16; }));
+        const std::array<int, 5> whitePawnFiles{0, 1, 2, 3, 4};
+        const std::array<int, 5> blackPawnFiles{7, 6, 4, 3, 2};
+        for (int cycle = 0; cycle < 5; ++cycle) {
+            const int whitePawn = whitePawnFiles[static_cast<std::size_t>(cycle)];
+            const int blackPawn = blackPawnFiles[static_cast<std::size_t>(cycle)];
+            QVERIFY(board->playMove({8 + whitePawn, 16 + whitePawn}));
+            QVERIFY(board->playMove({48 + blackPawn, 40 + blackPawn}));
+            QVERIFY(board->playMove({6, 21}));
+            QVERIFY(board->playMove({62, 45}));
+            QVERIFY(board->playMove({21, 6}));
+            QVERIFY(board->playMove({45, 62}));
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(tree->currentItem() != nullptr, 1000);
+        auto* current = tree->currentItem();
+        QTRY_VERIFY_WITH_TIMEOUT(tree->visualItemRect(current).top() <= tree->viewport()->rect().top() + 1, 1000);
+        QVERIFY(board->selectGameNode(1));
+        auto* activeAgain = tree->currentItem();
+        QTRY_VERIFY_WITH_TIMEOUT(tree->visualItemRect(activeAgain).top() <= tree->viewport()->rect().top() + 1, 1000);
+    }
+    void viewMenuTogglesEveryDockToolbarAndStatusBar() {
+        GameWindow window;
+        window.resize(1100, 800);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* moveDock = window.findChild<QDockWidget*>(QStringLiteral("moveHistoryDock"));
+        auto* engineDock = window.findChild<QDockWidget*>(QStringLiteral("engineAnalysisDock"));
+        auto* logDock = window.findChild<QDockWidget*>(QStringLiteral("engineOutputDock"));
+        auto* toolbar = window.findChild<QToolBar*>(QStringLiteral("gameToolbar"));
+        QVERIFY(moveDock); QVERIFY(engineDock); QVERIFY(logDock); QVERIFY(toolbar);
+        for (const auto& name : {QStringLiteral("actionToggleMoveHistoryDock"), QStringLiteral("actionToggleEngineDock"),
+                                 QStringLiteral("actionToggleEngineLogDock"), QStringLiteral("actionToggleGameToolbar"),
+                                 QStringLiteral("actionToggleStatusBar")}) {
+            auto* action = window.findChild<QAction*>(name);
+            QVERIFY2(action, qPrintable(name));
+            QVERIFY(action->isCheckable());
+        }
+        const auto toggle = [&window](const QString& name, QWidget* widget) {
+            auto* action = window.findChild<QAction*>(name);
+            QVERIFY(action);
+            const bool wasVisible = widget->isVisible();
+            QCOMPARE(action->isChecked(), wasVisible);
+            action->trigger();
+            QVERIFY2(widget->isVisible() != wasVisible, qPrintable(name));
+            QCOMPARE(widget->isVisible(), !wasVisible);
+            QCOMPARE(action->isChecked(), !wasVisible);
+            action->trigger();
+            QCOMPARE(widget->isVisible(), wasVisible);
+            QCOMPARE(action->isChecked(), wasVisible);
+        };
+        toggle(QStringLiteral("actionToggleMoveHistoryDock"), moveDock);
+        auto* moveDockAction = window.findChild<QAction*>(QStringLiteral("actionToggleMoveHistoryDock"));
+        moveDock->close();
+        QTRY_VERIFY(!moveDock->isVisible());
+        QVERIFY(!moveDockAction->isChecked());
+        moveDockAction->trigger();
+        QTRY_VERIFY(moveDock->isVisible());
+        QVERIFY(moveDockAction->isChecked());
+        toggle(QStringLiteral("actionToggleEngineDock"), engineDock);
+        toggle(QStringLiteral("actionToggleEngineLogDock"), logDock);
+        toggle(QStringLiteral("actionToggleGameToolbar"), toolbar);
+        toggle(QStringLiteral("actionToggleStatusBar"), window.statusBar());
+    }
+    void analysisSidebarSectionsCanCollapseAndRememberTheirState() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("sidebar.ini"), QSettings::IniFormat);
+        GameWindow window(&settings);
+        window.resize(1100, 800);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* positionGroup = window.findChild<QGroupBox*>(QStringLiteral("engineActionGroup"));
+        auto* gameGroup = window.findChild<QGroupBox*>(QStringLiteral("gameAnalysisGroup"));
+        auto* positionHeader = window.findChild<QToolButton*>(QStringLiteral("positionAnalysisSectionHeader"));
+        auto* gameHeader = window.findChild<QToolButton*>(QStringLiteral("gameAnalysisSectionHeader"));
+        auto* analyzePosition = window.findChild<QToolButton*>(QStringLiteral("analyzeEngineButton"));
+        auto* analyzeGame = window.findChild<QToolButton*>(QStringLiteral("analyzeFullGameButton"));
+        QVERIFY(positionGroup); QVERIFY(gameGroup); QVERIFY(positionHeader); QVERIFY(gameHeader);
+        QVERIFY(analyzePosition); QVERIFY(analyzeGame);
+        QVERIFY(positionHeader->isChecked());
+        QVERIFY(analyzePosition->isVisible());
+        QVERIFY(!gameHeader->isChecked());
+        QVERIFY(!analyzeGame->isVisible());
+        gameHeader->setChecked(true);
+        QTRY_VERIFY(analyzeGame->isVisible());
+        QVERIFY(settings.value(QStringLiteral("ui/engine_game_analysis_expanded_v1")).toBool());
+        positionHeader->setChecked(false);
+        QTRY_VERIFY(!analyzePosition->isVisible());
+        QVERIFY(!settings.value(QStringLiteral("ui/engine_position_analysis_expanded_v1")).toBool());
+    }
     void newGameEngineModeSelectorsAreReadable() {
         GameWindow window(nullptr, {});
         window.resize(980, 780);
@@ -997,6 +1159,9 @@ private slots:
                 QStringLiteral("humanEngineChoice"), QStringLiteral("humanSideChoice")});
             choices.at(2)->click();
             matchSelectorsReadable = readable({QStringLiteral("whiteMatchEngine"), QStringLiteral("blackMatchEngine")});
+            auto* playback = dialog->findChild<QComboBox*>(QStringLiteral("engineMatchPlaybackDelay"));
+            matchSelectorsReadable = matchSelectorsReadable && playback && playback->minimumHeight() >= 48 &&
+                playback->font().pointSizeF() >= 13.0 && playback->view()->font().pointSizeF() >= 13.0;
             dialog->reject();
         });
         auto* newGame = window.findChild<QAction*>("actionNewGame");
@@ -1013,7 +1178,7 @@ private slots:
         QTemporaryDir directory; QVERIFY(directory.isValid());
         QSettings settings(directory.filePath("engine-match.ini"), QSettings::IniFormat);
         zelyrachess::engine::saveProfiles(settings, {{QStringLiteral("Test engine"), program,
-            {QStringLiteral("match")}, false}});
+            {QStringLiteral("match-speed")}, false}});
         QTimer answer;
         QObject::connect(&answer, &QTimer::timeout, [] {
             if (auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
@@ -1041,6 +1206,11 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(window.board()->sanHistory().size(), std::size_t(2), 5000);
         QCOMPARE(QString::fromStdString(window.board()->sanHistory()[0]), QStringLiteral("e4"));
         QCOMPARE(QString::fromStdString(window.board()->sanHistory()[1]), QStringLiteral("e5"));
+        auto* pace = window.findChild<QComboBox*>("engineMatchPace"); QVERIFY(pace);
+        QVERIFY(pace->isVisible());
+        QCOMPARE(pace->currentData().toInt(), 1000);
+        pace->setCurrentIndex(pace->findData(0)); // Disable the inter-move pause while the match is running.
+        QTRY_COMPARE_WITH_TIMEOUT(window.board()->sanHistory().size(), std::size_t(3), 3000);
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
         answer.stop();
     }
@@ -1844,9 +2014,16 @@ private slots:
             QCOMPARE(window.findChild<QAction*>("actionPasteFen")->text(), QString::fromUtf8("FEN einfügen"));
             QCOMPARE(window.findChild<QAction*>("actionNewGameTab")->text(), QString::fromUtf8("Neuer Partie-Tab"));
             QCOMPARE(window.findChild<QAction*>("actionEditPosition")->text(), QString::fromUtf8("Stellung bearbeiten…"));
+            QCOMPARE(window.findChild<QAction*>("actionShareGame")->text(), QString::fromUtf8("Partie teilen …"));
             QCOMPARE(window.findChild<QAction*>("actionPrepareAgainstOpponent")->text(), QString::fromUtf8("Gegner vorbereiten…"));
             auto* engineGroup = window.findChild<QGroupBox*>("engineActionGroup"); QVERIFY(engineGroup);
-            QCOMPARE(engineGroup->title(), QString::fromUtf8("Stellungsanalyse"));
+            QCOMPARE(engineGroup->title(), QString{});
+            QCOMPARE(window.findChild<QToolButton*>("positionAnalysisSectionHeader")->text(), QString::fromUtf8("Stellungsanalyse"));
+            QCOMPARE(window.findChild<QAction*>("actionToggleMoveHistoryDock")->text(), QString::fromUtf8("Zugliste"));
+            QCOMPARE(window.findChild<QAction*>("actionToggleEngineDock")->text(), QString::fromUtf8("Engine-Analyse"));
+            QCOMPARE(window.findChild<QAction*>("actionToggleEngineLogDock")->text(), QString::fromUtf8("Engine-Protokoll"));
+            QCOMPARE(window.findChild<QAction*>("actionToggleGameToolbar")->text(), QString::fromUtf8("Partie-Werkzeugleiste"));
+            QCOMPARE(window.findChild<QAction*>("actionToggleStatusBar")->text(), QString::fromUtf8("Statusleiste"));
             auto* dock = window.findChild<QDockWidget*>("moveHistoryDock");
             QVERIFY(dock);
             QCOMPARE(dock->windowTitle(), QString::fromUtf8("Zugliste"));
@@ -1859,7 +2036,7 @@ private slots:
             auto* engineLog = window.findChild<QDockWidget*>("engineOutputDock"); QVERIFY(engineLog);
             QCOMPARE(engineLog->windowTitle(), QString::fromUtf8("Engine-Protokoll"));
             // Verify key new translations are present in the compiled QM catalog.
-            for (const char* qobjKey : {"File", "Exit", "Install data package…", "Browse package catalog…", "Manage installed data packages…", "Reading installed packages…", "Could not read installed packages", "Installed packages", "No data packages are installed.", "Select a package version:", " [active]", "Package version", "Choose an action:", "Activate selected version", "Remove selected version", "Database analysis running", "Wait for database analysis to finish before removing this package.", "Package database is selected", "Select another database before removing this package version.", "Remove package version?", "Remove %1 version %2 from this computer?", "Removing package version…", "Checking package database…", "Package operation failed", "Package version removed.", "Package version activated.", "Package operation warning", "Open package catalog", "Catalog HTTPS address:", "Invalid catalog address", "Catalog URL must use HTTPS and may not include credentials or a fragment.", "Loading package catalog…", "Canceling catalog request…", "Could not load package catalog", "Package catalog", "This catalog contains no packages.", "Select a package to download:", "Publisher: %1\nLicense: %2\nGames: %3\nDownload size: %4 MiB\n\nThe downloaded archive is still untrusted until its publisher signature and source license are verified.", "Download package?", "Package download unavailable", "Could not create the package download cache.", "Downloading %1…", "Canceling package download…", "Package download failed", "Downloaded package size changed before installation.", "Downloaded %1 of %2 MiB", "Trust package publisher key…", "Revoke package publisher key…", "Trust package publisher key", "Confirm publisher fingerprint", "Publisher key storage unavailable", "Package storage unavailable", "Verifying package…", "Extracting package files…", "Importing games: %1 of %2", "Finalizing package installation…", "Game", "New game", "New Chess960 game…", "New Chess960 game", "Scharnagl position (0–959):", "Undo", "Redo", "Claim draw", "Offer draw", "Resign", "Play against engine…", "Time control…", "Playing strength…", "Pondering", "View", "Help", "About ZelyraChess", "Version %1 (GPL-3.0-or-later)",
+            for (const char* qobjKey : {"File", "Exit", "Install data package…", "Browse package catalog…", "Manage installed data packages…", "Reading installed packages…", "Could not read installed packages", "Installed packages", "No data packages are installed.", "Select a package version:", " [active]", "Package version", "Choose an action:", "Activate selected version", "Remove selected version", "Database analysis running", "Wait for database analysis to finish before removing this package.", "Package database is selected", "Select another database before removing this package version.", "Remove package version?", "Remove %1 version %2 from this computer?", "Removing package version…", "Checking package database…", "Package operation failed", "Package version removed.", "Package version activated.", "Package operation warning", "Open package catalog", "Catalog HTTPS address:", "Invalid catalog address", "Catalog URL must use HTTPS and may not include credentials or a fragment.", "Loading package catalog…", "Canceling catalog request…", "Could not load package catalog", "Package catalog", "This catalog contains no packages.", "Select a package to download:", "Publisher: %1\nLicense: %2\nGames: %3\nDownload size: %4 MiB\n\nThe downloaded archive is still untrusted until its publisher signature and source license are verified.", "Download package?", "Package download unavailable", "Could not create the package download cache.", "Downloading %1…", "Canceling package download…", "Package download failed", "Downloaded package size changed before installation.", "Downloaded %1 of %2 MiB", "Trust package publisher key…", "Revoke package publisher key…", "Trust package publisher key", "Confirm publisher fingerprint", "Publisher key storage unavailable", "Package storage unavailable", "Verifying package…", "Extracting package files…", "Importing games: %1 of %2", "Finalizing package installation…", "Game", "New game", "New Chess960 game…", "New Chess960 game", "Scharnagl position (0–959):", "Undo", "Redo", "Claim draw", "Offer draw", "Resign", "Play against engine…", "Time control…", "Playing strength…", "Pondering", "View", "Help", "About ZelyraChess", "Version %1 (GPL-3.0-or-later)", "Share game…", "Share game", "The complete current game, including its moves and variations, will be uploaded to the ZelyraChess PGN viewer.", "Anyone who has the generated link will be able to view the PGN. Only the PGN is sent; no account details or other game data are included. Continue?", "Upload PGN", "Could not share game", "The current game could not be exported as PGN: %1", "PGN is too large", "The PGN sharing request exceeds the 32 KiB limit. No data was uploaded.", "Game shared", "Your game is available at this public link:", "Copy link", "Open in browser", "Share link copied to clipboard.", "Could not open link", "The link was created, but no browser could be opened.", "The PGN viewer could not be reached. Check your internet connection and try again.", "The server response was unexpectedly large. No share link was accepted.", "The PGN viewer rejected this game (HTTP 422). Check that the game can be represented as valid PGN.", "The PGN viewer is temporarily rate limiting requests (HTTP 429). Please wait and try again.", "The PGN viewer returned an HTTP error (%1). Please try again later.", "The PGN viewer returned an invalid response or an unsafe link. No link was opened.",
                                         "Analysis engine and lines", "Evaluation", "Add analysis engine…", "Remove engine", "Analyze with engines", "Analyze full game", "Stop analyses", "Lines ", "Starting", "Connecting", "Configuring", "Ready", "Stopping", "Failed", "Add analysis engine", "Choose an engine profile:", "Analysis engine name", "The maximum of eight analysis engines has been reached.", "This engine profile is invalid or already added.", "Could not construct the position for multi-engine analysis.", "Could not start multi-engine analysis.", "Wait until every analysis engine is ready.", "Could not read the complete game tree.", "The game tree contains an invalid path.", "Could not reconstruct a legal game-tree line.", "Analysis stopped because a position was invalid.", "The analysis engine rejected a full-game analysis request.", "The game changed during full-game analysis.", "Analyzing position %1 of %2…", "Best", "Good", "Inaccuracy", "Mistake", "Blunder", "Full-game analysis", "Move quality uses expected-score loss (centipawns mapped by a logistic curve, or engine WDL when available). Thresholds are heuristic.", "Ply", "Move", "Quality / expected-score loss", "No score", "%1 (%2%)", "Full-game analysis complete.", "Full-game analysis cancelled.", "Analysis engine %1: %2", "PV %1", "Double-click to add this line to the game tree.",
                                         "Flip board", "Dark board", "Application theme", "Language",
                                         "Move history", "Restore game?", "Recovery failed", "Recovery unavailable",
@@ -1943,8 +2120,9 @@ private slots:
             QCOMPARE(window.findChild<QAction*>("actionPasteFen")->text(), QStringLiteral("Paste FEN"));
             QCOMPARE(window.findChild<QAction*>("actionNewGameTab")->text(), QStringLiteral("New game tab"));
             QCOMPARE(window.findChild<QAction*>("actionEditPosition")->text(), QStringLiteral("Edit position…"));
+            QCOMPARE(window.findChild<QAction*>("actionShareGame")->text(), QStringLiteral("Share game…"));
             QCOMPARE(window.findChild<QAction*>("actionPrepareAgainstOpponent")->text(), QStringLiteral("Prepare against an opponent…"));
-            QCOMPARE(window.findChild<QGroupBox*>("engineActionGroup")->title(), QStringLiteral("Position analysis"));
+            QCOMPARE(window.findChild<QToolButton*>("positionAnalysisSectionHeader")->text(), QStringLiteral("Position analysis"));
             QCOMPARE(window.findChild<QToolButton*>("analyzeFullGameButton")->text(), QStringLiteral("Analyze full game"));
             QCOMPARE(compactAnalysis->accessibleName(), QStringLiteral("Analyze with engines"));
             QCOMPARE(window.findChild<QAction*>("actionAbout")->text(), QStringLiteral("About ZelyraChess"));

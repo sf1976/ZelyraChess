@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.9] - 2026-12-20
+
+- Lokale Mensch-gegen-Mensch-Partien können in DualView auf zwei synchronisierten Brettern gespielt werden: Weiß zieht links, Schwarz rechts. Linke und rechte Leisten werden temporär ausgeblendet und danach in ihren vorherigen Sichtbarkeitszustand zurückgesetzt.
+- Der Dialog „Neue Partie“ vereinheitlicht die Maße und Typografie sämtlicher Kombinationsfelder, Namensfelder und Positionsauswahl über lokale, Engine- und Engine-Match-Modi hinweg. Deutsche Labels verwenden „Spieler Weiß“, „Spieler Schwarz“ und „Zeiteinstellung“.
+- Partieprofil erhält eine ruhige verbundene Bewertungsfläche, Zugmarken, aktuelle Positionsanzeige und eine symmetrische Skala von +5 bis −5.
+
 ## [0.7.8] - 2026-12-19
 
 - Behebt falsche Qt-Übersetzungskontexte für „Partie → Geteilte Partien …“ und das Fenster geteilter Partien. Menü, Dialogtitel, Tabellenköpfe und Aktionen erscheinen in Deutsch; der GUI-Test prüft die tatsächliche Menübeschriftung.
@@ -56,7 +62,7 @@
 - **GitHub-README:** echte Screenshots des hellen und dunklen Anwendungsfensters sowie ein reproduzierbarer Capture-Test ergänzt.
 - **Gegnervorbereitung und Repertoirekern:** lokale PGN-Repertoires erfassen Haupt- und Nebenvarianten pro vollständiger Stellung; eine Datenbankanalyse streamt gegnerbezogene Partien asynchron und gruppiert ungedeckte Antworten mit Ergebniszahlen. Anzeige weist Stichprobengrößen aus und gibt keine Enginebewertung vor.
 - **Dialog „Neue Partie“:** alle Auswahlfelder wurden auf einheitliche 48-px-Mindesthöhe und 13-pt-Schrift gesetzt. Scrollbarer responsiver Bereich verhindert abgeschnittene Einstellungen; Theme-Regeln respektieren nun die Feldhöhe.
-- Roadmap-Audit: abgeschlossene Punkte 0.1.0–0.6.5 als verifiziert markiert; nicht umgesetzte Erweiterungen in zukünftige Releases verschoben. Veraltete GitHub-Issues #1, #2, #5 und #8 geschlossen; der verbleibende Datenpaket-Umfang ist als ZC-0.7.9 / Issue #16 offen.
+- Roadmap-Audit: abgeschlossene Punkte 0.1.0–0.6.5 als verifiziert markiert; nicht umgesetzte Erweiterungen in zukünftige Releases verschoben. Veraltete GitHub-Issues #1, #2, #5 und #8 geschlossen; der verbleibende Datenpaket-Umfang ist als ZC-DATA-CATALOG / Issue #16 für Release 0.7.10 offen.
 
 ## [0.7.1] - 2026-12-19
 

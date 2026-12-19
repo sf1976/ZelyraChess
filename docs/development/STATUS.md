@@ -1,6 +1,16 @@
 # Entwicklungsstand
 
-Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.7](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.7).** Release-Branch-CI [50544300802](https://github.com/sf1976/ZelyraChess/actions/runs/50544300802) bestand Debug, Release, Sanitizer, Fuzzing, Wayland und Publish; PR [#26](https://github.com/sf1976/ZelyraChess/pull/26) ist in `main` übernommen. GitHub stellt Quellcodearchive bereit, keine vorgebauten Binärpakete.
+Stand: 2026-12-20. **Letzter veröffentlichter Release: [0.7.9](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.9).** Release-CI [50554180376](https://github.com/sf1976/ZelyraChess/actions/runs/50554180376) und PR-CI [50554184981](https://github.com/sf1976/ZelyraChess/actions/runs/50554184981) bestanden Debug, Release, Sanitizer, Fuzzing und Wayland; PR [#28](https://github.com/sf1976/ZelyraChess/pull/28) enthält den Release für `main`. Release 0.7.9 ist bereits veröffentlicht; GitHub stellt Quellcodearchive bereit, keine vorgebauten Binärpakete.
+
+## Verifizierter Stand – Release 0.7.9
+
+- Implementiert: DualView für lokale Partien mit zwei synchronisierten Ansichten (Weiß links, Schwarz rechts); nur linke und rechte Seitenleisten werden ausgeblendet, Menü, Werkzeug- und Statusleisten bleiben verfügbar.
+- Implementiert: visuelle Überarbeitung des Dialogs „Neue Partie“. Auswahlfelder, Spielernamen und Chess960-Positionsfeld teilen nun Schriftgröße und feste Feldhöhe in sämtlichen Modi; deutsche Beschriftungen lauten „Spieler Weiß“, „Spieler Schwarz“ und „Zeiteinstellung“.
+- Implementiert: Partieprofil mit symmetrischer +5/−5-Skala, Nulllinie, ruhiger verbundener Bewertungsfläche, Zugmarken und aktueller Zugposition.
+- Lokal: Debug CTest **46/46** (118,96 s), Release CTest **47/47** (171,25 s einschließlich `perft_deep` 118,41 s); Qt 6.4.2 erzeugte 715 fertige Übersetzungen. Der optionale SAN-Differentialtest mit `python-chess` war lokal nicht verfügbar.
+- GitHub Actions: Release Run [50554180376](https://github.com/sf1976/ZelyraChess/actions/runs/50554180376) und PR Run [50554184981](https://github.com/sf1976/ZelyraChess/actions/runs/50554184981) bestanden Debug, Release, Core-/GUI-Sanitizer und Fuzzing; der Release-Run bestand zusätzlich den Wayland-Smoke-Test und veröffentlichte v0.7.9. Ein zuerst entdeckter Qt-6.8-Testkompatibilitätsfehler wurde behoben und beide vollständigen CI-Läufe danach bestanden.
+- Reale X11-Desktopbedienung und Hardware-Performance wurden lokal nicht geprüft. Die tiefen Perft-Zeiten spiegeln die aktuelle, begrenzte Entwicklungsmaschine wider und sind keine Performance-Referenz.
+- Die dauerhafte Qualitätssicherung ist für alle Phasen festgehalten und kein einmaliges Version-1.0-Gate.
 
 ## Verifizierter Stand – Release v0.7.3
 
@@ -70,7 +80,7 @@ Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.7](https://github.c
 ## Verifizierter Stand – Release v0.7.1
 
 - Die Mindest- und erweiterten Funktionskataloge sind in [FEATURE_ROADMAP.md](../FEATURE_ROADMAP.md) und [ADVANCED_FEATURE_ROADMAP.md](../ADVANCED_FEATURE_ROADMAP.md) bis 3.0 eingeordnet. Premove ist als ZC-0.7.7 geplant.
-- Roadmap-Audit: 0.1.0–0.6.5 wurden mit dem verifizierten Stand abgeglichen; erledigte Arbeitspakete sind geschlossen. Nicht umgesetzte Erweiterungen wurden in 0.7.9, 1.0.x und 1.4/1.5 verschoben. GitHub-Issues [#1](https://github.com/sf1976/ZelyraChess/issues/1), [#2](https://github.com/sf1976/ZelyraChess/issues/2), [#5](https://github.com/sf1976/ZelyraChess/issues/5) und [#8](https://github.com/sf1976/ZelyraChess/issues/8) sind abgeschlossen; der fehlende öffentliche Datenkatalog und das CC0-Erstanbieterpaket sind als [ZC-0.7.9 / Issue #16](https://github.com/sf1976/ZelyraChess/issues/16) offen.
+- Roadmap-Audit: 0.1.0–0.6.5 wurden mit dem verifizierten Stand abgeglichen; erledigte Arbeitspakete sind geschlossen. Nicht umgesetzte Erweiterungen sind auf spätere Versionen verteilt. GitHub-Issues [#1](https://github.com/sf1976/ZelyraChess/issues/1), [#2](https://github.com/sf1976/ZelyraChess/issues/2), [#5](https://github.com/sf1976/ZelyraChess/issues/5) und [#8](https://github.com/sf1976/ZelyraChess/issues/8) sind abgeschlossen; der fehlende öffentliche Datenkatalog und das CC0-Erstanbieterpaket sind als [ZC-0.7.10 / Issue #16](https://github.com/sf1976/ZelyraChess/issues/16) offen.
 
 - Implementiert: Standard-Polyglot-Hash, 16-Byte-Binärdateien lesen/schreiben, Sortier-/Größen-/Zugcodierungsprüfung, legale Buchzugdekodierung und Ergebnisstatistiken aus Sicht der ziehenden Seite. PGN-Hauptlinien lassen sich aggregieren; fehlerhafte PGNs verändern den Baum nicht. Chess960 wird für den Standardhash explizit abgewiesen.
 - Lokal verifiziert: Debug Build/Test **38/38** (123,48 s); Release Build/Test **39/39** (170,40 s), inklusive `perft_deep` (130,84 s); gezielter Polyglot-Test **1/1**. Testumgebung: Linux Mint 22.3, GCC 13.3, Qt 6.4.2 (wie der vorhandene lokale Build).

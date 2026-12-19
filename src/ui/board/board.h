@@ -28,6 +28,7 @@ using zelyrachess::game::DrawClaim;
 
 class Board : public QWidget {
 public:
+    using MoveRequestHandler = std::function<bool(Move)>;
     explicit Board(QWidget* parent = nullptr) : Board(*Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"), parent) {}
     explicit Board(Position initial, QWidget* parent = nullptr) : QWidget(parent), game_(std::move(initial)) {
         setMinimumSize(240, 240);
@@ -66,6 +67,14 @@ public:
         return {(width() - side) / 2, (height() - side) / 2, side, side};
     }
     void setGameChangedHandler(std::function<void()> handler) { gameChanged_ = std::move(handler); }
+    void setMoveRequestHandler(MoveRequestHandler handler) { moveRequestHandler_ = std::move(handler); }
+    void setHumanInputAllowed(bool allowed) {
+        humanInputAllowed_ = allowed;
+        if (!allowed) { selected_ = -1; dragging_ = false; dragEnabled_ = false; }
+        updateAccessibility();
+        update();
+    }
+    [[nodiscard]] bool humanInputAllowed() const { return humanInputAllowed_; }
     void setPremoveIntentHandler(std::function<void(std::optional<zelyrachess::game::PremoveIntent>)> handler) {
         premoveIntentHandler_ = std::move(handler);
     }
@@ -134,6 +143,8 @@ public:
     }
     void requestNewGame() { if (confirmDiscard()) reset(); }
     void flip() { flipped_ = !flipped_; update(); }
+    void setFlipped(bool flipped) { flipped_ = flipped; update(); }
+    [[nodiscard]] bool isFlipped() const { return flipped_; }
     void claimDraw() {
         struct Choice { DrawClaim claim; std::optional<Move> intended; };
         std::vector<Choice> choices;
@@ -250,6 +261,7 @@ protected:
         }
     }
     void mousePressEvent(QMouseEvent* event) override {
+        if (!humanInputAllowed_) return;
         if (event->button() != Qt::LeftButton) return;
         const QRect square = boardRect();
         const int cell = square.width() / 8;
@@ -316,10 +328,12 @@ protected:
                 if (!ok) return;
                 chosen.promotion = "qrbn"[choices.indexOf(choice)];
             }
-            const bool played = game_.play(chosen);
+            const bool played = moveRequestHandler_
+                ? moveRequestHandler_(chosen)
+                : game_.play(chosen);
             selected_ = -1;
             dragging_ = false;
-            if (played) notifyGameChanged();
+            if (played && !moveRequestHandler_) notifyGameChanged();
         } else {
             selected_ = std::any_of(moves.begin(), moves.end(), [&](Move m) { return m.from == sq; }) ? sq : -1;
         }
@@ -348,6 +362,7 @@ protected:
         dragging_ = false;
     }
     void keyPressEvent(QKeyEvent* event) override {
+        if (!humanInputAllowed_) return;
         int file = keyboardSquare_ % 8, rank = keyboardSquare_ / 8;
         const int direction = flipped_ ? -1 : 1;
         switch (event->key()) {
@@ -408,6 +423,7 @@ private:
     quint64 sessionGeneration_ = 0;
     bool modifiedStartingPosition_ = false;
     std::function<void()> gameChanged_;
+    MoveRequestHandler moveRequestHandler_;
     std::function<void(std::optional<zelyrachess::game::PremoveIntent>)> premoveIntentHandler_;
     std::optional<zelyrachess::game::PremoveIntent> premoveIntent_;
     std::map<char, std::unique_ptr<QSvgRenderer>> pieces_;
@@ -418,6 +434,7 @@ private:
     bool dragEnabled_ = false;
     bool dragging_ = false;
     bool premoveInputEnabled_ = false;
+    bool humanInputAllowed_ = true;
     char premoveHumanSide_ = 'w';
     bool flipped_ = false, dark_ = false;
 };

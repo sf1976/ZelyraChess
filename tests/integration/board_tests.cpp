@@ -1313,8 +1313,10 @@ private slots:
             const auto readable = [dialog](const QStringList& names) {
                 for (const auto& name : names) {
                     auto* selection = dialog->findChild<QComboBox*>(name);
-                    if (!selection || selection->minimumHeight() < 48 || selection->font().pointSizeF() < 13.0 ||
-                        selection->view()->font().pointSizeF() < 13.0 || selection->minimumContentsLength() < 20 ||
+                    if (!selection || selection->minimumHeight() < 36 ||
+                        selection->minimumHeight() != selection->maximumHeight() ||
+                        selection->font().pointSizeF() < 11.0 || selection->font().pointSizeF() > 11.5 ||
+                        selection->view()->font().pointSizeF() < 11.0 || selection->minimumContentsLength() < 15 ||
                         selection->sizeAdjustPolicy() != QComboBox::AdjustToMinimumContentsLengthWithIcon)
                         return false;
                 }
@@ -1327,15 +1329,29 @@ private slots:
             }
             localSelectorsReadable = readable({QStringLiteral("newGameVariant"), QStringLiteral("newGameTimeControl")});
             auto* index = dialog->findChild<QSpinBox*>(QStringLiteral("newGameChess960Index"));
-            localSelectorsReadable = localSelectorsReadable && index && index->minimumHeight() >= 0;
+            auto* whitePlayer = dialog->findChild<QLineEdit*>(QStringLiteral("newGameWhitePlayer"));
+            auto* blackPlayer = dialog->findChild<QLineEdit*>(QStringLiteral("newGameBlackPlayer"));
+            auto* general = dialog->findChild<QGroupBox*>(QStringLiteral("gameSetupSettings"));
+            auto* form = general ? qobject_cast<QFormLayout*>(general->layout()) : nullptr;
+            localSelectorsReadable = localSelectorsReadable && index && whitePlayer && blackPlayer &&
+                whitePlayer->height() == index->height() && blackPlayer->height() == index->height() &&
+                whitePlayer->font().pointSizeF() == index->font().pointSizeF() &&
+                blackPlayer->font().pointSizeF() == index->font().pointSizeF();
+            QVERIFY(form);
+            auto* whiteLabel = qobject_cast<QLabel*>(form->labelForField(whitePlayer));
+            auto* blackLabel = qobject_cast<QLabel*>(form->labelForField(blackPlayer));
+            QVERIFY(whiteLabel); QVERIFY(blackLabel);
+            QCOMPARE(whiteLabel->text(), QObject::tr("White player"));
+            QCOMPARE(blackLabel->text(), QObject::tr("Black player"));
             choices.at(1)->click();
             humanSelectorsReadable = readable({QStringLiteral("newGameVariant"), QStringLiteral("newGameTimeControl"),
                 QStringLiteral("humanEngineChoice"), QStringLiteral("humanSideChoice")});
             choices.at(2)->click();
             matchSelectorsReadable = readable({QStringLiteral("whiteMatchEngine"), QStringLiteral("blackMatchEngine")});
             auto* playback = dialog->findChild<QComboBox*>(QStringLiteral("engineMatchPlaybackDelay"));
-            matchSelectorsReadable = matchSelectorsReadable && playback && playback->minimumHeight() >= 48 &&
-                playback->font().pointSizeF() >= 13.0 && playback->view()->font().pointSizeF() >= 13.0;
+            matchSelectorsReadable = matchSelectorsReadable && playback && playback->minimumHeight() >= 36 &&
+                playback->minimumHeight() == playback->maximumHeight() && playback->font().pointSizeF() >= 11.0 &&
+                playback->font().pointSizeF() <= 11.5 && playback->view()->font().pointSizeF() >= 11.0;
             dialog->reject();
         });
         auto* newGame = window.findChild<QAction*>("actionNewGame");
@@ -1345,6 +1361,84 @@ private slots:
         QVERIFY(humanSelectorsReadable);
         QVERIFY(matchSelectorsReadable);
         window.close();
+    }
+    void dualViewSharesLocalGameAndRestoresSidebars() {
+        GameWindow window(nullptr, {});
+        window.resize(1100, 780);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* historyDock = window.findChild<QDockWidget*>(QStringLiteral("moveHistoryDock"));
+        auto* engineDock = window.findChild<QDockWidget*>(QStringLiteral("engineAnalysisDock"));
+        auto* logDock = window.findChild<QDockWidget*>(QStringLiteral("engineOutputDock"));
+        QVERIFY(historyDock); QVERIFY(engineDock); QVERIFY(logDock);
+        const bool historyWasVisible = historyDock->isVisible();
+        const bool engineWasVisible = engineDock->isVisible();
+        const bool logWasVisible = logDock->isVisible();
+        const auto logArea = window.dockWidgetArea(logDock);
+        const bool logIsSideDock = logArea == Qt::LeftDockWidgetArea || logArea == Qt::RightDockWidgetArea;
+
+        QTimer::singleShot(0, [] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            if (!dialog || dialog->objectName() != QStringLiteral("newGameDialog")) return;
+            if (auto* dual = dialog->findChild<QCheckBox*>(QStringLiteral("newGameDualView"))) dual->setChecked(true);
+            if (auto* start = dialog->findChild<QPushButton*>(QStringLiteral("startGameButton"))) start->click();
+        });
+        auto* newGame = window.findChild<QAction*>(QStringLiteral("actionNewGame"));
+        QVERIFY(newGame); newGame->trigger();
+
+        auto* dualAction = window.findChild<QAction*>(QStringLiteral("actionDualView"));
+        QVERIFY(dualAction); QVERIFY(dualAction->isChecked());
+        auto* whiteBoard = window.board();
+        auto* blackBoardWidget = window.findChild<QWidget*>(QStringLiteral("dualViewBlackBoard"));
+        auto* blackBoard = static_cast<Board*>(blackBoardWidget);
+        QVERIFY(whiteBoard); QVERIFY(blackBoardWidget); QVERIFY(blackBoard);
+        QVERIFY(!whiteBoard->isFlipped()); QVERIFY(blackBoard->isFlipped());
+        QVERIFY(!historyDock->isVisible()); QVERIFY(!engineDock->isVisible());
+        QCOMPARE(logDock->isVisible(), logIsSideDock ? false : logWasVisible);
+        QVERIFY(window.menuBar()->isVisible()); QVERIFY(window.statusBar()->isVisible());
+        auto* toolbar = window.findChild<QToolBar*>(QStringLiteral("gameToolbar"));
+        QVERIFY(toolbar && toolbar->isVisible());
+
+        const auto squareCenter = [](const Board* board, int file, int rank) {
+            const auto rect = board->boardRect();
+            const int cell = rect.width() / 8;
+            const int row = board->isFlipped() ? rank : 7 - rank;
+            const int column = board->isFlipped() ? 7 - file : file;
+            return QPoint(rect.x() + column * cell + cell / 2, rect.y() + row * cell + cell / 2);
+        };
+        auto play = [&](Board* board, int fromRank, int toRank) {
+            QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, squareCenter(board, 4, fromRank));
+            QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier, squareCenter(board, 4, toRank));
+        };
+        play(whiteBoard, 1, 3); // e2-e4 from White's view.
+        QCOMPARE(whiteBoard->sanHistory().size(), std::size_t(1));
+        QCOMPARE(blackBoard->sanHistory().size(), std::size_t(1));
+        QCOMPARE(whiteBoard->currentPosition().toFen(), blackBoard->currentPosition().toFen());
+        QVERIFY(!whiteBoard->humanInputAllowed()); QVERIFY(blackBoard->humanInputAllowed());
+
+        play(whiteBoard, 6, 4); // It is Black's turn; the inactive view must ignore input.
+        QCOMPARE(whiteBoard->sanHistory().size(), std::size_t(1));
+        play(blackBoard, 6, 4); // e7-e5 from Black's view.
+        QCOMPARE(whiteBoard->sanHistory().size(), std::size_t(2));
+        QCOMPARE(whiteBoard->currentPosition().toFen(), blackBoard->currentPosition().toFen());
+        QVERIFY(whiteBoard->humanInputAllowed()); QVERIFY(!blackBoard->humanInputAllowed());
+
+        if (auto* undo = window.findChild<QAction*>(QStringLiteral("actionUndo"))) undo->trigger();
+        QCOMPARE(whiteBoard->sanHistory().size(), std::size_t(1));
+        QCOMPARE(whiteBoard->currentPosition().toFen(), blackBoard->currentPosition().toFen());
+        dualAction->setChecked(false);
+        QVERIFY(!dualAction->isChecked());
+        QCOMPARE(historyDock->isVisible(), historyWasVisible);
+        QCOMPARE(engineDock->isVisible(), engineWasVisible);
+        QCOMPARE(logDock->isVisible(), logWasVisible);
+        QTimer answer;
+        QObject::connect(&answer, &QTimer::timeout, [] {
+            if (auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                if (auto* yes = message->button(QMessageBox::Yes)) yes->click();
+        });
+        answer.start(10);
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
+        answer.stop();
     }
     void newGameDialogStartsEngineMatch() {
         const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
@@ -2224,6 +2318,7 @@ private slots:
             QCOMPARE(window.findChild<QAction*>("actionEditPosition")->text(), QString::fromUtf8("Stellung bearbeiten…"));
             QCOMPARE(window.findChild<QAction*>("actionShareGame")->text(), QString::fromUtf8("Partie teilen …"));
             QCOMPARE(window.findChild<QAction*>("actionSharedGames")->text(), QString::fromUtf8("Geteilte Partien …"));
+            QCOMPARE(window.findChild<QAction*>("actionDualView")->text(), QString::fromUtf8("Duale Anzeige"));
             QCOMPARE(QWidget::tr("Shared games"), QString::fromUtf8("Geteilte Partien"));
             QCOMPARE(window.findChild<QAction*>("actionPrepareAgainstOpponent")->text(), QString::fromUtf8("Gegner vorbereiten…"));
             auto* engineGroup = window.findChild<QGroupBox*>("engineActionGroup"); QVERIFY(engineGroup);
@@ -2248,7 +2343,12 @@ private slots:
             // Verify key new translations are present in the compiled QM catalog.
             for (const char* qobjKey : {"File", "Exit", "Install data package…", "Browse package catalog…", "Manage installed data packages…", "Reading installed packages…", "Could not read installed packages", "Installed packages", "No data packages are installed.", "Select a package version:", " [active]", "Package version", "Choose an action:", "Activate selected version", "Remove selected version", "Database analysis running", "Wait for database analysis to finish before removing this package.", "Package database is selected", "Select another database before removing this package version.", "Remove package version?", "Remove %1 version %2 from this computer?", "Removing package version…", "Checking package database…", "Package operation failed", "Package version removed.", "Package version activated.", "Package operation warning", "Open package catalog", "Catalog HTTPS address:", "Invalid catalog address", "Catalog URL must use HTTPS and may not include credentials or a fragment.", "Loading package catalog…", "Canceling catalog request…", "Could not load package catalog", "Package catalog", "This catalog contains no packages.", "Select a package to download:", "Publisher: %1\nLicense: %2\nGames: %3\nDownload size: %4 MiB\n\nThe downloaded archive is still untrusted until its publisher signature and source license are verified.", "Download package?", "Package download unavailable", "Could not create the package download cache.", "Downloading %1…", "Canceling package download…", "Package download failed", "Downloaded package size changed before installation.", "Downloaded %1 of %2 MiB", "Trust package publisher key…", "Revoke package publisher key…", "Trust package publisher key", "Confirm publisher fingerprint", "Publisher key storage unavailable", "Package storage unavailable", "Verifying package…", "Extracting package files…", "Importing games: %1 of %2", "Finalizing package installation…", "Game", "New game", "New Chess960 game…", "New Chess960 game", "Scharnagl position (0–959):", "Undo", "Redo", "Claim draw", "Offer draw", "Resign", "Play against engine…", "Time control…", "Playing strength…", "Pondering", "View", "Help", "About ZelyraChess", "Version %1 (GPL-3.0-or-later)", "Share game…", "Share game", "The complete current game, including its moves and variations, will be uploaded to the ZelyraChess PGN viewer.", "Anyone who has the generated link will be able to view the PGN. Only the PGN is sent; no account details or other game data are included. Continue?", "Upload PGN", "Could not share game", "The current game could not be exported as PGN: %1", "PGN is too large", "The PGN sharing request exceeds the 32 KiB limit. No data was uploaded.", "Game shared", "Your game is available at this public link:", "Copy link", "Open in browser", "Share link copied to clipboard.", "Could not open link", "The link was created, but no browser could be opened.", "The PGN viewer could not be reached. Check your internet connection and try again.", "The server response was unexpectedly large. No share link was accepted.", "The PGN viewer rejected this game (HTTP 422). Check that the game can be represented as valid PGN.", "The PGN viewer is temporarily rate limiting requests (HTTP 429). Please wait and try again.", "The PGN viewer returned an HTTP error (%1). Please try again later.", "The PGN viewer returned an invalid response or an unsafe link. No link was opened.",
                                         "Analysis engine and lines", "Evaluation", "Add analysis engine…", "Remove engine", "Analyze with engines", "Analyze full game", "Stop analyses", "Lines ", "Starting", "Connecting", "Configuring", "Ready", "Stopping", "Failed", "Add analysis engine", "Choose an engine profile:", "Analysis engine name", "The maximum of eight analysis engines has been reached.", "This engine profile is invalid or already added.", "Could not construct the position for multi-engine analysis.", "Could not start multi-engine analysis.", "Wait until every analysis engine is ready.", "Could not read the complete game tree.", "The game tree contains an invalid path.", "Could not reconstruct a legal game-tree line.", "Analysis stopped because a position was invalid.", "The analysis engine rejected a full-game analysis request.", "The game changed during full-game analysis.", "Analyzing position %1 of %2…", "Best", "Good", "Inaccuracy", "Mistake", "Blunder", "Full-game analysis", "Move quality uses expected-score loss (centipawns mapped by a logistic curve, or engine WDL when available). Thresholds are heuristic.", "Ply", "Move", "Quality / expected-score loss", "No score", "%1 (%2%)", "Full-game analysis complete.", "Full-game analysis cancelled.", "Analysis engine %1: %2", "PV %1", "Double-click to add this line to the game tree.",
-                                        "Flip board", "Dark board", "Application theme", "Language",
+                                        "Flip board", "Dual view", "White view", "Black view",
+                                        "Dual view — show both player perspectives",
+                                        "Show the same local game on two boards, one from each player's perspective.",
+                                        "Your move", "Waiting for White", "Waiting for Black",
+                                        "White player", "Black player", "Time setting",
+                                        "Dark board", "Application theme", "Language",
                                         "Move history", "Restore game?", "Recovery failed", "Recovery unavailable",
                                         "Evaluation graph", "Shows engine evaluations from minus five to plus five pawns along the selected game line. Click a point to select its position.", "White +", "Black −", "WHITE ADVANTAGE", "BLACK ADVANTAGE", "Move number", "Alternative move line", "Analyze positions to build the graph"}) {
                 QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey) || QString::fromUtf8(qobjKey) == "ZelyraChess", qobjKey);

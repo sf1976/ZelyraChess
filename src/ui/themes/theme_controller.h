@@ -136,6 +136,9 @@ private:
             QTreeWidget::item, QTableView::item { padding: 5px 4px; }
             QTreeWidget::item:selected, QTableView::item:selected { background: %8; color: %1; }
             QLabel#engineStatus { color: %10; background: %11; border: 1px solid %4; border-radius: 8px; padding: 7px 10px; font-weight: 600; }
+            QWidget#engineControls QToolButton, QWidget#analysisControls QToolButton { background: %11; color: %1; border: 1px solid %4; border-radius: 8px; min-width: 38px; min-height: 38px; padding: 2px; }
+            QWidget#engineControls QToolButton:hover, QWidget#analysisControls QToolButton:hover { background: %5; border-color: %13; }
+            QWidget#engineControls QToolButton:disabled, QWidget#analysisControls QToolButton:disabled { color: %6; background: %11; border-color: %4; }
             QLabel#engineScore { color: %1; background: %11; border-left: 3px solid %13; border-radius: 6px; padding: 10px 12px; font-size: 16pt; font-weight: 700; }
             QLabel#enginePrincipalVariation { color: %10; background: %3; border: 1px solid %4; border-radius: 6px; padding: 8px 10px; }
             QStatusBar { background: %3; color: %10; border-top: 1px solid %4; }

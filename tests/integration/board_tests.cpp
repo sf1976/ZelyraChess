@@ -5,6 +5,7 @@
 #include <QAbstractButton>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QPushButton>
 #include <QFile>
 #include <QTemporaryDir>
@@ -307,7 +308,9 @@ private slots:
         auto* history=window.findChild<QTreeWidget*>("moveHistory"); QVERIFY(history);
         QCOMPARE(history->topLevelItemCount(),1);
         QCOMPARE(history->topLevelItem(0)->childCount(),1);
-        QCOMPARE(history->topLevelItem(0)->child(0)->text(0),QString("1. e4"));
+        QCOMPARE(history->columnCount(),3);
+        QCOMPARE(history->topLevelItem(0)->child(0)->text(0),QString("1."));
+        QCOMPARE(history->topLevelItem(0)->child(0)->text(1),QString("e4"));
         board->undo(); QCOMPARE(history->topLevelItem(0)->childCount(),1); // The move remains available as a redo branch.
         board->redo(); QCOMPARE(history->topLevelItem(0)->childCount(),1);
         auto answer=[](QMessageBox::StandardButton choice) {
@@ -341,21 +344,28 @@ private slots:
         QVERIFY(!tree->rootIsDecorated());
         QCOMPARE(root->childCount(), 1);
         auto* e4 = root->child(0);
-        QCOMPARE(e4->text(0), QString("1. e4"));
+        QCOMPARE(tree->columnCount(), 3);
+        QCOMPARE(e4->text(0), QString("1."));
+        QCOMPARE(e4->text(1), QString("e4"));
+        QCOMPARE(e4->text(2), QString("e5"));
+        const auto e4Node = static_cast<std::size_t>(e4->data(1, Qt::UserRole).toULongLong());
         QVERIFY(tree->visualItemRect(e4).height() >= 34);
-        QCOMPARE(e4->childCount(), 2);
-        auto* e5 = e4->child(0);
-        QCOMPARE(e5->text(0), QString("1... e5"));
-        const auto e5Node = static_cast<std::size_t>(e5->data(0, Qt::UserRole).toULongLong());
+        QCOMPARE(e4->childCount(), 1);
+        auto* c5 = e4->child(0);
+        QCOMPARE(c5->text(2), QString("d5 (variation)"));
+        const auto e5Node = static_cast<std::size_t>(e4->data(2, Qt::UserRole).toULongLong());
         QCOMPARE(tree->visualItemRect(root).x(), tree->visualItemRect(e4).x());
-        QCOMPARE(tree->visualItemRect(e4).x(), tree->visualItemRect(e5).x());
-        QVERIFY(e4->child(1)->text(0).contains(QStringLiteral("variation"), Qt::CaseInsensitive));
-        QVERIFY(e4->child(1)->font(0).italic());
-        tree->setCurrentItem(e4);
-        QCOMPARE(board->sanHistory(), (std::vector<std::string>{"e4"}));
+        QCOMPARE(tree->visualItemRect(e4).x(), tree->visualItemRect(c5).x());
+        QVERIFY(c5->font(2).italic());
+        tree->setCurrentItem(e4, 1);
+        QTRY_COMPARE_WITH_TIMEOUT(board->sanHistory(), (std::vector<std::string>{"e4"}), 1000);
         QCOMPARE(board->currentPosition().sideToMove(), 'b');
+        e4 = tree->topLevelItem(0)->child(0);
+        tree->setCurrentItem(e4, 2);
+        QTRY_COMPARE_WITH_TIMEOUT(board->sanHistory(), (std::vector<std::string>{"e4", "e5"}), 1000);
+        QVERIFY(board->selectGameNode(e4Node));
         QVERIFY(board->playMove({51,35}));
-        QCOMPARE(tree->topLevelItem(0)->child(0)->childCount(), 2); // Replaying an existing branch does not duplicate it.
+        QCOMPARE(tree->topLevelItem(0)->child(0)->childCount(), 1); // The alternate reply remains a single variation row.
         QVERIFY(board->selectGameNode(e5Node));
         for (const auto move : std::vector<zelyrachess::chess::Move>{{6,21},{57,42},{5,26},{62,45}}) {
             QVERIFY(board->playMove(move));
@@ -366,6 +376,52 @@ private slots:
             QCOMPARE(tree->visualItemRect(line).x(), tree->visualItemRect(next).x());
             line = next;
         }
+    }
+    void germanNotationUsesGermanPieceLetters() {
+        struct LocaleRestore {
+            QLocale previous;
+            ~LocaleRestore() { QLocale::setDefault(previous); }
+        } restore{QLocale()};
+        QLocale::setDefault(QLocale(QLocale::German, QLocale::Germany));
+        GameWindow window;
+        auto* tree = window.findChild<QTreeWidget*>("moveHistory"); QVERIFY(tree);
+        auto* board = window.board();
+        for (const auto move : std::vector<zelyrachess::chess::Move>{{12,28},{52,36},{6,21},{62,45}})
+            QVERIFY(board->playMove(move));
+        const auto* firstMove = tree->topLevelItem(0)->child(0);
+        QVERIFY(firstMove);
+        QCOMPARE(firstMove->text(1), QString("e4"));
+        QCOMPARE(firstMove->text(2), QString("e5"));
+        const auto* secondMove = firstMove->child(0);
+        QVERIFY(secondMove);
+        QCOMPARE(secondMove->text(1), QString("Sf3"));
+        QCOMPARE(secondMove->text(2), QString("Sf6"));
+    }
+    void captureDocumentationScreenshot() {
+        QTemporaryDir settingsDirectory;
+        QVERIFY(settingsDirectory.isValid());
+        QSettings settings(settingsDirectory.filePath(QStringLiteral("screenshot.ini")), QSettings::IniFormat);
+        ThemeController theme(*qApp, settings);
+        const bool darkTheme = qEnvironmentVariable("ZELYRACHESS_SCREENSHOT_THEME") == QStringLiteral("dark");
+        theme.apply(darkTheme ? ThemeController::Theme::Dark : ThemeController::Theme::Light);
+        zelyrachess::ui::LanguageController language(*qApp, settings, QCoreApplication::applicationDirPath());
+        GameWindow window(&settings);
+        language.setChangedHandler([&] { window.retranslateUi(); });
+        QVERIFY(language.apply(zelyrachess::ui::LanguageController::Language::German));
+        for (const auto move : std::vector<zelyrachess::chess::Move>{{12,28},{52,36},{6,21},{57,42},{5,26},{62,45}})
+            QVERIFY(window.board()->playMove(move));
+        window.resize(1440, 900);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTest::qWait(150);
+        auto outputPath = qEnvironmentVariable("ZELYRACHESS_SCREENSHOT_PATH");
+        if (outputPath.isEmpty()) outputPath = settingsDirectory.filePath(
+            darkTheme ? QStringLiteral("zelyrachess-main-dark.png") : QStringLiteral("zelyrachess-main.png"));
+        QVERIFY(QDir().mkpath(QFileInfo(outputPath).absolutePath()));
+        const auto screenshot = window.grab();
+        QVERIFY(!screenshot.isNull());
+        QCOMPARE(screenshot.size(), window.size());
+        QVERIFY(screenshot.save(outputPath, "PNG"));
     }
     void toolbarActions() {
         GameWindow window; auto* board=window.board(); window.resize(800,720); window.show();
@@ -609,12 +665,11 @@ private slots:
             QVERIFY(history);
             QCOMPARE(history->topLevelItemCount(), 1);
             QCOMPARE(history->topLevelItem(0)->childCount(), 1);
-            QCOMPARE(history->topLevelItem(0)->child(0)->text(0), QString("1. e4"));
+            QCOMPARE(history->topLevelItem(0)->child(0)->text(1), QString("e4"));
             QVERIFY(window.board()->canUndo());
             QVERIFY(window.board()->canRedo());
             window.board()->redo();
-            QCOMPARE(history->topLevelItem(0)->child(0)->childCount(), 1);
-            QCOMPARE(history->topLevelItem(0)->child(0)->child(0)->text(0), QString("1... e5"));
+            QCOMPARE(history->topLevelItem(0)->child(0)->text(2), QString("e5"));
             // Confirmed close removes the recovery file cleanly.
             QTimer::singleShot(0, [] {
                 if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
@@ -1302,7 +1357,7 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
         auto* continuous=window.findChild<QCheckBox*>("continuousAnalysis"); QVERIFY(continuous); continuous->setChecked(true);
         auto* action=window.findChild<QAction*>("actionAnalyzeEngine"); QVERIFY(action); action->trigger();
-        auto* stop=window.findChild<QPushButton*>("stopEngineButton"); QVERIFY(stop);
+        auto* stop=window.findChild<QToolButton*>("stopEngineButton"); QVERIFY(stop);
         QTRY_VERIFY_WITH_TIMEOUT(stop->isEnabled(),3000);
         stop->click();
         auto* output=window.findChild<QPlainTextEdit*>("engineOutput"); QVERIFY(output);
@@ -1696,6 +1751,11 @@ private slots:
             auto* dock = window.findChild<QDockWidget*>("moveHistoryDock");
             QVERIFY(dock);
             QCOMPARE(dock->windowTitle(), QString::fromUtf8("Zugliste"));
+            auto* compactAnalysis = window.findChild<QToolButton*>("analyzeWithEnginesButton"); QVERIFY(compactAnalysis);
+            QCOMPARE(compactAnalysis->toolButtonStyle(), Qt::ToolButtonIconOnly);
+            QVERIFY(!compactAnalysis->icon().isNull());
+            QCOMPARE(compactAnalysis->accessibleName(), QString::fromUtf8("Mit Engines analysieren"));
+            QCOMPARE(compactAnalysis->toolTip(), compactAnalysis->accessibleName());
             auto* engineLog = window.findChild<QDockWidget*>("engineOutputDock"); QVERIFY(engineLog);
             QCOMPARE(engineLog->windowTitle(), QString::fromUtf8("Engine-Protokoll"));
             // Verify key new translations are present in the compiled QM catalog.
@@ -1723,7 +1783,7 @@ private slots:
             auto* updateAction = window.findChild<QAction*>("actionCheckForUpdates"); QVERIFY(updateAction);
             QCOMPARE(updateAction->text(), QString::fromUtf8("Nach Aktualisierungen suchen…"));
             QCOMPARE(window.findChild<QAction*>("actionNewChess960Game")->text(), QString::fromUtf8("Neue Chess960-Partie…"));
-            QCOMPARE(window.findChild<QPushButton*>("analyzeFullGameButton")->text(), QString::fromUtf8("Gesamte Partie analysieren"));
+            QCOMPARE(window.findChild<QToolButton*>("analyzeFullGameButton")->text(), QString::fromUtf8("Gesamte Partie analysieren"));
             auto menuTitles = [&window] {
                 QStringList titles;
                 for (const auto* action : window.menuBar()->actions())
@@ -1776,7 +1836,8 @@ private slots:
             QCOMPARE(window.findChild<QAction*>("actionNewChess960Game")->text(), QString::fromUtf8("New Chess960 game…"));
             QCOMPARE(window.findChild<QAction*>("actionCopyFen")->text(), QStringLiteral("Copy FEN"));
             QCOMPARE(window.findChild<QAction*>("actionPasteFen")->text(), QStringLiteral("Paste FEN"));
-            QCOMPARE(window.findChild<QPushButton*>("analyzeFullGameButton")->text(), QStringLiteral("Analyze full game"));
+            QCOMPARE(window.findChild<QToolButton*>("analyzeFullGameButton")->text(), QStringLiteral("Analyze full game"));
+            QCOMPARE(compactAnalysis->accessibleName(), QStringLiteral("Analyze with engines"));
             QCOMPARE(window.findChild<QAction*>("actionAbout")->text(), QStringLiteral("About ZelyraChess"));
             QCOMPARE(window.statusBar()->currentMessage(), QString("White to move"));
             QCOMPARE(dock->windowTitle(), QString("Move history"));
@@ -1865,7 +1926,7 @@ private slots:
         auto* tree = window.findChild<QTreeWidget*>("multiEngineAnalysis"); QVERIFY(tree);
         QTRY_COMPARE_WITH_TIMEOUT(tree->topLevelItemCount(), 2, 3000);
         auto* count = window.findChild<QSpinBox*>("multiEngineMultiPv"); QVERIFY(count); count->setValue(2);
-        auto* analyze = window.findChild<QPushButton*>("analyzeWithEnginesButton"); QVERIFY(analyze);
+        auto* analyze = window.findChild<QToolButton*>("analyzeWithEnginesButton"); QVERIFY(analyze);
         analyze->click();
         QTRY_VERIFY_WITH_TIMEOUT(tree->topLevelItem(0)->childCount() >= 2, 3000);
         QTRY_VERIFY_WITH_TIMEOUT(tree->topLevelItem(1)->childCount() >= 1, 3000);
@@ -1877,7 +1938,7 @@ private slots:
         QVERIFY(alternative);
         QCOMPARE(alternative->text(1), QString("-0.15"));
         QVERIFY(alternative->text(0).contains(QString::fromUtf8("d4 d5")));
-        auto* remove = window.findChild<QPushButton*>("removeAnalysisEngineButton"); QVERIFY(remove);
+        auto* remove = window.findChild<QToolButton*>("removeAnalysisEngineButton"); QVERIFY(remove);
         tree->setCurrentItem(tree->topLevelItem(1));
         remove->click();
         QTRY_COMPARE_WITH_TIMEOUT(tree->topLevelItemCount(), 1, 2000);
@@ -1906,7 +1967,7 @@ private slots:
         const auto c5 = zelyrachess::notation::parseUci(game.position(), "c7c5"); QVERIFY(c5);
         QVERIFY(window.board()->playMove(*c5));
         QCOMPARE(game.nodeCount(), std::size_t(4));
-        auto* analyze = window.findChild<QPushButton*>("analyzeFullGameButton"); QVERIFY(analyze);
+        auto* analyze = window.findChild<QToolButton*>("analyzeFullGameButton"); QVERIFY(analyze);
         analyze->click();
         QTRY_VERIFY_WITH_TIMEOUT(window.findChild<QDialog*>("fullGameAnalysisDialog") != nullptr, 5000);
         auto* results = window.findChild<QTableWidget*>("fullGameAnalysisResults"); QVERIFY(results);
@@ -1926,8 +1987,8 @@ private slots:
         auto* tree = window.findChild<QTreeWidget*>("multiEngineAnalysis"); QVERIFY(tree);
         QTRY_COMPARE_WITH_TIMEOUT(tree->topLevelItemCount(), 1, 3000);
         QTRY_VERIFY_WITH_TIMEOUT(tree->topLevelItem(0)->text(0).contains(QStringLiteral("Ready")), 3000);
-        auto* analyze = window.findChild<QPushButton*>("analyzeFullGameButton"); QVERIFY(analyze);
-        auto* stop = window.findChild<QPushButton*>("stopAnalysesButton"); QVERIFY(stop);
+        auto* analyze = window.findChild<QToolButton*>("analyzeFullGameButton"); QVERIFY(analyze);
+        auto* stop = window.findChild<QToolButton*>("stopAnalysesButton"); QVERIFY(stop);
         analyze->click();
         QVERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("Analyzing position")));
         stop->click();
@@ -1935,7 +1996,7 @@ private slots:
         QTest::qWait(150);
         QVERIFY(analyze->isEnabled());
         QVERIFY(window.findChild<QDialog*>("fullGameAnalysisDialog") == nullptr);
-        auto* resume = window.findChild<QPushButton*>("resumeFullGameAnalysisButton"); QVERIFY(resume);
+        auto* resume = window.findChild<QToolButton*>("resumeFullGameAnalysisButton"); QVERIFY(resume);
         QVERIFY(resume->isEnabled());
         resume->click();
         QVERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("Analyzing position")));
@@ -1955,8 +2016,8 @@ private slots:
             auto* tree = window.findChild<QTreeWidget*>("multiEngineAnalysis"); QVERIFY(tree);
             QTRY_VERIFY_WITH_TIMEOUT(tree->topLevelItemCount() == 1 &&
                 tree->topLevelItem(0)->text(0).contains(QStringLiteral("Ready")), 3000);
-            window.findChild<QPushButton*>("analyzeFullGameButton")->click();
-            auto* pause = window.findChild<QPushButton*>("stopAnalysesButton"); QVERIFY(pause);
+            window.findChild<QToolButton*>("analyzeFullGameButton")->click();
+            auto* pause = window.findChild<QToolButton*>("stopAnalysesButton"); QVERIFY(pause);
             pause->click();
             QVERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("paused")));
         }
@@ -1968,7 +2029,7 @@ private slots:
             auto* tree = window.findChild<QTreeWidget*>("multiEngineAnalysis"); QVERIFY(tree);
             QTRY_VERIFY_WITH_TIMEOUT(tree->topLevelItemCount() == 1 &&
                 tree->topLevelItem(0)->text(0).contains(QStringLiteral("Ready")), 3000);
-            auto* resume = window.findChild<QPushButton*>("resumeFullGameAnalysisButton"); QVERIFY(resume);
+            auto* resume = window.findChild<QToolButton*>("resumeFullGameAnalysisButton"); QVERIFY(resume);
             QVERIFY(resume->isEnabled());
             resume->click();
             QTRY_VERIFY_WITH_TIMEOUT(window.findChild<QDialog*>("fullGameAnalysisDialog") != nullptr, 5000);
@@ -1986,7 +2047,7 @@ private slots:
         QVERIFY(window.startEngineProgram(fake, {QStringLiteral("wdl")}));
         auto* status = window.findChild<QLabel*>("engineStatus"); QVERIFY(status);
         QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"), 3000);
-        auto* analyze = window.findChild<QPushButton*>("analyzeEngineButton"); QVERIFY(analyze);
+        auto* analyze = window.findChild<QToolButton*>("analyzeEngineButton"); QVERIFY(analyze);
         analyze->click();
         auto* score = window.findChild<QLabel*>("engineScore"); QVERIFY(score);
         QTRY_VERIFY_WITH_TIMEOUT(score->text().contains(QStringLiteral("32.0/41.0/27.0% W/D/L")), 3000);

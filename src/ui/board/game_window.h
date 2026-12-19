@@ -188,10 +188,19 @@ public:
         moves_->setSelectionBehavior(QAbstractItemView::SelectRows);
         moves_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
         moves_->setSelectionMode(QAbstractItemView::SingleSelection);
-        QObject::connect(moves_, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem* current, QTreeWidgetItem*) {
-            if (!current || rebuildingMoves_) return;
-            const auto nodeId = current->data(0, Qt::UserRole).toULongLong();
-            (void)board_->selectGameNode(static_cast<std::size_t>(nodeId));
+        QObject::connect(moves_->selectionModel(), &QItemSelectionModel::currentChanged, this,
+            [this](const QModelIndex& current, const QModelIndex&) {
+            if (!current.isValid() || rebuildingMoves_) return;
+            QVariant nodeData = current.data(Qt::UserRole);
+            if (!nodeData.isValid()) {
+                for (int candidate = 1; candidate < moves_->columnCount() && !nodeData.isValid(); ++candidate)
+                    nodeData = current.siblingAtColumn(candidate).data(Qt::UserRole);
+                if (!nodeData.isValid()) nodeData = current.siblingAtColumn(0).data(Qt::UserRole);
+            }
+            const auto nodeId = nodeData.toULongLong();
+            QTimer::singleShot(0, this, [this, nodeId] {
+                if (!rebuildingMoves_ && board_) (void)board_->selectGameNode(static_cast<std::size_t>(nodeId));
+            });
         });
         moves_->setReorderHandler([this] { applyVariationOrder(); });
         dock_->setWidget(moves_);
@@ -235,54 +244,106 @@ public:
         engineOutputDock_->setWidget(engineOutput_);
         auto* engineControls = new QWidget(enginePanel);
         engineControls->setObjectName("engineControls");
-        auto* controlsLayout = new QHBoxLayout(engineControls);
+        auto* controlsLayout = new QGridLayout(engineControls);
         controlsLayout->setContentsMargins(0, 7, 0, 0);
         controlsLayout->setSpacing(7);
-        chooseEngine_ = new QPushButton(QObject::tr("Choose engine…"), engineControls);
-        analyzeEngine_ = new QPushButton(QObject::tr("Analyze position"), engineControls);
+        chooseEngine_ = new QToolButton(engineControls);
+        chooseEngine_->setText(QObject::tr("Choose engine…"));
+        chooseEngine_->setIcon(style()->standardIcon(QStyle::SP_DirOpenIcon));
+        chooseEngine_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        chooseEngine_->setToolTip(chooseEngine_->text());
+        chooseEngine_->setAccessibleName(chooseEngine_->text());
+        analyzeEngine_ = new QToolButton(engineControls);
+        analyzeEngine_->setText(QObject::tr("Analyze position"));
+        analyzeEngine_->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
+        analyzeEngine_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        analyzeEngine_->setToolTip(analyzeEngine_->text());
+        analyzeEngine_->setAccessibleName(analyzeEngine_->text());
         analyzeEngine_->setObjectName("analyzeEngineButton");
-        stopEngine_ = new QPushButton(QObject::tr("Stop"), engineControls);
+        stopEngine_ = new QToolButton(engineControls);
+        stopEngine_->setText(QObject::tr("Stop"));
+        stopEngine_->setIcon(style()->standardIcon(QStyle::SP_MediaStop));
+        stopEngine_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        stopEngine_->setToolTip(stopEngine_->text());
+        stopEngine_->setAccessibleName(stopEngine_->text());
         stopEngine_->setObjectName("stopEngineButton");
         depth_ = new QSpinBox(engineControls); depth_->setObjectName("analysisDepth"); depth_->setRange(1,64); depth_->setValue(16);
         depth_->setPrefix(QObject::tr("Depth "));
         continuousAnalysis_ = new QCheckBox(QObject::tr("Continuous"),engineControls);
         continuousAnalysis_->setObjectName("continuousAnalysis");
+        controlsLayout->addWidget(chooseEngine_, 0, 0);
+        controlsLayout->addWidget(depth_, 0, 1, 1, 2);
+        controlsLayout->addWidget(continuousAnalysis_, 1, 0);
+        controlsLayout->addWidget(analyzeEngine_, 1, 1);
+        controlsLayout->addWidget(stopEngine_, 1, 2);
         auto* analysisControls = new QWidget(enginePanel);
         analysisControls->setObjectName("analysisControls");
-        auto* analysisControlsLayout = new QHBoxLayout(analysisControls);
+        auto* analysisControlsLayout = new QGridLayout(analysisControls);
         analysisControlsLayout->setContentsMargins(0, 0, 0, 0);
         analysisControlsLayout->setSpacing(6);
-        addAnalysisEngine_ = new QPushButton(QObject::tr("Add analysis engine…"), analysisControls);
+        addAnalysisEngine_ = new QToolButton(analysisControls);
+        addAnalysisEngine_->setText(QObject::tr("Add analysis engine…"));
+        addAnalysisEngine_->setIcon(style()->standardIcon(QStyle::SP_FileDialogNewFolder));
+        addAnalysisEngine_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        addAnalysisEngine_->setToolTip(addAnalysisEngine_->text());
+        addAnalysisEngine_->setAccessibleName(addAnalysisEngine_->text());
         addAnalysisEngine_->setObjectName("addAnalysisEngineButton");
-        removeAnalysisEngine_ = new QPushButton(QObject::tr("Remove engine"), analysisControls);
+        removeAnalysisEngine_ = new QToolButton(analysisControls);
+        removeAnalysisEngine_->setText(QObject::tr("Remove engine"));
+        removeAnalysisEngine_->setIcon(style()->standardIcon(QStyle::SP_TrashIcon));
+        removeAnalysisEngine_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        removeAnalysisEngine_->setToolTip(removeAnalysisEngine_->text());
+        removeAnalysisEngine_->setAccessibleName(removeAnalysisEngine_->text());
         removeAnalysisEngine_->setObjectName("removeAnalysisEngineButton");
-        analyzeWithEngines_ = new QPushButton(QObject::tr("Analyze with engines"), analysisControls);
+        analyzeWithEngines_ = new QToolButton(analysisControls);
+        analyzeWithEngines_->setText(QObject::tr("Analyze with engines"));
+        analyzeWithEngines_->setIcon(style()->standardIcon(QStyle::SP_ComputerIcon));
+        analyzeWithEngines_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        analyzeWithEngines_->setToolTip(analyzeWithEngines_->text());
+        analyzeWithEngines_->setAccessibleName(analyzeWithEngines_->text());
         analyzeWithEngines_->setObjectName("analyzeWithEnginesButton");
-        analyzeFullGame_ = new QPushButton(QObject::tr("Analyze full game"), analysisControls);
+        analyzeFullGame_ = new QToolButton(analysisControls);
+        analyzeFullGame_->setText(QObject::tr("Analyze full game"));
+        analyzeFullGame_->setIcon(style()->standardIcon(QStyle::SP_BrowserReload));
+        analyzeFullGame_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        analyzeFullGame_->setToolTip(analyzeFullGame_->text());
+        analyzeFullGame_->setAccessibleName(analyzeFullGame_->text());
         analyzeFullGame_->setObjectName("analyzeFullGameButton");
-        stopAnalyses_ = new QPushButton(QObject::tr("Stop analyses"), analysisControls);
+        stopAnalyses_ = new QToolButton(analysisControls);
+        stopAnalyses_->setText(QObject::tr("Stop analyses"));
+        stopAnalyses_->setIcon(style()->standardIcon(QStyle::SP_MediaPause));
+        stopAnalyses_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        stopAnalyses_->setToolTip(QObject::tr("Pause analysis"));
+        stopAnalyses_->setAccessibleName(QObject::tr("Pause analysis"));
         stopAnalyses_->setObjectName("stopAnalysesButton");
         stopAnalyses_->setText(QObject::tr("Pause analysis"));
-        resumeFullGame_ = new QPushButton(QObject::tr("Resume full-game analysis"), analysisControls);
+        resumeFullGame_ = new QToolButton(analysisControls);
+        resumeFullGame_->setText(QObject::tr("Resume full-game analysis"));
+        resumeFullGame_->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
+        resumeFullGame_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        resumeFullGame_->setToolTip(resumeFullGame_->text());
+        resumeFullGame_->setAccessibleName(resumeFullGame_->text());
         resumeFullGame_->setObjectName("resumeFullGameAnalysisButton");
         resumeFullGame_->setEnabled(false);
         analysisMultiPv_ = new QSpinBox(analysisControls);
         analysisMultiPv_->setObjectName("multiEngineMultiPv");
         analysisMultiPv_->setRange(1,8);
         analysisMultiPv_->setPrefix(QObject::tr("Lines "));
-        analysisControlsLayout->addWidget(addAnalysisEngine_);
-        analysisControlsLayout->addWidget(removeAnalysisEngine_);
-        analysisControlsLayout->addWidget(analysisMultiPv_);
-        analysisControlsLayout->addWidget(analyzeWithEngines_);
-        analysisControlsLayout->addWidget(analyzeFullGame_);
-        analysisControlsLayout->addWidget(stopAnalyses_);
-        analysisControlsLayout->addWidget(resumeFullGame_);
-        controlsLayout->addWidget(chooseEngine_); controlsLayout->addWidget(depth_); controlsLayout->addWidget(continuousAnalysis_);
-        controlsLayout->addWidget(analyzeEngine_); controlsLayout->addWidget(stopEngine_);
+        analysisControlsLayout->addWidget(addAnalysisEngine_, 0, 0);
+        analysisControlsLayout->addWidget(removeAnalysisEngine_, 0, 1);
+        analysisControlsLayout->addWidget(analysisMultiPv_, 0, 2);
+        analysisControlsLayout->addWidget(analyzeWithEngines_, 1, 0);
+        analysisControlsLayout->addWidget(analyzeFullGame_, 1, 1);
+        analysisControlsLayout->addWidget(stopAnalyses_, 1, 2);
+        analysisControlsLayout->addWidget(resumeFullGame_, 2, 0);
+        for (auto* control : {chooseEngine_, analyzeEngine_, stopEngine_, addAnalysisEngine_, removeAnalysisEngine_,
+                              analyzeWithEngines_, analyzeFullGame_, stopAnalyses_, resumeFullGame_})
+            control->setIconSize(QSize(20, 20));
         engineLayout->addWidget(engineStatus_); engineLayout->addWidget(engineScore_); engineLayout->addWidget(enginePv_);
-        engineLayout->addWidget(evaluationGraph_);
-        engineLayout->addWidget(analysisTree_); engineLayout->addWidget(analysisControls);
         engineLayout->addWidget(engineControls);
+        engineLayout->addWidget(analysisControls);
+        engineLayout->addWidget(evaluationGraph_);
+        engineLayout->addWidget(analysisTree_);
         auto* engineScroll = new QScrollArea(engineDock_);
         engineScroll->setWidgetResizable(true);
         engineScroll->setFrameShape(QFrame::NoFrame);
@@ -377,15 +438,15 @@ public:
         QObject::connect(ponderAction_,&QAction::toggled,this,[this](bool enabled) { setPonderingEnabled(enabled); });
         engineLimitsAction_=engineMenu_->addAction(QObject::tr("Resource limits…"),this,[this] { showResourceLimits(); });
         engineLimitsAction_->setObjectName("actionEngineLimits");
-        QObject::connect(chooseEngine_,&QPushButton::clicked,this,[this] { chooseEngine(); });
-        QObject::connect(analyzeEngine_,&QPushButton::clicked,this,[this] { analyzePosition(); });
-        QObject::connect(stopEngine_,&QPushButton::clicked,this,[this] { engine_.stopSearch(); });
-        QObject::connect(addAnalysisEngine_, &QPushButton::clicked, this, [this] { chooseAnalysisEngine(); });
-        QObject::connect(removeAnalysisEngine_, &QPushButton::clicked, this, [this] { removeSelectedAnalysisEngine(); });
-        QObject::connect(analyzeWithEngines_, &QPushButton::clicked, this, [this] { analyzeWithEngines(); });
-        QObject::connect(analyzeFullGame_, &QPushButton::clicked, this, [this] { analyzeFullGame(); });
-        QObject::connect(stopAnalyses_, &QPushButton::clicked, this, [this] { stopMultiEngineAnalysis(); });
-        QObject::connect(resumeFullGame_, &QPushButton::clicked, this, [this] { resumeFullGameAnalysis(); });
+        QObject::connect(chooseEngine_,&QToolButton::clicked,this,[this] { chooseEngine(); });
+        QObject::connect(analyzeEngine_,&QToolButton::clicked,this,[this] { analyzePosition(); });
+        QObject::connect(stopEngine_,&QToolButton::clicked,this,[this] { engine_.stopSearch(); });
+        QObject::connect(addAnalysisEngine_, &QToolButton::clicked, this, [this] { chooseAnalysisEngine(); });
+        QObject::connect(removeAnalysisEngine_, &QToolButton::clicked, this, [this] { removeSelectedAnalysisEngine(); });
+        QObject::connect(analyzeWithEngines_, &QToolButton::clicked, this, [this] { analyzeWithEngines(); });
+        QObject::connect(analyzeFullGame_, &QToolButton::clicked, this, [this] { analyzeFullGame(); });
+        QObject::connect(stopAnalyses_, &QToolButton::clicked, this, [this] { stopMultiEngineAnalysis(); });
+        QObject::connect(resumeFullGame_, &QToolButton::clicked, this, [this] { resumeFullGameAnalysis(); });
         removeAnalysisEngine_->setEnabled(false);
         analyzeWithEngines_->setEnabled(false);
         analyzeFullGame_->setEnabled(false);
@@ -879,9 +940,12 @@ public:
         updateDatabaseMenu();
         engineDock_->setWindowTitle(QObject::tr("Engine analysis"));
         chooseEngine_->setText(QObject::tr("Choose engine…"));
+        chooseEngine_->setToolTip(chooseEngine_->text()); chooseEngine_->setAccessibleName(chooseEngine_->text());
         playEngineAction_->setText(QObject::tr("Play against engine…"));
         analyzeEngine_->setText(QObject::tr("Analyze position"));
+        analyzeEngine_->setToolTip(analyzeEngine_->text()); analyzeEngine_->setAccessibleName(analyzeEngine_->text());
         stopEngine_->setText(QObject::tr("Stop"));
+        stopEngine_->setToolTip(stopEngine_->text()); stopEngine_->setAccessibleName(stopEngine_->text());
         continuousAnalysis_->setText(QObject::tr("Continuous"));
         chooseEngineAction_->setText(QObject::tr("Choose engine…"));
         analyzeEngineAction_->setText(QObject::tr("Analyze position"));
@@ -892,10 +956,17 @@ public:
         engineLimitsAction_->setText(QObject::tr("Resource limits…"));
         analysisTree_->setHeaderLabels({QObject::tr("Analysis engine and lines"), QObject::tr("Evaluation")});
         addAnalysisEngine_->setText(QObject::tr("Add analysis engine…"));
+        addAnalysisEngine_->setToolTip(addAnalysisEngine_->text()); addAnalysisEngine_->setAccessibleName(addAnalysisEngine_->text());
         removeAnalysisEngine_->setText(QObject::tr("Remove engine"));
+        removeAnalysisEngine_->setToolTip(removeAnalysisEngine_->text()); removeAnalysisEngine_->setAccessibleName(removeAnalysisEngine_->text());
         analyzeWithEngines_->setText(QObject::tr("Analyze with engines"));
+        analyzeWithEngines_->setToolTip(analyzeWithEngines_->text()); analyzeWithEngines_->setAccessibleName(analyzeWithEngines_->text());
         analyzeFullGame_->setText(QObject::tr("Analyze full game"));
+        analyzeFullGame_->setToolTip(analyzeFullGame_->text()); analyzeFullGame_->setAccessibleName(analyzeFullGame_->text());
         stopAnalyses_->setText(QObject::tr("Pause analysis"));
+        stopAnalyses_->setToolTip(stopAnalyses_->text()); stopAnalyses_->setAccessibleName(stopAnalyses_->text());
+        resumeFullGame_->setText(QObject::tr("Resume full-game analysis"));
+        resumeFullGame_->setToolTip(resumeFullGame_->text()); resumeFullGame_->setAccessibleName(resumeFullGame_->text());
         resumeFullGame_->setText(QObject::tr("Resume full-game analysis"));
         cancelAnalysisQueueAction_->setText(QObject::tr("Cancel full-game analysis"));
         analyzeDatabaseAction_->setText(QObject::tr("Analyze database…"));
@@ -907,6 +978,7 @@ public:
         recoveryStatus_->retranslate();
         for (int i = 0; i < tabs_->count(); ++i)
             tabs_->setTabText(i, tr("Game %1").arg(static_cast<Board*>(tabs_->widget(i))->property("zelyraRecoveryId").toInt()));
+        updateMoves();
         board_->refresh();
     }
 
@@ -2332,7 +2404,7 @@ private:
     }
     void updateEngineStatus(zelyrachess::engine::UciProcess::State state) {
         const auto names=QStringList{tr("Stopped"),tr("Starting"),tr("UCI handshake"),tr("Checking engine"),tr("Ready"),tr("Stopping"),tr("Failed")};
-        engineStatus_->setText(engineProgram_.isEmpty() ? tr("No engine selected") : QFileInfo(engineProgram_).fileName()+QStringLiteral(": ")+names.value(static_cast<int>(state),tr("Unknown")));
+        engineStatus_->setText(engineProgram_.isEmpty() ? QObject::tr("No engine selected") : QFileInfo(engineProgram_).fileName()+QStringLiteral(": ")+names.value(static_cast<int>(state),tr("Unknown")));
     }
     void updateActions() {
         const bool enabled = !recoveryLoading_ && !closing_;
@@ -3957,14 +4029,60 @@ private:
         rebuildingMoves_ = true;
         const QSignalBlocker blocker(moves_);
         moves_->clear();
-        auto* root = new QTreeWidgetItem(moves_, {tr("Start position")});
+        moves_->setColumnCount(3);
+        moves_->header()->setSectionResizeMode(0, QHeaderView::Fixed);
+        moves_->header()->setSectionResizeMode(1, QHeaderView::Stretch);
+        moves_->header()->setSectionResizeMode(2, QHeaderView::Stretch);
+        moves_->setColumnWidth(0, 42);
+        auto* root = new QTreeWidgetItem(moves_, {tr("Start"), {}, {}});
         root->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(0));
-        root->setSizeHint(0, QSize(0, 40));
+        for (int column = 0; column < moves_->columnCount(); ++column) root->setSizeHint(column, QSize(0, 40));
         auto rootFont = moves_->font();
         rootFont.setBold(true);
         root->setFont(0, rootFont);
         const auto currentNode = board_->game().currentNodeId();
-        std::function<void(QTreeWidgetItem*, std::size_t)> appendChildren = [&](QTreeWidgetItem* parentItem, std::size_t parentId) {
+        const auto displaySan = [](const std::string& san) {
+            auto result = QString::fromStdString(san);
+            if (QLocale().language() != QLocale::German) return result;
+            const auto germanPiece = [](QChar symbol) -> char {
+                switch (symbol.unicode()) {
+                case 'Q': return 'D';
+                case 'R': return 'T';
+                case 'B': return 'L';
+                case 'N': return 'S';
+                default: return '\0';
+                }
+            };
+            if (!result.isEmpty()) {
+                const auto translated = germanPiece(result.front());
+                if (translated != '\0') result[0] = QLatin1Char(translated);
+            }
+            const auto promotion = result.indexOf(QLatin1Char('='));
+            if (promotion >= 0 && promotion + 1 < result.size()) {
+                const auto translated = germanPiece(result.at(promotion + 1));
+                if (translated != '\0') result[promotion + 1] = QLatin1Char(translated);
+            }
+            return result;
+        };
+        const auto fullmoveNumber = [](const zelyrachess::chess::Position& position) {
+            bool ok = false;
+            const auto number = QString::fromStdString(position.toFen()).section(QLatin1Char(' '), -1).toInt(&ok);
+            return ok ? number : 1;
+        };
+        const auto setMoveCell = [&](QTreeWidgetItem* item, int column, std::size_t nodeId,
+                                     const std::string& san, bool variation) {
+            QString label = displaySan(san);
+            if (variation) label += tr(" (variation)");
+            item->setText(column, label);
+            item->setData(column, Qt::UserRole, QVariant::fromValue<qulonglong>(nodeId));
+            if (variation) {
+                auto variationFont = moves_->font();
+                variationFont.setItalic(true);
+                item->setFont(column, variationFont);
+                item->setToolTip(column, tr("Alternative move line"));
+            }
+        };
+        std::function<void(QTreeWidgetItem*, std::size_t)> appendTurns = [&](QTreeWidgetItem* parentItem, std::size_t parentId) {
             const auto children = board_->game().childrenOf(parentId);
             const auto parentPosition = board_->game().positionAt(parentId);
             if (!parentPosition) return;
@@ -3972,62 +4090,85 @@ private:
                 const auto childId = children[index];
                 const auto san = board_->game().sanAt(childId);
                 if (!san) continue;
-                const auto ply = board_->game().currentNodeId() == childId ? board_->game().currentIndex() : [&] {
-                    std::size_t count = 0;
-                    auto node = childId;
-                    while (const auto ancestor = board_->game().parentOf(node)) { ++count; node = *ancestor; }
-                    return count;
-                }();
-                const QString prefix = QString::number((ply + 1) / 2) + (parentPosition->sideToMove() == 'b' ? "... " : ". ");
-                QString label = prefix + QString::fromStdString(*san);
-                if (index > 0) label += tr(" (variation)");
-                auto* item = new QTreeWidgetItem(parentItem, {label});
-                item->setSizeHint(0, QSize(0, 40));
-                if (index > 0) {
-                    auto variationFont = moves_->font();
-                    variationFont.setItalic(true);
-                    item->setFont(0, variationFont);
-                    item->setToolTip(0, tr("Alternative move line"));
+                auto* row = new QTreeWidgetItem(parentItem, {{}, {}, {}});
+                for (int column = 0; column < moves_->columnCount(); ++column) row->setSizeHint(column, QSize(0, 38));
+                const auto moveNumber = QString::number(fullmoveNumber(*parentPosition));
+                if (parentPosition->sideToMove() == 'w') {
+                    row->setText(0, moveNumber + QLatin1Char('.'));
+                    setMoveCell(row, 1, childId, *san, index > 0);
+                    const auto blackChildren = board_->game().childrenOf(childId);
+                    if (!blackChildren.empty()) {
+                        if (const auto blackSan = board_->game().sanAt(blackChildren.front()))
+                            setMoveCell(row, 2, blackChildren.front(), *blackSan, false);
+                        for (std::size_t blackIndex = 1; blackIndex < blackChildren.size(); ++blackIndex) {
+                            const auto blackId = blackChildren[blackIndex];
+                            const auto blackAlternative = board_->game().sanAt(blackId);
+                            if (!blackAlternative) continue;
+                            auto* alternativeRow = new QTreeWidgetItem(row, {{}, {}, {}});
+                            for (int column = 0; column < moves_->columnCount(); ++column)
+                                alternativeRow->setSizeHint(column, QSize(0, 38));
+                            alternativeRow->setText(0, moveNumber + QStringLiteral("…"));
+                            setMoveCell(alternativeRow, 2, blackId, *blackAlternative, true);
+                            appendTurns(alternativeRow, blackId);
+                        }
+                        appendTurns(row, blackChildren.front());
+                    } else {
+                        appendTurns(row, childId);
+                    }
+                } else {
+                    row->setText(0, moveNumber + QStringLiteral("…"));
+                    setMoveCell(row, 2, childId, *san, index > 0);
+                    appendTurns(row, childId);
                 }
-                item->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(childId));
-                appendChildren(item, childId);
             }
         };
-        appendChildren(root, 0);
+        appendTurns(root, 0);
         std::function<QTreeWidgetItem*(QTreeWidgetItem*, std::size_t)> findNode = [&](QTreeWidgetItem* parentItem, std::size_t nodeId) -> QTreeWidgetItem* {
             for (int i = 0; i < parentItem->childCount(); ++i) {
                 auto* child = parentItem->child(i);
-                if (child->data(0, Qt::UserRole).toULongLong() == nodeId) return child;
+                for (int column = 0; column < moves_->columnCount(); ++column)
+                    if (child->data(column, Qt::UserRole).isValid() && child->data(column, Qt::UserRole).toULongLong() == nodeId) return child;
                 if (auto* found = findNode(child, nodeId)) return found;
             }
             return nullptr;
         };
         if (currentNode == 0) moves_->setCurrentItem(root);
-        else if (auto* selected = findNode(root, currentNode)) moves_->setCurrentItem(selected);
+        else if (auto* selected = findNode(root, currentNode)) {
+            int column = 1;
+            if (!selected->data(column, Qt::UserRole).isValid() || selected->data(column, Qt::UserRole).toULongLong() != currentNode)
+                column = 2;
+            moves_->setCurrentItem(selected, column);
+        }
         root->setExpanded(true);
         moves_->expandAll();
         rebuildingMoves_ = false;
     }
     void applyVariationOrder() {
-        std::vector<std::pair<std::size_t,std::vector<std::size_t>>> groups;
-        std::function<bool(QTreeWidgetItem*, std::size_t)> collect = [&](QTreeWidgetItem* parentItem, std::size_t parentId) {
-            std::vector<std::size_t> order;
-            order.reserve(static_cast<std::size_t>(parentItem->childCount()));
-            for (int i = 0; i < parentItem->childCount(); ++i) {
-                const auto childId = static_cast<std::size_t>(parentItem->child(i)->data(0, Qt::UserRole).toULongLong());
-                if (board_->game().parentOf(childId) != parentId) return false;
-                order.push_back(childId);
+        std::map<std::size_t, std::vector<std::size_t>> orderedNodes;
+        std::function<void(QTreeWidgetItem*)> collect = [&](QTreeWidgetItem* item) {
+            if (!item) return;
+            for (int column = 1; column < moves_->columnCount(); ++column) {
+                const auto nodeData = item->data(column, Qt::UserRole);
+                if (!nodeData.isValid()) continue;
+                const auto nodeId = static_cast<std::size_t>(nodeData.toULongLong());
+                if (const auto parent = board_->game().parentOf(nodeId)) orderedNodes[*parent].push_back(nodeId);
             }
-            groups.emplace_back(parentId,std::move(order));
-            for (int i = 0; i < parentItem->childCount(); ++i) {
-                const auto childId = static_cast<std::size_t>(parentItem->child(i)->data(0, Qt::UserRole).toULongLong());
-                if (!collect(parentItem->child(i), childId)) return false;
-            }
-            return true;
+            for (int i = 0; i < item->childCount(); ++i) collect(item->child(i));
         };
-        bool valid = moves_->topLevelItemCount() == 1 && collect(moves_->topLevelItem(0), 0);
+        if (moves_->topLevelItemCount() == 1) collect(moves_->topLevelItem(0));
+        bool valid = moves_->topLevelItemCount() == 1;
+        std::vector<std::pair<std::size_t, std::vector<std::size_t>>> groups;
+        for (auto& [parent, order] : orderedNodes) {
+            const auto children = board_->game().childrenOf(parent);
+            auto sortedOrder = order;
+            auto sortedChildren = children;
+            std::sort(sortedOrder.begin(), sortedOrder.end());
+            std::sort(sortedChildren.begin(), sortedChildren.end());
+            if (sortedOrder != sortedChildren) { valid = false; break; }
+            groups.emplace_back(parent, std::move(order));
+        }
         if (valid) for (const auto& [parent, order] : groups)
-            if (!board_->reorderGameVariations(parent,order)) { valid = false; break; }
+            if (!board_->reorderGameVariations(parent, order)) { valid = false; break; }
         if (valid) board_->notifyGameTreeChanged();
         else updateMoves();
     }
@@ -4082,12 +4223,12 @@ private:
     zelyrachess::ui::EvaluationGraph* evaluationGraph_ = nullptr;
     QPlainTextEdit* engineOutput_;
     QTreeWidget* analysisTree_ = nullptr;
-    QPushButton* addAnalysisEngine_ = nullptr;
-    QPushButton* removeAnalysisEngine_ = nullptr;
-    QPushButton* analyzeWithEngines_ = nullptr;
-    QPushButton* analyzeFullGame_ = nullptr;
-    QPushButton* stopAnalyses_ = nullptr;
-    QPushButton* resumeFullGame_ = nullptr;
+    QToolButton* addAnalysisEngine_ = nullptr;
+    QToolButton* removeAnalysisEngine_ = nullptr;
+    QToolButton* analyzeWithEngines_ = nullptr;
+    QToolButton* analyzeFullGame_ = nullptr;
+    QToolButton* stopAnalyses_ = nullptr;
+    QToolButton* resumeFullGame_ = nullptr;
     QSpinBox* analysisMultiPv_ = nullptr;
     std::optional<zelyrachess::chess::Position> engineAnalyzedPosition_;
     std::optional<zelyrachess::chess::Position> activeAnalysisPosition_;
@@ -4105,9 +4246,9 @@ private:
     Board* graphBoard_ = nullptr;
     quint64 graphSessionGeneration_ = 0;
     std::unordered_map<quint64, std::map<std::size_t, zelyrachess::ui::EvaluationGraphSample>> evaluationSamples_;
-    QPushButton* chooseEngine_;
-    QPushButton* analyzeEngine_;
-    QPushButton* stopEngine_;
+    QToolButton* chooseEngine_;
+    QToolButton* analyzeEngine_;
+    QToolButton* stopEngine_;
     QSpinBox* depth_;
     QCheckBox* continuousAnalysis_;
     quint64 activeAnalysisGeneration_ = 0;

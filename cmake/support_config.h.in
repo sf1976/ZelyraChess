@@ -1,0 +1,3 @@
+#pragma once
+
+#define ZELYRACHESS_PAYPAL_ME_URL "@ZELYRACHESS_PAYPAL_ME_URL@"

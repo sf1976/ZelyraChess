@@ -601,6 +601,11 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>The Syzygy position could not be probed.</source><translation>Die Stellung konnte mit Syzygy nicht abgefragt werden.</translation></message>
     <message><source> · available through %1 pieces</source><translation> · verfügbar bis %1 Figuren</translation></message>
     <message><source> · up to %1 pieces</source><translation> · bis zu %1 Figuren</translation></message>
+    <message><source>Support development</source><translation>Entwicklung unterstützen</translation></message>
+    <message><source>Support ZelyraChess development</source><translation>ZelyraChess-Entwicklung unterstützen</translation></message>
+    <message><source>Version %1
+Free and open source under GPL-3.0-or-later.</source><translation>Version %1
+Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
   </context>
   <context>
     <name>QWidget</name>
@@ -891,5 +896,42 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Black knight</source><translation>Schwarzer Springer</translation></message>
     <message><source>White pawn</source><translation>Weißer Bauer</translation></message>
     <message><source>Black pawn</source><translation>Schwarzer Bauer</translation></message>
+    <message><source>Support ZelyraChess development</source><translation>ZelyraChess-Entwicklung unterstützen</translation></message>
+    <message><source>OPTIONAL · NO PAYMENT DATA IN ZELYRACHESS</source><translation>FREIWILLIG · KEINE ZAHLUNGSDATEN IN ZELYRACHESS</translation></message>
+    <message><source>Help keep the project moving</source><translation>Hilf, das Projekt weiterzuentwickeln</translation></message>
+    <message><source>ZelyraChess is free and open source. If the software is useful to you, you can voluntarily support its continued development.</source><translation>ZelyraChess ist kostenlos und quelloffen. Wenn dir die Software nützt, kannst du die weitere Entwicklung freiwillig unterstützen.</translation></message>
+    <message><source>Choose an amount</source><translation>Betrag auswählen</translation></message>
+    <message><source>Custom amount</source><translation>Freier Betrag</translation></message>
+    <message><source>Your amount</source><translation>Dein Betrag</translation></message>
+    <message><source>Currency</source><translation>Währung</translation></message>
+    <message><source>PayPal.Me may limit available currencies by country or region. The payment page will show PayPal's available options.</source><translation>PayPal.Me kann die verfügbaren Währungen je nach Land oder Region einschränken. Auf der Zahlungsseite zeigt PayPal die verfügbaren Optionen.</translation></message>
+    <message><source>Support is voluntary and given without anything in return. ZelyraChess remains completely free and open source. These payments are not tax-deductible charitable donations.</source><translation>Die Unterstützung ist freiwillig und erfolgt ohne Gegenleistung. ZelyraChess bleibt vollständig kostenlos und quelloffen. Diese Zahlungen sind keine steuerlich abzugsfähigen gemeinnützigen Spenden.</translation></message>
+    <message><source>More about supporting ZelyraChess</source><translation>Mehr zur Unterstützung von ZelyraChess</translation></message>
+    <message><source>Close</source><translation>Schließen</translation></message>
+    <message><source>Continue to PayPal</source><translation>Weiter zu PayPal</translation></message>
+    <message><source>Continue to PayPal · %1 %2</source><translation>Weiter zu PayPal · %1 %2</translation></message>
+    <message><source>Could not open PayPal</source><translation>PayPal konnte nicht geöffnet werden</translation></message>
+    <message><source>The PayPal.Me link could not be opened in your standard browser.</source><translation>Der PayPal.Me-Link konnte nicht im Standardbrowser geöffnet werden.</translation></message>
+    <message><source>Euro</source><translation>Euro</translation></message>
+    <message><source>US dollar</source><translation>US-Dollar</translation></message>
+    <message><source>Pound sterling</source><translation>Pfund Sterling</translation></message>
+    <message><source>Canadian dollar</source><translation>Kanadischer Dollar</translation></message>
+    <message><source>Australian dollar</source><translation>Australischer Dollar</translation></message>
+    <message><source>Swiss franc</source><translation>Schweizer Franken</translation></message>
+    <message><source>Japanese yen</source><translation>Japanischer Yen</translation></message>
+    <message><source>Polish złoty</source><translation>Polnischer Złoty</translation></message>
+    <message><source>Czech koruna</source><translation>Tschechische Krone</translation></message>
+    <message><source>Swedish krona</source><translation>Schwedische Krone</translation></message>
+    <message><source>Norwegian krone</source><translation>Norwegische Krone</translation></message>
+    <message><source>Danish krone</source><translation>Dänische Krone</translation></message>
+    <message><source>New Zealand dollar</source><translation>Neuseeland-Dollar</translation></message>
+    <message><source>Mexican peso</source><translation>Mexikanischer Peso</translation></message>
+    <message><source>Hong Kong dollar</source><translation>Hongkong-Dollar</translation></message>
+    <message><source>Singapore dollar</source><translation>Singapur-Dollar</translation></message>
+    <message><source>Philippine peso</source><translation>Philippinischer Peso</translation></message>
+    <message><source>Thai baht</source><translation>Thailändischer Baht</translation></message>
+    <message><source>Israeli new shekel</source><translation>Neuer Israelischer Schekel</translation></message>
+    <message><source>Hungarian forint</source><translation>Ungarischer Forint</translation></message>
+    <message><source>New Taiwan dollar</source><translation>Neuer Taiwan-Dollar</translation></message>
   </context>
 </TS>

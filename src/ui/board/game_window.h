@@ -3,6 +3,7 @@
 #include "ui/board/evaluation_graph.h"
 #include "ui/board/position_editor_dialog.h"
 #include "ui/board/session_store.h"
+#include "ui/donations/support_dialog.h"
 #include "ui/board/recovery_queue.h"
 #include "ui/board/recovery_status.h"
 #include "engine/uci/uci_process.h"
@@ -755,11 +756,27 @@ public:
         updateAction_ = helpMenu_->addAction(QObject::tr("Check for updates…"));
         updateAction_->setObjectName(QStringLiteral("actionCheckForUpdates"));
         QObject::connect(updateAction_, &QAction::triggered, this, [this] { checkForUpdates(); });
+        if (zelyrachess::ui::SupportDialog::isConfiguredPayPalMeUrl(QString::fromLatin1(ZELYRACHESS_PAYPAL_ME_URL))) {
+            supportAction_ = helpMenu_->addAction(QObject::tr("Support development"));
+            supportAction_->setObjectName(QStringLiteral("actionSupportDevelopment"));
+            QObject::connect(supportAction_, &QAction::triggered, this, [this] {
+                zelyrachess::ui::SupportDialog dialog(this);
+                dialog.exec();
+            });
+        }
         aboutAction_ = helpMenu_->addAction(QObject::tr("About ZelyraChess"));
         aboutAction_->setObjectName("actionAbout");
         QObject::connect(aboutAction_, &QAction::triggered, this, [this] {
-            QMessageBox::about(this, QObject::tr("About ZelyraChess"),
-                QObject::tr("Version %1 (GPL-3.0-or-later)").arg(QCoreApplication::applicationVersion()));
+            QMessageBox box(QMessageBox::Information, QObject::tr("About ZelyraChess"),
+                QObject::tr("Version %1\nFree and open source under GPL-3.0-or-later.").arg(QCoreApplication::applicationVersion()),
+                QMessageBox::Close, this);
+            QPushButton* supportButton = nullptr;
+            if (supportAction_) supportButton = box.addButton(QObject::tr("Support development"), QMessageBox::ActionRole);
+            box.exec();
+            if (supportButton && box.clickedButton() == supportButton) {
+                zelyrachess::ui::SupportDialog dialog(this);
+                dialog.exec();
+            }
         });
 
         // Keep the familiar order: File, Game, View, Engine, Database, Help.
@@ -954,6 +971,7 @@ public:
         darkBoard_->setText(QObject::tr("Dark board"));
         helpMenu_->setTitle(QObject::tr("Help"));
         updateAction_->setText(QObject::tr("Check for updates…"));
+        if (supportAction_) supportAction_->setText(QObject::tr("Support development"));
         aboutAction_->setText(QObject::tr("About ZelyraChess"));
         toolbar_->setWindowTitle(QObject::tr("Game"));
         engineMenu_->setTitle(QObject::tr("Engine"));
@@ -2278,6 +2296,19 @@ private:
         setupStatus->setObjectName(QStringLiteral("gameSetupStatus"));
         setupStatus->setWordWrap(true);
         root->addWidget(setupStatus);
+
+        if (zelyrachess::ui::SupportDialog::isConfiguredPayPalMeUrl(QString::fromLatin1(ZELYRACHESS_PAYPAL_ME_URL))) {
+            auto* supportLink = new QPushButton(QObject::tr("Support ZelyraChess development"), &dialog);
+            supportLink->setObjectName(QStringLiteral("gameSetupSupportLink"));
+            supportLink->setFlat(true);
+            supportLink->setCursor(Qt::PointingHandCursor);
+            supportLink->setStyleSheet(QStringLiteral("text-align:left;text-decoration:underline;color:%1;")
+                .arg(palette().color(QPalette::Link).name()));
+            QObject::connect(supportLink, &QPushButton::clicked, &dialog, [] {
+                QDesktopServices::openUrl(QUrl(QStringLiteral("https://zelyra.eu/donations"), QUrl::StrictMode));
+            });
+            root->addWidget(supportLink, 0, Qt::AlignLeft);
+        }
 
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
         buttons->button(QDialogButtonBox::Ok)->setText(QObject::tr("Start game"));
@@ -4444,6 +4475,7 @@ private:
     QMenu* viewMenu_;
     QMenu* helpMenu_;
     QAction* updateAction_ = nullptr;
+    QAction* supportAction_ = nullptr;
     QAction* aboutAction_;
     QNetworkAccessManager* updateNetwork_ = nullptr;
     QProcess* updateProcess_ = nullptr;

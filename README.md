@@ -108,4 +108,12 @@ Die vollständige Schachregelkonformität, die Erreichbarkeit importierter Stell
 
 [Benutzerhandbuch: Mehrere Engines analysieren](docs/user-guide/analysis.md) · [Mitwirken](CONTRIBUTING.md) · [Architektur](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Datenbankarchitektur](docs/DATABASE_ARCHITECTURE.md) · [Datenquellen & Lizenzen](docs/DATA_SOURCES.md) · [Paketformat](docs/PACKAGE_FORMAT.md) · [Tests](TESTING.md) · [Sicherheit](SECURITY.md) · [Drittanbieter-Lizenzen](THIRD_PARTY_LICENSES.md)
 
+## Entwicklung freiwillig unterstützen
+
+ZelyraChess ist und bleibt kostenlos und quelloffen unter GPL-3.0-or-later. Wer möchte, kann die Entwicklung freiwillig über [PayPal.Me](https://paypal.me/siedelmann) unterstützen. Die Unterstützung erfolgt ohne Gegenleistung und ist keine steuerlich abzugsfähige gemeinnützige Spende. Alle Programmfunktionen bleiben unabhängig davon verfügbar.
+
+Die Desktop-App öffnet PayPal ausschließlich nach einer ausdrücklichen Auswahl durch dich im Standardbrowser. Es gibt keine PayPal-SDK- oder Zahlungs-API-Integration, keine Verarbeitung oder Speicherung von Zahlungsdaten, keine Telemetrie und keine automatische Verbindung zu PayPal. Der Link wird zentral über `ZELYRACHESS_PAYPAL_ME_URL` konfiguriert; Distributionen und Forks können ihn beim Konfigurieren ändern oder mit `-DZELYRACHESS_PAYPAL_ME_URL=` vollständig deaktivieren.
+
+Weitere Informationen: <https://zelyra.eu/donations>.
+
 ZelyraChess steht unter der [GNU General Public License, Version 3 oder einer späteren Version nach Wahl](LICENSE) (**GPL-3.0-or-later**). Diese Lizenz gilt für unsere selbst entwickelten Programmteile und Grafiken. Eingebundene Drittkomponenten und externe Daten behalten ihre jeweils dokumentierten Lizenzen; siehe das Lizenzinventar.

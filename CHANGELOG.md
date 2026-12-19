@@ -2,6 +2,8 @@
 
 ## [0.7.4] - in Arbeit
 
+- Optionale freiwillige Unterstützung über PayPal.Me mit frei wählbarem Betrag und internationaler Währungsauswahl. Der Link ist zentral konfigurierbar und kann für Distributionen oder Forks deaktiviert werden; keine SDK-/API-Anbindung, Zahlungsdaten, Telemetrie oder automatischen PayPal-Verbindungen.
+- Mehrsprachige, helle/dunkle Unterstützungsoberfläche in Hilfe-Menü und About-Dialog sowie ein unaufdringlicher Informationslink im Dialog „Neue Partie“; Website-Seite unter `/donations`.
 - Lokale Syzygy-Tablebases über Fathom (MIT, auf Upstream-Commit gepinnt); WDL/DTZ bleiben getrennt von Engine-Centipawns.
 - Engine-Seitenleiste zeigt asynchron das Ergebnis für die aktuelle Stellung, DTZ, legal geprüften besten Zug und die verfügbare Figurenanzahl.
 - Mehrere lokale Tablebase-Verzeichnisse lassen sich einrichten; automatische Downloads sind nicht enthalten.

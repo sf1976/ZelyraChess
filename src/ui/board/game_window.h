@@ -2964,8 +2964,7 @@ private:
         if (engineMatchAction_) engineMatchAction_->setEnabled(enabled && mode_ != Mode::EngineMatch && !pendingEngineMatchStart_);
         if (stopEngineMatchAction_) {
             const bool canStopMatch = pendingEngineMatchStart_ ||
-                (mode_ == Mode::EngineMatch && clockResult_.isEmpty() &&
-                 board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
+                mode_ == Mode::EngineMatch;
             stopEngineMatchAction_->setEnabled(enabled && canStopMatch);
         }
         timeControlAction_->setEnabled(enabled);

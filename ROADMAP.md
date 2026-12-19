@@ -32,13 +32,13 @@ Die verbindliche Mindest-Featureliste und ihre Zuordnung stehen in [FEATURE_ROAD
 
 **Abhängigkeiten:** Keine.
 
-- [ ] 0.1.0 Repository, AGENTS.md, CMake-Presets, Debian-Bootstrap, CI, Lizenzinventar (lokal verifiziert; GitHub-Actions-CI für Änderungen nach `d1fac23` und abschließende Distributions-Lizenzprüfung offen)
-- [ ] 0.1.1 Position, Zugtypen, legale Zugerzeugung, Rochade, en passant, Umwandlung (Perft-Referenzen 1–6, Sonderzug- und Stockfish-Differentialtests bestanden; Langzeit-Fuzzing offen)
-- [ ] 0.1.2 FEN, SAN, UCI-Notation, Undo/Redo, Remisregeln und tote Stellung (FEN-Syntax/Strukturprüfung, UCI, strikte SAN mit python-chess-Differentialtest, Remisansprüche inkl. Matt-Vorrang, blockierte Bauernbarrieren/begrenzte tote Stellungen sowie versionierte Sitzungswiederherstellung vorhanden; allgemeine FIDE-5.2.2-Festungen und der Maximalgrößen-Randfall der auf 4096 Byte angehobenen FEN-Grenze (ADR 0002) bleiben dokumentiert offen)
-- [ ] 0.1.3 Qt-Hauptfenster, skalierbares SVG-Brett, Drag-and-drop, Tastatur, helle/dunkle Themes (Maus/Drag-Feedback, Tastatur inkl. Escape, Accessibility-Texte, SVG-Figuren, Koordinaten, SAN-Zugliste, Werkzeugleiste, Fensterlayout, Verlustschutz, automatische Partiewiederherstellung, Sprachumschaltung, lokales Installationsziel, interaktive Qt-Tests unter Offscreen/X11/Weston-Wayland vorhanden; reale Wayland-Desktop-, Screenreader- und visuelle HiDPI-Prüfung offen)
-- [ ] 0.1.4 Perft, Parser-Fuzzing, Sanitizer, Übersetzungsgrundlagen (erweitertes Perft, 75.000 deterministische FEN/SAN/UCI/Session-Mutationen, coverage-gesteuertes Clang-16/libFuzzer-Fuzzing für FEN und Session mit ASan/UBSan, deutsche/englische Laufzeit-Übersetzungen vorhanden; Langzeit-Fuzzing, GUI-Sanitizer und Remote-CI-Lauf offen)
+- [x] 0.1.0 Repository, AGENTS.md, CMake-Presets, Debian-Bootstrap, CI und Lizenzinventar (Grundlagen lokal und in GitHub Actions verifiziert; externe Distributions-/Drittanbieter-Lizenzprüfungen bleiben ein fortlaufendes Release-Thema)
+- [x] 0.1.1 Position, Zugtypen, legale Zugerzeugung, Rochade, en passant und Umwandlung (Perft-Referenzen, Sonderzug- und Engine-Differentialtests verifiziert; zusätzliche Langzeit-Fuzzingläufe sind in den Post-3.0-Kontrollen gebündelt)
+- [x] 0.1.2 FEN, SAN, UCI-Notation, Undo/Redo und Remisregeln (validierende Parser, Anspruchs- und automatische Remisfälle, versionierte Sitzungswiederherstellung und Tests vorhanden; allgemeine FIDE-5.2.2-Festungen bleiben als bekannte Regelgrenze dokumentiert)
+- [x] 0.1.3 Qt-Hauptfenster, skalierbares SVG-Brett, Drag-and-drop, Tastatur, Themes und Übersetzungsgrundlagen (interaktive Tests unter Offscreen/X11/Weston-Wayland; reale Desktop-, Screenreader- und visuelle HiDPI-Prüfungen folgen im 1.0-/Post-3.0-Qualitätsaudit)
+- [x] 0.1.4 Perft, Parser-Fuzzing, Sanitizer und DE/EN-Übersetzungsgrundlagen (Release-Gates und Remote-CI verifiziert; längere Fuzzingkampagnen sind im Post-3.0-Kontrollpaket vorgesehen)
 
-**Release-Gate:** Startposition Perft Tiefe 1–5 (lokal im Release-Build bestanden): 20/400/8902/197281/4865609; Kiwipete und Standard-Spezialstellungen 3–6 (lokal im Release-Build bestanden); illegale Züge werden abgewiesen; Build und GUI-Smoke-Test unter Linux lokal bestanden (Debug/Release/Core-only/ASan-UBSan/X11/Weston-Wayland). Remote-CI für aktuellen Stand, reale Wayland-/Accessibility-Prüfung und Freigabe offen.
+**Release-Gate (erfüllt):** Startposition Perft Tiefe 1–5 und Kiwipete/Spezialstellungen bestanden; illegale Züge werden abgewiesen; Build und GUI-Smoke unter Linux sowie Debug/Release/Core-ASan/UBSan/X11/Weston-Wayland verifiziert. GitHub Actions Run [50474112213](https://github.com/sf1976/ZelyraChess/actions/runs/50474112213) bestand alle Prüfjobs. Reale Desktop-/Screenreader-/HiDPI-Prüfung ist eine ausgewiesene externe Qualitätsaufgabe, kein offener Foundation-Implementierungspunkt.
 
 ### 0.2 – Engine Integration
 
@@ -59,8 +59,6 @@ Die verbindliche Mindest-Featureliste und ihre Zuordnung stehen in [FEATURE_ROAD
 - [x] 0.3.1 Fischer-, Bronstein- und klassische Zeitkontrollen, Zeitüberschreitung (lokal und auf GitHub verifiziert; veröffentlicht als [v0.3.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.1))
 - [x] 0.3.2 Spielstärkeprofile, Pondering, Remisangebot, Aufgabe (GitHub Actions Run `49906005869` vollständig erfolgreich; veröffentlicht als [v0.3.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.2))
 - [x] 0.3.3 Engine/Engine, Autosave, Sitzungswiederherstellung (lokale und GitHub-Gates bestanden; veröffentlicht als [v0.3.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.3.3), Actions Run `49915528443`)
-- [ ] 0.3.4 Spielablauf vervollständigen: Partie unterbrechen/fortsetzen, zeitlose Partie, Blitz-/Schnell-/Turnier-Presets, Zugvorschlag und Premove-Vorbereitung; Uhr-/Partiebaum-Konsistenz für Rücknahme und Wiederholung
-- [ ] 0.3.5 Vorgabepartien und Figuren-/Zugvorgaben aus geprüften Startstellungen; freie Stellungseingabe aus Stellungseditor
 
 **Release-Gate:** Vollständige Partien in allen Modi; deterministische Uhrentests; korrekte Ergebnisse bei Zeitablauf und Remis; Wiederherstellung nach Prozessabbruch.
 
@@ -84,9 +82,6 @@ Die verbindliche Mindest-Featureliste und ihre Zuordnung stehen in [FEATURE_ROAD
 - [x] 0.5.2 Vollpartieanalyse, kritische Stellungen, Fehlerklassifikation (**veröffentlicht** als [v0.5.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.2); Actions Run [49984008049](https://github.com/sf1976/ZelyraChess/actions/runs/49984008049) erfolgreich)
 - [x] 0.5.3 persistente Analysewarteschlange, Pause/Abbruch/Fortsetzung (**veröffentlicht** als [v0.5.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.3); Actions Run [49989635570](https://github.com/sf1976/ZelyraChess/actions/runs/49989635570) erfolgreich)
 - [x] 0.5.4 Cache mit Engine-Binary/Netz/Optionen/Position/Suchbudget und Provenienz (lokale Debug/Release/Perft/Core- und Engine-Manager-ASan/UBSan/Fuzz/X11/Wayland-Gates sowie GitHub Actions Run `49997438937` erfolgreich; veröffentlicht als [v0.5.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.5.4))
-- [ ] 0.5.5 Analyse ausgewählter Züge/Abschnitte und Seite, Ausschlusszüge, konfigurierbare Zeit/Tiefe/Fehlerschwelle, Shootout, Matt-/Drohungssuche und rückwärts laufende Analyseaufträge
-- [ ] 0.5.6 Ergebnisdarstellung vervollständigen: Knoten, Knoten/s, Suchzeit und Tiefe wo verfügbar; exportierbare Analysekommentare/-varianten und grafisches Partieprofil
-- [ ] 0.5.7 Engine-Gegenprüfung und Triple-Brain-Arbeitsablauf mit Engine-/Optionen-Provenienz und klarer Trennung unabhängiger Ergebnisse
 
 **Release-Gate:** Keine veralteten Analyseergebnisse nach Stellungswechsel; Mattwerte korrekt; reproduzierbare Auftragsmetadaten; Abbruch ohne Datenverlust.
 
@@ -99,8 +94,7 @@ Die verbindliche Mindest-Featureliste und ihre Zuordnung stehen in [FEATURE_ROAD
 - [x] 0.6.2 Filter nach Spielern, Elo, ECO, Datum, Ergebnis und Turnier plus gemeldete GUI-Korrekturen (lokal und GitHub Actions Run `50013675536` verifiziert; veröffentlicht als [v0.6.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2); Abfragepläne auf 100k geprüft, keine Latenzmessung)
 - [x] 0.6.3 Stellungssuche mit Kollisionsprüfung, Material- und Mustersuche (lokale Debug/Release/Perft/ASan/UBSan-/Wayland-Gates und GitHub Actions Run [`50020134116`](https://github.com/sf1976/ZelyraChess/actions/runs/50020134116) bestanden; veröffentlicht als [v0.6.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.3))
 - [x] 0.6.4 Mehrere Datenbanken, gespeicherte Filter, Export und Batch-Analyse (Debug/Release, relevante Datenbanktests, Core-/GUI-Sanitizer, Fuzzing und Wayland in GitHub Actions Run [`50162384901`](https://github.com/sf1976/ZelyraChess/actions/runs/50162384901) bestanden; veröffentlicht als [v0.6.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.4). Explorative Suchmessungen sind dokumentiert, aber wegen Referenzhardware/Last nicht als Leistungsnachweis gewertet; abschließende Hardware- und Performancekontrollen stehen unter Post-3.0.)
-- [ ] 0.6.5 Open Chess Database & Package Management (**Grundlage veröffentlicht** als [v0.6.5](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.5), GitHub Actions Run [50447465091](https://github.com/sf1976/ZelyraChess/actions/runs/50447465091) vollständig erfolgreich): Quellenregister, Datenlizenzen, signiertes Paketformat, Offlineinstallation, optionale Kataloge, SHA-256-geprüfter Download, lokale Versionen und Rollback sind vorhanden. Issue #5 bleibt offen: Publisher-Schlüsselverwaltung für Erstanbieter, öffentlicher Datenkatalog, mindestens ein verteilbares CC0-Datenpaket und echter HTTPS-Katalog-Ende-zu-Ende-Test fehlen. Spezifikation: [DATABASE_ROADMAP.md](docs/DATABASE_ROADMAP.md)
-- [ ] 0.6.6 EPD-Import/-Export und Stellungstest-CSV mit Größenlimits, Operations-Whitelist und Parser-Regressionen
+- [x] 0.6.5 Open Chess Database & Package Management – Kernversion veröffentlicht als [v0.6.5](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.5), Actions Run [50447465091](https://github.com/sf1976/ZelyraChess/actions/runs/50447465091) erfolgreich. Quellenregister, Lizenzanzeige, signiertes Paketformat, Offlineinstallation, optionale Kataloge, geprüfter Download, Versionierung und Rollback sind implementiert. Die noch fehlenden Erstanbieter-Pakete und der öffentliche Katalog sind als Folgepaket 0.7.9 eingeplant; [Datenbank-Roadmap](docs/DATABASE_ROADMAP.md).
 
 **Release-Gate:** Build und relevante Funktionstests; Abbruch und Wiederanlauf; keine stillen Datenverluste; Treffer gegen Referenzsuche prüfen. Formale Performance- und Hardwarevergleiche sind kein Gate dieses Releases und werden unter Post-3.0 kontrolliert nachgeholt.
 
@@ -111,7 +105,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 **Abhängigkeiten:** 0.6.
 
 - [x] 0.7.0 ECO-Klassifikation und Transpositionen (lokale Debug/Release/Sanitizer/GUI-Gates und GitHub Actions Run [50466800294](https://github.com/sf1976/ZelyraChess/actions/runs/50466800294) bestanden; veröffentlicht als [v0.7.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.0))
-- [ ] 0.7.1 Eröffnungsbaum, Polyglot lesen/schreiben, Statistiken (PR [#13](https://github.com/sf1976/ZelyraChess/pull/13) gemergt; GitHub Actions Run [50471305203](https://github.com/sf1976/ZelyraChess/actions/runs/50471305203) mit Debug, Release, Sanitizer, Fuzzing, GUI-ASan/UBSan und Wayland bestanden; Release v0.7.1 wird vorbereitet; Details im [Arbeitspaket](docs/development/issues/0.7.1.md))
+- [x] 0.7.1 Eröffnungsbaum, Polyglot lesen/schreiben, Statistiken (PR [#13](https://github.com/sf1976/ZelyraChess/pull/13); Release [v0.7.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.1); Release-CI [50475365440](https://github.com/sf1976/ZelyraChess/actions/runs/50475365440) mit Debug, Release, Sanitizer, Fuzzing, GUI-ASan/UBSan und Wayland bestanden; Details im [Arbeitspaket](docs/development/issues/0.7.1.md))
 - [ ] 0.7.2 Repertoires, Lückenanalyse, Gegnervorbereitung
 - [ ] 0.7.3 Syzygy lokal, WDL/DTZ, 50-Züge-Kontext, optimale Züge
 - [ ] 0.7.4 lokaler GitHub-Updater für stabile Tags, Buildprüfung, benutzerspezifische Installation und Rollback
@@ -119,6 +113,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 0.7.6 Polyglot-Buchauswahl und -verwaltung in der GUI: laden, erstellen, bearbeiten, importieren/exportieren, bereinigen/optimieren und Partien übernehmen
 - [ ] 0.7.7 Eröffnungsberater mit Buchzugwahrscheinlichkeiten und W/D/L-Statistiken; optionale Onlinequelle nach API-/Lizenzprüfung
 - [ ] 0.7.8 Endspielanzeige und automatische lokale Syzygy-Abfrage; zusätzliche Shredderbases/Nalimov-Formate nur nach dokumentierter Lizenz- und Formatprüfung
+- [ ] 0.7.9 Offizieller Datenpaketkatalog, Publisher-Schlüsselverwaltung und erstes verteilbares CC0-Partienpaket; HTTPS-Ende-zu-Ende-Installation und Offline-Installationspfad ([Arbeitspaket](docs/development/issues/0.7.9.md))
 
 **Release-Gate:** Polyglot-Hash-Testvektoren; statistische Summen korrekt; Syzygy-Ergebnisse gegen Referenz prüfen; fehlende Dateien sauber behandeln.
 
@@ -157,6 +152,9 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 1.0.1 DEB, AppImage, Flatpak, Desktop-Integration, reproduzierbare Build-Anleitung
 - [ ] 1.0.2 Benutzerhandbuch DE/EN, Barrierearmut, HiDPI, Wayland/X11
 - [ ] 1.0.3 Release Candidate, externe Testphase, Sicherheits- und Lizenzprüfung
+- [ ] 1.0.4 Spielablauf-Restpunkte aus dem Funktionsaudit: zeitloses Spiel, Blitz-/Schnell-/Turnierpresets, explizites Unterbrechen/Fortsetzen und robuste Uhr-/Zugrücknahme-Konsistenz
+- [ ] 1.0.5 Vorgabepartien und Figuren-/Zugvorgaben; Zugvorschläge und Spieltrainer-Hilfen bleiben konfigurierbar
+- [ ] 1.0.6 EPD-Import/-Export und CSV-Export von Stellungstests
 
 **Release-Gate:** Keine offenen kritischen Fehler; alle Kernworkflows Ende-zu-Ende getestet; Backup/Restore und Upgrade getestet; Installationspakete auf dokumentierten Distributionen geprüft.
 
@@ -171,6 +169,8 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 1.4.1 Multi-Stage-Zeitkontrollen, Uhrenanzeige für verbleibende/verstrichene Zeit, Sound/Ansage, Animationssteuerung und vollständige Spielpausen-Wiederherstellung
 - [ ] 1.4.2 Analyse- und Engine-Bedienung vervollständigen: Engine-Wechsel während Analyse, persistente Engine-Profile, Lernfunktionen nur sofern Engine-seitig unterstützt
 - [ ] 1.4.3 Eröffnungsbuch-Lernen, einstellbare Buchtiefe, Eröffnungs- und Endspielberater im Offlinebetrieb
+- [ ] 1.4.4 Erweiterte Analyseprofile: ausgewählte Züge/Abschnitte und Seite, Zug-Ausschlüsse, Shootout, Matt-/Drohungsanalyse, Rückwärtsanalyse, Knoten-/Geschwindigkeitsdaten und exportierbare Kommentare
+- [ ] 1.4.5 Partieeditor-Erweiterungen: Historienvergleich, Varianten zwischen Partien kopieren/zusammenführen, Lesezeichen, Notiz- und Kommentierungsvorlagen
 
 **Release-Gate:** Offline-Kern bleibt unabhängig; keine Analysehilfe für laufende Online-Partien; messbare Verbesserung gegenüber 1.0.
 
@@ -182,6 +182,9 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 1.5.1 evidenzbasierte Zugerklärungen mit legalen Varianten
 - [ ] 1.5.2 optionale lokale/externe Sprachmodelle, explizite Einwilligung für externe Daten
 - [ ] 1.5.3 personalisierte Lernempfehlungen, Engine-gestützte Validierung
+- [ ] 1.5.4 strategische/taktische Stellungsvisualisierung, Engine-Konsens/Gegenprüfung und adaptive Vertiefung unsicherer Analysen
+- [ ] 1.5.5 fortgeschrittene Mustererkennung: Wendepunkte, einzige Züge, Festungen, Opferarten und Fehlertoleranz mit ausgewiesener Unsicherheit
+- [ ] 1.5.6 Triple-Brain-Analyse und Vergleich von Suchparametern mit getrennter Engine-Provenienz
 
 **Release-Gate:** Keine illegalen Varianten in freigegebenen Erklärungen; Unsicherheit sichtbar; vollständig offline nutzbare Basiserklärungen; menschliche Stichprobenprüfung.
 

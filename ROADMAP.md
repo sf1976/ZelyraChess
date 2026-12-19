@@ -103,7 +103,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 **Abhängigkeiten:** 0.6.
 
 - [x] 0.7.0 ECO-Klassifikation und Transpositionen (lokale Debug/Release/Sanitizer/GUI-Gates und GitHub Actions Run [50466800294](https://github.com/sf1976/ZelyraChess/actions/runs/50466800294) bestanden; veröffentlicht als [v0.7.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.0))
-- [ ] 0.7.1 Eröffnungsbaum, Polyglot lesen/schreiben, Statistiken (lokal implementiert; Debug 38/38 und Release 39/39 bestanden; GitHub-CI ausstehend, siehe [Arbeitspaket](docs/development/issues/0.7.1.md))
+- [ ] 0.7.1 Eröffnungsbaum, Polyglot lesen/schreiben, Statistiken (PR [#13](https://github.com/sf1976/ZelyraChess/pull/13) gemergt; GitHub Actions Run [50471305203](https://github.com/sf1976/ZelyraChess/actions/runs/50471305203) mit Debug, Release, Sanitizer, Fuzzing, GUI-ASan/UBSan und Wayland bestanden; Release v0.7.1 wird vorbereitet; Details im [Arbeitspaket](docs/development/issues/0.7.1.md))
 - [ ] 0.7.2 Repertoires, Lückenanalyse, Gegnervorbereitung
 - [ ] 0.7.3 Syzygy lokal, WDL/DTZ, 50-Züge-Kontext, optimale Züge
 - [ ] 0.7.4 lokaler GitHub-Updater für stabile Tags, Buildprüfung, benutzerspezifische Installation und Rollback

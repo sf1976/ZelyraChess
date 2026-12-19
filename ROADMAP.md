@@ -102,7 +102,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 
 **Abhängigkeiten:** 0.6.
 
-- [ ] 0.7.0 ECO-Klassifikation und Transpositionen (in Arbeit, [Issue #8](https://github.com/sf1976/ZelyraChess/issues/8))
+- [ ] 0.7.0 ECO-Klassifikation und Transpositionen (lokale Debug/Release/Sanitizer/GUI- und Remote-CI-Gates bestanden; PR [#9](https://github.com/sf1976/ZelyraChess/pull/9) in `main` übernommen; GitHub-Release/Tag wird vorbereitet)
 - [ ] 0.7.1 Eröffnungsbaum, Polyglot lesen/schreiben, Statistiken
 - [ ] 0.7.2 Repertoires, Lückenanalyse, Gegnervorbereitung
 - [ ] 0.7.3 Syzygy lokal, WDL/DTZ, 50-Züge-Kontext, optimale Züge

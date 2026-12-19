@@ -1389,8 +1389,9 @@ private slots:
         auto* dualAction = window.findChild<QAction*>(QStringLiteral("actionDualView"));
         QVERIFY(dualAction); QVERIFY(dualAction->isChecked());
         auto* whiteBoard = window.board();
-        auto* blackBoard = window.findChild<Board*>(QStringLiteral("dualViewBlackBoard"));
-        QVERIFY(whiteBoard); QVERIFY(blackBoard);
+        auto* blackBoardWidget = window.findChild<QWidget*>(QStringLiteral("dualViewBlackBoard"));
+        auto* blackBoard = static_cast<Board*>(blackBoardWidget);
+        QVERIFY(whiteBoard); QVERIFY(blackBoardWidget); QVERIFY(blackBoard);
         QVERIFY(!whiteBoard->isFlipped()); QVERIFY(blackBoard->isFlipped());
         QVERIFY(!historyDock->isVisible()); QVERIFY(!engineDock->isVisible());
         QCOMPARE(logDock->isVisible(), logIsSideDock ? false : logWasVisible);

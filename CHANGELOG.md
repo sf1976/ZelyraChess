@@ -3,6 +3,7 @@
 ## [0.7.8] - 2026-12-19
 
 - Behebt falsche Qt-Übersetzungskontexte für „Partie → Geteilte Partien …“ und das Fenster geteilter Partien. Menü, Dialogtitel, Tabellenköpfe und Aktionen erscheinen in Deutsch; der GUI-Test prüft die tatsächliche Menübeschriftung.
+- Erhöht das Zeitlimit der GUI-Integrationstests für CI-Läufe mit Sanitizern.
 
 ## [0.7.7] - 2026-12-19
 

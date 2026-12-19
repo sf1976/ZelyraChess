@@ -55,7 +55,7 @@ Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.7](https://github.c
 ## Arbeitsstand – nächster Release 0.7.8
 
 - Qt-Übersetzungen der Aktion und des Fensters „Shared games“ lagen unter `QDialog`, obwohl die Aktion `QObject::tr` und das Fenster `QWidget::tr` verwendet. Menütitel, Dialogtitel, Tabellenköpfe und Aktionen sind jetzt korrekt zugeordnet.
-- Gezielter GUI-Test `languageSelectionAndCompleteness`: **3/3 QtTest-Fälle in Debug und Release bestanden**. `lrelease` erzeugte 704 vollständige Übersetzungen. Vollständige Release-CI und Veröffentlichung stehen noch aus.
+- Gezielter GUI-Test `languageSelectionAndCompleteness`: **3/3 QtTest-Fälle in Debug und Release bestanden**. `lrelease` erzeugte 704 vollständige Übersetzungen. Der vollständige GUI-Test überschritt in CI das 60-Sekunden-CTest-Limit, nachdem seine Fälle weiterliefen; das Budget wurde auf 120 Sekunden erhöht. Lokaler GUI-ASan/UBSan-Build und `board_tests`: **bestanden, 82,20 s**. Vollständige Release-CI und Veröffentlichung stehen noch aus.
 - Reale X11-/Wayland-Minimierung und Hardware-Performance bleiben nicht durch Offscreen-/Buildtests belegt.
 
 ## Verifizierter Stand – Release v0.7.2

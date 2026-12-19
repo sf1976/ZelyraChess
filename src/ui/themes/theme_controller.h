@@ -120,7 +120,8 @@ private:
             QDialog#newGameDialog QComboBox { font-size: 14pt; padding: 10px 12px; }
             QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus { border: 1px solid %13; }
             QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { width: 18px; border: none; background: %11; }
-            QComboBox QAbstractItemView { background: %7; color: %1; selection-background-color: %8; border: 1px solid %4; outline: 0; font-size: 14pt; }
+            QComboBox QAbstractItemView { background: %7; color: %1; selection-background-color: %8; border: 1px solid %4; outline: 0; }
+            QDialog#newGameDialog QComboBox QAbstractItemView { font-size: 14pt; }
             QDialog#newGameDialog QComboBox QAbstractItemView::item { min-height: 34px; padding: 7px 12px; }
             QTreeWidget, QTableWidget, QTableView, QPlainTextEdit, QTextEdit { background: %3; alternate-background-color: %11; color: %1; border: 1px solid %4; border-radius: 6px; selection-background-color: %8; selection-color: %1; }
             QTreeWidget#moveHistory { border-radius: 10px; padding: 6px; alternate-background-color: %11; outline: 0; }

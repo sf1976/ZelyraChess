@@ -3,6 +3,8 @@
 #include "ui/board/evaluation_graph.h"
 #include "ui/board/position_editor_dialog.h"
 #include "ui/board/session_store.h"
+#include "ui/board/update_prompt.h"
+#include "ui/donations/support_dialog.h"
 #include "ui/board/recovery_queue.h"
 #include "ui/board/recovery_status.h"
 #include "engine/uci/uci_process.h"
@@ -179,7 +181,8 @@ public:
 
         QStyleOptionViewItem background(option);
         background.text.clear();
-        QStyledItemDelegate::paint(painter, background, index);
+        if (option.widget)
+            option.widget->style()->drawControl(QStyle::CE_ItemViewItem, &background, painter, option.widget);
         painter->save();
         painter->setFont(option.font);
         const bool selected = option.state.testFlag(QStyle::State_Selected);
@@ -308,8 +311,10 @@ public:
         engineLayout->setSpacing(10);
         engineStatus_ = new QLabel(QObject::tr("No engine selected"), enginePanel);
         engineStatus_->setObjectName("engineStatus");
+        engineStatus_->setWordWrap(true);
         engineScore_ = new QLabel(QObject::tr("No analysis yet"), enginePanel);
         engineScore_->setObjectName("engineScore");
+        engineScore_->setWordWrap(true);
         engineScore_->setAccessibleName(QObject::tr("Engine evaluation"));
         enginePv_ = new QLabel(enginePanel);
         enginePv_->setObjectName("enginePrincipalVariation");
@@ -477,13 +482,16 @@ public:
         configureAnalysisSection(positionAnalysisHeader_, engineControls, true, QStringLiteral("ui/engine_position_analysis_expanded_v1"));
         configureAnalysisSection(gameAnalysisHeader_, analysisControls, false, QStringLiteral("ui/engine_game_analysis_expanded_v1"));
         auto* engineScroll = new QScrollArea(engineDock_);
+        engineScroll->setObjectName(QStringLiteral("engineAnalysisScrollArea"));
         engineScroll->setWidgetResizable(true);
         engineScroll->setFrameShape(QFrame::NoFrame);
         engineScroll->setMinimumSize(0, 0);
+        engineScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         enginePanel->setMinimumSize(0, 0);
         engineScroll->setWidget(enginePanel);
         engineDock_->setWidget(engineScroll);
         engineDock_->installEventFilter(this);
+        engineScroll->viewport()->installEventFilter(this);
         reflowEngineActions();
         addDockWidget(Qt::RightDockWidgetArea, engineDock_);
         splitDockWidget(engineDock_, dock_, Qt::Vertical);
@@ -900,11 +908,27 @@ public:
         QObject::connect(onlineAction_, &QAction::triggered, this, [this] {
             (void)QDesktopServices::openUrl(QUrl(QStringLiteral("https://zelyra.eu/software/zelyrachess")));
         });
+        if (zelyrachess::ui::SupportDialog::isConfiguredPayPalMeUrl(QString::fromLatin1(ZELYRACHESS_PAYPAL_ME_URL))) {
+            supportAction_ = helpMenu_->addAction(QObject::tr("Support development"));
+            supportAction_->setObjectName(QStringLiteral("actionSupportDevelopment"));
+            QObject::connect(supportAction_, &QAction::triggered, this, [this] {
+                zelyrachess::ui::SupportDialog dialog(this);
+                dialog.exec();
+            });
+        }
         aboutAction_ = helpMenu_->addAction(QObject::tr("About ZelyraChess"));
         aboutAction_->setObjectName("actionAbout");
         QObject::connect(aboutAction_, &QAction::triggered, this, [this] {
-            QMessageBox::about(this, QObject::tr("About ZelyraChess"),
-                QObject::tr("Version %1 (GPL-3.0-or-later)").arg(QCoreApplication::applicationVersion()));
+            QMessageBox box(QMessageBox::Information, QObject::tr("About ZelyraChess"),
+                QObject::tr("Version %1 (GPL-3.0-or-later)").arg(QCoreApplication::applicationVersion()),
+                QMessageBox::Close, this);
+            QPushButton* supportButton = nullptr;
+            if (supportAction_) supportButton = box.addButton(QObject::tr("Support development"), QMessageBox::ActionRole);
+            box.exec();
+            if (supportButton && box.clickedButton() == supportButton) {
+                zelyrachess::ui::SupportDialog dialog(this);
+                dialog.exec();
+            }
         });
 
         // Keep the familiar order: File, Game, View, Engine, Database, Help.
@@ -1266,6 +1290,7 @@ public:
         helpMenu_->setTitle(QObject::tr("Help"));
         updateAction_->setText(QObject::tr("Check for updates…"));
         onlineAction_->setText(QObject::tr("ZelyraChess Online"));
+        if (supportAction_) supportAction_->setText(QObject::tr("Support development"));
         aboutAction_->setText(QObject::tr("About ZelyraChess"));
         toolbar_->setWindowTitle(QObject::tr("Game"));
         engineMenu_->setTitle(QObject::tr("Engine"));
@@ -1479,20 +1504,13 @@ private:
             }
             auto notes = release.value(QStringLiteral("body")).toString();
             if (notes.size() > 2400) notes = notes.left(2400) + QStringLiteral("…");
-            QMessageBox prompt(this);
-            prompt.setIcon(QMessageBox::Information);
-            prompt.setWindowTitle(QObject::tr("A new version is available"));
-            prompt.setTextFormat(Qt::PlainText);
             QString promptText = QObject::tr("Version %1 is available on GitHub.").arg(tag);
             promptText += QStringLiteral("\n\n") + (notes.isEmpty()
                 ? QObject::tr("Release notes are not available.") : notes);
             promptText += QStringLiteral("\n\n") + QObject::tr("It will be built and installed under %1.")
                 .arg(QDir::homePath() + QStringLiteral("/.local"));
-            prompt.setText(promptText);
-            auto* buildInstall = prompt.addButton(QObject::tr("Build and install"), QMessageBox::AcceptRole);
-            prompt.addButton(QMessageBox::Cancel);
-            prompt.exec();
-            if (prompt.clickedButton() == buildInstall) startGithubUpdate(tag);
+            zelyrachess::ui::UpdatePromptDialog prompt(QObject::tr("A new version is available"), promptText, this);
+            if (prompt.exec() == QDialog::Accepted) startGithubUpdate(tag);
         });
     }
     void startGithubUpdate(const QString& tag) {
@@ -1590,14 +1608,27 @@ private:
         tabs_->setCurrentIndex(index);
     }
     bool eventFilter(QObject* watched, QEvent* event) override {
+        const auto* engineScroll = findChild<QScrollArea*>(QStringLiteral("engineAnalysisScrollArea"));
+        const bool resizedEngineViewport = engineScroll && watched == engineScroll->viewport() && event->type() == QEvent::Resize;
         const bool resizedEngineDock = watched == engineDock_ && event->type() == QEvent::Resize;
         const bool result = QMainWindow::eventFilter(watched, event);
-        if (resizedEngineDock) QTimer::singleShot(0, this, [this] { reflowEngineActions(); });
+        if (resizedEngineDock || resizedEngineViewport)
+            QTimer::singleShot(0, this, [this] { reflowEngineActions(); });
         return result;
     }
     void reflowEngineActions() {
         if (!engineDock_ || !engineActionsLayout_ || !analysisActionsLayout_) return;
-        const bool compact = engineDock_->width() < 500;
+        const auto* engineScroll = findChild<QScrollArea*>(QStringLiteral("engineAnalysisScrollArea"));
+        const int availableWidth = engineScroll ? engineScroll->viewport()->width() : engineDock_->width();
+        // A single horizontal row forces the controls to their text's combined
+        // minimum width. When analysis output appears, the viewport can narrow
+        // slightly and that row then pushes its trailing buttons out of view.
+        // Stack controls in the narrow layout so the scroll area only scrolls
+        // vertically and every action stays reachable.
+        const bool compact = availableWidth < 520;
+        if (engineActionsLayoutInitialized_ && compact == engineActionsCompact_) return;
+        engineActionsLayoutInitialized_ = true;
+        engineActionsCompact_ = compact;
         const auto relocate = [](QGridLayout* layout, const QList<QPair<QWidget*, QList<int>>>& positions) {
             for (const auto& entry : positions) layout->removeWidget(entry.first);
             for (const auto& entry : positions) {
@@ -1617,6 +1648,10 @@ private:
             relocate(analysisActionsLayout_, {{addAnalysisEngine_,{0,0,1,1}}, {removeAnalysisEngine_,{0,1,1,1}},
                 {analysisMultiPv_,{0,2,1,1}}, {analyzeWithEngines_,{1,0,1,1}}, {analyzeFullGame_,{1,1,1,1}},
                 {stopAnalyses_,{1,2,1,1}}, {resumeFullGame_,{2,0,1,1}}});
+        }
+        for (int col = 0; col < 8; ++col) {
+            engineActionsLayout_->setColumnStretch(col, 0);
+            analysisActionsLayout_->setColumnStretch(col, 0);
         }
         for (int col = 0; col < 3; ++col) {
             engineActionsLayout_->setColumnStretch(col, 1);
@@ -2629,6 +2664,19 @@ private:
         setupStatus->setObjectName(QStringLiteral("gameSetupStatus"));
         setupStatus->setWordWrap(true);
         root->addWidget(setupStatus);
+
+        if (zelyrachess::ui::SupportDialog::isConfiguredPayPalMeUrl(QString::fromLatin1(ZELYRACHESS_PAYPAL_ME_URL))) {
+            auto* supportLink = new QPushButton(QObject::tr("Support ZelyraChess development"), &dialog);
+            supportLink->setObjectName(QStringLiteral("gameSetupSupportLink"));
+            supportLink->setFlat(true);
+            supportLink->setCursor(Qt::PointingHandCursor);
+            supportLink->setStyleSheet(QStringLiteral("text-align:left;text-decoration:underline;color:%1;")
+                .arg(palette().color(QPalette::Link).name()));
+            QObject::connect(supportLink, &QPushButton::clicked, &dialog, [] {
+                (void)QDesktopServices::openUrl(QUrl(QStringLiteral("https://zelyra.eu/donations"), QUrl::StrictMode));
+            });
+            root->addWidget(supportLink, 0, Qt::AlignLeft);
+        }
 
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
         buttons->button(QDialogButtonBox::Ok)->setText(QObject::tr("Start game"));
@@ -4853,6 +4901,8 @@ private:
     QToolButton* gameAnalysisHeader_ = nullptr;
     QGridLayout* engineActionsLayout_ = nullptr;
     QGridLayout* analysisActionsLayout_ = nullptr;
+    bool engineActionsLayoutInitialized_ = false;
+    bool engineActionsCompact_ = false;
     QToolButton* chooseEngine_;
     QToolButton* analyzeEngine_;
     QToolButton* stopEngine_;
@@ -4877,6 +4927,7 @@ private:
     QMenu* helpMenu_;
     QAction* updateAction_ = nullptr;
     QAction* onlineAction_ = nullptr;
+    QAction* supportAction_ = nullptr;
     QAction* aboutAction_;
     QNetworkAccessManager* updateNetwork_ = nullptr;
     QAction* shareGame_ = nullptr;

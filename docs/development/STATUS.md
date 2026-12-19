@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.4).** GitHub Actions [50506865976](https://github.com/sf1976/ZelyraChess/actions/runs/50506865976) bestand Debug, Release, Core-/GUI-Sanitizer, Fuzzing, Wayland und Publish. Ältere Releases: [v0.1.0–v0.7.3](https://github.com/sf1976/ZelyraChess/releases). GitHub stellt Quellcodearchive bereit, keine vorgebauten Binärpakete.
+Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.5](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.5).** GitHub Actions [50523064962](https://github.com/sf1976/ZelyraChess/actions/runs/50523064962) bestand Debug, Release, Core-/GUI-Sanitizer, Fuzzing, Wayland und Publish. Ältere Releases: [v0.1.0–v0.7.4](https://github.com/sf1976/ZelyraChess/releases). GitHub stellt Quellcodearchive bereit, keine vorgebauten Binärpakete.
 
 ## Verifizierter Stand – Release v0.7.3
 
@@ -17,7 +17,7 @@ Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.4](https://github.c
 - Lokal verifiziert: Release CTest 42/42, Debug 41/41, Core-ASan/UBSan 26/26, GUI-ASan/UBSan 2/2. Optionaler SAN-Differentialtest mangels `python-chess` lokal nicht registriert.
 - GitHub Actions [50506865976](https://github.com/sf1976/ZelyraChess/actions/runs/50506865976) bestand Debug, Release, Core-/GUI-Sanitizer, Fuzzing, Wayland und Publish. [v0.7.4 veröffentlicht](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.4).
 
-## In Arbeit – Release v0.7.5
+## Verifizierter Stand – Release v0.7.5
 
 - Engine-Partien erhalten eine einstellbare, während des Spiels veränderbare Zugpause ohne Verbrauch der Bedenkzeit.
 - Zugliste stellt Hauptvarianten neueste zuerst dar, markiert den aktiven Halbzug und unterstützt Links/Rechts-Navigation. SVG-Figuren hinter der Notation werden nur angezeigt, wenn der Zellplatz reicht.
@@ -29,9 +29,18 @@ Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.4](https://github.c
 - Rechte Analyseleiste erhält einklappbare, klar betitelte Gruppen; die erweiterte Partieanalyse startet eingeklappt, während Stellungsanalyse und beschriftete Hauptaktionen zugänglich bleiben.
 - „Partie teilen …“ im Partiemenü: Upload nur nach expliziter Einwilligung, Warnhinweis auf öffentlichen Link, kanonischer PGN-Serializer für den vollständigen Variantenbaum, asynchrones JSON mit höchstens 32 KiB, Fehlerpfade 422/429/Netzwerk/ungültige Antwort; URL nur HTTPS auf zelyra.eu, danach Kopieren oder Browser. Die aktive Game-Sitzung besitzt derzeit keine Kommentar-/PGN-Tag-Felder; Status siehe `docs/protocols/pgn-sharing.md`.
 - Vollständige lokale Verifikation nach Neubau aller Targets: Debug CTest **42/42** (96,40 s), Release CTest **43/43** (128,87 s einschließlich `perft_deep`, 90,69 s); nach Dock- und Zeitkontrollkorrekturen `board_tests` und `pgn_share_tests` nochmals in Debug und Release bestanden. Builds erfolgreich.
-- Neue `pgn_share_tests` prüfen den PGN-Baum-Roundtrip, JSON mit ausschließlich `pgn`, Anfragegrenze 32 KiB, lokale asynchrone HTTP-Übertragung samt Methode/Pfad/Body sowie erfolgreiche, fehlerhafte und unsichere API-Antworten. Das öffentliche API wurde bewusst nicht angerufen, damit kein öffentlicher Testeintrag entsteht. Optionaler SAN-Differentialtest wurde mangels `python-chess` lokal nicht registriert; GitHub-CI/Wayland/Sanitizer für diesen Arbeitsstand sind noch offen.
+- Neue `pgn_share_tests` prüfen den PGN-Baum-Roundtrip, JSON mit ausschließlich `pgn`, Anfragegrenze 32 KiB, lokale asynchrone HTTP-Übertragung samt Methode/Pfad/Body sowie erfolgreiche, fehlerhafte und unsichere API-Antworten. Das öffentliche API wurde bewusst nicht angerufen, damit kein öffentlicher Testeintrag entsteht. Optionaler SAN-Differentialtest wurde mangels `python-chess` lokal nicht registriert; GitHub Actions [50522413936](https://github.com/sf1976/ZelyraChess/actions/runs/50522413936) bestand Debug, Release, Sanitizer, Fuzzing und Wayland. Release-Workflow [50523064962](https://github.com/sf1976/ZelyraChess/actions/runs/50523064962) veröffentlichte v0.7.5 erfolgreich.
 - Unter „Hilfe“ führt „ZelyraChess Online“ zu `https://zelyra.eu/software/zelyrachess`; DE/EN-Aktionsname und Ziel-URL werden im GUI-Test geprüft.
-- Umgebung: Linux Mint 22.3, GCC 13.3, Qt 6.4.2. Übersetzungscompiler erzeugte zuvor 606 vollständig übersetzte Einträge. GitHub CI für den korrigierten Stand läuft noch; erster GitHub-Debuglauf deckte die fehlende Dock-Schließbarkeit auf Qt 6.10 auf. Wayland-/Sanitizerläufe offen.
+- Umgebung: Linux Mint 22.3, GCC 13.3, Qt 6.4.2. Übersetzungscompiler erzeugte zuvor 606 vollständig übersetzte Einträge. Die finale GitHub-CI bestand Debug, Release, Core-/GUI-Sanitizer, Fuzzing und Wayland; Release-CI veröffentlichte v0.7.5. Fokusregressionen nach den letzten Korrekturen: `board_tests` und `pgn_share_tests` je 2/2 in Debug und Release.
+
+
+## In Arbeit – Release v0.7.6
+
+- Portiert optionale PayPal.Me-Unterstützung aus `codex/paypal-me-support`; der Quellbranch bestand bereits CI [50521967324](https://github.com/sf1976/ZelyraChess/actions/runs/50521967324), die Integration auf v0.7.5 wird erneut geprüft.
+- Im Update-Dialog werden lange Release-Notizen scrollbar; die Installationsaktion bleibt sichtbar.
+- Die Engine-Aktionsleiste verwendet die Breite des Scroll-Viewports und stapelt die Aktionen im schmalen Dock senkrecht. Lange Bewertungen umbrechen und erzeugen keine horizontale Scrollfläche.
+- Die Notationsglyphen werden neben dem Zugtext gezeichnet, ohne den Standarddelegate den Text ein zweites Mal rendern zu lassen.
+- GUI-Regressionen für lange Update-Notizen und Analyseausgabe bei schmaler Engine-Seitenleiste sind ergänzt; vollständige Verifikation des Integrations-PR steht aus.
 
 ## Verifizierter Stand – Release v0.7.2
 

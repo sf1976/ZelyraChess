@@ -1,0 +1,23 @@
+# ADR 0037: Lokale Updates aus GitHub-Releases
+
+**Status:** accepted for 0.7.0. **Datum:** 2026-12-19.
+
+## Kontext
+
+Die gewünschte Anwendung soll neue Versionen direkt aus dem offiziellen GitHub-Repository laden, lokal bauen und ohne Root-Rechte installieren können. Das laufende Programm darf dabei erst ersetzt werden, nachdem Konfiguration und Build erfolgreich waren.
+
+## Entscheidung
+
+- Das Hilfe-Menü fragt ausschließlich die GitHub-API für `sf1976/ZelyraChess` nach dem neuesten veröffentlichten stabilen Release ab. Nur `vMAJOR.MINOR.PATCH`-Tags und exakt passende GitHub-Release-URLs werden akzeptiert.
+- Der Download und Build startet erst nach ausdrücklicher Auswahl von „Bauen und installieren“. Der Quellcode wird vom genauen Release-Tag geklont und im Nutzerkontext gebaut.
+- Das Update unterstützt zunächst die Installation unter `~/.local`; erforderliche Werkzeuge und Entwicklungsabhängigkeiten müssen bereits lokal verfügbar sein. Es werden keine Systempakete und keine Root-Rechte verwendet.
+- Build und Zwischeninstallation erfolgen unter `~/.local/share/zelyrachess/update-staging`. Installationsdateien werden nach erfolgreichem Build einzeln atomar verschoben; vorhandene Dateien werden gesichert und bei Fehlern bestmöglich wiederhergestellt.
+- Während der Dateiaustausch läuft, lässt sich die Anwendung nicht schließen. Nach Erfolg wird ein Neustart der Anwendung empfohlen.
+- Benutzerlayouts in `QSettings` haben Vorrang. Die lokale Dockanordnung wird als eingebetteter Fallback für neue oder beschädigte Layoutdaten verwendet.
+
+## Folgen und Grenzen
+
+- Netzwerkprüfung und Build-/Installationsprotokoll bleiben im UI-Thread-freien Prozess bzw. asynchronen Qt-Netzwerkpfad; die UI bleibt während der Buildausgabe bedienbar.
+- Die GitHub-Release-Tags sind derzeit nicht kryptografisch signiert. HTTPS und feste Repository-Prüfung bestätigen Transport und Herkunftsadresse, nicht die Signatur der Quellrevision.
+- Der automatische Updatepfad ist Linux-first und benötigt `git`, `cmake`, `ninja`, einen C++23-Compiler sowie die dokumentierten Qt-/SQLite-/OpenSSL-/libzip-Entwicklungsdateien.
+- Plattformübergreifende Updates, Paketmanager-Installationen in `/usr` und automatische Installation fehlender Systemabhängigkeiten sind nicht Teil dieses ersten Updatepfads.

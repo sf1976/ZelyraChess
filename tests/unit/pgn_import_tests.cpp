@@ -189,7 +189,7 @@ int main() {
     Database largeDb;
     auto largeOpen = largeDb.open(largeDbPath);
     const auto largeReport = largeWritten && !largeOpen
-        ? largeDb.importPgnFile(largePath, PgnImportOptions{500, 10, 4096, {}})
+        ? largeDb.importPgnFile(largePath, PgnImportOptions{500, 10, 4096, {}, {}})
         : zelyrachess::database::PgnImportReport{};
     std::int64_t largeCount = 0;
     check("large file is streamed with bounded per-game buffering and batches",

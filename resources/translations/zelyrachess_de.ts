@@ -435,13 +435,39 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>New Chess960 game</source><translation>Neue Chess960-Partie</translation></message>
     <message><source>New Chess960 game…</source><translation>Neue Chess960-Partie…</translation></message>
     <message><source>Help</source><translation>Hilfe</translation></message>
+    <message><source>Check for updates…</source><translation>Nach Aktualisierungen suchen…</translation></message>
+    <message><source>Checking GitHub for updates…</source><translation>Suche auf GitHub nach Aktualisierungen…</translation></message>
+    <message><source>Update check failed</source><translation>Suche nach Aktualisierungen fehlgeschlagen</translation></message>
+    <message><source>GitHub could not be reached or returned invalid release data: %1</source><translation>GitHub war nicht erreichbar oder hat ungültige Release-Daten geliefert: %1</translation></message>
+    <message><source>GitHub returned invalid release data.</source><translation>GitHub hat ungültige Release-Daten geliefert.</translation></message>
+    <message><source>GitHub returned an unsupported release entry.</source><translation>GitHub hat einen nicht unterstützten Release-Eintrag geliefert.</translation></message>
+    <message><source>No update available</source><translation>Keine Aktualisierung verfügbar</translation></message>
+    <message><source>ZelyraChess is already up to date (version %1).</source><translation>ZelyraChess ist bereits aktuell (Version %1).</translation></message>
+    <message><source>A new version is available</source><translation>Eine neue Version ist verfügbar</translation></message>
+    <message><source>Version %1 is available on GitHub.</source><translation>Version %1 ist auf GitHub verfügbar.</translation></message>
+    <message><source>It will be built and installed under %1.</source><translation>Sie wird gebaut und unter %1 installiert.</translation></message>
+    <message><source>Release notes are not available.</source><translation>Es liegen keine Versionshinweise vor.</translation></message>
+    <message><source>Build and install</source><translation>Bauen und installieren</translation></message>
+    <message><source>Updater unavailable</source><translation>Aktualisierung nicht verfügbar</translation></message>
+    <message><source>The local update script could not be found. Reinstall this application from a complete package.</source><translation>Das lokale Aktualisierungsskript wurde nicht gefunden. Installiere die Anwendung erneut aus einem vollständigen Paket.</translation></message>
+    <message><source>Updating ZelyraChess</source><translation>ZelyraChess wird aktualisiert</translation></message>
+    <message><source>Update installed. Close and reopen ZelyraChess to use it.</source><translation>Aktualisierung installiert. Schließe ZelyraChess und starte es erneut, um die neue Version zu verwenden.</translation></message>
+    <message><source>Update installed</source><translation>Aktualisierung installiert</translation></message>
+    <message><source>ZelyraChess was updated. Close and reopen the application to use the new version.</source><translation>ZelyraChess wurde aktualisiert. Schließe die Anwendung und starte sie erneut, um die neue Version zu verwenden.</translation></message>
+    <message><source>Update failed. The previous installation was restored when possible.</source><translation>Die Aktualisierung ist fehlgeschlagen. Die vorherige Installation wurde soweit möglich wiederhergestellt.</translation></message>
+    <message><source>Source will be fetched from the official GitHub release tag %1. The application cannot be closed during replacement.</source><translation>Der Quellcode wird vom offiziellen GitHub-Release-Tag %1 geladen. Während des Austauschs kann die Anwendung nicht geschlossen werden.</translation></message>
+    <message><source>Update in progress</source><translation>Aktualisierung läuft</translation></message>
+    <message><source>Wait for the build and installation to finish before closing ZelyraChess.</source><translation>Warte mit dem Schließen von ZelyraChess, bis Bau und Installation abgeschlossen sind.</translation></message>
     <message><source>About ZelyraChess</source><translation>Über ZelyraChess</translation></message>
     <message><source>Version %1 (GPL-3.0-or-later)</source><translation>Version %1 (Lizenz: GPL-3.0-or-later)</translation></message>
     <message><source>Evaluation graph</source><translation>Bewertungsgraph</translation></message>
-    <message><source>Shows recorded engine evaluations along the selected game line. Click a point to select its position.</source><translation>Zeigt gespeicherte Engine-Bewertungen entlang der ausgewählten Partievariante. Klicke auf einen Punkt, um die zugehörige Stellung auszuwählen.</translation></message>
+    <message><source>Shows engine evaluations from minus five to plus five pawns along the selected game line. Click a point to select its position.</source><translation>Zeigt Engine-Bewertungen von minus fünf bis plus fünf Bauern entlang der ausgewählten Partievariante. Klicke auf einen Punkt, um die zugehörige Stellung auszuwählen.</translation></message>
     <message><source>White +</source><translation>Weiß +</translation></message>
     <message><source>Black −</source><translation>Schwarz −</translation></message>
+    <message><source>WHITE ADVANTAGE</source><translation>VORTEIL WEISS</translation></message>
+    <message><source>BLACK ADVANTAGE</source><translation>VORTEIL SCHWARZ</translation></message>
     <message><source>Move number</source><translation>Zugnummer</translation></message>
+    <message><source>Alternative move line</source><translation>Alternative Zugfolge</translation></message>
     <message><source>Analyze positions to build the graph</source><translation>Analysiere Stellungen, um den Graphen aufzubauen</translation></message>
     <message><source>Analysis engine and lines</source><translation>Analyse-Engine und Varianten</translation></message>
     <message><source>Evaluation</source><translation>Bewertung</translation></message>

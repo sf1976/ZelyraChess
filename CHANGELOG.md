@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.0] - 2026-12-19
+
+- **Dialog „Neue Partie“:** Auswahlfelder für Engine, Farbe, Variante, Bedenkzeit und beide Engines sind jetzt mindestens 44 logische Pixel hoch und nutzen gut lesbare 12-pt-Schrift. Ein GUI-Regressionstest prüft die Felder sowohl für „Gegen Engine spielen“ als auch „Engine gegen Engine“.
+- **Engine-Bewertungsdiagramm:** ±5-Bauern-Skala mit abgestuften Achsenmarken, farblich getrennten Vorteilszonen, deutlicher Nulllinie und hervorgehobenen Analysepunkten. Weiß-/Schwarz-Beschriftung wird übersetzt; Klickauswahl und nicht analysierte Zuglücken bleiben erhalten.
+- **Zugliste:** ruhigere, höhere Zeilen mit alternierenden Flächen, klarer Hervorhebung der gewählten Stellung und kursiv markierten Nebenvarianten. Hauptlinie bleibt bündig; die Zugbaum-Navigation und Drag-and-drop-Umsortierung bleiben erhalten.
+- **Fensteranordnung:** die lokal verwendete Dockanordnung ist als Standard-Fallback eingebettet. Gespeicherte persönliche Fensterlayouts bleiben vorrangig.
+- **Hilfe → Nach Aktualisierungen suchen:** prüft stabile Releases von `github.com/sf1976/ZelyraChess` und lädt den exakt geprüften Tag direkt von diesem Repository. Nach ausdrücklicher Bestätigung wird der Quellcode lokal gebaut und unter `~/.local` mit Dateisicherungen und Rollback installiert. Der Download-/Build-/Installpfad bestand einen echten Lauf für `v0.6.5` in einem temporären Präfix; ein Update einer bestehenden Installation und Rollback sind noch nicht Ende-zu-Ende geprüft. Fehlende Buildwerkzeuge oder Qt-Entwicklungsabhängigkeiten werden ausgewiesen, nicht automatisch systemweit installiert.
+- **Opening Core:** Lichess ECO-Eröffnungsnamen und Referenzlinien werden als geprüfte CC0-1.0-Daten aus einem gepinnten Upstream-Commit eingebettet. Der Qt-unabhängige Katalog klassifiziert standardisierte Schachstellungen einschließlich Transpositionen. PGN-Import kann fehlende oder ungültige ECO-Angaben ergänzen und bewahrt gültige explizite ECO-Tags.
+- Opening-Datenregister, SHA-256-Manifest, Original-CC0-Lizenztext sowie Integritäts- und Klassifikationsprüfungen ergänzt.
+
 ## [Unreleased]
 
 - 0.6.5-Grundlage: signierte Datenpaket-Manifeste, lokaler Ed25519-Vertrauensabgleich, maschinenlesbares Quellen-/Datenlizenzregister, lesende `.zcp`-ZIP-Prüfung, abbrechbare hashverifizierte Extraktion und PGN-Import in eine isolierte SQLite-Staging-Datenbank. Das Paket wird dabei erneut verifiziert; ungültige Partien, abweichende signierte Spielzahlen, Abbruch und nicht unterstützte Pakettypen entfernen das Staging.

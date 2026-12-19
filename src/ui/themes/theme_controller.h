@@ -117,10 +117,16 @@ private:
             QLabel#gameSetupStatus, QLabel#engineInstallStatus { color: %10; padding: 5px 2px; }
             QListWidget#installedEngineList { background: %3; border: 1px solid %4; border-radius: 8px; padding: 5px; }
             QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox { background: %3; color: %1; border: 1px solid %4; border-radius: 6px; padding: 6px 8px; selection-background-color: %13; }
+            QDialog#newGameDialog QComboBox { font-size: 12pt; padding: 8px 12px; }
             QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus { border: 1px solid %13; }
             QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { width: 18px; border: none; background: %11; }
             QComboBox QAbstractItemView { background: %7; color: %1; selection-background-color: %8; border: 1px solid %4; outline: 0; }
             QTreeWidget, QTableWidget, QTableView, QPlainTextEdit, QTextEdit { background: %3; alternate-background-color: %11; color: %1; border: 1px solid %4; border-radius: 6px; selection-background-color: %8; selection-color: %1; }
+            QTreeWidget#moveHistory { border-radius: 10px; padding: 6px; alternate-background-color: %11; outline: 0; }
+            QTreeWidget#moveHistory::item { min-height: 28px; padding: 5px 10px; border-bottom: 1px solid %4; border-radius: 5px; }
+            QTreeWidget#moveHistory::item:hover { background: %5; color: %1; }
+            QTreeWidget#moveHistory::item:selected { background: %8; color: %1; border-left: 3px solid %13; font-weight: 700; }
+            QTreeWidget#moveHistory::branch { background: transparent; }
             QHeaderView::section { background: %9; color: %10; border: none; border-bottom: 1px solid %4; padding: 7px 9px; font-weight: 700; }
             QTreeWidget::item, QTableView::item { padding: 5px 4px; }
             QTreeWidget::item:selected, QTableView::item:selected { background: %8; color: %1; }

@@ -115,6 +115,7 @@ private slots:
             auto* engineDock=window.findChild<QDockWidget*>("engineAnalysisDock"); QVERIFY(engineDock);
             auto* outputDock=window.findChild<QDockWidget*>("engineOutputDock"); QVERIFY(outputDock);
             window.addDockWidget(Qt::LeftDockWidgetArea,dock);
+            window.addDockWidget(Qt::BottomDockWidgetArea,outputDock);
             auto* toolbar=window.findChild<QToolBar*>("gameToolbar"); QVERIFY(toolbar);
             window.addToolBar(Qt::BottomToolBarArea,toolbar);
             window.resize(820,680); window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -140,14 +141,16 @@ private slots:
             settings.setValue("window/docks_v2",QByteArray("invalid"));
             GameWindow window(&settings);
             QVERIFY(!window.restoredGeometry());
+            QVERIFY(window.restoredDockLayout());
             auto* dock=window.findChild<QDockWidget*>("moveHistoryDock"); QVERIFY(dock);
-            QCOMPARE(window.dockWidgetArea(dock),Qt::RightDockWidgetArea);
+            QCOMPARE(window.dockWidgetArea(dock),Qt::LeftDockWidgetArea);
         }
     }
     void defaultStudioLayoutRatios() {
         QTemporaryDir directory; QVERIFY(directory.isValid());
         QSettings settings(directory.filePath("default-layout.ini"), QSettings::IniFormat);
         GameWindow window(&settings);
+        QVERIFY(window.restoredDockLayout());
         window.resize(1440, 900);
         auto* board = window.board(); QVERIFY(board);
         auto* engine = window.findChild<QDockWidget*>("engineAnalysisDock"); QVERIFY(engine);
@@ -156,16 +159,14 @@ private slots:
         window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
         QTRY_VERIFY(engine->isVisible() && moves->isVisible() && lower->isVisible());
         QCOMPARE(window.dockWidgetArea(engine), Qt::RightDockWidgetArea);
-        QCOMPARE(window.dockWidgetArea(moves), Qt::RightDockWidgetArea);
-        QCOMPARE(window.dockWidgetArea(lower), Qt::BottomDockWidgetArea);
-        QVERIFY(engine->geometry().top() < moves->geometry().top());
-        const int boardWidth = board->width();
-        const int informationWidth = engine->width();
-        const double boardShare = static_cast<double>(boardWidth) / (boardWidth + informationWidth);
-        QVERIFY2(boardShare >= 0.35 && boardShare <= 0.65, qPrintable(QString::number(boardShare)));
-        const int rightHeight = engine->height() + moves->height();
-        const double engineShare = static_cast<double>(engine->height()) / rightHeight;
-        QVERIFY2(engineShare >= 0.30 && engineShare <= 0.70, qPrintable(QString::number(engineShare)));
+        QCOMPARE(window.dockWidgetArea(moves), Qt::LeftDockWidgetArea);
+        QCOMPARE(window.dockWidgetArea(lower), Qt::RightDockWidgetArea);
+        QVERIFY(engine->geometry().top() < lower->geometry().top());
+        QCOMPARE(engine->geometry().left(), lower->geometry().left());
+        QVERIFY(std::abs(engine->width() - lower->width()) <= 2);
+        const QRect boardOnWindow(board->mapTo(&window, QPoint(0, 0)), board->size());
+        QVERIFY(boardOnWindow.left() >= moves->geometry().right());
+        QVERIFY(boardOnWindow.right() <= engine->geometry().left());
     }
     void gameTabsKeepIndependentGames() {
         QTemporaryDir directory; QVERIFY(directory.isValid());
@@ -337,9 +338,11 @@ private slots:
         QVERIFY(board->playMove({51,35}));
         auto* root = tree->topLevelItem(0); QVERIFY(root);
         QCOMPARE(tree->indentation(), 0);
+        QVERIFY(!tree->rootIsDecorated());
         QCOMPARE(root->childCount(), 1);
         auto* e4 = root->child(0);
         QCOMPARE(e4->text(0), QString("1. e4"));
+        QVERIFY(tree->visualItemRect(e4).height() >= 34);
         QCOMPARE(e4->childCount(), 2);
         auto* e5 = e4->child(0);
         QCOMPARE(e5->text(0), QString("1... e5"));
@@ -347,6 +350,7 @@ private slots:
         QCOMPARE(tree->visualItemRect(root).x(), tree->visualItemRect(e4).x());
         QCOMPARE(tree->visualItemRect(e4).x(), tree->visualItemRect(e5).x());
         QVERIFY(e4->child(1)->text(0).contains(QStringLiteral("variation"), Qt::CaseInsensitive));
+        QVERIFY(e4->child(1)->font(0).italic());
         tree->setCurrentItem(e4);
         QCOMPARE(board->sanHistory(), (std::vector<std::string>{"e4"}));
         QCOMPARE(board->currentPosition().sideToMove(), 'b');
@@ -805,6 +809,40 @@ private slots:
         answer.start(10);
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
         answer.stop();
+    }
+    void newGameEngineModeSelectorsAreReadable() {
+        GameWindow window(nullptr, {});
+        window.resize(980, 780);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        bool humanSelectorsReadable = false;
+        bool matchSelectorsReadable = false;
+        QTimer::singleShot(0, [&] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            if (!dialog || dialog->objectName() != QStringLiteral("newGameDialog")) return;
+            const auto choices = dialog->findChildren<QToolButton*>(QStringLiteral("gameModeChoice"));
+            if (choices.size() < 3) { dialog->reject(); return; }
+            const auto readable = [dialog](const QStringList& names) {
+                for (const auto& name : names) {
+                    auto* selection = dialog->findChild<QComboBox*>(name);
+                    if (!selection || selection->minimumHeight() < 44 || selection->font().pointSizeF() < 12.0)
+                        return false;
+                }
+                return true;
+            };
+            choices.at(1)->click();
+            humanSelectorsReadable = readable({QStringLiteral("humanEngineChoice"), QStringLiteral("humanSideChoice")});
+            choices.at(2)->click();
+            matchSelectorsReadable = readable({QStringLiteral("whiteMatchEngine"), QStringLiteral("blackMatchEngine")});
+            dialog->reject();
+        });
+        auto* newGame = window.findChild<QAction*>("actionNewGame");
+        QVERIFY(newGame);
+        newGame->trigger();
+        QVERIFY(humanSelectorsReadable);
+        QVERIFY(matchSelectorsReadable);
+        window.close();
     }
     void newGameDialogStartsEngineMatch() {
         const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
@@ -1650,9 +1688,25 @@ private slots:
                                         "Analysis engine and lines", "Evaluation", "Add analysis engine…", "Remove engine", "Analyze with engines", "Analyze full game", "Stop analyses", "Lines ", "Starting", "Connecting", "Configuring", "Ready", "Stopping", "Failed", "Add analysis engine", "Choose an engine profile:", "Analysis engine name", "The maximum of eight analysis engines has been reached.", "This engine profile is invalid or already added.", "Could not construct the position for multi-engine analysis.", "Could not start multi-engine analysis.", "Wait until every analysis engine is ready.", "Could not read the complete game tree.", "The game tree contains an invalid path.", "Could not reconstruct a legal game-tree line.", "Analysis stopped because a position was invalid.", "The analysis engine rejected a full-game analysis request.", "The game changed during full-game analysis.", "Analyzing position %1 of %2…", "Best", "Good", "Inaccuracy", "Mistake", "Blunder", "Full-game analysis", "Move quality uses expected-score loss (centipawns mapped by a logistic curve, or engine WDL when available). Thresholds are heuristic.", "Ply", "Move", "Quality / expected-score loss", "No score", "%1 (%2%)", "Full-game analysis complete.", "Full-game analysis cancelled.", "Analysis engine %1: %2", "PV %1", "Double-click to add this line to the game tree.",
                                         "Flip board", "Dark board", "Application theme", "Language",
                                         "Move history", "Restore game?", "Recovery failed", "Recovery unavailable",
-                                        "Evaluation graph", "Shows recorded engine evaluations along the selected game line. Click a point to select its position.", "White +", "Black −", "Move number", "Analyze positions to build the graph"}) {
+                                        "Evaluation graph", "Shows engine evaluations from minus five to plus five pawns along the selected game line. Click a point to select its position.", "White +", "Black −", "WHITE ADVANTAGE", "BLACK ADVANTAGE", "Move number", "Alternative move line", "Analyze positions to build the graph"}) {
                 QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey) || QString::fromUtf8(qobjKey) == "ZelyraChess", qobjKey);
             }
+            for (const char* qobjKey : {"Check for updates…", "Checking GitHub for updates…",
+                    "Update check failed", "GitHub could not be reached or returned invalid release data: %1",
+                    "GitHub returned invalid release data.", "GitHub returned an unsupported release entry.",
+                    "No update available", "ZelyraChess is already up to date (version %1).",
+                    "A new version is available", "Version %1 is available on GitHub.", "It will be built and installed under %1.",
+                    "Release notes are not available.", "Build and install", "Updater unavailable",
+                    "The local update script could not be found. Reinstall this application from a complete package.",
+                    "Updating ZelyraChess", "Update installed. Close and reopen ZelyraChess to use it.",
+                    "Update installed", "ZelyraChess was updated. Close and reopen the application to use the new version.",
+                    "Update failed. The previous installation was restored when possible.",
+                    "Source will be fetched from the official GitHub release tag %1. The application cannot be closed during replacement.",
+                    "Update in progress", "Wait for the build and installation to finish before closing ZelyraChess."}) {
+                QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey), qobjKey);
+            }
+            auto* updateAction = window.findChild<QAction*>("actionCheckForUpdates"); QVERIFY(updateAction);
+            QCOMPARE(updateAction->text(), QString::fromUtf8("Nach Aktualisierungen suchen…"));
             QCOMPARE(window.findChild<QAction*>("actionNewChess960Game")->text(), QString::fromUtf8("Neue Chess960-Partie…"));
             QCOMPARE(window.findChild<QPushButton*>("analyzeFullGameButton")->text(), QString::fromUtf8("Gesamte Partie analysieren"));
             auto menuTitles = [&window] {
@@ -1946,6 +2000,27 @@ private slots:
         graph.show();
         QTest::mouseClick(&graph, Qt::LeftButton, Qt::NoModifier, finalPoint->toPoint());
         QCOMPARE(selectedNode, std::size_t(3));
+    }
+    void evaluationGraphShowsSymmetricFivePawnRange() {
+        zelyrachess::ui::EvaluationGraph graph;
+        graph.resize(420, 184);
+        std::vector<zelyrachess::ui::EvaluationGraphSample> samples;
+        for (const auto& [node, score] : {std::pair<std::size_t, int>{0, 500}, {1, -500}}) {
+            zelyrachess::ui::EvaluationGraphSample sample;
+            sample.nodeId = node;
+            sample.ply = static_cast<int>(node);
+            sample.seriesId = 1;
+            sample.seriesName = QStringLiteral("Test engine");
+            sample.color = QColor(QStringLiteral("#2369bd"));
+            sample.score = {zelyrachess::engine::ScoreType::Centipawns, score,
+                            zelyrachess::engine::ScoreBound::Exact};
+            samples.push_back(sample);
+        }
+        graph.setSamples(std::move(samples), {0, 1});
+        const auto whiteWin = graph.pointForNodeId(0); QVERIFY(whiteWin);
+        const auto blackWin = graph.pointForNodeId(1); QVERIFY(blackWin);
+        QVERIFY(whiteWin->y() < graph.height() * 0.30);
+        QVERIFY(blackWin->y() > graph.height() * 0.70);
     }
 };
 QTEST_MAIN(BoardTests)

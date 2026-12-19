@@ -90,6 +90,25 @@ private slots:
         QTranslator translator; QVERIFY(zelyrachess::ui::loadGermanTranslation(translator,bin.absolutePath()));
         QCOMPARE(translator.translate("QObject","Game"),QString("Partie"));
     }
+    void syzygyConfigurationAndAsyncDisplay() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("settings.ini"), QSettings::IniFormat);
+        const auto fixture = QDir(QStringLiteral(ZELYRACHESS_SOURCE_DIR)).filePath("tests/fixtures/syzygy/KQvK");
+        settings.setValue(QStringLiteral("tablebase/syzygyPaths"), QStringList{fixture});
+        GameWindow window(&settings);
+        auto* action = window.findChild<QAction*>("actionManageSyzygyTablebases"); QVERIFY(action);
+        QCOMPARE(action->text(), QStringLiteral("Manage Syzygy tablebases…"));
+        auto* status = window.findChild<QLabel*>("tablebaseStatus"); QVERIFY(status);
+        const auto position = zelyrachess::chess::Position::fromValidatedFen(
+            "7k/8/5K2/5Q2/8/8/8/8 b - - 0 1");
+        QVERIFY(position);
+        window.board()->loadPosition(*position);
+        QTRY_VERIFY_WITH_TIMEOUT(status->property("tablebaseResult").toBool(), 3000);
+        QVERIFY(status->text().contains(QStringLiteral("Win")));
+        QVERIFY(status->text().contains(QStringLiteral("DTZ")));
+        QVERIFY(status->text().contains(QStringLiteral("3 pieces")));
+        QCOMPARE(settings.value(QStringLiteral("tablebase/syzygyPaths")).toStringList(), QStringList{fixture});
+    }
     void germanTranslation() {
         QTranslator translator;
         QVERIFY(translator.load(QCoreApplication::applicationDirPath()+"/translations/zelyrachess_de.qm"));
@@ -100,6 +119,8 @@ private slots:
         QCOMPARE(QObject::tr("Start position"), QString::fromUtf8("Ausgangsstellung"));
         QCOMPARE(QObject::tr(" (variation)"), QString::fromUtf8(" (Variante)"));
         QCOMPARE(QObject::tr("Set up your next game"), QString::fromUtf8("Richte deine nächste Partie ein"));
+        QCOMPARE(QObject::tr("Manage Syzygy tablebases…"), QString::fromUtf8("Syzygy-Tabellenbasen verwalten…"));
+        QCOMPARE(QObject::tr("Syzygy · White: %1").arg(QObject::tr("Win")), QString::fromUtf8("Syzygy · Weiß: Gewinn"));
         QCOMPARE(QObject::tr("Manage engines"), QString::fromUtf8("Engines verwalten"));
         QMainWindow window; auto* board=new Board(&window); window.setCentralWidget(board); board->refresh();
         QCOMPARE(window.statusBar()->currentMessage(), QString::fromUtf8("Weiß am Zug"));

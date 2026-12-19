@@ -13,6 +13,14 @@ Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.3](https://github.c
 - Lokal verifiziert: Release CTest 41/41 und Debug CTest 40/40; GUI-Responsive-/Sprache-/Editor-Tests bestanden; 549 deutsche Übersetzungen; aktuelle Screenshots hell, dunkel und Editor. Optionaler SAN-Differentialtest war lokal nicht registriert (`python-chess` fehlte), lief jedoch in GitHub CI.
 - GitHub Actions [50501547672](https://github.com/sf1976/ZelyraChess/actions/runs/50501547672) bestand Debug, Release, Core- und GUI-Sanitizer, Fuzzing, Wayland und Publish. [v0.7.3 veröffentlicht](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.3); GitHub stellt Quellcodearchive bereit, keine vorgebauten Binärpakete.
 
+## In Arbeit – Release v0.7.4
+
+- 0.7.4 implementiert lokale Syzygy-WDL/DTZ mit 50-/75-Züge-Kontext, regelgeprüftem Zugvorschlag und nicht blockierender Anzeige in der Engine-Seitenleiste.
+- Einbindung vorbereitet: Fathom MIT, Upstream-Commit `c9c6fef0dddc05d2e242c183acf5833149ab676d`; kleine KQvK-Referenzfixtures sind samt Herkunft und SHA-256 dokumentiert.
+- Architekturentscheidung [ADR-0021](../architecture/decisions/ADR-0021-syzygy-probing.md) legt C-Adapter, Threadserialisierung und fehlende Chess960-Unterstützung fest.
+- Lokal verifiziert (Linux Mint 22.3, GCC 13.3, Qt 6.4.2, SQLite 3.45.1): Release CTest **42/42** (83,05 s), Debug **41/41** (69,93 s), Core-ASan/UBSan **26/26** (147,84 s), GUI-ASan/UBSan Tablebase-/Boardtests **2/2** (18,02 s). `python-chess` fehlte; optionaler SAN-Differentialtest wurde lokal nicht registriert.
+- GitHub-CI, Fuzzing, Wayland und Veröffentlichung stehen aus. Noch keine vorgebauten Binärpakete.
+
 ## Verifizierter Stand – Release v0.7.2
 
 - Implementiert: Qt-freies, benanntes Weiß-/Schwarzrepertoire mit vollständigen Stellungskennungen, Haupt- und Nebenvarianten, legaler PGN-Validierung und atomarem Import. Gegnervorbereitung streamt lokale SQLite-Partien asynchron und zeigt beobachtete, im eigenen Repertoire fehlende Antworten samt Ergebniszahlen und Stichprobengrößen.
@@ -20,7 +28,7 @@ Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.3](https://github.c
 - Grenzen: je Import eine Standard-PGN-Datei mit Varianten; Repertoiredateien werden noch nicht dauerhaft gespeichert. Die Gegnervorbereitung enthält keine Enginebewertung, Namensalias-Normalisierung oder Chess960-Unterstützung. Keine vorgebauten Binärpakete.
 - Lokal verifiziert (Linux Mint 22.3, GCC 13.3, Qt 6.4.2, SQLite 3.45.1): Release-Build erfolgreich; CTest **41/41** einschließlich `perft_deep` (Suite 121,24 s; `perft_deep` 81,41 s). Debug-Suite **40/40** und Core ASan/UBSan **2/2** wurden zuvor während der Feature-Verifikation ausgeführt. Deutsche Übersetzungen: 515 vollständig.
 - GitHub Actions Release-Run [50489983930](https://github.com/sf1976/ZelyraChess/actions/runs/50489983930) bestand Debug, Release, Sanitizer, Fuzzing und Publish. [v0.7.2 veröffentlicht](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.2); das Release enthält Quellcodearchive und keine Binärpakete.
-- Nächster Schritt: 0.7.4 mit lokalen Syzygy-Tablebases, WDL/DTZ, Zugempfehlungen und 50-Züge-Kontext. Hardware- und Datenbank-Performanceprüfungen bleiben wie beschlossen für den Roadmap-Abschlusspunkt zurückgestellt.
+- Nächster Schritt: GitHub-CI und Wayland prüfen, danach 0.7.4 veröffentlichen; anschließend folgt 0.7.5 mit dem lokalen GitHub-Updater. Hardware- und Datenbank-Performanceprüfungen bleiben wie beschlossen für den Roadmap-Abschlusspunkt zurückgestellt.
 
 ## Verifizierter Stand – Release v0.7.1
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.4] - in Arbeit
+
+- Lokale Syzygy-Tablebases über Fathom (MIT, auf Upstream-Commit gepinnt); WDL/DTZ bleiben getrennt von Engine-Centipawns.
+- Engine-Seitenleiste zeigt asynchron das Ergebnis für die aktuelle Stellung, DTZ, legal geprüften besten Zug und die verfügbare Figurenanzahl.
+- Mehrere lokale Tablebase-Verzeichnisse lassen sich einrichten; automatische Downloads sind nicht enthalten.
+- KQvK-Referenzdaten, Herkunft, Prüfsummen, 50-/75-Züge-Kontext und Chess960-Grenze sind dokumentiert und getestet.
+
 ## [0.7.3] - 2026-12-19
 
 - Engine-Aktionen im rechten Dock behalten klare Textbeschriftungen und ordnen sich abhängig von der verfügbaren Breite in einer oder zwei Spalten an. Helle und dunkle Themes stimmen Gruppen, Primäraktionen, Fokus, Hover und deaktivierte Zustände aufeinander ab.

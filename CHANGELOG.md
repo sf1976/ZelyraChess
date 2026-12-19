@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-19
+
 - **Zugliste:** Weiß und Schwarz werden pro Zugnummer in einer gemeinsamen Zeile gezeigt; bei deutscher Spracheinstellung verwendet die sichtbare SAN-Notation K, D, T, L und S, auch für Umwandlungen.
 - **Engine-Seitenleiste:** Aktionen sind kompakte Icon-Schaltflächen mit lokalisierten Tooltips und zugänglichen Namen. Die Steuerelemente bleiben in einem schmalen Dock sichtbar.
 - **GitHub-README:** echte Screenshots des hellen und dunklen Anwendungsfensters sowie ein reproduzierbarer Capture-Test ergänzt.

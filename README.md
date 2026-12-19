@@ -1,8 +1,8 @@
-# ZelyraChess 0.7.1
+# ZelyraChess 0.7.2
 
 **Native, offline nutzbare Schachsoftware für Linux – mit Eröffnungsdaten, Analyse und Partievorbereitung.**
 
-Release: [ZelyraChess 0.7.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.1). Die fortlaufende Entwicklung folgt der [Roadmap](ROADMAP.md), der [Mindest-Featureliste](docs/FEATURE_ROADMAP.md) und dem [erweiterten Zielkatalog bis 3.0](docs/ADVANCED_FEATURE_ROADMAP.md).
+Release: [ZelyraChess 0.7.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.2). Die fortlaufende Entwicklung folgt der [Roadmap](ROADMAP.md), der [Mindest-Featureliste](docs/FEATURE_ROADMAP.md) und dem [erweiterten Zielkatalog bis 3.0](docs/ADVANCED_FEATURE_ROADMAP.md).
 
 Der Paketmanager aus der 0.6.5-Entwicklung ist in `main` enthalten: lokale signierte Pakete, Offlineinstallation, nutzerkonfigurierbare HTTPS-Kataloge, geprüfte Downloads und Versionsverwaltung. Ein offizieller ZelyraChess-Katalog, Publisher-Schlüssel und verteilbare Erstanbieter-Datenpakete fehlen noch; die Oberfläche kontaktiert keinen Dienst automatisch. Die Anwendung steht unter GPL-3.0-or-later; die vendorten Lichess-Eröffnungsdaten sind getrennt als CC0-1.0 gekennzeichnet. Externe Datensätze behalten ihre belegte Originallizenz.
 
@@ -47,7 +47,7 @@ Die Zugliste zeigt Weiß und Schwarz pro Zugnummer nebeneinander. Weitere Bilder
 
 ## Veröffentlicht und geprüft
 
-ZelyraChess 0.7.1 ist als [GitHub-Release](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.1) verfügbar. Prüfergebnisse und bekannte Grenzen stehen in [docs/development/STATUS.md](docs/development/STATUS.md).
+ZelyraChess 0.7.2 ist als [GitHub-Release](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.2) verfügbar. Prüfergebnisse und bekannte Grenzen stehen in [docs/development/STATUS.md](docs/development/STATUS.md).
 
 **Noch nicht in der GUI vorhanden:** Datenbankfenster, PGN-Dateidialoge, Turnierplaner und Distributionspakete (DEB/AppImage/Flatpak). Außerdem fehlen vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen. Uhrstände werden bei Absturz-Wiederherstellung noch nicht gespeichert. Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
 

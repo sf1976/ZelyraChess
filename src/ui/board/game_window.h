@@ -74,6 +74,7 @@
 #include <QFrame>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QSplitter>
 #include <QListWidget>
 #include <QFormLayout>
 #include <QCheckBox>
@@ -223,13 +224,58 @@ public:
         if (engineMatchDelayMs_ != 0 && engineMatchDelayMs_ != 250 && engineMatchDelayMs_ != 500 &&
             engineMatchDelayMs_ != 1000 && engineMatchDelayMs_ != 2000 && engineMatchDelayMs_ != 5000)
             engineMatchDelayMs_ = 1000;
-        tabs_ = new QTabWidget(this);
+        centralSplitter_ = new QSplitter(Qt::Horizontal, this);
+        centralSplitter_->setObjectName(QStringLiteral("gameCentralSplitter"));
+        centralSplitter_->setChildrenCollapsible(false);
+        centralSplitter_->setHandleWidth(7);
+        whiteViewContainer_ = new QWidget(centralSplitter_);
+        whiteViewContainer_->setObjectName(QStringLiteral("whiteBoardView"));
+        auto* whiteViewLayout = new QVBoxLayout(whiteViewContainer_);
+        whiteViewLayout->setContentsMargins(0, 0, 0, 0);
+        whiteViewLayout->setSpacing(6);
+        whiteViewLabel_ = new QLabel(QObject::tr("White view"), whiteViewContainer_);
+        whiteViewLabel_->setObjectName(QStringLiteral("dualViewWhiteLabel"));
+        whiteViewLabel_->setAlignment(Qt::AlignCenter);
+        whiteViewStatus_ = new QLabel(whiteViewContainer_);
+        whiteViewStatus_->setObjectName(QStringLiteral("dualViewWhiteTurnStatus"));
+        whiteViewStatus_->setAlignment(Qt::AlignCenter);
+        whiteViewLabel_->hide();
+        whiteViewStatus_->hide();
+        whiteViewLayout->addWidget(whiteViewLabel_);
+        tabs_ = new QTabWidget(whiteViewContainer_);
         tabs_->setObjectName("gameTabs");
         tabs_->setTabsClosable(true);
         tabs_->setMovable(true);
         board_->setProperty("zelyraRecoveryId", 1);
         tabs_->addTab(board_, QWidget::tr("Game %1").arg(1));
-        setCentralWidget(tabs_);
+        whiteViewLayout->addWidget(tabs_, 1);
+        whiteViewLayout->addWidget(whiteViewStatus_);
+        dualViewContainer_ = new QWidget(centralSplitter_);
+        dualViewContainer_->setObjectName(QStringLiteral("dualViewBlackBoardPanel"));
+        dualViewContainer_->setMinimumSize(0, 0);
+        auto* dualViewLayout = new QVBoxLayout(dualViewContainer_);
+        dualViewLayout->setContentsMargins(0, 0, 0, 0);
+        dualViewLayout->setSpacing(6);
+        dualViewLabel_ = new QLabel(QObject::tr("Black view"), dualViewContainer_);
+        dualViewLabel_->setObjectName(QStringLiteral("dualViewBlackLabel"));
+        dualViewLabel_->setAlignment(Qt::AlignCenter);
+        dualViewStatus_ = new QLabel(dualViewContainer_);
+        dualViewStatus_->setObjectName(QStringLiteral("dualViewTurnStatus"));
+        dualViewStatus_->setAlignment(Qt::AlignCenter);
+        dualViewBoard_ = new Board(dualViewContainer_);
+        dualViewBoard_->setObjectName(QStringLiteral("dualViewBlackBoard"));
+        dualViewBoard_->setMinimumSize(120, 120);
+        dualViewBoard_->setFlipped(true);
+        dualViewBoard_->setMoveRequestHandler([this](zelyrachess::chess::Move move) {
+            return requestDualViewMove('b', move);
+        });
+        dualViewLayout->addWidget(dualViewLabel_);
+        dualViewLayout->addWidget(dualViewBoard_, 1);
+        dualViewLayout->addWidget(dualViewStatus_);
+        centralSplitter_->addWidget(whiteViewContainer_);
+        centralSplitter_->addWidget(dualViewContainer_);
+        dualViewContainer_->hide();
+        setCentralWidget(centralSplitter_);
         QObject::connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
             if (index < 0) return;
             if (board_) {
@@ -238,6 +284,7 @@ public:
             }
             board_ = static_cast<Board*>(tabs_->widget(index));
             if (!board_) return;
+            if (dualViewActive_) board_->setFlipped(false);
             analysisManager_.stop();
             activeAnalysisRequest_ = 0;
             activeAnalysisPosition_.reset();
@@ -246,6 +293,7 @@ public:
             installBoardHandler(board_);
             activateClockForTab(board_);
             updateMoves(); updateActions(); updateModeLabel(); updateOpeningLabel(); probeCurrentPosition();
+            syncDualViewFromActiveBoard();
         });
         QObject::connect(tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) {
             if (index < 0 || tabs_->count() < 2) return;
@@ -918,12 +966,24 @@ public:
         viewMenu_ = menuBar()->addMenu(QObject::tr("View"));
         flip_ = viewMenu_->addAction(style()->standardIcon(QStyle::SP_BrowserReload), QObject::tr("Flip board"));
         flip_->setObjectName("actionFlipBoard");
-        QObject::connect(flip_, &QAction::triggered, this, [this] { if (board_) board_->flip(); });
+        QObject::connect(flip_, &QAction::triggered, this, [this] { if (board_ && !dualViewActive_) board_->flip(); });
+        dualViewAction_ = viewMenu_->addAction(QObject::tr("Dual view"));
+        dualViewAction_->setObjectName(QStringLiteral("actionDualView"));
+        dualViewAction_->setCheckable(true);
+        QObject::connect(dualViewAction_, &QAction::toggled, this, [this](bool enabled) {
+            if (enabled && mode_ != Mode::Local) {
+                const QSignalBlocker blocker(dualViewAction_);
+                dualViewAction_->setChecked(false);
+                return;
+            }
+            setDualViewEnabled(enabled);
+        });
         darkBoard_ = viewMenu_->addAction(QObject::tr("Dark board"));
         darkBoard_->setObjectName("actionDarkBoard");
         darkBoard_->setCheckable(true);
         QObject::connect(darkBoard_, &QAction::toggled, this, [this](bool enabled) {
             for (int i=0;i<tabs_->count();++i) static_cast<Board*>(tabs_->widget(i))->dark(enabled);
+            if (dualViewBoard_) dualViewBoard_->dark(enabled);
             if (settings_) settings_->setValue("appearance/dark_board_v1", enabled);
         });
         updateNetwork_ = new QNetworkAccessManager(this);
@@ -1502,6 +1562,9 @@ public:
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
         viewMenu_->setTitle(QObject::tr("View"));
         flip_->setText(QObject::tr("Flip board"));
+        if (dualViewAction_) dualViewAction_->setText(QObject::tr("Dual view"));
+        if (whiteViewLabel_) whiteViewLabel_->setText(QObject::tr("White view"));
+        if (dualViewLabel_) dualViewLabel_->setText(QObject::tr("Black view"));
         darkBoard_->setText(QObject::tr("Dark board"));
         moveHistoryVisibilityAction_->setText(QObject::tr("Move history"));
         engineVisibilityAction_->setText(QObject::tr("Engine analysis"));
@@ -1626,6 +1689,7 @@ protected:
                 engineMatch_.shutdown();
                 return;
             }
+            if (dualViewActive_) setDualViewEnabled(false);
             if (settings_) {
                 settings_->setValue("window/geometry_v1",saveGeometry());
                 settings_->setValue("window/docks_v2",saveState(2));
@@ -1669,6 +1733,83 @@ private:
         zelyrachess::analysis::Evaluation score;
         std::optional<zelyrachess::analysis::WdlScore> wdl;
     };
+    bool requestDualViewMove(char side, zelyrachess::chess::Move move) {
+        if (!dualViewActive_ || mode_ != Mode::Local || !board_ ||
+            board_->game().position().sideToMove() != side ||
+            board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing)
+            return false;
+        return board_->playMove(move);
+    }
+    void syncDualViewFromActiveBoard() {
+        if (!dualViewActive_ || !board_ || !dualViewBoard_) return;
+        dualViewBoard_->loadGame(board_->game());
+        dualViewBoard_->dark(board_->isDark());
+        board_->setFlipped(false);
+        dualViewBoard_->setFlipped(true);
+        const char side = board_->game().position().sideToMove();
+        const bool ongoing = board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing;
+        board_->setHumanInputAllowed(ongoing && clockResult_.isEmpty() && side == 'w');
+        dualViewBoard_->setHumanInputAllowed(ongoing && clockResult_.isEmpty() && side == 'b');
+        whiteViewStatus_->setText(side == 'w' ? tr("Your move") : tr("Waiting for White"));
+        dualViewStatus_->setText(side == 'b' ? tr("Your move") : tr("Waiting for Black"));
+        whiteViewLabel_->setProperty("activeTurn", side == 'w');
+        dualViewLabel_->setProperty("activeTurn", side == 'b');
+        whiteViewLabel_->style()->unpolish(whiteViewLabel_);
+        whiteViewLabel_->style()->polish(whiteViewLabel_);
+        dualViewLabel_->style()->unpolish(dualViewLabel_);
+        dualViewLabel_->style()->polish(dualViewLabel_);
+        dualViewContainer_->updateGeometry();
+    }
+    void setDualViewEnabled(bool enabled) {
+        if (enabled && mode_ != Mode::Local) return;
+        if (dualViewActive_ == enabled) {
+            if (enabled) syncDualViewFromActiveBoard();
+            return;
+        }
+        if (enabled) {
+            previousBoardFlipped_ = board_ && board_->isFlipped();
+            previousCentralSizes_ = centralSplitter_->sizes();
+            savedSideDockVisibility_.clear();
+            for (auto* dock : findChildren<QDockWidget*>()) {
+                const auto area = dockWidgetArea(dock);
+                if (area != Qt::LeftDockWidgetArea && area != Qt::RightDockWidgetArea) continue;
+                savedSideDockVisibility_.emplace_back(dock, dock->isVisible());
+                dock->toggleViewAction()->setEnabled(false);
+                dock->hide();
+            }
+            dualViewActive_ = true;
+            whiteViewLabel_->show();
+            whiteViewStatus_->show();
+            dualViewContainer_->show();
+            if (dualViewAction_) {
+                const QSignalBlocker blocker(dualViewAction_);
+                dualViewAction_->setChecked(true);
+            }
+            centralSplitter_->setSizes({std::max(1, centralSplitter_->width() / 2),
+                                        std::max(1, centralSplitter_->width() / 2)});
+            syncDualViewFromActiveBoard();
+        } else {
+            dualViewActive_ = false;
+            dualViewContainer_->hide();
+            whiteViewLabel_->hide();
+            whiteViewStatus_->hide();
+            if (board_) {
+                board_->setFlipped(previousBoardFlipped_);
+                board_->setHumanInputAllowed(true);
+            }
+            for (const auto& [dock, wasVisible] : savedSideDockVisibility_)
+                if (dock) { dock->toggleViewAction()->setEnabled(true); dock->setVisible(wasVisible); }
+            savedSideDockVisibility_.clear();
+            if (!previousCentralSizes_.isEmpty()) centralSplitter_->setSizes(previousCentralSizes_);
+            if (dualViewAction_) {
+                const QSignalBlocker blocker(dualViewAction_);
+                dualViewAction_->setChecked(false);
+            }
+        }
+        if (flip_) flip_->setEnabled(!dualViewActive_);
+        if (moveHistoryVisibilityAction_) moveHistoryVisibilityAction_->setEnabled(!dualViewActive_);
+        if (engineVisibilityAction_) engineVisibilityAction_->setEnabled(!dualViewActive_);
+    }
     void checkForUpdates() {
         if (!updateNetwork_ || !updateAction_ || updateProcess_) return;
         updateAction_->setEnabled(false);
@@ -1945,6 +2086,7 @@ private:
                 resetEvaluationGraphForBoard(target);
                 analysisTree_->clear();
             }
+            syncDualViewFromActiveBoard();
             if (activeAnalysisRequest_ && activeAnalysisPositionFen_ != QString::fromStdString(board_->game().position().toFen())) {
                 stopMultiEngineAnalysis();
                 analysisTree_->clear();
@@ -2766,24 +2908,25 @@ private:
         QDialog dialog(this);
         dialog.setObjectName(QStringLiteral("newGameDialog"));
         dialog.setWindowTitle(QObject::tr("New game"));
-        dialog.setMinimumSize(720, 520);
-        dialog.resize(900, 900);
-        const auto prepareSetupSelection = [](QComboBox* selection) {
-            auto selectionFont = selection->font();
-            selectionFont.setPointSizeF(13.0);
-            selection->setFont(selectionFont);
-            selection->setMinimumHeight(48);
+        dialog.setMinimumSize(680, 500);
+        dialog.resize(800, 700);
+        QFont setupFieldFont = dialog.font();
+        setupFieldFont.setPointSizeF(11.0);
+        const int setupFieldHeight = std::max(36, QFontMetrics(setupFieldFont).height() + 16);
+        const auto prepareSetupSelection = [&](QComboBox* selection) {
+            selection->setFont(setupFieldFont);
+            selection->setFixedHeight(setupFieldHeight);
             selection->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
             selection->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-            selection->setMinimumContentsLength(20);
+            selection->setMinimumContentsLength(15);
             selection->setMaxVisibleItems(10);
             selection->setInsertPolicy(QComboBox::NoInsert);
-            selection->view()->setFont(selectionFont);
-            selection->view()->setMinimumWidth(320);
+            selection->view()->setFont(setupFieldFont);
+            selection->view()->setMinimumWidth(280);
         };
         auto* root = new QVBoxLayout(&dialog);
-        root->setContentsMargins(22, 20, 22, 18);
-        root->setSpacing(13);
+        root->setContentsMargins(18, 16, 18, 14);
+        root->setSpacing(9);
 
         auto* eyebrow = new QLabel(QObject::tr("ZELYRACHESS  /  GAME STUDIO"), &dialog);
         eyebrow->setObjectName(QStringLiteral("gameSetupEyebrow"));
@@ -2801,11 +2944,11 @@ private:
         scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
         scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
         auto* setupPage = new QWidget(scroll);
         auto* setupLayout = new QVBoxLayout(setupPage);
         setupLayout->setContentsMargins(2, 8, 8, 8);
-        setupLayout->setSpacing(13);
+        setupLayout->setSpacing(9);
         scroll->setWidget(setupPage);
         root->addWidget(scroll, 1);
 
@@ -2863,6 +3006,8 @@ private:
         variant->addItem(QObject::tr("Chess960"), true);
         auto* chess960Index = new QSpinBox(general);
         chess960Index->setObjectName(QStringLiteral("newGameChess960Index"));
+        chess960Index->setFont(setupFieldFont);
+        chess960Index->setFixedHeight(setupFieldHeight);
         chess960Index->setRange(0, 959);
         chess960Index->setValue(518);
         auto* variantRow = new QWidget(general);
@@ -2880,13 +3025,17 @@ private:
             ? std::clamp(settings_->value(QStringLiteral("game/time_control_preset_v1"), selectedTimeControlPreset_).toInt(), 0, timeControl->count() - 1)
             : std::clamp(selectedTimeControlPreset_, 0, timeControl->count() - 1);
         timeControl->setCurrentIndex(savedTimeControl);
-        generalForm->addRow(QObject::tr("Time control"), timeControl);
+        generalForm->addRow(QObject::tr("Time setting"), timeControl);
         auto* whitePlayer = new QLineEdit(general);
         whitePlayer->setObjectName(QStringLiteral("newGameWhitePlayer"));
+        whitePlayer->setFont(setupFieldFont);
+        whitePlayer->setFixedHeight(setupFieldHeight);
         whitePlayer->setMaxLength(64);
         whitePlayer->setPlaceholderText(QObject::tr("White player name"));
         auto* blackPlayer = new QLineEdit(general);
         blackPlayer->setObjectName(QStringLiteral("newGameBlackPlayer"));
+        blackPlayer->setFont(setupFieldFont);
+        blackPlayer->setFixedHeight(setupFieldHeight);
         blackPlayer->setMaxLength(64);
         blackPlayer->setPlaceholderText(QObject::tr("Black player name"));
         if (settings_) {
@@ -2895,6 +3044,11 @@ private:
         }
         generalForm->addRow(QObject::tr("White player"), whitePlayer);
         generalForm->addRow(QObject::tr("Black player"), blackPlayer);
+        auto* dualViewChoice = new QCheckBox(QObject::tr("Dual view — show both player perspectives"), general);
+        dualViewChoice->setObjectName(QStringLiteral("newGameDualView"));
+        dualViewChoice->setToolTip(QObject::tr("Show the same local game on two boards, one from each player's perspective."));
+        dualViewChoice->setChecked(settings_ && settings_->value(QStringLiteral("game/dual_view_v1"), false).toBool());
+        generalForm->addRow(QString{}, dualViewChoice);
         setupLayout->addWidget(general);
 
         auto addProfiles = [&](QComboBox* combo) {
@@ -3000,6 +3154,7 @@ private:
         matchLayout->addLayout(enginesRow);
         auto* matchPace = new QComboBox(matchGroup);
         matchPace->setObjectName(QStringLiteral("engineMatchPlaybackDelay"));
+        prepareSetupSelection(matchPace);
         populateEngineMatchPace(matchPace, engineMatchDelayMs_);
         auto* paceRow = new QFormLayout;
         paceRow->addRow(QObject::tr("Pause between moves"), matchPace);
@@ -3061,6 +3216,7 @@ private:
             const auto selectedMode = static_cast<SetupMode>(modeGroup->checkedId());
             engineGroup->setVisible(selectedMode == SetupMode::HumanVsEngine);
             matchGroup->setVisible(selectedMode == SetupMode::EngineMatch);
+            dualViewChoice->setVisible(selectedMode == SetupMode::Local);
             const bool isMatch = selectedMode == SetupMode::EngineMatch;
             variant->setEnabled(!isMatch);
             chess960Index->setEnabled(!isMatch && variant->currentData().toBool());
@@ -3091,6 +3247,7 @@ private:
         clearPendingPremove();
 
         const auto selectedMode = static_cast<SetupMode>(modeGroup->checkedId());
+        if (selectedMode != SetupMode::Local) setDualViewEnabled(false);
         const bool chess960 = variant->currentData().toBool();
         const auto startPosition = chess960
             ? zelyrachess::chess::Position::chess960Start(static_cast<unsigned>(chess960Index->value()))
@@ -3120,9 +3277,11 @@ private:
             if (settings_) {
                 settings_->setValue(QStringLiteral("game/player_name_white_v1"), whitePlayerName);
                 settings_->setValue(QStringLiteral("game/player_name_black_v1"), blackPlayerName);
+                settings_->setValue(QStringLiteral("game/dual_view_v1"), dualViewChoice->isChecked());
             }
             resetClock('w');
             updateModeLabel();
+            setDualViewEnabled(dualViewChoice->isChecked());
             return;
         }
         if (selectedMode == SetupMode::EngineMatch) {
@@ -3401,6 +3560,8 @@ private:
     }
     void updateActions() {
         const bool enabled = !recoveryLoading_ && !closing_;
+        if (dualViewAction_) dualViewAction_->setEnabled(enabled && mode_ == Mode::Local);
+        if (flip_) flip_->setEnabled(enabled && !dualViewActive_);
         newTab_->setEnabled(enabled && mode_ == Mode::Local && tabs_->count() < 32);
         tabs_->tabBar()->setEnabled(mode_ == Mode::Local && !closing_);
         newGame_->setEnabled(enabled);
@@ -5215,6 +5376,18 @@ private:
     }
     Board* board_; // current tab's board, owned by tabs_
     QTabWidget* tabs_ = nullptr;
+    QSplitter* centralSplitter_ = nullptr;
+    QWidget* whiteViewContainer_ = nullptr;
+    QWidget* dualViewContainer_ = nullptr;
+    Board* dualViewBoard_ = nullptr;
+    QLabel* whiteViewLabel_ = nullptr;
+    QLabel* whiteViewStatus_ = nullptr;
+    QLabel* dualViewLabel_ = nullptr;
+    QLabel* dualViewStatus_ = nullptr;
+    bool dualViewActive_ = false;
+    bool previousBoardFlipped_ = false;
+    QList<int> previousCentralSizes_;
+    std::vector<std::pair<QDockWidget*, bool>> savedSideDockVisibility_;
     std::map<int, std::unique_ptr<TabRecovery>> tabRecovery_;
     QDockWidget* dock_; // owned by QMainWindow
     QDockWidget* engineOutputDock_ = nullptr;
@@ -5323,6 +5496,7 @@ private:
     bool closeApproved_ = false;
     QMenu* gameMenu_;
     QMenu* viewMenu_;
+    QAction* dualViewAction_ = nullptr;
     QAction* moveHistoryVisibilityAction_ = nullptr;
     QAction* engineVisibilityAction_ = nullptr;
     QAction* engineLogVisibilityAction_ = nullptr;

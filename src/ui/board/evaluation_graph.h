@@ -68,15 +68,15 @@ protected:
         painter.setBrush(palette().color(QPalette::Base));
         painter.drawRoundedRect(card, 11, 11);
         const QRectF plot = plotRect();
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(palette().color(QPalette::AlternateBase));
+        painter.setPen(QPen(palette().color(QPalette::Mid), 1));
+        painter.setBrush(palette().color(QPalette::Base));
         painter.drawRoundedRect(plot, 6, 6);
 
         const double zeroY = valueToY(0.0, plot);
         QColor whiteAdvantage = accentColor;
-        whiteAdvantage.setAlpha(dark ? 35 : 22);
+        whiteAdvantage.setAlpha(dark ? 48 : 34);
         QColor blackAdvantage = dark ? QColor(QStringLiteral("#96a5bd")) : QColor(QStringLiteral("#536a83"));
-        blackAdvantage.setAlpha(dark ? 30 : 18);
+        blackAdvantage.setAlpha(dark ? 38 : 28);
         painter.save();
         QPainterPath plotClip;
         plotClip.addRoundedRect(plot, 6, 6);
@@ -87,32 +87,44 @@ protected:
         for (int step = -2; step <= 2; ++step) {
             const double value = static_cast<double>(step) * 2.5;
             const double y = valueToY(value, plot);
-            QColor gridColor = step == 0 ? accentColor : palette().color(QPalette::Mid);
-            gridColor.setAlpha(step == 0 ? 190 : (dark ? 54 : 70));
-            painter.setPen(QPen(gridColor, step == 0 ? 1.5 : 1,
-                                step == 0 ? Qt::SolidLine : Qt::DotLine));
+            QColor gridColor = step == 0 ? textColor : palette().color(QPalette::Mid);
+            gridColor.setAlpha(step == 0 ? 210 : (dark ? 66 : 82));
+            painter.setPen(QPen(gridColor, step == 0 ? 1.8 : 1,
+                                step == 0 ? Qt::SolidLine : Qt::DotLine,
+                                Qt::RoundCap));
             painter.drawLine(QPointF(plot.left(), y), QPointF(plot.right(), y));
         }
         const int maxPly = path_.empty() ? 0 : static_cast<int>(path_.size() - 1);
-        const int fullMoves = maxPly / 2;
+        const int fullMoves = (maxPly + 1) / 2;
         if (fullMoves > 0) {
             QColor moveMarker = accentColor;
-            moveMarker.setAlpha(dark ? 42 : 34);
+            moveMarker.setAlpha(dark ? 34 : 24);
             QColor moveTick = accentColor;
-            moveTick.setAlpha(dark ? 150 : 120);
+            moveTick.setAlpha(dark ? 170 : 145);
             const double pixelsPerMove = plot.width() / static_cast<double>(fullMoves);
             for (int move = 1; move <= fullMoves; ++move) {
-                const double x = plyToX(move * 2, maxPly, plot);
+                const double x = plyToX(std::min(move * 2, maxPly), maxPly, plot);
                 if (pixelsPerMove >= 18.0) {
                     painter.setPen(QPen(moveMarker, 1.1, Qt::SolidLine, Qt::RoundCap));
                     painter.drawLine(QPointF(x, plot.top() + 5), QPointF(x, plot.bottom() - 5));
                 }
-                painter.setPen(QPen(moveTick, pixelsPerMove >= 18.0 ? 1.8 : 1.2,
-                                    Qt::SolidLine, Qt::RoundCap));
-                const double tickWidth = std::min(5.0, std::max(1.0, pixelsPerMove * 0.28));
-                painter.drawLine(QPointF(x - tickWidth, plot.bottom() - 2),
-                                 QPointF(x + tickWidth, plot.bottom() - 2));
+                const bool labeled = move == 1 || move == fullMoves || move % (fullMoves <= 20 ? 5 : 10) == 0;
+                painter.setPen(QPen(moveTick, labeled ? 1.8 : 1.0, Qt::SolidLine, Qt::RoundCap));
+                painter.drawLine(QPointF(x, plot.bottom() - 1), QPointF(x, plot.bottom() + (labeled ? 4 : 2)));
+                if (labeled) {
+                    const QString label = QString::number(move);
+                    painter.setPen(mutedColor);
+                    painter.drawText(QRectF(x - 15, plot.bottom() + 3, 30, 15),
+                                     Qt::AlignHCenter | Qt::AlignTop, label);
+                }
             }
+        }
+        if (maxPly > 0) {
+            QColor cursorColor = accentColor;
+            cursorColor.setAlpha(dark ? 150 : 120);
+            const double x = plyToX(maxPly, maxPly, plot);
+            painter.setPen(QPen(cursorColor, 1.4, Qt::DashLine, Qt::RoundCap));
+            painter.drawLine(QPointF(x, plot.top() + 2), QPointF(x, plot.bottom() - 2));
         }
         painter.restore();
 
@@ -136,8 +148,8 @@ protected:
         painter.drawText(QRectF(plot.left() + plot.width() / 2.0, 3, plot.width() / 2.0, 17),
                          Qt::AlignRight | Qt::AlignVCenter, QObject::tr("BLACK ADVANTAGE"));
         painter.setPen(mutedColor);
-        painter.drawText(QRectF(plot.left(), plot.bottom() + 2, plot.width(), height() - plot.bottom() - 3),
-                         Qt::AlignCenter, QObject::tr("Move number"));
+        painter.drawText(QRectF(2, plot.bottom() + 3, plot.left() - 7, 15),
+                         Qt::AlignRight | Qt::AlignTop, QObject::tr("Move"));
         if (samples_.empty()) {
             painter.setPen(mutedColor);
             painter.drawText(plot.adjusted(8, 24, -8, -8), Qt::AlignCenter,
@@ -145,6 +157,8 @@ protected:
             return;
         }
 
+        painter.save();
+        painter.setClipPath(plotClip);
         for (std::size_t index = 0; index < samples_.size(); ++index) {
             const auto& sample = samples_[index];
             if (sample.ply < 0 || sample.ply > maxPly) continue;
@@ -156,13 +170,18 @@ protected:
                 if (previous.ply + 1 == sample.ply && previous.ply >= 0 && previous.ply <= maxPly) {
                     const QPointF previousPoint(plyToX(previous.ply, maxPly, plot),
                                                 valueToY(scoreToGraphValue(previous.score), plot));
+                    QPainterPath area;
+                    area.moveTo(previousPoint.x(), zeroY);
+                    area.lineTo(previousPoint);
+                    area.lineTo(point);
+                    area.lineTo(point.x(), zeroY);
+                    area.closeSubpath();
+                    QColor fill = (scoreToGraphValue(previous.score) + scoreToGraphValue(sample.score)) >= 0.0
+                        ? whiteAdvantage : blackAdvantage;
+                    painter.fillPath(area, fill);
                     QPainterPath segment(previousPoint);
                     segment.lineTo(point);
-                    QColor glow = sample.color;
-                    glow.setAlpha(dark ? 88 : 58);
-                    painter.setPen(QPen(glow, 7, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-                    painter.drawPath(segment);
-                    painter.setPen(QPen(sample.color, 2.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                    painter.setPen(QPen(sample.color, 2.4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
                     painter.drawPath(segment);
                 }
                 break;
@@ -175,15 +194,16 @@ protected:
                 painter.setBrush(halo);
                 painter.drawEllipse(point, 8.0, 8.0);
             }
-            painter.setPen(QPen(sample.color, currentPosition ? 2.2 : 1.5));
+            painter.setPen(QPen(sample.color, currentPosition ? 2.2 : 1.1));
             painter.setBrush(sample.score.type == engine::ScoreType::Mate ? sample.color : palette().color(QPalette::Base));
-            painter.drawEllipse(point, currentPosition ? 4.5 : 3.4, currentPosition ? 4.5 : 3.4);
+            painter.drawEllipse(point, currentPosition ? 4.5 : 2.3, currentPosition ? 4.5 : 2.3);
             if (sample.score.type == engine::ScoreType::Mate) {
                 painter.setPen(palette().text().color());
                 painter.drawText(QRectF(point.x() + 5, point.y() - 10, 52, 18), Qt::AlignLeft | Qt::AlignVCenter,
                                  QString::fromStdString(engine::formatWhiteScore(sample.score)));
             }
         }
+        painter.restore();
     }
 
     void mousePressEvent(QMouseEvent* event) override {
@@ -203,7 +223,7 @@ protected:
 
 private:
     [[nodiscard]] QRectF plotRect() const {
-        return QRectF(46, 25, std::max(1, width() - 58), std::max(1, height() - 53));
+        return QRectF(46, 25, std::max(1, width() - 58), std::max(1, height() - 59));
     }
     [[nodiscard]] static double scoreToGraphValue(const engine::WhitePerspectiveScore& score) {
         if (score.type == engine::ScoreType::Mate) return score.value < 0 ? -5.0 : 5.0;

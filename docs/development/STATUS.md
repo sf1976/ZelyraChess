@@ -1,6 +1,14 @@
 # Entwicklungsstand
 
-Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.7](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.7).** Release-Branch-CI [50544300802](https://github.com/sf1976/ZelyraChess/actions/runs/50544300802) bestand Debug, Release, Sanitizer, Fuzzing, Wayland und Publish; PR [#26](https://github.com/sf1976/ZelyraChess/pull/26) ist in `main` übernommen. GitHub stellt Quellcodearchive bereit, keine vorgebauten Binärpakete.
+Stand: 2026-12-20. **Letzter veröffentlichter Release: [0.7.8](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.8).** Release-CI [50548520004](https://github.com/sf1976/ZelyraChess/actions/runs/50548520004) und PR-CI bestanden Debug, Release, Sanitizer, Fuzzing und Wayland; PR [#27](https://github.com/sf1976/ZelyraChess/pull/27) ist in `main` übernommen. Der offizielle Updater installierte 0.7.8 unter `/home/stefan/.local`; die Binärdatei meldet `ZelyraChess 0.7.8` und `desktop-file-validate` besteht. GitHub stellt Quellcodearchive bereit, keine vorgebauten Binärpakete.
+
+## Arbeitsstand – Release 0.7.9
+
+- Implementiert: DualView für lokale Partien mit zwei synchronisierten Ansichten (Weiß links, Schwarz rechts); nur linke und rechte Seitenleisten werden ausgeblendet, Menü, Werkzeug- und Statusleisten bleiben verfügbar.
+- Implementiert: visuelle Überarbeitung des Dialogs „Neue Partie“. Auswahlfelder, Spielernamen und Chess960-Positionsfeld teilen nun Schriftgröße und feste Feldhöhe in sämtlichen Modi; deutsche Beschriftungen lauten „Spieler Weiß“, „Spieler Schwarz“ und „Zeiteinstellung“.
+- Implementiert: Partieprofil mit symmetrischer +5/−5-Skala, Nulllinie, ruhiger verbundener Bewertungsfläche, Zugmarken und aktueller Zugposition.
+- Debug-Prüfung: vollständiger CTest **46/46 bestanden** (Linux Mint 22.3, GCC 13.2, Qt 6.4.2). Release-Build und Release-Tests laufen; GitHub-CI und Veröffentlichung stehen aus.
+- Die dauerhafte Qualitätssicherung ist für alle Phasen festgehalten und kein einmaliges Version-1.0-Gate.
 
 ## Verifizierter Stand – Release v0.7.3
 
@@ -70,7 +78,7 @@ Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.7](https://github.c
 ## Verifizierter Stand – Release v0.7.1
 
 - Die Mindest- und erweiterten Funktionskataloge sind in [FEATURE_ROADMAP.md](../FEATURE_ROADMAP.md) und [ADVANCED_FEATURE_ROADMAP.md](../ADVANCED_FEATURE_ROADMAP.md) bis 3.0 eingeordnet. Premove ist als ZC-0.7.7 geplant.
-- Roadmap-Audit: 0.1.0–0.6.5 wurden mit dem verifizierten Stand abgeglichen; erledigte Arbeitspakete sind geschlossen. Nicht umgesetzte Erweiterungen wurden in 0.7.9, 1.0.x und 1.4/1.5 verschoben. GitHub-Issues [#1](https://github.com/sf1976/ZelyraChess/issues/1), [#2](https://github.com/sf1976/ZelyraChess/issues/2), [#5](https://github.com/sf1976/ZelyraChess/issues/5) und [#8](https://github.com/sf1976/ZelyraChess/issues/8) sind abgeschlossen; der fehlende öffentliche Datenkatalog und das CC0-Erstanbieterpaket sind als [ZC-0.7.9 / Issue #16](https://github.com/sf1976/ZelyraChess/issues/16) offen.
+- Roadmap-Audit: 0.1.0–0.6.5 wurden mit dem verifizierten Stand abgeglichen; erledigte Arbeitspakete sind geschlossen. Nicht umgesetzte Erweiterungen sind auf spätere Versionen verteilt. GitHub-Issues [#1](https://github.com/sf1976/ZelyraChess/issues/1), [#2](https://github.com/sf1976/ZelyraChess/issues/2), [#5](https://github.com/sf1976/ZelyraChess/issues/5) und [#8](https://github.com/sf1976/ZelyraChess/issues/8) sind abgeschlossen; der fehlende öffentliche Datenkatalog und das CC0-Erstanbieterpaket sind als [ZC-DATA-CATALOG / Issue #16](https://github.com/sf1976/ZelyraChess/issues/16) für 0.7.10 offen.
 
 - Implementiert: Standard-Polyglot-Hash, 16-Byte-Binärdateien lesen/schreiben, Sortier-/Größen-/Zugcodierungsprüfung, legale Buchzugdekodierung und Ergebnisstatistiken aus Sicht der ziehenden Seite. PGN-Hauptlinien lassen sich aggregieren; fehlerhafte PGNs verändern den Baum nicht. Chess960 wird für den Standardhash explizit abgewiesen.
 - Lokal verifiziert: Debug Build/Test **38/38** (123,48 s); Release Build/Test **39/39** (170,40 s), inklusive `perft_deep` (130,84 s); gezielter Polyglot-Test **1/1**. Testumgebung: Linux Mint 22.3, GCC 13.3, Qt 6.4.2 (wie der vorhandene lokale Build).

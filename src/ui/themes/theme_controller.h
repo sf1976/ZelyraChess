@@ -108,6 +108,9 @@ private:
 
             QLabel#newGameTitle { color: %1; font-size: 22pt; font-weight: 800; padding: 1px 0; }
             QLabel#newGameSubtitle { color: %10; font-size: 10.5pt; }
+            QLabel#dualViewWhiteLabel, QLabel#dualViewBlackLabel { color: %10; background: %11; border: 1px solid %4; border-radius: 8px; padding: 7px 10px; font-size: 10pt; font-weight: 750; }
+            QLabel#dualViewWhiteLabel[activeTurn="true"], QLabel#dualViewBlackLabel[activeTurn="true"] { color: %14; background: %13; border-color: %13; }
+            QLabel#dualViewWhiteTurnStatus, QLabel#dualViewTurnStatus { color: %10; padding: 5px; font-weight: 650; }
             QToolButton#positionAnalysisSectionHeader, QToolButton#gameAnalysisSectionHeader { background: transparent; color: %13; border: 0; border-radius: 7px; padding: 6px 8px; text-align: left; font-size: 10pt; font-weight: 800; }
             QToolButton#positionAnalysisSectionHeader:hover, QToolButton#gameAnalysisSectionHeader:hover { background: %5; }
             QToolButton#positionAnalysisSectionHeader:focus, QToolButton#gameAnalysisSectionHeader:focus { border: 2px solid %13; }
@@ -149,12 +152,12 @@ private:
             QLabel#gameSetupStatus, QLabel#engineInstallStatus { color: %10; padding: 5px 2px; }
             QListWidget#installedEngineList { background: %3; border: 1px solid %4; border-radius: 8px; padding: 5px; }
             QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox { background: %3; color: %1; border: 1px solid %4; border-radius: 6px; padding: 6px 8px; selection-background-color: %13; }
-            QDialog#newGameDialog QComboBox { font-size: 13pt; padding: 8px 11px; min-height: 48px; }
+            QDialog#newGameDialog QComboBox, QDialog#newGameDialog QLineEdit, QDialog#newGameDialog QSpinBox { font-size: 11pt; padding: 2px 9px; }
             QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus { border: 1px solid %13; }
             QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { width: 18px; border: none; background: %11; }
             QComboBox QAbstractItemView { background: %7; color: %1; selection-background-color: %8; border: 1px solid %4; outline: 0; }
-            QDialog#newGameDialog QComboBox QAbstractItemView { font-size: 13pt; }
-            QDialog#newGameDialog QComboBox QAbstractItemView::item { min-height: 32px; padding: 6px 12px; }
+            QDialog#newGameDialog QComboBox QAbstractItemView { font-size: 11pt; }
+            QDialog#newGameDialog QComboBox QAbstractItemView::item { min-height: 28px; padding: 5px 10px; }
             QTreeWidget, QTableWidget, QTableView, QPlainTextEdit, QTextEdit { background: %3; alternate-background-color: %11; color: %1; border: 1px solid %4; border-radius: 6px; selection-background-color: %8; selection-color: %1; }
             QTreeWidget#moveHistory { border-radius: 10px; padding: 6px; alternate-background-color: %11; outline: 0; }
             QTreeWidget#moveHistory::item { min-height: 28px; padding: 5px 10px; border-bottom: 1px solid %4; border-radius: 5px; }

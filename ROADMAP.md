@@ -94,7 +94,7 @@ Die verbindliche Mindest-Featureliste und ihre Zuordnung stehen in [FEATURE_ROAD
 - [x] 0.6.2 Filter nach Spielern, Elo, ECO, Datum, Ergebnis und Turnier plus gemeldete GUI-Korrekturen (lokal und GitHub Actions Run `50013675536` verifiziert; veröffentlicht als [v0.6.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2); Abfragepläne auf 100k geprüft, keine Latenzmessung)
 - [x] 0.6.3 Stellungssuche mit Kollisionsprüfung, Material- und Mustersuche (lokale Debug/Release/Perft/ASan/UBSan-/Wayland-Gates und GitHub Actions Run [`50020134116`](https://github.com/sf1976/ZelyraChess/actions/runs/50020134116) bestanden; veröffentlicht als [v0.6.3](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.3))
 - [x] 0.6.4 Mehrere Datenbanken, gespeicherte Filter, Export und Batch-Analyse (Debug/Release, relevante Datenbanktests, Core-/GUI-Sanitizer, Fuzzing und Wayland in GitHub Actions Run [`50162384901`](https://github.com/sf1976/ZelyraChess/actions/runs/50162384901) bestanden; veröffentlicht als [v0.6.4](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.4). Explorative Suchmessungen sind dokumentiert, aber wegen Referenzhardware/Last nicht als Leistungsnachweis gewertet; abschließende Hardware- und Performancekontrollen stehen unter Post-3.0.)
-- [x] 0.6.5 Open Chess Database & Package Management – Kernversion veröffentlicht als [v0.6.5](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.5), Actions Run [50447465091](https://github.com/sf1976/ZelyraChess/actions/runs/50447465091) erfolgreich. Quellenregister, Lizenzanzeige, signiertes Paketformat, Offlineinstallation, optionale Kataloge, geprüfter Download, Versionierung und Rollback sind implementiert. Die noch fehlenden Erstanbieter-Pakete und der öffentliche Katalog sind als Folgepaket 0.7.9 eingeplant; [Datenbank-Roadmap](docs/DATABASE_ROADMAP.md).
+- [x] 0.6.5 Open Chess Database & Package Management – Kernversion veröffentlicht als [v0.6.5](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.5), Actions Run [50447465091](https://github.com/sf1976/ZelyraChess/actions/runs/50447465091) erfolgreich. Quellenregister, Lizenzanzeige, signiertes Paketformat, Offlineinstallation, optionale Kataloge, geprüfter Download, Versionierung und Rollback sind implementiert. Die noch fehlenden Erstanbieter-Pakete und der öffentliche Katalog sind als Folgepaket 0.7.10 eingeplant; [Datenbank-Roadmap](docs/DATABASE_ROADMAP.md).
 
 **Release-Gate:** Build und relevante Funktionstests; Abbruch und Wiederanlauf; keine stillen Datenverluste; Treffer gegen Referenzsuche prüfen. Formale Performance- und Hardwarevergleiche sind kein Gate dieses Releases und werden unter Post-3.0 kontrolliert nachgeholt.
 
@@ -112,11 +112,12 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [x] 0.7.5 Bedienung und Layout: Engine-Partien mit verstellbarer Zugpause, aktive Halbzugmarkierung und Pfeiltastennavigation, umgekehrt chronologische Zugliste mit SVG-Figurenglyphen bei verfügbarem Platz, zentriertes/responsives Brett beim Dock-Layoutwechsel, schließbare und wiederherstellbare Leisten, Hilfe-Link zum Online-Bereich, Ansicht-Menü für alle Leisten und einklappbare Analysegruppen ([Arbeitspaket](docs/development/issues/0.7.5.md); veröffentlicht als [v0.7.5](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.5); GitHub Actions [50523064962](https://github.com/sf1976/ZelyraChess/actions/runs/50523064962) bestanden); ergänzt: bestätigungspflichtiges öffentliches PGN-Teilen mit 32-KiB-Limit, asynchronem Qt-Network-Upload und Linkprüfung
 - [x] 0.7.6 Update- und Engine-Seitenleisten-Verbesserungen, fehlerfreie Zugnotation und freiwillige PayPal.Me-Unterstützung ([Arbeitspaket](docs/development/issues/ZC-0.7.6-paypal-support.md); veröffentlicht als [Release v0.7.6](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.6); Release-CI [50533389030](https://github.com/sf1976/ZelyraChess/actions/runs/50533389030) mit Debug, Release, Sanitizern, Fuzzing und Publish bestanden)
 - [x] 0.7.7 Premove gegen Engine, lokale Bibliothek geteilter Partien, automatische ECO/Eröffnungs-/Varianten-Tags samt Chess960-X-FEN, Bewertungsgraph-Zugmarkierungen, kompakter Partie-Setup-Dialog mit Spielernamen, sichtbare Schachuhr, robustes FEN-Einfügen und stabile Fensterleisten nach Minimieren/Wiederherstellen (PR [#26](https://github.com/sf1976/ZelyraChess/pull/26); [v0.7.7 veröffentlicht](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.7); Release-CI [50544300802](https://github.com/sf1976/ZelyraChess/actions/runs/50544300802) vollständig bestanden)
-- [ ] 0.7.8 Korrektur der Qt-Übersetzungskontexte; „Partie → Shared games…“ erscheint in Deutsch als „Geteilte Partien …“ ([Arbeitspaket](docs/development/issues/0.7.8.md))
-- [ ] 0.7.9 Offizieller Datenpaketkatalog, Publisher-Schlüsselverwaltung und erstes verteilbares CC0-Partienpaket; HTTPS-Ende-zu-Ende-Installation und Offline-Installationspfad ([Arbeitspaket](docs/development/issues/0.7.9.md))
-- [ ] 0.7.10 Polyglot-Buchauswahl und -verwaltung in der GUI: laden, erstellen, bearbeiten, importieren/exportieren, bereinigen/optimieren und Partien übernehmen
-- [ ] 0.7.11 Eröffnungsberater mit Buchzugwahrscheinlichkeiten und W/D/L-Statistiken; optionale Onlinequelle nach API-/Lizenzprüfung
-- [ ] 0.7.12 Erweiterte Endspielanzeige; zusätzliche Shredderbases/Nalimov-Formate nur nach dokumentierter Lizenz- und Formatprüfung
+- [x] 0.7.8 Korrektur der Qt-Übersetzungskontexte; „Partie → Shared games…“ erscheint in Deutsch als „Geteilte Partien …“ ([Arbeitspaket](docs/development/issues/0.7.8.md); [PR #27](https://github.com/sf1976/ZelyraChess/pull/27); [v0.7.8](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.8), GitHub Actions [50548520004](https://github.com/sf1976/ZelyraChess/actions/runs/50548520004) bestanden)
+- [ ] 0.7.9 DualView für lokale Partien, professionell neu gestalteter Dialog „Neue Partie“ und überarbeitete Partie-Bewertungskurve (Arbeitspaket: `docs/development/issues/0.7.9.md`)
+- [ ] 0.7.10 Offizieller Datenpaketkatalog, Publisher-Schlüsselverwaltung und erstes verteilbares CC0-Partienpaket; HTTPS-Ende-zu-Ende-Installation und Offline-Installationspfad ([Arbeitspaket](docs/development/issues/0.7.10.md), bisher Issue #16)
+- [ ] 0.7.11 Polyglot-Buchauswahl und -verwaltung in der GUI: laden, erstellen, bearbeiten, importieren/exportieren, bereinigen/optimieren und Partien übernehmen
+- [ ] 0.7.12 Eröffnungsberater mit Buchzugwahrscheinlichkeiten und W/D/L-Statistiken; optionale Onlinequelle nach API-/Lizenzprüfung
+- [ ] 0.7.13 Erweiterte Endspielanzeige; zusätzliche Shredderbases/Nalimov-Formate nur nach dokumentierter Lizenz- und Formatprüfung
 
 **Release-Gate 0.7.3:** Engine-Aktionen bleiben bei schmalen und breiten Dockgrößen lesbar; responsive Größenwechsel und deutsche/englische Beschriftungen bestehen GUI-Tests; der Editor setzt Figuren, passt FEN-Metadaten an und übernimmt nur strukturell gültige Stellungen; hell/dunkel GUI-Tests und Screenshots bestehen.
 
@@ -169,7 +170,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 1.0.5 Vorgabepartien und Figuren-/Zugvorgaben; Zugvorschläge und Spieltrainer-Hilfen bleiben konfigurierbar
 - [ ] 1.0.6 EPD-Import/-Export und CSV-Export von Stellungstests
 
-**Release-Gate:** Keine offenen kritischen Fehler; alle Kernworkflows Ende-zu-Ende getestet; Backup/Restore und Upgrade getestet; Installationspakete auf dokumentierten Distributionen geprüft.
+**Abschluss der Version 1.0:** Bereitstellung der vorgesehenen DEB-, AppImage- und Flatpak-Pakete sowie der DE/EN-Benutzerdokumentation. Kontinuierliche Tests, Prüfung von Fehlerberichten und Fehlerbehebung gelten für alle Entwicklungsphasen und Releases. Sie sind ein dauerhafter Entwicklungsprozess und kein einmaliges 1.0-Release-Gate. Bekannte Einschränkungen werden transparent dokumentiert.
 
 ### 1.1–1.4 – Professional Refinement
 
@@ -282,6 +283,8 @@ Benchmark-Entwurf: dokumentierte Referenzhardware, identische Engine-Version und
 Diese Budgets sind Vorschläge, keine Messwerte. In 0.1 Referenzhardware festlegen; Änderungen an Budgets begründen.
 
 ## 5. Qualitätssicherung und Release-Prozess
+
+Qualitätssicherung läuft während des gesamten Projekts: jede Änderung erhält passende automatisierte Tests; CI und Regressionstests laufen fortlaufend; Nutzerberichte werden kontinuierlich erfasst, priorisiert und zur Fehlerbehebung bearbeitet. Fehlerbehebung und wiederholte Überprüfung passieren releaseübergreifend und werden nicht auf einen abschließenden Prüfpunkt vor Version 1.0 verschoben.
 
 - Jeder Pull Request: Build, Unit-Tests, Integrations- und Regressionstests der betroffenen Module; Formatierung und statische Analyse.
 - Debug und Release testen; ASan/UBSan, gezielt TSan für nebenläufige Komponenten. Parser-Fuzzing mit Ressourcenlimits.

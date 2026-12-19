@@ -323,6 +323,12 @@ Das heruntergeladene Archiv bleibt nicht vertrauenswürdig, bis Anbietersignatur
       <source>Flip board</source>
       <translation>Brett drehen</translation>
     </message>
+    <message><source>Dual view</source><translation>Duale Anzeige</translation></message>
+    <message><source>White view</source><translation>Ansicht für Weiß</translation></message>
+    <message><source>Black view</source><translation>Ansicht für Schwarz</translation></message>
+    <message><source>Your move</source><translation>Du bist am Zug</translation></message>
+    <message><source>Waiting for White</source><translation>Weiß ist am Zug</translation></message>
+    <message><source>Waiting for Black</source><translation>Schwarz ist am Zug</translation></message>
     <message>
       <source>Game</source>
       <translation>Partie</translation>
@@ -338,6 +344,9 @@ Das heruntergeladene Archiv bleibt nicht vertrauenswürdig, bis Anbietersignatur
       <source>New game</source>
       <translation>Neue Partie</translation>
     </message>
+    <message><source>White player</source><translation>Spieler Weiß</translation></message>
+    <message><source>Black player</source><translation>Spieler Schwarz</translation></message>
+    <message><source>Time setting</source><translation>Zeiteinstellung</translation></message>
     <message>
       <source>Redo</source>
       <translation>Wiederholen</translation>
@@ -559,6 +568,8 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Choose your color and the engine&#x27;s strength.</source><translation>Wähle deine Farbe und die Spielstärke der Engine.</translation></message>
     <message><source>Let two installed engines play a complete game.</source><translation>Lass zwei installierte Engines eine vollständige Partie spielen.</translation></message>
     <message><source>Game settings</source><translation>Partieeinstellungen</translation></message>
+    <message><source>Dual view — show both player perspectives</source><translation>Duale Anzeige – beide Spielerperspektiven zeigen</translation></message>
+    <message><source>Show the same local game on two boards, one from each player's perspective.</source><translation>Dieselbe lokale Partie auf zwei Brettern zeigen, jeweils aus der Sicht eines Spielers.</translation></message>
     <message><source>Standard chess</source><translation>Standardschach</translation></message>
     <message><source>Chess960</source><translation>Chess960</translation></message>
     <message><source>Position</source><translation>Stellung</translation></message>

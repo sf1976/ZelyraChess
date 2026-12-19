@@ -785,7 +785,14 @@ public:
             const bool wasStarting = pendingEngineMatchStart_;
             pendingEngineMatchStart_ = false;
             if (mode_ == Mode::EngineMatch || wasStarting) {
+                const bool matchWasRunning = mode_ == Mode::EngineMatch;
                 engineMatch_.shutdown();
+                if (matchWasRunning && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing &&
+                    clockResult_.isEmpty() && clock_.control().enabled() && !clock_.snapshot().running &&
+                    !clock_.snapshot().flagged) {
+                    clock_.resume(clockNow());
+                    clockTimer_.start();
+                }
                 mode_ = Mode::Local;
                 board_->setEnabled(true);
                 updateModeLabel(); updateActions();

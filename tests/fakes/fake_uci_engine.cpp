@@ -69,6 +69,11 @@ int main(int argc,char** argv) {
                     std::cout<<"bestmove e7e5\n"<<std::flush;
                 else std::cout<<"bestmove e2e4\n"<<std::flush;
             }
+            else if(mode=="match-fail-pause") {
+                if(positionCommand.find(" moves e2e4 e7e5")!=std::string::npos) return 8;
+                if(positionCommand.find(" moves e2e4")!=std::string::npos) std::cout<<"bestmove e7e5\n"<<std::flush;
+                else std::cout<<"bestmove e2e4\n"<<std::flush;
+            }
             else if(mode=="malformed-bestmove") std::cout<<"bestmove a1z9\n"<<std::flush;
             else if(mode=="illegal-bestmove") std::cout<<"bestmove e2e5\n"<<std::flush;
             else if(mode=="ponder" && line.rfind("go wtime ",0)==0)

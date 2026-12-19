@@ -1286,6 +1286,36 @@ private slots:
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
         answer.stop();
     }
+    void engineFailureDuringMatchPauseResumesClock() {
+        using namespace std::chrono_literals;
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        auto now = 0ms;
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("engine-failure-clock.ini"), QSettings::IniFormat);
+        settings.setValue("game/time_control_preset_v1", 1);
+        settings.setValue("game/engine_match_move_delay_ms_v1", 2000);
+        QTimer dismiss;
+        QObject::connect(&dismiss, &QTimer::timeout, [] {
+            if (auto* dialog = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                if (dialog->text().contains("not saved")) {
+                    if (auto* yes = dialog->button(QMessageBox::Yes)) yes->click();
+                } else dialog->accept();
+            }
+        });
+        dismiss.start(20);
+        GameWindow window(&settings, {}, nullptr, [&now] { return now; }); window.resize(800, 800); window.show();
+        QVERIFY(window.startEngineMatchProgram(program, program, {QStringLiteral("match-fail-pause")},
+                                               {QStringLiteral("match-fail-pause")}));
+        QTRY_COMPARE_WITH_TIMEOUT(window.board()->sanHistory().size(), std::size_t(2), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(window.findChild<QLabel*>("gameModeStatus")->text(), QStringLiteral("Local game"), 5000);
+        now = 1000ms;
+        QVERIFY(window.board()->playMove({6, 21})); // Nf3 after 1.e4 e5.
+        QCOMPARE(window.board()->sanHistory().size(), std::size_t(3));
+        QVERIFY(!window.statusBar()->currentMessage().contains("loses on time"));
+        window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
+        dismiss.stop();
+    }
     void engineMatchFlagFallDropsLateResponse() {
         using namespace std::chrono_literals;
         const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");

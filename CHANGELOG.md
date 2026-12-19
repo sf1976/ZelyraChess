@@ -8,6 +8,7 @@
 - Menü „Ansicht“: alle Docks, die Partie-Werkzeugleiste und die Statusleiste sind ein-/ausblendbar; der Menüstatus folgt den Dock-Sichtbarkeitsschaltern.
 - Die Zugliste kann über den Dock-Schließknopf verborgen und über „Ansicht“ wieder eingeblendet werden. „Hilfe → ZelyraChess im Internet“ öffnet den offiziellen Online-Bereich; die Bezeichnung passt sich der Anwendungssprache an.
 - Beendete Engine-Partien starten die angehaltene Schachuhr nicht erneut. Beim PGN-Teilen wird ein Zeitüberschreitungs-Ergebnis korrekt ausgegeben; ein Remis durch fehlendes Mattmaterial bleibt ein Remis.
+- Fällt eine Engine während der Zugpause einer Engine-Partie aus, wird die Partie lokal fortgesetzt und die Uhr wieder aufgenommen.
 - Engine-Seitenleiste: klare Text-/Pfeilüberschriften klappen Analysegruppen ein und merken den Zustand; Stellungsanalyse bleibt im frischen Profil sichtbar. Beschriftete Hauptaktionen bleiben erhalten.
 - **Partie teilen:** bewusster Upload im Partiemenü mit deutlicher Öffentlichkeitseinwilligung; aktueller Partiebaum wird durch den vorhandenen PGN-Serializer exportiert und asynchron als einziges JSON-Feld `pgn` gesendet. Anfrage auf 32 KiB begrenzt; 422, 429, Netzwerkfehler und ungültige Antworten werden unterschieden. Sichere Viewer-Links lassen sich kopieren oder öffnen. Der aktuelle Game-Core speichert noch keine Kommentare oder bearbeitbaren Metadaten-Tags; diese Grenze ist dokumentiert.
 

@@ -564,6 +564,8 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Playing strength</source><translation>Spielstärke</translation></message>
     <message><source>Engine skill and Elo controls are used when supported. Other engines receive a matching search limit.</source><translation>Wenn verfügbar, werden die Optionen für Spielstärke und Elo der Engine verwendet. Andere Engines erhalten passende Suchlimits.</translation></message>
     <message><source>Engine against engine</source><translation>Engine gegen Engine</translation></message>
+    <message><source>Engine playing White</source><translation>Engine spielt mit Weiß</translation></message>
+    <message><source>Engine playing Black</source><translation>Engine spielt mit Schwarz</translation></message>
     <message><source>With no clock, the strength slider limits search depth. Time controls manage both engines&#x27; clocks.</source><translation>Ohne Uhr begrenzt der Regler die Suchtiefe. Mit Bedenkzeit werden die Uhren beider Engines gesteuert.</translation></message>
     <message><source>Manage or install engines…</source><translation>Engines verwalten oder installieren…</translation></message>
     <message><source>Start game</source><translation>Partie starten</translation></message>
@@ -769,6 +771,22 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Pause database analysis</source><translation>Datenbankanalyse pausieren</translation></message>
     <message><source>Resume database analysis</source><translation>Datenbankanalyse fortsetzen</translation></message>
     <message><source>Cancel database analysis</source><translation>Datenbankanalyse abbrechen</translation></message>
+    <message><source>Prepare against an opponent…</source><translation>Gegner vorbereiten…</translation></message>
+    <message><source>Opponent preparation</source><translation>Gegnervorbereitung</translation></message>
+    <message><source>Enter the exact player name as it appears in the database:</source><translation>Gib den Spielernamen exakt so ein, wie er in der Datenbank steht:</translation></message>
+    <message><source>Your repertoire color</source><translation>Farbe deines Repertoires</translation></message>
+    <message><source>Which color should your repertoire cover?</source><translation>Für welche Farbe soll dein Repertoire gelten?</translation></message>
+    <message><source>Open a repertoire PGN</source><translation>Repertoire-PGN öffnen</translation></message>
+    <message><source>PGN files (*.pgn *.txt);;All files (*)</source><translation>PGN-Dateien (*.pgn *.txt);;Alle Dateien (*)</translation></message>
+    <message><source>The repertoire file could not be read or exceeds 8 MiB.</source><translation>Die Repertoiredatei konnte nicht gelesen werden oder ist größer als 8 MiB.</translation></message>
+    <message><source>Invalid repertoire PGN</source><translation>Ungültige Repertoire-PGN</translation></message>
+    <message><source>Reading opponent games and comparing repertoire lines…</source><translation>Gegnerpartien werden gelesen und mit den Repertoirevarianten verglichen…</translation></message>
+    <message><source>Opponent preparation cancelled.</source><translation>Gegnervorbereitung abgebrochen.</translation></message>
+    <message><source>Opponent preparation failed</source><translation>Gegnervorbereitung fehlgeschlagen</translation></message>
+    <message><source>Observed replies missing from your repertoire (not engine evaluations):</source><translation>Beobachtete Antworten, die in deinem Repertoire fehlen (keine Enginebewertungen):</translation></message>
+    <message><source>No uncovered replies were found in the matching games.</source><translation>In den passenden Partien wurden keine ungedeckten Antworten gefunden.</translation></message>
+    <message><source>Showing the first %1 gaps.</source><translation>Die ersten %1 Lücken werden angezeigt.</translation></message>
+    <message><source>Analyzed %1 matching games for %2; found %3 repertoire gaps.</source><translation>%1 passende Partien für %2 analysiert; %3 Repertoirelücken gefunden.</translation></message>
   </context>
   <context>
     <name>DatabaseBatchAnalyzer</name>
@@ -790,5 +808,22 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>The saved analysis queue could not be resumed for this database.</source><translation>Die gespeicherte Analysewarteschlange kann nicht mit dieser Datenbank fortgesetzt werden.</translation></message>
     <message><source>Database batch analysis completed.</source><translation>Die Datenbank-Stapelanalyse wurde abgeschlossen.</translation></message>
     <message><source>Database batch analysis completed; %1 invalid games were skipped.</source><translation>Die Datenbank-Stapelanalyse ist abgeschlossen; %1 ungültige Partien wurden übersprungen.</translation></message>
+    <message><source>Prepare against an opponent…</source><translation>Gegner vorbereiten…</translation></message>
+    <message><source>Opponent preparation</source><translation>Gegnervorbereitung</translation></message>
+    <message><source>Enter the exact player name as it appears in the database:</source><translation>Gib den Spielernamen exakt so ein, wie er in der Datenbank steht:</translation></message>
+    <message><source>Your repertoire color</source><translation>Farbe deines Repertoires</translation></message>
+    <message><source>Which color should your repertoire cover?</source><translation>Für welche Farbe soll dein Repertoire gelten?</translation></message>
+    <message><source>Open a repertoire PGN</source><translation>Repertoire-PGN öffnen</translation></message>
+    <message><source>PGN files (*.pgn *.txt);;All files (*)</source><translation>PGN-Dateien (*.pgn *.txt);;Alle Dateien (*)</translation></message>
+    <message><source>The repertoire file could not be read or exceeds 8 MiB.</source><translation>Die Repertoiredatei konnte nicht gelesen werden oder ist größer als 8 MiB.</translation></message>
+    <message><source>Invalid repertoire PGN</source><translation>Ungültige Repertoire-PGN</translation></message>
+    <message><source>Reading opponent games and comparing repertoire lines…</source><translation>Gegnerpartien werden gelesen und mit den Repertoirevarianten verglichen…</translation></message>
+    <message><source>Opponent preparation cancelled.</source><translation>Gegnervorbereitung abgebrochen.</translation></message>
+    <message><source>Opponent preparation failed</source><translation>Gegnervorbereitung fehlgeschlagen</translation></message>
+    <message><source>Opponent: %1&#10;Games read: %2&#10;Matching color: %3&#10;Skipped games: %4&#10;Invalid PGNs: %5&#10;Repertoire gaps: %6</source><translation>Gegner: %1&#10;Gelesene Partien: %2&#10;Passende Farbe: %3&#10;Übersprungene Partien: %4&#10;Ungültige PGNs: %5&#10;Repertoirelücken: %6</translation></message>
+    <message><source>Observed replies missing from your repertoire (not engine evaluations):</source><translation>Beobachtete Antworten, die in deinem Repertoire fehlen (keine Enginebewertungen):</translation></message>
+    <message><source>No uncovered replies were found in the matching games.</source><translation>In den passenden Partien wurden keine ungedeckten Antworten gefunden.</translation></message>
+    <message><source>Showing the first %1 gaps.</source><translation>Die ersten %1 Lücken werden angezeigt.</translation></message>
+    <message><source>Analyzed %1 matching games for %2; found %3 repertoire gaps.</source><translation>%1 passende Partien für %2 analysiert; %3 Repertoirelücken gefunden.</translation></message>
   </context>
 </TS>

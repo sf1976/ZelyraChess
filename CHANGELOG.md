@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Gegnervorbereitung und Repertoirekern:** lokale PGN-Repertoires erfassen Haupt- und Nebenvarianten pro vollständiger Stellung; eine Datenbankanalyse streamt gegnerbezogene Partien asynchron und gruppiert ungedeckte Antworten mit Ergebniszahlen. Anzeige weist Stichprobengrößen aus und gibt keine Enginebewertung vor.
+- **Dialog „Neue Partie“:** alle Auswahlfelder wurden auf einheitliche 48-px-Mindesthöhe und 13-pt-Schrift gesetzt. Scrollbarer responsiver Bereich verhindert abgeschnittene Einstellungen; Theme-Regeln respektieren nun die Feldhöhe.
 - Roadmap-Audit: abgeschlossene Punkte 0.1.0–0.6.5 als verifiziert markiert; nicht umgesetzte Erweiterungen in zukünftige Releases verschoben. Veraltete GitHub-Issues #1, #2, #5 und #8 geschlossen; der verbleibende Datenpaket-Umfang ist als ZC-0.7.9 / Issue #16 offen.
 
 ## [0.7.1] - 2026-12-19

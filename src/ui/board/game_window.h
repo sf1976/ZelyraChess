@@ -12,12 +12,14 @@
 #include "engine/uci/uci_info.h"
 #include "engine/uci/engine_registry.h"
 #include "analysis/move_quality.h"
+#include "analysis/opponent_preparation.h"
 #include "core/notation/uci.h"
 #include "core/game/time_control.h"
 #include "packages/package_store.h"
 #include "packages/package_trust_store.h"
 #include "packages/package_download.h"
 #include "opening/opening_catalog.h"
+#include "opening/repertoire.h"
 #include <QtConcurrent/QtConcurrentRun>
 #include <QFutureWatcher>
 #include <QJsonDocument>
@@ -48,6 +50,7 @@
 #include <QStyle>
 #include <QToolBar>
 #include <QFileDialog>
+#include <QFile>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QFileInfo>
@@ -82,7 +85,9 @@
 #include <QToolButton>
 #include <QTableWidget>
 #include <QHeaderView>
+#include <QTextEdit>
 #include <QRandomGenerator>
+#include <QTextEdit>
 #include <utility>
 #include <array>
 #include <algorithm>
@@ -1804,15 +1809,20 @@ private:
         QDialog dialog(this);
         dialog.setObjectName(QStringLiteral("newGameDialog"));
         dialog.setWindowTitle(QObject::tr("New game"));
-        dialog.setMinimumWidth(650);
-        dialog.setMinimumHeight(600);
+        dialog.setMinimumSize(720, 520);
+        dialog.resize(860, 760);
         const auto prepareSetupSelection = [](QComboBox* selection) {
             auto selectionFont = selection->font();
-            selectionFont.setPointSizeF(14.0);
+            selectionFont.setPointSizeF(13.0);
             selection->setFont(selectionFont);
-            selection->setMinimumHeight(52);
+            selection->setMinimumHeight(48);
             selection->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            selection->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+            selection->setMinimumContentsLength(20);
+            selection->setMaxVisibleItems(12);
+            selection->setInsertPolicy(QComboBox::NoInsert);
             selection->view()->setFont(selectionFont);
+            selection->view()->setMinimumWidth(400);
         };
         auto* root = new QVBoxLayout(&dialog);
         root->setContentsMargins(22, 20, 22, 18);
@@ -1828,6 +1838,18 @@ private:
         root->addWidget(eyebrow);
         root->addWidget(title);
         root->addWidget(subtitle);
+
+        auto* scroll = new QScrollArea(&dialog);
+        scroll->setObjectName(QStringLiteral("gameSetupScrollArea"));
+        scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        auto* setupPage = new QWidget(scroll);
+        auto* setupLayout = new QVBoxLayout(setupPage);
+        setupLayout->setContentsMargins(2, 8, 8, 8);
+        setupLayout->setSpacing(13);
+        scroll->setWidget(setupPage);
+        root->addWidget(scroll, 1);
 
         auto* modeRow = new QHBoxLayout;
         modeRow->setSpacing(10);
@@ -1871,7 +1893,7 @@ private:
                     QObject::tr("Choose your color and the engine's strength."), QStyle::SP_ComputerIcon);
         addModeCard(SetupMode::EngineMatch, QObject::tr("Engine match"),
                     QObject::tr("Let two installed engines play a complete game."), QStyle::SP_BrowserReload);
-        root->addLayout(modeRow);
+        setupLayout->addLayout(modeRow);
 
         auto* general = new QGroupBox(QObject::tr("Game settings"), &dialog);
         general->setObjectName(QStringLiteral("gameSetupSettings"));
@@ -1901,7 +1923,7 @@ private:
             : std::clamp(selectedTimeControlPreset_, 0, timeControl->count() - 1);
         timeControl->setCurrentIndex(savedTimeControl);
         generalForm->addRow(QObject::tr("Time control"), timeControl);
-        root->addWidget(general);
+        setupLayout->addWidget(general);
 
         auto addProfiles = [&](QComboBox* combo) {
             combo->clear();
@@ -1958,11 +1980,15 @@ private:
         difficultyHint->setObjectName(QStringLiteral("gameModeDescription"));
         difficultyHint->setWordWrap(true);
         engineForm->addRow(QString{}, difficultyHint);
-        root->addWidget(engineGroup);
+        setupLayout->addWidget(engineGroup);
 
         auto* matchGroup = new QGroupBox(QObject::tr("Engine against engine"), &dialog);
         matchGroup->setObjectName(QStringLiteral("engineMatchSetup"));
-        auto* matchForm = new QFormLayout(matchGroup);
+        auto* matchLayout = new QVBoxLayout(matchGroup);
+        matchLayout->setContentsMargins(12, 16, 12, 12);
+        matchLayout->setSpacing(12);
+        auto* enginesRow = new QHBoxLayout;
+        enginesRow->setSpacing(12);
         auto* whiteEngine = new QComboBox(matchGroup);
         whiteEngine->setObjectName(QStringLiteral("whiteMatchEngine"));
         prepareSetupSelection(whiteEngine);
@@ -1972,20 +1998,40 @@ private:
         addProfiles(whiteEngine);
         addProfiles(blackEngine);
         if (blackEngine->count() > 1) blackEngine->setCurrentIndex(1);
-        matchForm->addRow(QObject::tr("White"), whiteEngine);
-        matchForm->addRow(QObject::tr("Black"), blackEngine);
+        const auto addEngineCard = [&](const QString& side, const QString& detail, QComboBox* engine, const char* objectName) {
+            auto* card = new QFrame(matchGroup);
+            card->setObjectName(QString::fromLatin1(objectName));
+            card->setFrameShape(QFrame::NoFrame);
+            card->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+            auto* cardLayout = new QVBoxLayout(card);
+            cardLayout->setContentsMargins(12, 10, 12, 12);
+            cardLayout->setSpacing(5);
+            auto* sideLabel = new QLabel(side, card);
+            sideLabel->setObjectName(QStringLiteral("engineMatchSide"));
+            auto* detailLabel = new QLabel(detail, card);
+            detailLabel->setObjectName(QStringLiteral("engineMatchDetail"));
+            detailLabel->setWordWrap(true);
+            cardLayout->addWidget(sideLabel);
+            cardLayout->addWidget(detailLabel);
+            cardLayout->addWidget(engine);
+            enginesRow->addWidget(card, 1);
+        };
+        addEngineCard(QObject::tr("White"), QObject::tr("Engine playing White"), whiteEngine, "whiteEngineCard");
+        addEngineCard(QObject::tr("Black"), QObject::tr("Engine playing Black"), blackEngine, "blackEngineCard");
+        matchLayout->addLayout(enginesRow);
         auto* matchHint = new QLabel(QObject::tr("With no clock, the strength slider limits search depth. Time controls manage both engines' clocks."), matchGroup);
         matchHint->setObjectName(QStringLiteral("gameModeDescription"));
         matchHint->setWordWrap(true);
-        matchForm->addRow(QString{}, matchHint);
-        root->addWidget(matchGroup);
+        matchLayout->addWidget(matchHint);
+        setupLayout->addWidget(matchGroup);
 
         auto* engineManagerRow = new QHBoxLayout;
         auto* manageEngines = new QPushButton(QObject::tr("Manage or install engines…"), &dialog);
         manageEngines->setObjectName(QStringLiteral("openEngineManagerButton"));
         engineManagerRow->addWidget(manageEngines);
         engineManagerRow->addStretch(1);
-        root->addLayout(engineManagerRow);
+        setupLayout->addLayout(engineManagerRow);
+        setupLayout->addStretch(1);
         auto* setupStatus = new QLabel(&dialog);
         setupStatus->setObjectName(QStringLiteral("gameSetupStatus"));
         setupStatus->setWordWrap(true);
@@ -2822,6 +2868,9 @@ private:
     void updateDatabaseMenu() {
         if (!databaseMenu_) return;
         databaseMenu_->clear();
+        auto* prepareOpponent = databaseMenu_->addAction(QObject::tr("Prepare against an opponent…"), this,
+            [this] { prepareAgainstOpponent(); });
+        prepareOpponent->setObjectName(QStringLiteral("actionPrepareAgainstOpponent"));
         databaseMenu_->addAction(QObject::tr("Add database to library…"), this, [this] {
             const auto path = QFileDialog::getOpenFileName(this, tr("Add database to library"),
                 selectedDatabasePath_, tr("ZelyraChess databases (*.sqlite *.db);;All files (*)"));
@@ -2868,6 +2917,106 @@ private:
     }
     QString databaseAnalysisQueuePath() const {
         return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/database-analysis-queue.json");
+    }
+    void prepareAgainstOpponent() {
+        auto databasePath = selectedDatabasePath_;
+        if (databasePath.isEmpty() || !QFileInfo::exists(databasePath)) {
+            databasePath = QFileDialog::getOpenFileName(this, tr("Select a chess database"), selectedDatabasePath_,
+                tr("ZelyraChess databases (*.sqlite *.db);;All files (*)"));
+            if (databasePath.isEmpty()) return;
+            addDatabaseToCatalog(databasePath);
+        }
+        bool accepted = false;
+        const auto opponent = QInputDialog::getText(this, tr("Opponent preparation"),
+            tr("Enter the exact player name as it appears in the database:"), QLineEdit::Normal, {}, &accepted);
+        if (!accepted || opponent.trimmed().isEmpty()) return;
+        const QStringList sides{tr("White"), tr("Black")};
+        const auto side = QInputDialog::getItem(this, tr("Your repertoire color"),
+            tr("Which color should your repertoire cover?"), sides, 0, false, &accepted);
+        if (!accepted) return;
+        const auto repertoirePath = QFileDialog::getOpenFileName(this, tr("Open a repertoire PGN"), {},
+            tr("PGN files (*.pgn *.txt);;All files (*)"));
+        if (repertoirePath.isEmpty()) return;
+        QFile repertoireFile(repertoirePath);
+        if (!repertoireFile.open(QIODevice::ReadOnly) || repertoireFile.size() > 8 * 1024 * 1024) {
+            QMessageBox::warning(this, tr("Opponent preparation"), tr("The repertoire file could not be read or exceeds 8 MiB."));
+            return;
+        }
+        const auto repertoirePgn = repertoireFile.readAll();
+        zelyrachess::opening::Repertoire repertoire(QStringLiteral("Personal repertoire").toStdString(),
+            side == sides.at(0) ? zelyrachess::opening::RepertoireSide::White : zelyrachess::opening::RepertoireSide::Black);
+        zelyrachess::opening::RepertoireError repertoireError;
+        if (!repertoire.addPgn(std::string_view(repertoirePgn.constData(), static_cast<std::size_t>(repertoirePgn.size())),
+                               &repertoireError)) {
+            QMessageBox::warning(this, tr("Invalid repertoire PGN"), QString::fromStdString(repertoireError.message));
+            return;
+        }
+
+        auto* progress = new QProgressDialog(tr("Reading opponent games and comparing repertoire lines…"),
+            tr("Cancel"), 0, 0, this);
+        progress->setWindowTitle(tr("Opponent preparation"));
+        progress->setWindowModality(Qt::WindowModal);
+        progress->setMinimumDuration(0);
+        auto cancelled = std::make_shared<std::atomic_bool>(false);
+        QObject::connect(progress, &QProgressDialog::canceled, this, [cancelled] {
+            cancelled->store(true, std::memory_order_relaxed);
+        });
+        const auto dbPath = std::filesystem::path(databasePath.toStdString());
+        const auto playerName = opponent.trimmed().toStdString();
+        auto* watcher = new QFutureWatcher<zelyrachess::analysis::OpponentPreparationTaskReport>(this);
+        QObject::connect(watcher, &QFutureWatcher<zelyrachess::analysis::OpponentPreparationTaskReport>::finished,
+            this, [this, watcher, progress, opponent] {
+                const auto result = watcher->result();
+                progress->close();
+                progress->deleteLater();
+                watcher->deleteLater();
+                if (result.cancelled) {
+                    statusBar()->showMessage(tr("Opponent preparation cancelled."), 5000);
+                    return;
+                }
+                if (result.error) {
+                    QMessageBox::warning(this, tr("Opponent preparation failed"), QString::fromStdString(*result.error));
+                    return;
+                }
+                QString details = tr("Opponent: %1\nGames read: %2\nMatching color: %3\nSkipped games: %4\nInvalid PGNs: %5\nRepertoire gaps: %6")
+                    .arg(opponent)
+                    .arg(static_cast<qulonglong>(result.gamesVisited))
+                    .arg(static_cast<qulonglong>(result.preparation.gamesMatched))
+                    .arg(static_cast<qulonglong>(result.preparation.gamesSkipped))
+                    .arg(static_cast<qulonglong>(result.invalidPgn))
+                    .arg(static_cast<qulonglong>(result.preparation.gaps.size()));
+                details += QStringLiteral("\n\n") + tr("Observed replies missing from your repertoire (not engine evaluations):");
+                const auto limit = std::min<std::size_t>(result.preparation.gaps.size(), 40);
+                for (std::size_t i = 0; i < limit; ++i) {
+                    const auto& gap = result.preparation.gaps[i];
+                    const auto position = zelyrachess::chess::Position::fromFen(gap.fen);
+                    const auto move = position ? zelyrachess::notation::formatUci(*position, gap.move) : std::nullopt;
+                    details += QStringLiteral("\n%1  ·  %2  ·  %3 games  ·  W %4 / D %5 / L %6 / ? %7")
+                        .arg(QString::fromStdString(move.value_or("?")), QString::fromStdString(gap.fen))
+                        .arg(static_cast<qulonglong>(gap.games))
+                        .arg(static_cast<qulonglong>(gap.wins))
+                        .arg(static_cast<qulonglong>(gap.draws))
+                        .arg(static_cast<qulonglong>(gap.losses))
+                        .arg(static_cast<qulonglong>(gap.unknown));
+                }
+                if (result.preparation.gaps.empty())
+                    details += QStringLiteral("\n") + tr("No uncovered replies were found in the matching games.");
+                if (result.preparation.gaps.size() > limit)
+                    details += QStringLiteral("\n") + tr("Showing the first %1 gaps.").arg(static_cast<qulonglong>(limit));
+                const auto summary = tr("Analyzed %1 matching games for %2; found %3 repertoire gaps.")
+                    .arg(static_cast<qulonglong>(result.preparation.gamesMatched))
+                    .arg(opponent)
+                    .arg(static_cast<qulonglong>(result.preparation.gaps.size()));
+                QMessageBox box(QMessageBox::Information, tr("Opponent preparation"), summary, QMessageBox::Ok, this);
+                box.setDetailedText(details);
+                box.setMinimumWidth(720);
+                box.exec();
+            });
+        progress->show();
+        watcher->setFuture(QtConcurrent::run([dbPath, repertoire = std::move(repertoire), playerName, cancelled]() mutable {
+            return zelyrachess::analysis::analyzeOpponentDatabase(dbPath, repertoire, playerName,
+                [cancelled] { return cancelled->load(std::memory_order_relaxed); });
+        }));
     }
     void analyzeDatabase() {
         if (!databaseBatchAnalyzer_ || databaseBatchAnalyzer_->busy()) return;

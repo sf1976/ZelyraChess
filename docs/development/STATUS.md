@@ -23,11 +23,13 @@ Stand: 2026-12-19. **Letzter veröffentlichter Release: [0.7.4](https://github.c
 - Zugliste stellt Hauptvarianten neueste zuerst dar, markiert den aktiven Halbzug und unterstützt Links/Rechts-Navigation. SVG-Figuren hinter der Notation werden nur angezeigt, wenn der Zellplatz reicht.
 - Brett passt seine zentrierte, quadratische Geometrie dynamisch an die verfügbare Fläche an.
 - „Ansicht“ erhält Schalter für alle Docks, Partie-Werkzeugleiste und Statusleiste.
+- Zuglisten-Dock ist per Schließsymbol schließbar und via „Ansicht“ wiederherstellbar. „Hilfe → ZelyraChess im Internet“ öffnet den offiziellen Online-Bereich in der passenden Sprache.
 - Rechte Analyseleiste erhält einklappbare, klar betitelte Gruppen; die erweiterte Partieanalyse startet eingeklappt, während Stellungsanalyse und beschriftete Hauptaktionen zugänglich bleiben.
 - „Partie teilen …“ im Partiemenü: Upload nur nach expliziter Einwilligung, Warnhinweis auf öffentlichen Link, kanonischer PGN-Serializer für den vollständigen Variantenbaum, asynchrones JSON mit höchstens 32 KiB, Fehlerpfade 422/429/Netzwerk/ungültige Antwort; URL nur HTTPS auf zelyra.eu, danach Kopieren oder Browser. Die aktive Game-Sitzung besitzt derzeit keine Kommentar-/PGN-Tag-Felder; Status siehe `docs/protocols/pgn-sharing.md`.
-- Vollständige lokale Verifikation nach Neubau aller Targets: Debug CTest **42/42** (91,14 s), Release CTest **43/43** (115,02 s einschließlich `perft_deep`, 79,76 s); GUI-/PGN-Share-Tests bestehen in beiden Konfigurationen. Debug- und Release-Build erfolgreich; `git diff --check` sauber.
+- Vollständige lokale Verifikation nach Neubau aller Targets: Debug CTest **42/42** (96,40 s), Release CTest **43/43** (128,87 s einschließlich `perft_deep`, 90,69 s); nach dem Dock-Fix `board_tests` nochmals in Debug und Release je **1/1** bestanden. Builds erfolgreich.
 - Neue `pgn_share_tests` prüfen den PGN-Baum-Roundtrip, JSON mit ausschließlich `pgn`, Anfragegrenze 32 KiB, lokale asynchrone HTTP-Übertragung samt Methode/Pfad/Body sowie erfolgreiche, fehlerhafte und unsichere API-Antworten. Das öffentliche API wurde bewusst nicht angerufen, damit kein öffentlicher Testeintrag entsteht. Optionaler SAN-Differentialtest wurde mangels `python-chess` lokal nicht registriert; GitHub-CI/Wayland/Sanitizer für diesen Arbeitsstand sind noch offen.
-- Umgebung: Linux Mint 22.3, GCC 13.3, Qt 6.4.2. Übersetzungscompiler erzeugte 606 vollständig übersetzte Einträge. Nach abschließender Redirect-Härtung wurden Anwendung und `pgn_share_tests` erneut in Debug und Release gebaut; GUI-/Share-Tests bestanden jeweils 2/2.
+- Unter „Hilfe“ führt „ZelyraChess Online“ zu `https://zelyra.eu/software/zelyrachess`; DE/EN-Aktionsname und Ziel-URL werden im GUI-Test geprüft.
+- Umgebung: Linux Mint 22.3, GCC 13.3, Qt 6.4.2. Übersetzungscompiler erzeugte zuvor 606 vollständig übersetzte Einträge. GitHub CI für den korrigierten Stand läuft noch; erster GitHub-Debuglauf deckte die fehlende Dock-Schließbarkeit auf Qt 6.10 auf. Wayland-/Sanitizerläufe offen.
 
 ## Verifizierter Stand – Release v0.7.2
 

@@ -2064,6 +2064,9 @@ private slots:
                 QVERIFY2(QDialog::tr(dialogKey) != QString::fromUtf8(dialogKey), dialogKey);
             auto* updateAction = window.findChild<QAction*>("actionCheckForUpdates"); QVERIFY(updateAction);
             QCOMPARE(updateAction->text(), QString::fromUtf8("Nach Aktualisierungen suchen…"));
+            auto* onlineAction = window.findChild<QAction*>("actionZelyraOnline"); QVERIFY(onlineAction);
+            QCOMPARE(onlineAction->text(), QString::fromUtf8("ZelyraChess im Internet"));
+            QCOMPARE(onlineAction->data().toUrl(), QUrl(QStringLiteral("https://zelyra.eu/software/zelyrachess")));
             QCOMPARE(window.findChild<QAction*>("actionNewChess960Game")->text(), QString::fromUtf8("Neue Chess960-Partie…"));
             QCOMPARE(window.findChild<QToolButton*>("analyzeFullGameButton")->text(), QString::fromUtf8("Gesamte Partie analysieren"));
             auto menuTitles = [&window] {
@@ -2126,6 +2129,8 @@ private slots:
             QCOMPARE(window.findChild<QToolButton*>("analyzeFullGameButton")->text(), QStringLiteral("Analyze full game"));
             QCOMPARE(compactAnalysis->accessibleName(), QStringLiteral("Analyze with engines"));
             QCOMPARE(window.findChild<QAction*>("actionAbout")->text(), QStringLiteral("About ZelyraChess"));
+            QCOMPARE(onlineAction->text(), QStringLiteral("ZelyraChess Online"));
+            QCOMPARE(onlineAction->data().toUrl(), QUrl(QStringLiteral("https://zelyra.eu/software/zelyrachess")));
             QCOMPARE(window.statusBar()->currentMessage(), QString("White to move"));
             QCOMPARE(window.gameTabs()->tabText(0), QStringLiteral("Game 1"));
             QCOMPARE(dock->windowTitle(), QString("Move history"));

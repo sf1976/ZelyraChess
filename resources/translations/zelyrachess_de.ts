@@ -439,6 +439,7 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>New Chess960 game…</source><translation>Neue Chess960-Partie…</translation></message>
     <message><source>Help</source><translation>Hilfe</translation></message>
     <message><source>Check for updates…</source><translation>Nach Aktualisierungen suchen…</translation></message>
+    <message><source>ZelyraChess Online</source><translation>ZelyraChess im Internet</translation></message>
     <message><source>Checking GitHub for updates…</source><translation>Suche auf GitHub nach Aktualisierungen…</translation></message>
     <message><source>Update check failed</source><translation>Suche nach Aktualisierungen fehlgeschlagen</translation></message>
     <message><source>GitHub could not be reached or returned invalid release data: %1</source><translation>GitHub war nicht erreichbar oder hat ungültige Release-Daten geliefert: %1</translation></message>

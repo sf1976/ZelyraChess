@@ -253,7 +253,8 @@ public:
         statusBar()->addPermanentWidget(recoveryStatus_);
         dock_ = new QDockWidget(QObject::tr("Move history"), this);
         dock_->setObjectName("moveHistoryDock");
-        dock_->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
+        dock_->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable |
+                           QDockWidget::DockWidgetFloatable);
         moves_ = new VariationTreeWidget(dock_);
         moves_->setObjectName("moveHistory");
         moves_->setAccessibleName(QObject::tr("Move history"));
@@ -886,6 +887,12 @@ public:
         updateAction_ = helpMenu_->addAction(QObject::tr("Check for updates…"));
         updateAction_->setObjectName(QStringLiteral("actionCheckForUpdates"));
         QObject::connect(updateAction_, &QAction::triggered, this, [this] { checkForUpdates(); });
+        onlineAction_ = helpMenu_->addAction(QObject::tr("ZelyraChess Online"));
+        onlineAction_->setObjectName(QStringLiteral("actionZelyraOnline"));
+        onlineAction_->setData(QUrl(QStringLiteral("https://zelyra.eu/software/zelyrachess")));
+        QObject::connect(onlineAction_, &QAction::triggered, this, [this] {
+            (void)QDesktopServices::openUrl(QUrl(QStringLiteral("https://zelyra.eu/software/zelyrachess")));
+        });
         aboutAction_ = helpMenu_->addAction(QObject::tr("About ZelyraChess"));
         aboutAction_->setObjectName("actionAbout");
         QObject::connect(aboutAction_, &QAction::triggered, this, [this] {
@@ -1248,6 +1255,7 @@ public:
         statusBarVisibilityAction_->setText(QObject::tr("Status bar"));
         helpMenu_->setTitle(QObject::tr("Help"));
         updateAction_->setText(QObject::tr("Check for updates…"));
+        onlineAction_->setText(QObject::tr("ZelyraChess Online"));
         aboutAction_->setText(QObject::tr("About ZelyraChess"));
         toolbar_->setWindowTitle(QObject::tr("Game"));
         engineMenu_->setTitle(QObject::tr("Engine"));
@@ -4843,6 +4851,7 @@ private:
     QAction* statusBarVisibilityAction_ = nullptr;
     QMenu* helpMenu_;
     QAction* updateAction_ = nullptr;
+    QAction* onlineAction_ = nullptr;
     QAction* aboutAction_;
     QNetworkAccessManager* updateNetwork_ = nullptr;
     QAction* shareGame_ = nullptr;

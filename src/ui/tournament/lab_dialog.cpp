@@ -134,6 +134,7 @@ LabDialog::LabDialog(QVector<engine::EngineProfile> profiles, QWidget* parent, R
     auto* layout = new QVBoxLayout(this);
     auto* actions = new QHBoxLayout;
     openButton_ = new QPushButton(tr("Open tournament…"), this);
+    openButton_->setObjectName(QStringLiteral("openTournament"));
     startButton_ = new QPushButton(tr("Start or resume…"), this);
     startButton_->setObjectName(QStringLiteral("startTournament"));
     pauseButton_ = new QPushButton(tr("Pause"), this);

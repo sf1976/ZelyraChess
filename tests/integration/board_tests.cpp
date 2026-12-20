@@ -531,6 +531,62 @@ private slots:
         QVERIFY(dialog->close());
     }
 
+    void engineTournamentReplayOpensRecordedGameInNewTab() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        zelyrachess::tournament::LabSettings config;
+        config.title = QStringLiteral("Replay integration fixture");
+        config.plan.format = zelyrachess::tournament::Format::RoundRobin;
+        config.plan.returnGames = false;
+        config.engines = {
+            {QStringLiteral("White fixture"), QStringLiteral("/bin/true"), {}, zelyrachess::tournament::Protocol::Uci},
+            {QStringLiteral("Black fixture"), QStringLiteral("/bin/true"), {}, zelyrachess::tournament::Protocol::Uci}
+        };
+        auto session = zelyrachess::tournament::LabSession::create(std::move(config));
+        QVERIFY(session);
+        const auto game = session->plan().rounds().front().games.front();
+        QByteArray pgn("[Event \"Replay fixture\"]\n[White \"White fixture\"]\n[Black \"Black fixture\"]\n[ZelyraGameId \"");
+        pgn += QByteArray::number(static_cast<unsigned>(game.id));
+        pgn += QByteArray("\"]\n[Result \"1-0\"]\n\n1. e4 e5 2. Nf3 Nc6 1-0\n");
+        QVERIFY(session->accept({game.id, zelyrachess::tournament::Result::WhiteWin,
+                                 QStringLiteral("fixture 1"), QStringLiteral("fixture 1"),
+                                 QStringLiteral("Checkmate"), pgn}));
+        const auto path = directory.filePath(QStringLiteral("replay.zct.json"));
+        QVERIFY(session->save(path));
+
+        QSettings settings(directory.filePath(QStringLiteral("replay.ini")), QSettings::IniFormat);
+        GameWindow window(&settings, {});
+        window.show();
+        const auto selectFileSoon = [&path] {
+            QTimer::singleShot(0, [&path] {
+                auto* chooser = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
+                QVERIFY(chooser);
+                chooser->selectFile(path);
+                QMetaObject::invokeMethod(chooser, "accept");
+            });
+        };
+        auto* action = window.findChild<QAction*>(QStringLiteral("actionEngineLaboratory"));
+        QVERIFY(action);
+        action->trigger();
+        auto* dialog = window.findChild<zelyrachess::ui::LabDialog*>();
+        QVERIFY(dialog);
+        auto* open = dialog->findChild<QPushButton*>(QStringLiteral("openTournament"));
+        QVERIFY(open);
+        selectFileSoon();
+        open->click();
+        auto* fixtures = dialog->findChild<QTableWidget*>(QStringLiteral("tournamentFixtures"));
+        auto* replay = dialog->findChild<QPushButton*>(QStringLiteral("replayTournamentGame"));
+        QVERIFY(fixtures && replay);
+        QTRY_COMPARE_WITH_TIMEOUT(fixtures->rowCount(), 1, 4000);
+        QCOMPARE(fixtures->item(0, 5)->text(), QStringLiteral("1–0"));
+        fixtures->setCurrentCell(0, 0);
+        QVERIFY(replay->isEnabled());
+        replay->click();
+        QTRY_COMPARE_WITH_TIMEOUT(window.board()->sanHistory().size(), std::size_t(4), 3000);
+        QCOMPARE(QString::fromStdString(window.board()->sanHistory().at(0)), QStringLiteral("e4"));
+        QCOMPARE(QString::fromStdString(window.board()->sanHistory().at(3)), QStringLiteral("Nc6"));
+    }
+
     void themes() {
         QTemporaryDir directory; QVERIFY(directory.isValid());
         QSettings settings(directory.filePath("settings.ini"),QSettings::IniFormat);

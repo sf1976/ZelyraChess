@@ -61,7 +61,7 @@ Die Zugliste zeigt Weiß und Schwarz pro Zugnummer nebeneinander. Der [grafische
 
 0.7.3 bündelt die responsive Engine-Seitenleiste, korrigierte deutsche Menübezeichnungen und den grafischen Stellungseditor. Der Editor übernimmt nur strukturell gültige FEN-Stellungen. Prüfergebnisse und bekannte Grenzen stehen in [docs/development/STATUS.md](docs/development/STATUS.md).
 
-**Noch nicht in der GUI vorhanden:** Datenbankfenster, PGN-Dateidialoge, Turnierplaner und Distributionspakete (DEB/AppImage/Flatpak). Außerdem fehlen vollständige FIDE-5.2.2-Erkennung beliebiger komplexer Festungen. Uhrstände werden bei Absturz-Wiederherstellung noch nicht gespeichert. Vor einer neuen Partie oder dem Schließen fragt ZelyraChess nach, wenn ein nicht gespeicherter Verlauf verworfen würde.
+Das [Benutzerhandbuch DE/EN](docs/user-guide/index.md) beschreibt Spiel, Tastaturbedienung, Analyse und lokale Partiensammlungen. [Entwicklungsstand](docs/development/STATUS.md) und [Linux-Paketbau](docs/linux-packaging.md) führen den aktuellen Prüfstand und die Distributionsformate auf.
 
 ## Voraussetzungen
 
@@ -72,6 +72,8 @@ Unter Debian und Ubuntu prüft das Bootstrap-Skript die benötigten Entwicklungs
 ```sh
 ./scripts/bootstrap-debian.sh --check
 ```
+
+Mit `qt6-multimedia-dev` stehen beim Build optionale Spielsignale für Zug, Schach und Schachmatt zur Verfügung.
 
 Falls Pakete fehlen, installiert der ausdrücklich aufgerufene Installationsmodus sie systemweit über `sudo`:
 

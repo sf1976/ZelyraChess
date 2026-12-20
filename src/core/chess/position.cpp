@@ -158,8 +158,9 @@ std::optional<Position> Position::chess960Start(unsigned index) {
     for (int file = 7; file >= 0; --file) if (back[static_cast<std::size_t>(file)] == 'R') rights += static_cast<char>('a' + file);
     return fromValidatedFen(black + "/pppppppp/8/8/8/8/PPPPPPPP/" + rank + " w " + rights + " - 0 1", true);
 }
-std::string Position::toFen() const {
+std::string Position::fenWithoutCounters(std::string_view enPassant) const {
     std::string out;
+    out.reserve(96);
     for (int rank = 7; rank >= 0; --rank) {
         int empty = 0;
         for (int file = 0; file < 8; ++file) {
@@ -170,7 +171,21 @@ std::string Position::toFen() const {
         if (empty) out += static_cast<char>('0' + empty);
         if (rank) out += '/';
     }
-    return out + ' ' + side_ + ' ' + castling_ + ' ' + enPassant_ + ' ' + halfmove_ + ' ' + fullmove_;
+    out += ' ';
+    out += side_;
+    out += ' ';
+    out += castling_;
+    out += ' ';
+    out += enPassant;
+    return out;
+}
+std::string Position::toFen() const {
+    auto fen = fenWithoutCounters(enPassant_);
+    fen += ' ';
+    fen += halfmove_;
+    fen += ' ';
+    fen += fullmove_;
+    return fen;
 }
 unsigned Position::halfmoveClock() const {
     unsigned value=0;
@@ -280,7 +295,14 @@ Position Position::applyUnchecked(Move m) const {
     p.side_ = other(side_);
     return p;
 }
+bool Position::hasEnPassantTarget(int file, int rank, int pawnRank) const {
+    return enPassant_.size() == 2 && enPassant_[0] == 'a' + file && enPassant_[1] == '1' + rank &&
+        !at(file, rank) && at(file, pawnRank) == (side_ == 'w' ? 'p' : 'P');
+}
 std::vector<Move> Position::legalMoves() const {
+    return legalMoves(0, static_cast<int>(squares_.size()));
+}
+std::vector<Move> Position::legalMoves(int firstSquare, int endSquare) const {
     std::vector<Move> result;
     auto emit = [&](int from, int to, char promotion = 0) {
         Move m{from, to, promotion};
@@ -292,7 +314,7 @@ std::vector<Move> Position::legalMoves() const {
     };
     constexpr int dirs[8][2] = {{1,0},{-1,0},{0,1},{0,-1},{1,1},{1,-1},{-1,1},{-1,-1}};
     constexpr int knights[8][2] = {{1,2},{2,1},{-1,2},{-2,1},{1,-2},{2,-1},{-1,-2},{-2,-1}};
-    for (int from = 0; from < 64; ++from) {
+    for (int from = firstSquare; from < endSquare; ++from) {
         char piece = squares_[from]; if (!belongs(piece, side_)) continue;
         int f = from % 8, r = from / 8; char k = kind(piece);
         auto target = [&](int x, int y) { return inside(x,y) && !belongs(at(x,y), side_) && kind(at(x,y)) != 'k'; };
@@ -304,8 +326,8 @@ std::vector<Move> Position::legalMoves() const {
             }
             for (int dx : {-1,1}) if (inside(f+dx,r+dr)) {
                 char victim = at(f+dx,r+dr);
-                bool ep = enPassant_.size() == 2 && enPassant_[0] == 'a'+f+dx && enPassant_[1] == '1'+r+dr && !victim && at(f+dx,r) == (side_ == 'w' ? 'p' : 'P');
-                if ((victim && target(f+dx,r+dr)) || ep) add(from,(r+dr)*8+f+dx);
+                if (victim ? target(f+dx,r+dr) : hasEnPassantTarget(f+dx, r+dr, r))
+                    add(from,(r+dr)*8+f+dx);
             }
         } else if (k == 'n') {
             for (auto& d : knights) if (target(f+d[0],r+d[1])) add(from,(r+d[1])*8+f+d[0]);
@@ -356,7 +378,8 @@ std::vector<Move> Position::legalMoves() const {
     return result;
 }
 std::optional<Position> Position::played(Move move) const {
-    auto moves = legalMoves();
+    if (move.from < 0 || move.from >= static_cast<int>(squares_.size())) return std::nullopt;
+    const auto moves = legalMoves(move.from, move.from + 1);
     if (std::find(moves.begin(), moves.end(), move) == moves.end()) return std::nullopt;
     return applyUnchecked(move);
 }
@@ -404,14 +427,23 @@ bool Position::structurallyValid() const {
     return !inCheck(other(side_));
 }
 std::string Position::repetitionKey() const {
-    auto fen=toFen();
-    auto last=fen.rfind(' '); fen.erase(last); last=fen.rfind(' '); fen.erase(last);
-    // An en-passant target matters only when a legal capture exists.
-    if (enPassant_!="-") {
-        bool possible=false;
-        for (auto m : legalMoves()) if (kind(squares_[m.from])=='p' && m.from%8!=m.to%8 && !squares_[m.to] && m.to%8==enPassant_[0]-'a' && m.to/8==enPassant_[1]-'1') { possible=true; break; }
-        if (!possible) { auto pos=fen.rfind(' '); fen.replace(pos+1,std::string::npos,"-"); }
+    std::string_view effectiveTarget = "-";
+    if (enPassant_.size() == 2) {
+        const int file = enPassant_[0] - 'a';
+        const int rank = enPassant_[1] - '1';
+        const int pawnRank = rank + (side_ == 'w' ? -1 : 1);
+        const char pawn = side_ == 'w' ? 'P' : 'p';
+        if (hasEnPassantTarget(file, rank, pawnRank)) {
+            for (const int neighbor : {file - 1, file + 1}) {
+                if (at(neighbor, pawnRank) == pawn &&
+                    !applyUnchecked({pawnRank * 8 + neighbor, rank * 8 + file}).inCheck(side_)) {
+                    effectiveTarget = enPassant_;
+                    break;
+                }
+            }
+        }
     }
+    auto fen = fenWithoutCounters(effectiveTarget);
     if (chess960_) fen += " chess960";
     return fen;
 }

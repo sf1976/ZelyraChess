@@ -34,6 +34,7 @@ public:
     OpeningDialog(QSettings* settings, BoardGame game, SelectedDatabase database, QWidget* parent = nullptr,
                   const QString& initialBook = {});
     ~OpeningDialog() override;
+    void reloadBoardAppearance();
     void updatePosition(const chess::Position& position);
     void showAdvisor(bool advisor);
     void chooseBook(const QString& path);

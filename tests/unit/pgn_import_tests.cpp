@@ -127,6 +127,18 @@ int main() {
           " elos=" + std::to_string(elos));
     check("imported records pass SQLite integrity checking", !db.verifyIntegrity());
 
+    const auto encodedPath = temporary.path() / "encoding.pgn";
+    const std::string withBom = "\xEF\xBB\xBF" + std::string(kFirstGame) + "\n" + invalid;
+    check("UTF-8 BOM fixture is written", writeFile(encodedPath, withBom));
+    const auto utf8 = db.importPgnFile(encodedPath, {});
+    check("UTF-8 BOM is skipped with physical file offsets preserved", !utf8.fatalError &&
+          utf8.gamesSeen == 2 && utf8.duplicates == 1 && utf8.gamesRejected == 1 && utf8.errors.size() == 1 &&
+          utf8.errors.front().byteOffset == withBom.find("NotAMove"));
+    check("UTF-16 BOM fixture is written", writeFile(encodedPath, std::string_view("\xFF\xFE[\0", 4)));
+    const auto utf16 = db.importPgnFile(encodedPath, {});
+    check("unsupported UTF-16 is rejected before any batch is written",
+          utf16.fatalError && utf16.fatalError->message.find("UTF-16") != std::string::npos && utf16.gamesSeen == 0);
+
     const auto annotatedPath = temporary.path() / "annotated.pgn";
     const auto annotatedDbPath = temporary.path() / "annotated.sqlite";
     const std::string annotated = "[Event \"Annotated\"]\n[Result \"*\"]\n\n1. e4 {King pawn} (1. d4 d5) e5 *\n";

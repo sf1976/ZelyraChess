@@ -2,6 +2,7 @@
 
 #include "database/pgn_import.h"
 #include "packages/package_archive.h"
+#include "packages/package_catalog.h"
 
 #include <filesystem>
 #include <functional>
@@ -25,6 +26,7 @@ using PackageInstallProgressHandler = std::function<void(const PackageInstallPro
 struct PackageInstallOptions final {
     PackageArchiveLimits archiveLimits;
     database::PgnImportOptions pgnImport;
+    std::optional<CatalogPackage> catalogEntry;
 };
 
 struct PackageInstallReport final {

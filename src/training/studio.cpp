@@ -61,14 +61,14 @@ bool supportsReview(const Candidate& candidate, const std::vector<chess::Move>& 
 }
 } // namespace
 
-Phase classifyPhase(const chess::Position& position, unsigned ply) {
+Phase classifyPhase(const chess::Position& position, std::optional<unsigned> ply) {
     unsigned count = 0;
     for (int rank = 0; rank < 8; ++rank) for (int file = 0; file < 8; ++file) {
         const auto piece = position.at(file, rank);
         if (piece != '.' && piece != '\0') ++count;
     }
     if (count <= 10) return Phase::Endgame;
-    return ply < 20 ? Phase::Opening : Phase::Middlegame;
+    return ply && *ply < 20 ? Phase::Opening : Phase::Middlegame;
 }
 
 bool validExercise(const Exercise& e) {

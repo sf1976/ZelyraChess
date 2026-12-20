@@ -1,4 +1,5 @@
 #include "packages/package_catalog.h"
+#include "packages/package_trust_store.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -45,7 +46,59 @@ bool containsOnlyKeys(const QJsonObject& object, std::initializer_list<const cha
     return true;
 }
 
+QByteArray decodeSignature(const QByteArray& encoded) {
+    if (encoded.size() != 88) return {};
+    const auto decoded = QByteArray::fromBase64Encoding(encoded, QByteArray::AbortOnBase64DecodingErrors);
+    if (!decoded || decoded.decoded.size() != 64 || decoded.decoded.toBase64() != encoded) return {};
+    return decoded.decoded;
+}
+
 } // namespace
+
+QUrl officialPackageCatalogUrl() {
+    return QUrl(QStringLiteral("https://zelyra.eu/downloads/zelyrachess-library/packages/catalog.json"));
+}
+
+bool matchesCatalogManifest(const CatalogPackage& package, const PackageManifest& manifest) {
+    return manifest.id == package.id && manifest.version == package.version && manifest.publisher == package.publisher &&
+        manifest.keyId == package.keyId && manifest.licenseSpdx == package.licenseSpdx &&
+        manifest.gameCount == package.gameCount && (package.sourceUrl.isEmpty() || manifest.sourceUrl == package.sourceUrl) &&
+        (package.manifestSignature.isEmpty() || manifest.signature == package.manifestSignature) &&
+        (package.contentType.isEmpty() || manifest.contentType == package.contentType) &&
+        (package.uncompressedSize == 0 || manifest.uncompressedSize == package.uncompressedSize);
+}
+
+CatalogParseResult parseOfficialPackageCatalog(const QByteArray& json, const QByteArray& signature,
+                                               const CatalogLimits& limits) {
+    if (json.size() > limits.maximumDocumentBytes)
+        return {std::nullopt, QStringLiteral("package catalog exceeds the document size limit")};
+    const auto decoded = decodeSignature(signature.trimmed());
+    const auto payload = QByteArrayLiteral("ZelyraChess package catalog v1\n") + json;
+    const auto keys = officialPackageKeys();
+    bool verified = false;
+    for (const auto& key : keys) {
+        if (verifyEd25519Signature(key, payload, decoded)) {
+            verified = true;
+            break;
+        }
+    }
+    if (!verified) return {std::nullopt, QStringLiteral("invalid ZelyraChess catalog signature")};
+    auto parsed = parsePackageCatalog(json, limits);
+    if (!parsed) return parsed;
+    const auto unexpected = [] {
+        return CatalogParseResult{std::nullopt, QStringLiteral("unexpected ZelyraChess catalog metadata")};
+    };
+    if (parsed.catalog->catalogId != QStringLiteral("zelyrachess-official")) return unexpected();
+    for (const auto& package : parsed.catalog->packages) {
+        const auto expectedUrl = officialPackageCatalogUrl().resolved(
+            QUrl(package.id + QLatin1Char('-') + package.version + QStringLiteral(".zcp")));
+        if (package.publisher != QStringLiteral("ZelyraChess") || !keys.contains(package.keyId) ||
+            package.archiveUrl != expectedUrl || package.sourceUrl.isEmpty() || package.manifestSignature.isEmpty() ||
+            package.minimumApplicationVersion.isEmpty() || package.contentType != QStringLiteral("pgn-games") ||
+            package.uncompressedSize == 0) return unexpected();
+    }
+    return parsed;
+}
 
 CatalogParseResult parsePackageCatalog(const QByteArray& json, const CatalogLimits& limits) {
     CatalogParseResult result;
@@ -91,7 +144,9 @@ CatalogParseResult parsePackageCatalog(const QByteArray& json, const CatalogLimi
         }
         const auto entry = value.toObject();
         if (!containsOnlyKeys(entry, {"id", "version", "title", "description", "publisher", "keyId",
-                                      "archiveUrl", "archiveSha256", "archiveSize", "licenseSpdx", "gameCount"})) {
+                                      "archiveUrl", "archiveSha256", "archiveSize", "licenseSpdx", "gameCount",
+                                      "sourceUrl", "manifestSignature", "minimumApplicationVersion",
+                                      "contentType", "uncompressedSize"})) {
             result.error = QStringLiteral("package catalog entry contains unknown fields");
             return result;
         }
@@ -125,6 +180,41 @@ CatalogParseResult parsePackageCatalog(const QByteArray& json, const CatalogLimi
             return result;
         }
         package.archiveSha256 = sha.toLatin1().toLower();
+        if (entry.contains(QStringLiteral("sourceUrl"))) {
+            QString source;
+            if (boundedText(entry.value(QStringLiteral("sourceUrl")), 2048, source))
+                package.sourceUrl = QUrl(source, QUrl::StrictMode);
+            if (!package.sourceUrl.isValid() || package.sourceUrl.scheme() != QStringLiteral("https") ||
+                package.sourceUrl.host().isEmpty() || !package.sourceUrl.userInfo().isEmpty()) {
+                result.error = QStringLiteral("catalog package source must be an HTTPS URL without user info");
+                return result;
+            }
+        }
+        if (entry.contains(QStringLiteral("manifestSignature"))) {
+            QString signature;
+            if (boundedText(entry.value(QStringLiteral("manifestSignature")), 88, signature))
+                package.manifestSignature = decodeSignature(signature.toLatin1());
+            if (package.manifestSignature.size() != 64) {
+                result.error = QStringLiteral("catalog manifest signature must contain 64 bytes encoded in base64");
+                return result;
+            }
+        }
+        if ((entry.contains(QStringLiteral("contentType")) &&
+             !boundedText(entry.value(QStringLiteral("contentType")), 64, package.contentType)) ||
+            (entry.contains(QStringLiteral("uncompressedSize")) &&
+             !positiveInteger(entry.value(QStringLiteral("uncompressedSize")), 50ULL * 1024 * 1024 * 1024,
+                              package.uncompressedSize))) {
+            result.error = QStringLiteral("catalog package content metadata is invalid");
+            return result;
+        }
+        if (entry.contains(QStringLiteral("minimumApplicationVersion"))) {
+            static const QRegularExpression appVersion(QStringLiteral(R"(\A(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\z)"));
+            if (!boundedText(entry.value(QStringLiteral("minimumApplicationVersion")), 29, package.minimumApplicationVersion) ||
+                !appVersion.match(package.minimumApplicationVersion).hasMatch()) {
+                result.error = QStringLiteral("catalog minimum application version must be numeric");
+                return result;
+            }
+        }
         const auto key = package.id + QLatin1Char('@') + package.version;
         if (versions.contains(key)) {
             result.error = QStringLiteral("package catalog contains a duplicate package version");

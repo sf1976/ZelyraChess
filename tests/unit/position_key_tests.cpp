@@ -38,6 +38,14 @@ int main() {
     const auto noEpKey = withoutEp ? zelyrachess::chess::makePositionKey(*withoutEp) : std::nullopt;
     check("legally available en passant changes the key", epKey && noEpKey && epKey->zobrist != noEpKey->zobrist);
 
+    const auto pinnedEp = Position::fromValidatedFen("k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 1");
+    const auto pinnedWithoutEp = Position::fromValidatedFen("k3r3/8/8/3pP3/8/8/8/4K3 w - - 0 1");
+    check("a pinned en passant capture does not change the key", pinnedEp && pinnedWithoutEp &&
+          zelyrachess::chess::makePositionKey(*pinnedEp) == zelyrachess::chess::makePositionKey(*pinnedWithoutEp));
+    const auto twoPawnsEp = Position::fromValidatedFen("k3r3/8/8/2PpP3/8/8/8/4K3 w - d6 0 1");
+    check("one legal en passant capture suffices when the other pawn is pinned", twoPawnsEp &&
+          twoPawnsEp->repetitionKey().ends_with(" d6"));
+
     const auto chess960 = Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", true);
     const auto chess960Key = chess960 ? zelyrachess::chess::makePositionKey(*chess960) : std::nullopt;
     check("variant context participates in the key", chess960Key && firstKey && chess960Key->zobrist != firstKey->zobrist);

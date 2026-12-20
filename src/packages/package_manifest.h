@@ -96,6 +96,8 @@ struct SourceLicenseCheck final {
 
 // Trust keys are raw 32-byte Ed25519 public keys, indexed by the manifest key ID.
 // A manifest is untrusted until this function succeeds against a locally approved key.
+[[nodiscard]] bool verifyEd25519Signature(const QByteArray& publicKey, const QByteArray& payload,
+                                          const QByteArray& signature);
 [[nodiscard]] bool verifyPackageManifestSignature(
     const PackageManifest& manifest,
     const QHash<QString, QByteArray>& trustedKeys,

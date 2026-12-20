@@ -1,8 +1,17 @@
 # Entwicklungsstand
 
-Stand vom 20. Dezember 2026 · **Release-Stand [v1.2.0](../releases/v1.2.0.md)**
+Stand vom 20. Dezember 2026 · **lokal geprüfter Release-Kandidat [v1.3.1](../releases/v1.3.1.md) nach v1.2.0**
+
+## Roadmap-Erweiterung für Lernen und Ausbildung
+
+Die Lernroadmap plant auf Basis des lokalen Trainingsstudios ein Lernzentrum, optionale Aufgabenbibliotheken, interaktive Schachbücher, reproduzierbare Prüfungen, eigene Diplomstufen, adaptive Pläne und späteren lokalen Trainerbetrieb. Es handelt sich um geplante Funktionen. Die vorhandenen Lernfunktionen und aktuellen Quell-/Lizenzprüfungen stehen in [Trainingsstudio](../training-studio.md) und [Lernquellen](learning-sources.md).
 
 ## In Entwicklung nach 1.2.0
+
+- Für v1.3.1 bestanden lokal Debug 56/56 und Release 57/57. DEB, AppImage und Flatpak wurden gebaut; AppImage und Flatpak starteten im Offscreen-Container. Die Release-Automation auf `release/v1.3.1` wartet auf die Remote-CI- und Fuzzing-Ergebnisse. Umbenennen/Ersetzen einer registrierten Datenbank bleibt als 1.3.1 offen. [Release-Hinweise](../releases/v1.3.1.md) · [Arbeitspaket](issues/1.3.1.md)
+
+- Der Online-Katalog stellt sechs Datensätze mit insgesamt 5,8 GB auf zelyra.eu bereit. ZelyraChess lädt die Auswahl, prüft die Dateiintegrität und aktiviert die Daten in der passenden lokalen Funktion. Eigene PGNs und aktuelle Partien bleiben in der privaten Partiedatenbank. [Öffentlicher Katalog](https://zelyra.eu/downloads/zelyrachess-library/index.html) · [Arbeitspaket](issues/1.3-library.md)
+- Die zentralen Einstellungen bieten drei Figurensätze, zwei konfigurierbare Feldfarben und eine Vorschau je Brettprofil. Das Anwendungsthema ist appweit. [Arbeitspaket](issues/1.3-appearance.md)
 
 - Die lokale Bibliothek aktiviert fertig abgelegte Bücher, Tablebases und Spielarchive. PGN-Sammlungen lassen sich im Hintergrund ganz oder als Stichprobe in eine lokale Datenbank übernehmen. [Bedienung](../local-data-library.md)
 - Schema v5 führt eine dauerhafte Warteschlange für ausstehende Stellungsindizes ein. Ein abgebrochener Durchlauf übernimmt bereits bestätigte Batches. Der blockweise PGN-Import und die Datenbankintegration sind lokal verifiziert. Der synthetische Kurzpartien-Benchmark zeigt weiterhin einen Durchsatzrückgang gegenüber 1.2.0. [Arbeitspaket](issues/1.2.md) · [Messung](../../PERFORMANCE.md)

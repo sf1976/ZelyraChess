@@ -255,6 +255,10 @@ void OpeningDialog::makeBookTab() {
     connect(bookMoves_, &QTableWidget::itemSelectionChanged, this, [this] { refreshButtons(); });
 }
 
+void OpeningDialog::reloadBoardAppearance() {
+    advisorBoard_->setBoardAppearance(readBoardAppearance(settings_, BoardProfile::Opening));
+}
+
 void OpeningDialog::makeAdvisorTab() {
     auto* page = new QWidget(tabs_);
     auto* layout = new QVBoxLayout(page);
@@ -269,6 +273,7 @@ void OpeningDialog::makeAdvisorTab() {
     boardLayout->addWidget(advisorPosition_);
     advisorBoard_ = new Board(position_, boardPane);
     advisorBoard_->setObjectName("openingAdvisorBoard");
+    reloadBoardAppearance();
     boardLayout->addWidget(advisorBoard_, 1);
     auto* navigation = new QHBoxLayout;
     advisorBack_ = new QPushButton(tr("Back"), boardPane);

@@ -18,15 +18,24 @@ Diese Roadmap ordnet den erweiterten Wunschkatalog des Projektverantwortlichen i
 - **2.x–3.0:** Spielstärke-adaptive Erklärungen, Schwachstellenanalyse, Eröffnungsstudien, Sprachsteuerung und Sprachausgabe nur mit expliziter Einwilligung, lokaler Datenschutzoption und dokumentierter Barrierefreiheit.
 - Cloud-KI ist niemals erforderlich. Externe Anfragen legen vor dem Senden Datenumfang und Ziel offen. Ohne valide Schachprüfung werden Textvorschläge nicht als korrekte Züge oder Fakten dargestellt.
 
-## 3. Intelligentes Schachtraining
+## 3. Schachlernen, Bücher, Prüfungen und Ausbildung
 
-- **0.9:** lokales Profil, Taktik/Matt/Eröffnung/Endspiel, Aufgaben aus eigenen Partien, Wiederholung, Fortschritt, adaptive Schwierigkeit und Trainingspläne. Siehe das [Trainingsstudio](training-studio.md) im Entwicklungszweig 0.9.
-- **1.5:** Strategie, Blindschach, Visualisierung, Koordinaten, Zeitmanagement, Variantenberechnung, Verteidigung, Angriff, Bauernstruktur, Positionsspiel und Opfer als getrennte Trainingsmodule.
-- **2.4:** Trainer-/Schülerbibliotheken, individuelle Profile, Aufgabenpakete und lokale Verwaltung.
-- **2.x–3.0:** tägliche Aufgaben, Spaced Repetition, Ziele/Abzeichen, Fortschrittsdiagramme und Elo-Prognosen mit expliziter Kennzeichnung als Schätzung. Aufgaben aus Meisterpartien benötigen nachgewiesene Nutzungsrechte.
-- Spielstil- oder historische Profile werden nur angeboten, wenn Datengrundlage, Methode und Unsicherheit dokumentiert sind; keine Behauptung, eine Engine spiele authentisch wie ein Mensch oder eine historische Person.
+- **0.9 – vorhanden:** lokales Trainingsprofil, Taktik/Matt/Eröffnung/Endspiel, PGN-Repertoireübungen, Zugreviews, Wiederholungsplan, Fortschritt, adaptive Enginepraxis. Details in [trainings-studio.md](training-studio.md).
+- **1.5 – Lernzentrum:** vorhandenes Studio zusammenführen mit Kurskatalog, Lernpfaden, Einstufung, Themenzielen, wiederholbaren Lektionen und verständlichen nächsten Schritten. Absolute Anfänger beginnen mit Bedienung und Regeln. Fortschritt und Aufgaben bleiben lokal und funktionieren offline.
+- **1.5 – Trainingsformen:** Taktikmotive, Mattbilder, Kandidatenzüge, Variantenberechnung, Verteidigung, Angriff, Bauernstrukturen, Strategie, Eröffnungen, Endspiele, Visualisierung, Blindschach, Koordinaten und Zeitmanagement. Jede Aufgabe hat legale Antworten und eine belegte Herkunft.
+- **1.5 – interaktive Schachbücher:** Kapitel, Text, PGN-Zugbaum, Kommentare, Diagramme, Übungen, Suche, Lesezeichen und private Notizen. Varianten werden auf dem bestehenden Brett nachgespielt und nach Bestätigung zur Analyse oder zum Training übernommen. EPUB wird mit konkreten, lizenzierten Schachbüchern evaluiert.
+- **1.5 – Prüfungen und Diplome:** reproduzierbare und versionierte Fragenpools, Zeitlimits, Gewichtung, Teilpunkte, Einstufung und Fehlerberichte. Konfigurierbare Stufen vom Bauerndiplom bis Meisterdiplom sind eigene ZelyraChess-Nachweise und geben keine Verbands- oder FIDE-Anerkennung vor.
+- **1.6 – persönlicher Trainer:** eigene Partien können mit Zustimmung des Nutzers in nachvollziehbare Schwächen und Aufgaben umgewandelt werden. Ein Plan zeigt, welche Partie- und Enginebelege eine Empfehlung begründen. Enginewerte werden als Schätzung mit Suchbedingungen und Unsicherheit angezeigt.
+- **2.4 – Trainer und Vereine:** lokale Schüler-/Gruppenprofile, Hausaufgaben, gemeinsame Lernpläne, Kursbibliotheken und Trainerbewertung. Rollen, Sicherung, Datenexport und vollständige Löschung werden im lokalen Mehrbenutzerbetrieb geklärt.
+- **2.6–3.0 – optionaler Austausch:** versionierte Lernpakete und optionale Verteilung/Synchronisierung mit Rechten, Quellen und Konflikten. Kein Pflichtkonto und keine Cloudvoraussetzung.
+- Kurse zum Regelwissen, zur Eröffnung und zum Endspiel ergänzen Lehrziele, Übung, Wiederholung und Prüfungsvorbereitung. Lösungen, Themen und Lehrbehauptungen werden gegen den Schachkern, referenzierte Enginebedingungen und Quellen geprüft.
+- Elo-Prognosen, Abzeichen und Spielstile sind optionale, klar definierte Auswertungen. Ratingprognosen sind keine offizielle Wertungszahl. Spieler- oder historische Profile behaupten keine authentische Nachbildung.
+
+**Quellen und Rechte:** Neue Kurse folgen den Lernschritten in [learning-sources.md](development/learning-sources.md). Vor Import sind konkretes Werk, Version, einzelne Bestandteile, Lizenz, Attribution, Sprache und territoriale Geltung einzeln zu prüfen. Kostenloses Herunterladen belegt keine freie Weitergabe.
 
 ## 4. Professionelle Schachdatenbank
+
+Die verbindliche Datenbankreihenfolge und die Source-basierte Scid-vs.-PC-Matrix stehen in [`DATABASE_ROADMAP.md`](DATABASE_ROADMAP.md) und [`COMPETITIVE_MATRIX.md`](../COMPETITIVE_MATRIX.md). Dieser erweiterte Zielkatalog ergänzt diese Releasezuordnung und führt keine parallele Datenbankimplementierung ein.
 
 - **0.6:** SQLite, mehrere Datenbanken, PGN-Import/-Export, Metadatenfilter, Stellungssuche, Batchanalyse, Dubletten, Backups und versionierte Schema-Upgrades.
 - **1.0.6/1.x:** EPD, Volltext, Spieler-/Turnierstatistik, automatische ECO-Zuordnung, Namen-Normalisierung mit Korrekturvorschau, Datenbankzusammenführung, Hintergrundindex und Fehlerprotokoll.

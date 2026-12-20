@@ -26,6 +26,8 @@ Abhängigkeiten zeigen vom UI und den Adaptern zu fachlichen Schnittstellen, nic
 
 Jede Phase ist zunächst **geplant**. Ein Release ist erst nach bestandenem Gate abgeschlossen. Unterversionen sind eigenständige Arbeitspakete; bei Bedarf Patch-Releases für Fehlerkorrekturen.
 
+Für alle neu konkretisierten 1.3–3.0-Pakete gilt: Das zugehörige Issue benennt Benutzerablauf, Abhängigkeit, Priorität, automatisierte Unit-/Integrations-/GUI-/Datenfixtures, Performancefall (falls relevant), Abbruch-/Fehlerverhalten und Abschlussartefakt. Ein Punkt bleibt offen, bis diese Kriterien im Status mit nachvollziehbarem CI-/Testnachweis geschlossen sind.
+
 Die verbindliche Mindest-Featureliste und ihre Zuordnung stehen in [FEATURE_ROADMAP.md](docs/FEATURE_ROADMAP.md); der erweiterte Zielkatalog mit KI, Varianten, Onlinefunktionen, Hardware, Wissenschaft und Automatisierung in [ADVANCED_FEATURE_ROADMAP.md](docs/ADVANCED_FEATURE_ROADMAP.md). Beide Dokumente sind bis 3.0 Teil dieser Roadmap. Ziele gelten erst nach Integration und Verifikation als umgesetzt.
 
 ### 0.1 – Foundation
@@ -117,7 +119,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [x] 0.7.10 Polyglot-Buchverwaltung in der GUI: laden, erstellen, bearbeiten, importieren/exportieren, bereinigen/optimieren und Partien übernehmen ([Arbeitspaket](docs/development/issues/0.7.10.md); integriert und mit Debug/Release verifiziert in v0.9.6)
 - [x] 0.7.11 Eröffnungsberater mit Buchzugwahrscheinlichkeiten und W/D/L-Statistiken; optionale Onlinequelle nach API-/Lizenzprüfung ([Arbeitspaket](docs/development/issues/0.7.11.md); integriert und mit Debug/Release verifiziert in v0.9.6)
 - [x] 0.7.12 Erweiterte Syzygy-Fortsetzungen mit WDL/DTZ, Zugkontext und legalen Zügen ([Arbeitspaket](docs/development/issues/0.7.12.md); integriert und mit Debug/Release verifiziert in v0.9.6)
-- [ ] 0.7.13 Offizieller Datenpaketkatalog, Publisher-Schlüsselverwaltung und erstes verteilbares CC0-Partienpaket; HTTPS-Installation und Offlinepfad ([Arbeitspaket](docs/development/issues/0.7.13.md), GitHub-Issue #16)
+- [x] 0.7.13 Offizieller Datenpaketkatalog, Publisher-Schlüsselverwaltung und erstes verteilbares CC0-Partienpaket; HTTPS-Installation und Offlinepfad ([Arbeitspaket](docs/development/issues/0.7.13.md), GitHub-Issue #16)
 
 
 **Release-Gate 0.7.3:** Engine-Aktionen bleiben bei schmalen und breiten Dockgrößen lesbar; responsive Größenwechsel und deutsche/englische Beschriftungen bestehen GUI-Tests; der Editor setzt Figuren, passt FEN-Metadaten an und übernimmt nur strukturell gültige Stellungen; hell/dunkel GUI-Tests und Screenshots bestehen.
@@ -169,14 +171,15 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 **Abhängigkeiten:** 0.1–0.9.
 
 - [ ] 1.0.0 Feature-Freeze, UX-Audit, Fehlerbehebung, Datenkompatibilität
-- [ ] 1.0.1 DEB, AppImage, Flatpak, Desktop-Integration, reproduzierbare Build-Anleitung
-- [ ] 1.0.2 Benutzerhandbuch DE/EN, Barrierearmut, HiDPI, Wayland/X11
-- [ ] 1.0.3 Release Candidate, externe Testphase, Sicherheits- und Lizenzprüfung
+- [x] 1.0.1 DEB, AppImage, Flatpak, Desktop-Integration, reproduzierbare Build-Anleitung ([Arbeitspaket und lokale Paketprüfung](docs/development/issues/1.0.1.md))
+- [x] 1.0.2 Benutzerhandbuch DE/EN, Barrierearmut, HiDPI, Wayland/X11 ([Arbeitspaket und GUI-Prüfung](docs/development/issues/1.0.2.md))
+- [x] 1.0.3 Release-Candidate- und externe Testphase als laufenden Feedbackprozess berücksichtigen. Rückmeldungen fließen fortlaufend in Fehlerbehebung und Releases ein; daraus folgt keine zusätzliche Freigabe durch externe Tester.
+- [ ] 1.0.3.1 Sicherheits- und Lizenzprüfung als reguläre interne Release-Gates fortführen. Sie sind keine separate externe Freigabephase.
 - [x] 1.0.4 Spielablauf-Restpunkte aus dem Funktionsaudit: zeitloses Spiel, Blitz-/Schnell-/Turnierpresets, explizites Unterbrechen/Fortsetzen und robuste Uhr-/Zugrücknahme-Konsistenz ([Arbeitspaket und lokale Verifikation](docs/development/issues/1.0.4.md), [Bedienung DE/EN](docs/user-guide/game-clock.md))
 - [x] 1.0.5 Vorgabepartien und Figuren-/Zugvorgaben; Zugvorschläge und Spieltrainer-Hilfen bleiben konfigurierbar ([Arbeitspaket und lokale Verifikation](docs/development/issues/1.0.5.md), [Bedienung DE/EN](docs/user-guide/game-presets.md))
 - [x] 1.0.6 EPD-Import/-Export und CSV-Export von Stellungstests ([Arbeitspaket und lokale Verifikation](docs/development/issues/1.0.6.md), [Bedienung DE/EN](docs/user-guide/position-tests.md))
 
-**Abschluss der Version 1.0:** Bereitstellung der vorgesehenen DEB-, AppImage- und Flatpak-Pakete sowie der DE/EN-Benutzerdokumentation. Kontinuierliche Tests, Prüfung von Fehlerberichten und Fehlerbehebung gelten für alle Entwicklungsphasen und Releases. Sie sind ein dauerhafter Entwicklungsprozess und kein einmaliges 1.0-Release-Gate. Bekannte Einschränkungen werden transparent dokumentiert.
+**Abschluss der Version 1.0:** Bereitstellung der vorgesehenen DEB-, AppImage- und Flatpak-Pakete sowie der DE/EN-Benutzerdokumentation. Die externe Testphase ist ein laufender Feedbackprozess und benötigt keine gesonderte Freigabe. Kontinuierliche Tests, Prüfung von Fehlerberichten und Fehlerbehebung gelten für alle Entwicklungsphasen und Releases. Sie sind ein dauerhafter Entwicklungsprozess und kein einmaliges 1.0-Release-Gate. Sicherheits- und Lizenzprüfungen bleiben normale interne Release-Gates. Bekannte Einschränkungen werden transparent dokumentiert.
 
 ### 1.1–1.4 – Professional Refinement
 
@@ -186,81 +189,183 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 1.2 Datenbank- und Importoptimierung, inkrementelle Indizes ([Stellungsindex, Import und Messstand](docs/development/issues/1.2.md))
 - [x] 1.2 Lokale Datenbibliothek für Eröffnungsbücher, Tablebases und Partiensammlungen ([Bedienung](docs/local-data-library.md))
 - [x] 1.2 Eigenes Variantenbrett und Ergebnisbalken im Eröffnungsberater, Lichess-Token im Desktop-Schlüsselbund und native Fenstersteuerung für Anwendungsdialoge ([Arbeitspaket](docs/development/issues/1.2-opening-advisor.md), [Quellcode-Release 1.2.0](docs/releases/v1.2.0.md))
-- [ ] 1.3 optionale Lichess/Chess.com-Importe mit API-Limits
-- [ ] 1.4 erweiterte Repertoire- und Gegnerberichte, Regressionen und UX-Verbesserungen
-- [ ] 1.4.1 Multi-Stage-Zeitkontrollen, Uhrenanzeige für verbleibende/verstrichene Zeit, Sound/Ansage, Animationssteuerung und vollständige Spielpausen-Wiederherstellung
-- [ ] 1.4.2 Analyse- und Engine-Bedienung vervollständigen: Engine-Wechsel während Analyse, persistente Engine-Profile, Lernfunktionen nur sofern Engine-seitig unterstützt
-- [ ] 1.4.3 Eröffnungsbuch-Lernen, einstellbare Buchtiefe, Eröffnungs- und Endspielberater im Offlinebetrieb
-- [ ] 1.4.4 Erweiterte Analyseprofile: ausgewählte Züge/Abschnitte und Seite, Zug-Ausschlüsse, Shootout, Matt-/Drohungsanalyse, Rückwärtsanalyse, Knoten-/Geschwindigkeitsdaten und exportierbare Kommentare
-- [ ] 1.4.5 Partieeditor-Erweiterungen: Historienvergleich, Varianten zwischen Partien kopieren/zusammenführen, Lesezeichen, Notiz- und Kommentierungsvorlagen
 
-**Release-Gate:** Offline-Kern bleibt unabhängig; keine Analysehilfe für laufende Online-Partien; messbare Verbesserung gegenüber 1.0.
+#### 1.2.1 – Abschluss und Qualitätskorrekturen
 
-### 1.5 – Explainable Chess
+**Abhängigkeiten:** v1.2.0 und bestehende Bibliotheks- und Paketmanager-Grundlagen. Diese Patchfolge schließt verifizierte Integrationslücken. Sie übernimmt keine späteren Roadmap-Ziele als schon umgesetzt.
 
-**Abhängigkeiten:** 1.4.
+- [x] 1.2.1.0 Arbeitspaket 0.7.13 abschließen: offiziellen signierten Katalog bereitstellen, fest verankerten ZelyraChess-Publisherschlüssel und separat geprüfte Drittanbieterschlüssel unterscheiden, ein verteilbares CC0-Partienpaket katalogbasiert anbieten sowie Signatur, Quelle, Lizenz, Hash, Speicherplatz, Abbruch, Fortsetzen und Offlineinstallation prüfen ([Arbeitspaket](docs/development/issues/0.7.13.md), GitHub-Issue [#16](https://github.com/sf1976/ZelyraChess/issues/16))
+- [x] 1.2.1.1 zentrale Darstellungseinstellungen mit Anwendungsthema, freien Figurensätzen und Brettfarben pro Hauptpartie, Doppelansicht, Trainingsstudio, Eröffnungsberater und Stellungseditor fertigstellen ([Arbeitspaket](docs/development/issues/1.3-appearance.md), [Abschlussprüfung](docs/development/issues/1.2.1.md))
+- [x] 1.2.1.2 öffentliche Bibliothek um stabile Dateiprüfung, gezielte Übernahme durch Fachfunktionen, klare Quellen-/Lizenzanzeige und reproduzierbaren Aufbau ergänzen ([Arbeitspaket](docs/development/issues/1.3-library.md), [Abschlussprüfung](docs/development/issues/1.2.1.md))
+- [x] 1.2.1.3 eigene PGNs und aktuelle Partien vollständig in eine auswählbare private Sammlung integrieren. Import, Duplikate, Wiederholung, Indexierung und Neustart überprüfen ([Abschlussprüfung](docs/development/issues/1.2.1.md)).
+- [x] 1.2.1.4 die beiden Debug-/Release-Profile und relevante GUI-, Datenbank- und Offlinepfade für diese Änderungen verifizieren. Im Status verbleibende CI-, Plattform- und Hardwarelücken festhalten ([Abschlussprüfung](docs/development/issues/1.2.1.md)).
 
-- [ ] 1.5.0 deterministische Stellungsmerkmale und taktische Motive
-- [ ] 1.5.1 evidenzbasierte Zugerklärungen mit legalen Varianten
-- [ ] 1.5.2 optionale lokale/externe Sprachmodelle, explizite Einwilligung für externe Daten
-- [ ] 1.5.3 personalisierte Lernempfehlungen, Engine-gestützte Validierung
-- [ ] 1.5.4 strategische/taktische Stellungsvisualisierung, Engine-Konsens/Gegenprüfung und adaptive Vertiefung unsicherer Analysen
-- [ ] 1.5.5 fortgeschrittene Mustererkennung: Wendepunkte, einzige Züge, Festungen, Opferarten und Fehlertoleranz mit ausgewiesener Unsicherheit
-- [ ] 1.5.6 Triple-Brain-Analyse und Vergleich von Suchparametern mit getrennter Engine-Provenienz
+**Abnahmekriterien:** Installierte Daten bestehen kryptografische und semantische Prüfung und sind offline nutzbar. Änderungen an Brettprofilen wirken nur auf das gewählte Profil und bleiben nach Neustart erhalten. Eigene Partien lassen sich importieren, speichern, auswählen und im Eröffnungsberater durchsuchen. Jeder abgeschlossene Unterpunkt hat einen ausführbaren Test oder einen dokumentierten, konkreten Grund für eine offene Plattformprüfung.
 
-**Release-Gate:** Keine illegalen Varianten in freigegebenen Erklärungen; Unsicherheit sichtbar; vollständig offline nutzbare Basiserklärungen; menschliche Stichprobenprüfung.
+#### 1.3 – Suche und persönliche Partiebibliothek
 
-### 1.6–1.9 – Advanced Platform
+**Abhängigkeiten:** abgeschlossene Datenbankindizes, lokale Bibliothek und sichere PGN-Importe aus 1.2.1. Die Arbeitspakete erhalten die SQLite-/SQL-Migrationsarchitektur aus `ARCHITECTURE.md`; kein ORM.
 
-**Abhängigkeiten:** 1.5.
+- [x] 1.3.0 Datenbankregister und Browser für mehrere lokale Datenbanken: Pfad, Format, Größe, Partienzahl, Änderungszeit, Rolle (persönlich, Referenz, Training), Tags, Favoriten und schreibgeschützter Zustand ([Arbeitspaket und Debug-/Release-Prüfung](docs/development/issues/1.3.0.md)).
+- [ ] 1.3.1 Lebenszyklusaktionen mit Vorschau: neu, öffnen, schließen, kopieren, umbenennen, Backup und Wiederherstellung. Quelldateien bleiben bei Kopien/Importen unangetastet; riskante Aktionen sind protokolliert und rückgängig machbar.
+- [ ] 1.3.2 Streaming-/Batch-PGN-Import mit UTF-Erkennung, Vorschau, Fehlerprotokoll, Fortschritt, Abbruch und Fortsetzung. Varianten, Kommentare, NAGs, FEN-Startstellungen und benutzerdefinierte Tags erhalten.
+- [ ] 1.3.3 Suchabfrage über eigene Partien, importierte PGNs und ausgewählte lokale Datenbanken vereinheitlichen. Filter nach Spielern, Elo-Bereich, Datum, Ort, Turnier, Runde, Ergebnis, ECO, Partielänge, Kommentaren, Varianten und Tags.
+- [ ] 1.3.4 paginierte, sortierbare Partieliste mit konfigurierbaren Spalten, Mehrfachauswahl, gespeicherten Abfragen, Verlauf sowie AND/OR/NOT-Verknüpfungen.
+- [ ] 1.3.5 Stellungs-, Material- und Zugfolgensuche auf vorhandene Kernfunktionen abbilden. Trefferposition, Zugrecht, Varianten-Einbezug und Suchmodus explizit anzeigen.
+- [ ] 1.3.6 gefilterte/ausgewählte Partien als PGN exportieren; Roundtrip für Kommentare, NAGs, Varianten und benutzerdefinierte Tags prüfen. EPD-Export nur für ausgewählte Stellungen.
+- [ ] 1.3.7 Datenbankvergleich und Zusammenführung zunächst als Vorschau mit Herkunft, Konflikten und Duplikatkandidaten. Keine automatische Metadatenzusammenführung ohne Bestätigung.
+- [ ] 1.3.8 optionale Importe eigener abgeschlossener Partien und zulässiger Studien über Lichess-/Chess.com-APIs separat planen; aktuelle API-Regeln, Einwilligung, Limits und Schlüsselbund prüfen.
+- [ ] 1.3.9 jede Sammlung mit Quelle, Lizenz, Abruf-/Importdatum und Prüfsumme verknüpfen, soweit verfügbar.
 
-- [ ] 1.6 lokale Worker und priorisierte Ressourcenplanung
-- [ ] 1.7 Netzwerk-Worker, TLS, Authentifizierung, Job-Leases und Wiederanlauf
-- [ ] 1.8 versioniertes Plugin-Protokoll, Prozessisolation und SDK-Beispiele
-- [ ] 1.9 elektronische Bretter (zuerst ein dokumentiertes DGT-Modell), Zugabgleich und Wiederverbindung
+**Abnahmekriterien:** deterministische Suchtreffer auf fixierten PGN-Fixtures; abgebrochene/unterbrochene Importe hinterlassen einen konsistenten letzten Commit und können sicher fortgesetzt werden; PGN-Roundtrip erhält unterstützte Inhalte; Mehrdatenbankaktionen überschreiben Quellen nicht; UI-Thread bleibt während Suche/Import frei; SQL-Bindings für sämtliche Nutzereingaben.
 
-**Release-Gate:** Netzwerkausfall ohne Verlust bestätigter Ergebnisse; Plugin-Fehler isoliert; keine ungeprüften Remote-Befehle; Hardwaretests oder ausdrücklich ausgewiesene Testlücken.
+**Release-Gate 1.3:** Schema-Upgrade und Rücksicherung auf unterstützten Ausgangsversionen, Parser-/Integritäts-/GUI-Smokes und reproduzierbare Suchfälle bestehen. Laufzeiten werden gemessen, aber ohne Referenzhardware nicht als allgemeines Leistungsversprechen veröffentlicht.
 
-### 2.0 – Beyond Shredder
+#### 1.4 – Analyse, Repertoire und Spielablauf
 
-**Abhängigkeiten:** 1.9.
+**Abhängigkeiten:** 1.3-Suche, verlässliche Spielindizes, Engineverwaltung und Variantenbaum.
 
-- [ ] 2.0.0 Vergleichsmatrix mit konkreten Shredder-Versionen und Plattformen
-- [ ] 2.0.1 Vergleichsbenchmarks und Nutzeraufgaben
-- [ ] 2.0.2 Schließen kritischer Funktionslücken, Stabilitäts- und UX-Sprint
-- [ ] 2.0.3 Veröffentlichung nachvollziehbarer Vergleichsergebnisse
+- [ ] 1.4.0 Analyseauftrag für Partien und ausgewählte Zugabschnitte mit Engine, Seite, Tiefe oder Zeitlimit und MultiPV erstellen und fortsetzen.
+- [ ] 1.4.1 Multi-Stage-Zeitkontrollen, Anzeigen verbleibender und verbrauchter Zeit, Sound/Ansage, Animationssteuerung und Wiederherstellung von Spielpausen.
+- [ ] 1.4.2 Enginewechsel während der Analyse und gespeicherte Engineprofile. Lernfunktionen nur unterstützen, wenn die gewählte Engine sie nachweislich bereitstellt.
+- [ ] 1.4.3 Eröffnungsbuchlernen, wählbare Buchtiefe und lokale Eröffnungs-/Endspielabfragen weiterentwickeln.
+- [ ] 1.4.4 Analyseprofile für Züge, Abschnitte und Seiten; Zugausschlüsse, Shootout, Matt- und Drohungsanalyse, Rückwärtsanalyse sowie exportierbare Kommentare.
+- [ ] 1.4.5 Partiehistorien vergleichen. Varianten zwischen Partien kopieren oder zusammenführen. Lesezeichen und Notizvorlagen hinzufügen.
+- [ ] 1.4.6 Repertoires aus eigenen Partien aufbauen und pflegen. Häufigkeiten, Resultate, Stichprobengröße und Quelle getrennt ausweisen.
+- [ ] 1.4.7 Gegnerberichte ausschließlich aus ausdrücklich ausgewählten lokalen Partien erstellen.
+- [ ] 1.4.8 Analysebefunde und automatisch erzeugte Kommentare getrennt von Original-PGN und Nutzerkommentaren speichern; Engine-Binary/Version, Netz, Optionen, Budget, Position und Zeit festhalten.
+- [ ] 1.4.9 Partien und Varianten vergleichen, Differenzen vor Übernahme zeigen und lokale Änderungshistorie mit Rücknahme führen.
+- [ ] 1.4.10 Eröffnungsbaumstatistik nach Datenbank, Zeitraum, Elo und Bedenkzeit ausweisen; Stichprobe, Quelle und Datenbankstatistik klar von Enginewertung trennen.
+- [ ] 1.4.11 Partiekommentierung anhand Bewertungskontext, Mattwert, Suchbudget und WDL-Kontext klassifizieren; Unsicherheit und alternative Engineurteile sichtbar halten.
 
-**Release-Gate:** Alle vereinbarten Kernworkflows mindestens gleichwertig; nachweisbarer Vorteil in mindestens drei Kernbereichen; keine kritischen Regressionen. Bei Nichterreichen Releaseziel verschieben.
+**Abnahmekriterien:** Jede Analyse zeigt Engine, Version, Parameter, Perspektive und Ergebnisart. Abbruch lässt bestätigte Analyse erhalten. Eröffnungsgewichte bleiben von beobachteten Resultaten unterscheidbar. Variantenänderungen überschreiben Originalpartien nicht ohne Nutzerentscheidung.
 
-### 2.1–2.9 – ChessBase/Fritz Challenger
+**Release-Gate 1.4:** Offline-Kern bleibt selbstständig nutzbar. Für laufende Onlinepartien erscheint keine unzulässige Analysehilfe. Datenbank- und GUI-Verbesserungen sind gegen festgehaltene 1.0-/1.2-Basiswerte gemessen.
 
-**Abhängigkeiten:** 2.0.
+**Release-Gate 1.4 Daten/Analyse:** Analyse darf Ursprungsdaten nicht verändern; gleiche Engine-/Option-/Budget-/Positions-Eingabe erzeugt einen nachvollziehbaren Analysebeleg; Vergleich/Übernahme ist reversibel; Stichprobengrößen und Datenquellen stehen in jedem statistischen Bericht.
 
-- [ ] 2.1 skalierbare Positions- und Mustersuche
-- [ ] 2.2 Spieleridentitäten, Turniernormalisierung, Datenbereinigung
-- [ ] 2.3 professionelle Gegnerdossiers und Repertoireberichte
-- [ ] 2.4 Trainerbibliotheken, Aufgabenpakete und Schülerprofile lokal
-- [ ] 2.5 erweiterte Berichte und druckbare Partiekommentare
-- [ ] 2.6 optionale verschlüsselte Synchronisation mit Konfliktlösung
-- [ ] 2.7 Windows-Port
-- [ ] 2.8 macOS-Port
-- [ ] 2.9 SDK-Stabilisierung, Import/Export-Interoperabilität
-- [ ] 2.9.1 DGT- und weitere externe Brettadapter nach Geräte-/Protokolltests; Live-Partieübertragung über Dateien mit sicherem inkrementellem PGN-Import
-- [ ] 2.9.2 Kompatibilitätsprüfung für Legacy-CBF und weitere proprietäre Formate; Unterstützung nur bei rechtlich und technisch geklärter Grundlage
+### 1.5 – Erklärbares Schach und Lernzentrum ([Quellen- und Lizenzplanung](docs/development/learning-sources.md))
 
-**Release-Gate:** Großdatenbank-Benchmarks; reproduzierbare Berichte; Datenschutz- und Sync-Konflikttests; native Paket- und GUI-Tests auf jeder unterstützten Plattform.
+**Abhängigkeiten:** überprüfbare Stellungsmerkmale und legale Varianten aus 1.4. Bestehende Trainingsstudio-, Profil-, PGN- und Spaced-Repetition-Funktionen aus 0.9 sind Grundlage; sie werden erweitert.
 
-### 3.0 – Professional Chess Platform
+- [ ] 1.5.0 gemeinsames Inhaltsmodell für Kurs, Lektion, Kapitel, Lernziel, Stellung, Antwort, Erklärung, Quelle, Lizenz, Sprache und Version festlegen.
+- [ ] 1.5.1 Lernzentrum mit Kursübersicht, Lernpfaden, Fortschritt, Wiederholungen und nächsten Lektionen in die bestehende GUI integrieren.
+- [ ] 1.5.2 interaktive Grundlagenkurse zu Brett, Koordinaten, legalen Zügen, Sonderzügen, Schachmatt, Remis, Notation, Uhr und Turnierregeln erstellen. Regeln gegen den bestehenden Schachkern prüfen.
+- [ ] 1.5.3 vorhandene Aufgabenprofile erweitern um mehrere lokale Lernende, Einstufung, optionale Tages-/Wochenziele, Schwächen nach Thema und nachvollziehbare Schwierigkeitsanpassung.
+- [ ] 1.5.4 Lichess-Taktikdaten selektiv oder vollständig in eine optionale, indexierte Aufgabenbibliothek importieren. Themen, Spielphase, Rating, Quelle und Antworten durch Engine/Kern prüfen.
+- [ ] 1.5.5 Trainingsmodule für Taktik, Mattbilder, Koordinaten, Kandidatenzüge, Variantenberechnung, Verteidigung, Angriff, Zeitmanagement, Bauernstrukturen und Stellungsbewertung ausbauen.
+- [ ] 1.5.6 strategische, Eröffnungs- und Endspielkurse ergänzen, darunter Opposition, Schlüsselfelder, Zugzwang und lizenzgeprüfte tablebasegestützte Aufgaben.
+- [ ] 1.5.7 historische Partien und Lehrtexte als interaktive Lektionen aufnehmen. Kapitel, Varianten und Kommentare auf dem Brett abspielen, mit Lesezeichen und privaten Notizen versehen.
+- [ ] 1.5.8 Prüfungsgrundlage mit versionierten Fragearten für Regeln, Text, Stellung, Einzelzug und Zugfolge entwerfen. Zeitlimit, Gewicht, Teilpunkte, Bestehensgrenze, Wiederholung und reproduzierbare Auswahl festlegen.
+- [ ] 1.5.9 freie Diplomstufen als konfigurierbare lokale Lernpfade und Prüfungen modellieren. Ziele, Pflichtlektionen, Vorbereitung, Ergebnis und druckbare Urkunde kenntlich als ZelyraChess-eigene Lernnachweise ausweisen.
+- [ ] 1.5.10 barrierearme, übersetzbare und vollständig offline nutzbare Lernabläufe für Tastatur, Screenreader, skalierte Darstellung und mehrere Sprachen entwerfen.
 
-**Abhängigkeiten:** 2.9.
+**Abnahmekriterien:** Jede Aufgabe speichert Quelle, Lizenz, Datenversion und geprüfte akzeptierte Züge. Lernpfadfortschritt und Prüfungswiederholung überstehen Neustart. Dieselbe Prüfungsrevision und derselbe Zufallsstart erzeugen dieselbe Auswahl. Keine lokale Prüfungsoberfläche behauptet Manipulationssicherheit gegen externe Hilfsmittel. Urkunden erwecken keinen Eindruck einer Verbands- oder FIDE-Anerkennung.
 
-- [ ] 3.0.0 integrierte Arbeitsabläufe für Spieler, Trainer und Engine-Entwickler
-- [ ] 3.0.1 unabhängige Qualitätsprüfung und Wettbewerbsvergleich
-- [ ] 3.0.2 stabile öffentliche Schnittstellen, Upgrade- und Supportstrategie
-- [ ] 3.0.3 Release, Dokumentation und langfristige Wartung
-- [ ] 3.0.4 Export von Stellungstest-/Analyseergebnissen und vollständiger Funktionsabgleich mit [FEATURE_ROADMAP.md](docs/FEATURE_ROADMAP.md)
+#### 1.5.1 – Interaktive Schachbibliothek und Autorwerkzeuge
 
-**Release-Gate:** Veröffentlichte Vergleichsmatrix gegen konkrete Fritz-/ChessBase-Versionen; dokumentierte Stärken und verbleibende Lücken; keine unbelegte Marktführerschaft behaupten.
+**Abhängigkeiten:** Inhaltsmodell 1.5.0, Kursansicht und Lernpaketprüfung.
+
+- [ ] 1.5.1.0 unterstützte Formate priorisieren: versioniertes natives Paket mit PGN/FEN/EPD, Markdown und reinen Texten. EPUB anhand echter Schachbücher und Rechtehinweise evaluieren.
+- [ ] 1.5.1.1 Bücher mit Inhaltsverzeichnis, Zugbaum, Diagramm, Variationen, Annotationen und eingebetteten Übungen navigieren.
+- [ ] 1.5.1.2 Volltextsuche, Lesezeichen, Fortschritt und private Notizen unterstützen. Nutzernotizen getrennt von Quellmaterial speichern.
+- [ ] 1.5.1.3 Kapitelstellungen analysieren und nach ausdrücklicher Auswahl ins Training übernehmen.
+- [ ] 1.5.1.4 freien Bucheditor mit Vorschau, Regelprüfung, Rechte-/Quellenfeldern und Export schaffen. Mehrsprachige Ausgaben und Übersetzungsherkunft abbilden.
+- [ ] 1.5.1.5 Versionen vergleichen und Updates als sichtbare Änderungen anbieten. Bereits markierte Stellen bei Aktualisierungen nachvollziehbar zuordnen.
+
+**Abnahmekriterien:** Import verarbeitet externe Inhalte begrenzt und sicher. Kapitel, Stellung und Zugfolgen sind referenzierbar. Fremde Notizen oder Quellen werden nie stillschweigend entfernt. Export bewahrt erforderliche Herkunfts- und Lizenzangaben.
+
+### 1.6–1.9 – Betrieb, Erweiterungen und Hardware
+
+**Abhängigkeiten:** stabile Analyse-, Ressourcen- und Bibliotheksfunktionen aus 1.4 und 1.5. Die Phasen bleiben optionale Linux-Erweiterungen und setzen keinen Wechsel des Offlinekerns voraus.
+
+- [ ] 1.6.0 lokale Worker mit priorisierter, messbarer CPU-/Speicherzuteilung. Abbruch und Wiederanlauf bestätigter Aufgaben unterstützen.
+- [ ] 1.6.1 Analysewarteschlange auf Datenbank-Batchjobs ausweiten: Prioritäten, Pause/Fortsetzen, Abbruch, Ressourcenbudget und persistente Auftragsprovenienz.
+- [ ] 1.7.0 Netzwerk-Worker mit TLS, gegenseitiger Authentifizierung und expliziter Vertrauensverwaltung; keine ungeprüften Remote-Befehle.
+- [ ] 1.7.1 verteilte Jobs mit Leases, begrenzten Eingaben, Ergebnisvalidierung und Wiederanlauf nach Netzwerkausfall.
+- [ ] 1.8.0 versioniertes Pluginprotokoll mit Prozessisolation, Capability-Grenzen und Lizenzanforderungen.
+- [ ] 1.8.1 dokumentierte Adapterverträge für Datenquellen, PGN/EPD-Import und -Export evaluieren; API- und Dateiformatversionen sowie Fehler-/Capability-Modell festlegen.
+- [ ] 1.8.2 SDK-Beispiele, Kompatibilitätstests und Upgrade-/Deprecationregeln für externe Adapter veröffentlichen.
+- [ ] 1.9.0 dokumentierte elektronische Brettadapter. Zuerst ein konkret benanntes DGT-Modell auf echter Hardware prüfen.
+- [ ] 1.9.1 Datenbankarbeitsbereich mit mehreren Analyse-/Statistikpanels und wiederherstellbaren Layouts integrieren; keine Import-, Index- oder Enginearbeit im GUI-Thread.
+- [ ] 1.9.2 Züge sicher abgleichen und nach Verbindungsabbruch kontrolliert wiederherstellen.
+
+**Abnahmekriterien:** Netzwerkausfall kostet keine bestätigten Ergebnisse. Pluginfehler isoliert Prozesse. Hardwareunterstützung wird nur für getestete Geräte zugesagt. Fehlende Geräte oder Plattformen werden als offene Prüfung dokumentiert.
+
+### 2.0 – Scid-Parität und Beyond Shredder
+
+**Abhängigkeiten:** stabile lokale Datenbibliothek, Suche, Analyse und nachvollziehbare Messmethodik aus 1.x.
+
+- [ ] 2.0.0 Vergleichsmatrix mit konkreten Produktversionen, Betriebssystemen, Quellen, Prüfdatum und Status „belegt / teilweise / nicht belegt / unbekannt“ pflegen.
+- [ ] 2.0.1 Scid-vs.-PC-Kernworkflows reproduzierbar nachweisen: Datenbank öffnen/erstellen/schreibschützen, PGN importieren/exportieren, Header-/Positions-/Material-/Zugfolgensuche, Filter kombinieren, Listen sortieren/filtern, Varianten/Kommentare bearbeiten, Tree/Eröffnungsstatistik, Analyse/Kommentierung, Datenbankwartung und Integritätsprüfung.
+- [ ] 2.0.2 gemeinsame Fixtures und Bedienaufgaben für beide Programme definieren. Formate, Variantenbehandlung, Suchsemantik und Randfälle festhalten.
+- [ ] 2.0.3 Backup, Restore, Kopie, Kompaktierung/Optimierung, Dublettenvorschau und Reparaturprüfung sicher freigeben. Reparatur startet nur mit unverändertem Backup und Ergebnisbericht.
+- [ ] 2.0.4 Referenzbenchmarks für Import, Export, Start, Metadaten-, Positions-, Material- und Zugfolgensuche, Baum, Indexaufbau, Merge und Batchanalyse einführen.
+- [ ] 2.0.5 dieselben Aufgaben gegen konkrete Shredder-Versionen prüfen. ChessBase/Fritz-Vergleiche mit Versions-/Lizenzgrenzen ergänzen.
+- [ ] 2.0.6 Funktions- und UX-Lücken beheben; nicht bestandene Referenzaufgaben als bekannte Lücken mit Issue und Zielversion ausweisen.
+
+**Abnahmekriterien:** Kein Paritätslabel bis alle festgelegten zentralen Scid-vs.-PC-Workflows auf einer konkreten Version ausgeführt und bestanden wurden. Matrix belegt jeden Eintrag direkt. Testdaten und Hardware sind reproduzierbar beschrieben.
+
+### 2.1–2.9 – Datenarbeit, Training und Plattformen
+
+**Abhängigkeiten:** verifizierte 2.0-Datenbank- und Releasegrundlagen. Jeder Unterpunkt erhält vor Implementierung ein eigenes Issue.
+
+**Priorisierung:** P0 sind Datenintegrität, Upgrade/Backup, PGN-Roundtrip, reproduzierbare Kernsuche und Offlinefähigkeit. P1 sind Batchanalyse, Reports, Identitätsbereinigung und Lernintegration. P2 sind Ähnlichkeits-/Manöversuche, Sync und Plattformports. Ein Teilrelease darf P0-Abnahmen nicht durch nachrangige UI-Funktionen ersetzen. Für jedes Unterrelease sind vor Implementierung konkrete Unit-, Integrations-, GUI- und Datenfixturetests im Issue zu benennen.
+
+- [ ] 2.1.0 Position-, Zugfolge- und Materialsuche über Datenbanken mit definierten Suchmodi und Variantenoptionen.
+- [ ] 2.1.1 Bauernstruktur-/Figurenmuster-/Endspieltypsuche mit dokumentierter Signatur, exakter Nachprüfung und Kennzeichnung heuristischer Treffer.
+- [ ] 2.1.2 ähnliche Stellung/Partie, Zugmanöver und Motivsuche nur mit veröffentlichter Bewertungsfunktion, reproduzierbarer Sortierung und Trefferbegründung.
+- [ ] 2.1.3 zusammengesetzte Suchabfragen und gespeicherte Filter über Datenbankgrenzen; abbrechbar, paginiert und speicherschonend.
+- [ ] 2.2.0 Spieler-/Turnieridentitäten, Aliase und Datenbereinigung mit Vorschau, Begründung und Änderungsprotokoll.
+- [ ] 2.2.1 exakte und wahrscheinliche Dubletten getrennt behandeln; Zusammenführung erhält Quellen, Kommentare, Varianten und Metadaten und ist reversibel.
+- [ ] 2.2.2 Validierung defekter PGN/Indizes und Reparatur-/Reindex-Workflow mit Backup, Diagnose und Integritätsprüfung.
+- [ ] 2.3.0 Spielerstatistiken zu Ergebnis, Farbe, Elo, Zeitraum, Eröffnung, Bedenkzeit und Partielänge; fehlende Werte bleiben fehlend.
+- [ ] 2.3.1 Gegnerdossiers, Repertoirevergleich und Vorbereitungstraining aus ausgewählten lokalen Datenbanken; Stichprobe, Aktualität und Quellen sichtbar.
+- [ ] 2.4.0 Lernzentrum mit Datenbank, Partieeditor, Aufgabenbibliothek und Analyse verbinden; Aufgabenübernahme bleibt rechtegeprüft und explizit.
+- [ ] 2.4.1 Trainerbibliotheken und Aufgabenpakete mit lokaler Profil-/Schülerverwaltung, Hausaufgaben und Lernfortschritt.
+- [ ] 2.4.2 flexible Ausbildungsstufen und Diplomcurricula mit Lernzielen, Pflicht- und Vertiefungslektionen, Prüfungsvorbereitung, Fehlerbericht und lokaler Urkunde.
+- [ ] 2.4.3 Trainer- und Schulmodus mit Schüler-/Gruppenverwaltung, Hausaufgaben, Fristen, individuellen Lernplänen und druckbaren Arbeitsblättern.
+- [ ] 2.4.4 Prüfungseditor für manuelle Bewertung, gewichtete Fragepools, nachvollziehbare Ergebnisrevisionen und druckbare Prüfungsbögen/PDF.
+- [ ] 2.4.5 Zugangsschutz in der Anwendung während Prüfungen, protokollierter Prüfungsstart und klare Grenze: Eine Offlineanwendung überwacht keine externen Hilfsmittel.
+- [ ] 2.5.0 Berichte zu Partie, Spieler, Turnier, Eröffnung, Gegner, Analyse und Datenbank aus reproduzierbaren Abfragen.
+- [ ] 2.5.1 druckbare/PDF/HTML/CSV/JSON-Berichte mit Datensatzherkunft, Stichprobengröße, Unsicherheit und Engineprovenienz.
+- [ ] 2.5.2 lernbezogene Analyseberichte verbinden Themen, eigene Partien, ausgewählte Aufgaben und Unsicherheit der Engineauswertung; jede Empfehlung mit konkreter Begründung ausgeben.
+- [ ] 2.5.3 Zertifikate, Prüfungshistorie und Lernportfolios als PDF-/Druck-/maschinenlesbare Exporte mit einmaliger lokaler Nummer und festgehaltener Curriculumrevision.
+- [ ] 2.6.0 optionale verschlüsselte Synchronisation mit Kontoverwaltung, Backup, Konfliktanzeige und ausdrücklicher Nutzerentscheidung. Lokale Datenbank bleibt offline vollständig nutzbar.
+- [ ] 2.7.0 Windows-Port nach vollständigem Plattform- und Installerplan.
+- [ ] 2.7.1 Windows-Datenbank-/PGN-Upgrade- und Interoperabilitätstests auf realem System.
+- [ ] 2.8.0 macOS-Port nach vollständigem Plattform- und Signierungsplan.
+- [ ] 2.8.1 macOS-Datenbank-/PGN-Upgrade- und Engine-Integrationstests auf realem System.
+- [ ] 2.9.0 öffentliche Schnittstellen und offenes Austauschformat für Datenbank-/Analyse-/Lernpakete stabilisieren; Schema, Versionierung, Hashes und Fehlerfälle dokumentieren.
+- [ ] 2.9.1 PGN/EPD, CSV/JSON sowie passende offene Formate mit Referenzdateien und Fremdprogrammen prüfen.
+- [ ] 2.9.2 DGT- und weitere externe Brettadapter nach Geräte- und Protokolltests. Liveübertragungen über Dateien sicher inkrementell als PGN importieren.
+- [ ] 2.9.3 Legacy-CBF und weitere proprietäre Formate anhand von Recht, Formatbelegen und Referenztests einzeln bewerten.
+
+**Abnahmekriterien:** Datenbereinigung ist nachvollziehbar und reversibel. Synchronisierung weist Konflikte vor dem Zusammenführen aus. Native Plattformfunktionen sind auf der jeweiligen Zielplattform getestet. Proprietäre Formate gelten nur nach belegter Kompatibilität und rechtlicher Grundlage als unterstützt. Suchmodi unterscheiden exakt, heuristisch und enginebasiert.
+
+### 3.0 – Verlässliche Schacharbeitsumgebung
+
+**Abhängigkeiten:** abgeschlossene und für 3.0 freigegebene Teile der 2.x-Roadmap.
+
+- [ ] 3.0.0 Spiel, lokale Partieanalyse, Suche, Eröffnungsvorbereitung, Endspiel und Training in verständliche Arbeitsabläufe integrieren.
+- [ ] 3.0.1 unabhängige Qualitätsprüfung und Wettbewerbsvergleich anhand veröffentlichter Aufgaben und Testbedingungen.
+- [ ] 3.0.2 stabile öffentliche Schnittstellen, kompatible Datenupgrades und dokumentierte Supportzeiträume.
+- [ ] 3.0.3 Release, Handbuch, Quellcode, Lizenzhinweise und langfristige Wartung.
+- [ ] 3.0.4 Stellungstest- und Analyseergebnisse vollständig exportieren. Den Abgleich mit der [Feature-Roadmap](docs/FEATURE_ROADMAP.md) dokumentieren.
+- [ ] 3.0.5 Datenherkunft, Engineversionen und Analyseparameter in Suche, Berichten und Exporten nachvollziehbar halten.
+- [ ] 3.0.6 Linux-Installer und Upgrade sowie alle zusätzlich unterstützten Plattformen einzeln auf der jeweiligen Plattform abnehmen.
+- [ ] 3.0.7 integrierte Lernabläufe von freiem Kursmaterial über Übungen und Prüfungen zu persönlichem Fortschritt und exportierbarem Lernnachweis vollständig abnehmen.
+- [ ] 3.0.8 Trainer-/Schul-/Vereinsabläufe auf lokaler Mehrbenutzerdatenhaltung, Rollen, Aufbewahrung, Backup und vollständiger Löschung prüfen.
+- [ ] 3.0.9 Community-Lernbibliotheken und optionale Synchronisation nur nach Prüfung des Paketformats, der Rechte, der Aktualisierungsherkunft und von Konfliktregeln freigeben.
+- [ ] 3.0.10 professionelles Datenbankstudio als durchgängigen Arbeitsablauf aus Bibliotheksverwaltung, Recherche, Partieeditor, Analyse, Eröffnung, Gegnerprofil, Training und Bericht abnehmen.
+- [ ] 3.0.11 unabhängigen Scid-vs.-PC-/Shredder-/Fritz-/ChessBase-Workflow-Audit mit konkreten Versionen und reproduzierbaren Ergebnissen veröffentlichen; unbekannte/nicht getestete Felder ausweisen.
+- [ ] 3.0.12 Upgrade-/Wartungsplan für Datenbankschemata, Importformate, Analyseprovenienz und öffentliche Schnittstellen veröffentlichen.
+
+**Abnahmekriterien:** Ein Nutzer kann Partien lokal importieren, finden und analysieren, daraus Repertoire oder Training erstellen, Lernmaterial absolvieren und Fortschritt exportieren. Trainer können ein lokales Curriculum mit versionierter Prüfung aufsetzen und Schülerdaten vollständig sichern und löschen. Datenintegrität, Upgrade und Offlineabläufe bestehen die veröffentlichten Tests. Vergleichsbehauptungen enthalten konkrete Produktversion, Datum, Testmethode und verbleibende Lücken.
+
+**Release-Gate 3.0:** Vergleichsmatrix gegen konkrete Fritz-/ChessBase-Versionen veröffentlichen. Verbleibende Lücken und nicht unterstützte Umgebungen angeben. Unbelegte Marktführerschaft nicht behaupten.
+
+**Release-Gate Datenbank/Analyse:** Debug-/Release-Build, Unit-/Integration-/DB-/Regressionstests, PGN-Roundtrip, SQL-Upgrades aus allen unterstützten Versionen, Restore/Integrität, Parser-Fuzzing, Sanitizer, GUI-Smokes, Linux X11/Wayland und Lizenzprüfung bestanden. Performancevergleich auf benannter Hardware mit kaltem und warmem Cache. Kein ungemessener Zielwert gilt als erreicht.
 
 ## 4. Wettbewerbsstrategie und messbare Ziele
 

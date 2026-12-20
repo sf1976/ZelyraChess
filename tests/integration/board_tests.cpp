@@ -1,3 +1,4 @@
+#include "ui/themes/appearance_dialog.h"
 #include "ui/board/game_window.h"
 #include "ui/board/update_prompt.h"
 #include "ui/i18n/language_controller.h"
@@ -73,6 +74,65 @@ class BoardTests : public QObject {
     Q_OBJECT
 private slots:
 
+    void installsOfficialPackageFromLibrary() {
+        if (!qEnvironmentVariableIsSet("ZELYRACHESS_TEST_LIVE_PACKAGE"))
+            QSKIP("Run the live catalog check separately.");
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto oldData = qgetenv("XDG_DATA_HOME");
+        const auto oldCache = qgetenv("XDG_CACHE_HOME");
+        const auto oldVersion = QCoreApplication::applicationVersion();
+        const auto restore = qScopeGuard([&] {
+            if (oldData.isNull()) qunsetenv("XDG_DATA_HOME");
+            else qputenv("XDG_DATA_HOME", oldData);
+            if (oldCache.isNull()) qunsetenv("XDG_CACHE_HOME");
+            else qputenv("XDG_CACHE_HOME", oldCache);
+            QCoreApplication::setApplicationVersion(oldVersion);
+        });
+        QVERIFY(qputenv("XDG_DATA_HOME", QFile::encodeName(directory.filePath("data"))));
+        QVERIFY(qputenv("XDG_CACHE_HOME", QFile::encodeName(directory.filePath("cache"))));
+        QCoreApplication::setApplicationVersion(QStringLiteral("1.2.0"));
+        QSettings settings(directory.filePath("settings.ini"), QSettings::IniFormat);
+        GameWindow window(&settings, {});
+        auto* library = window.findChild<QAction*>("actionLocalDataLibrary");
+        QVERIFY(library);
+        QTimer timer;
+        QString error;
+        bool confirmed = false;
+        bool displayedDetails = false;
+        connect(&timer, &QTimer::timeout, &window, [&] {
+            auto* active = QApplication::activeModalWidget();
+            if (!active) return;
+            if (auto* signedPackages = active->findChild<QPushButton*>("browseOfficialSignedPackages")) {
+                signedPackages->click();
+            } else if (auto* selection = qobject_cast<QInputDialog*>(active)) {
+                selection->accept();
+            } else if (auto* dialog = qobject_cast<QMessageBox*>(active)) {
+                if (auto* yes = dialog->button(QMessageBox::Yes)) {
+                    displayedDetails = dialog->text().contains("CC0-1.0") && dialog->text().contains("Download size:") &&
+                        dialog->text().contains("database.lichess.org");
+                    confirmed = true;
+                    yes->click();
+                } else {
+                    error = dialog->text();
+                    dialog->accept();
+                }
+            }
+        });
+        timer.start(20);
+        window.show();
+        library->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(!error.isEmpty() ||
+            window.statusBar()->currentMessage() == QStringLiteral("Data package installed."), 120000);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QVERIFY(confirmed && displayedDetails);
+        const auto installed = zelyrachess::packages::installedPackages(std::filesystem::path(
+            (QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/package-store").toStdString()));
+        QVERIFY2(installed, qPrintable(installed.error));
+        QCOMPARE(installed.packages.size(), std::size_t(1));
+        QCOMPARE(installed.packages.front().storedGameCount, quint64(1000));
+    }
+
     void updatesPositionIndexOfSelectedDatabase() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -98,6 +158,123 @@ private slots:
         const auto results = database.searchPosition(options);
         QVERIFY(!results.error);
         QCOMPARE(results.totalMatches, 1);
+    }
+
+    void databaseRegistryDisplaysAndSavesLocalMetadata() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto first = directory.filePath("first.sqlite");
+        const auto second = directory.filePath("second.sqlite");
+        const auto missing = directory.filePath("missing.sqlite");
+        zelyrachess::database::Database db;
+        QVERIFY(!db.open(first.toStdString()));
+        QVERIFY(!db.executeSql("INSERT INTO games(pgn) VALUES ('1. e4 *')"));
+        db.close();
+        QVERIFY(!db.open(second.toStdString()));
+        QVERIFY(!db.executeSql("INSERT INTO games(pgn) VALUES ('1. d4 *'), ('1. c4 *')"));
+        db.close();
+        QSettings settings(directory.filePath("settings.ini"), QSettings::IniFormat);
+        settings.setValue("database/catalog", QStringList{first, second, missing});
+        settings.setValue("database/selectedPath", first);
+        GameWindow window(&settings, {});
+        auto* menu = window.findChild<QAction*>("actionDatabaseRegistry");
+        QVERIFY(menu);
+        QString error;
+        QTimer poll;
+        QElapsedTimer elapsed;
+        elapsed.start();
+        connect(&poll, &QTimer::timeout, &window, [&] {
+            auto* dialog = window.findChild<QDialog*>("databaseRegistry");
+            if (!dialog) return;
+            auto* table = dialog->findChild<QTableWidget*>("databaseRegistryEntries");
+            auto* use = dialog->findChild<QPushButton*>("useRegistryDatabase");
+            if (elapsed.elapsed() > 5000) { error = QStringLiteral("Registry did not load"); dialog->reject(); return; }
+            if (!table || !use || !use->isEnabled()) return;
+            if (table->rowCount() != 3 || table->item(0, 3)->text() != "1" || table->item(1, 3)->text() != "2" ||
+                table->item(2, 1)->text() != "Unavailable" || table->item(1, 5)->text() != "Read/write") {
+                error = QStringLiteral("Registry displayed unexpected metadata");
+                dialog->reject();
+                return;
+            }
+            table->selectRow(1);
+            auto* role = qobject_cast<QComboBox*>(table->cellWidget(1, 6));
+            role->setCurrentIndex(role->findData(QStringLiteral("training")));
+            qobject_cast<QLineEdit*>(table->cellWidget(1, 7))->setText(QStringLiteral("practice"));
+            qobject_cast<QCheckBox*>(table->cellWidget(1, 8))->setChecked(true);
+            use->click();
+        });
+        poll.start(10);
+        menu->trigger();
+        poll.stop();
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        settings.sync();
+        QSettings reopened(settings.fileName(), QSettings::IniFormat);
+        QCOMPARE(reopened.value("database/selectedPath").toString(), second);
+        zelyrachess::ui::DatabaseRegistryDialog dialog(reopened.value("database/catalog").toStringList(), second, {},
+                                                       &reopened, &window);
+        auto* table = dialog.findChild<QTableWidget*>("databaseRegistryEntries");
+        QVERIFY(table);
+        QCOMPARE(table->currentRow(), 1);
+        QCOMPARE(qobject_cast<QComboBox*>(table->cellWidget(1, 6))->currentData().toString(), QStringLiteral("training"));
+        QCOMPARE(qobject_cast<QLineEdit*>(table->cellWidget(1, 7))->text(), QStringLiteral("practice"));
+        QVERIFY(qobject_cast<QCheckBox*>(table->cellWidget(1, 8))->isChecked());
+        QVERIFY(!QFileInfo::exists(missing));
+    }
+
+    void databaseFileOperationsPreserveExistingFiles() {
+        using zelyrachess::ui::DatabaseFileOperation;
+        using zelyrachess::ui::writeNewDatabaseFile;
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto original = directory.filePath("original.sqlite");
+        const auto backup = directory.filePath("backup.sqlite");
+        const auto copy = directory.filePath("copy.sqlite");
+        const auto restored = directory.filePath("restored.sqlite");
+        auto error = writeNewDatabaseFile(DatabaseFileOperation::Create, {}, original);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        zelyrachess::database::Database db;
+        QVERIFY(!db.open(original.toStdString()));
+        QVERIFY(!db.executeSql("INSERT INTO games(pgn) VALUES ('1. e4 *')"));
+        db.close();
+        error = writeNewDatabaseFile(DatabaseFileOperation::Backup, original, backup);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        error = writeNewDatabaseFile(DatabaseFileOperation::Copy, original, copy);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        error = writeNewDatabaseFile(DatabaseFileOperation::Restore, backup, restored);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QVERIFY(!writeNewDatabaseFile(DatabaseFileOperation::Create, {}, original).isEmpty());
+        const auto missing = directory.filePath("missing.sqlite");
+        QVERIFY(!writeNewDatabaseFile(DatabaseFileOperation::Restore, missing, directory.filePath("failed.sqlite")).isEmpty());
+        QVERIFY(!QFileInfo::exists(directory.filePath("failed.sqlite")));
+        for (const auto& path : {original, backup, copy, restored}) {
+            QVERIFY(!db.openReadOnly(path.toStdString()));
+            std::int64_t games = 0;
+            QVERIFY(!db.scalarInt64("SELECT count(*) FROM games", games));
+            QCOMPARE(games, 1);
+            QVERIFY(!db.verifyIntegrity());
+            QVERIFY(!(QFileInfo(path).permissions() & (QFileDevice::ReadGroup | QFileDevice::ReadOther)));
+            db.close();
+        }
+    }
+
+    void reportsMoveCheckAndMateSoundOnlyForPlayedMoves() {
+        using zelyrachess::ui::GameSound;
+        GameWindow window(nullptr, {});
+        std::vector<GameSound> events;
+        window.setGameSoundHandler([&](GameSound sound) { events.push_back(sound); });
+        QVERIFY(window.board()->playMove({13, 21}));
+        QVERIFY(window.board()->playMove({52, 36}));
+        QVERIFY(window.board()->playMove({14, 30}));
+        QVERIFY(window.board()->playMove({59, 31}));
+        QCOMPARE(events, (std::vector{GameSound::Move, GameSound::Move, GameSound::Move, GameSound::Checkmate}));
+        window.findChild<QAction*>("actionUndo")->trigger();
+        QCOMPARE(events.size(), std::size_t(4));
+        const auto check = Position::fromValidatedFen("7k/8/8/8/8/8/8/KQ6 w - - 0 1");
+        QVERIFY(check);
+        window.board()->loadPosition(*check);
+        QCOMPARE(events.size(), std::size_t(4));
+        QVERIFY(window.board()->playMove({1, 57}));
+        QCOMPARE(events.back(), GameSound::Check);
     }
 
     void importsSelectedPgnFromLocalLibrary() {
@@ -140,6 +317,96 @@ private slots:
         QVERIFY(!database.scalarInt64("SELECT count(*) FROM games", count));
         QCOMPARE(count, 1);
         QVERIFY(settings.value("database/selectedPath").toString().endsWith("sample-first-1.sqlite"));
+    }
+
+    void librarySavesCurrentGameAndImportsOwnPgn() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto nativeDialogs = QCoreApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
+        QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+        const auto restoreDialogs = qScopeGuard([nativeDialogs] {
+            QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs, nativeDialogs);
+        });
+        const auto previousDataHome = qgetenv("XDG_DATA_HOME");
+        QVERIFY(qputenv("XDG_DATA_HOME", QFile::encodeName(directory.path())));
+        const auto restoreDataHome = qScopeGuard([&] {
+            if (previousDataHome.isNull()) qunsetenv("XDG_DATA_HOME");
+            else qputenv("XDG_DATA_HOME", previousDataHome);
+        });
+        QSettings settings(directory.filePath("local-games.ini"), QSettings::IniFormat);
+        GameWindow window(&settings, {});
+        auto* library = window.findChild<QAction*>("actionLocalDataLibrary");
+        QVERIFY(library && window.board()->playMove(Move{12, 28}));
+        const auto openAction = [&window, library](const char* name) {
+            QTimer::singleShot(0, &window, [&window, name] {
+                auto* dialog = window.findChild<QDialog*>("localDataLibrary");
+                if (!dialog) return;
+                if (auto* action = dialog->findChild<QAction*>(name)) action->trigger();
+                else dialog->reject();
+            });
+            library->trigger();
+        };
+        openAction("saveCurrentGameFromLibrary");
+        QTRY_VERIFY(window.statusBar()->currentMessage().contains("Current game saved to Own Games."));
+
+        QFile pgn(directory.filePath("mine.pgn"));
+        QVERIFY(pgn.open(QIODevice::WriteOnly));
+        QVERIFY(pgn.write("[Event \"Private event\"]\n\n1. d4 d5 *\n") > 0);
+        pgn.close();
+        QTimer pickPgn;
+        QElapsedTimer pickTimeout;
+        connect(&pickPgn, &QTimer::timeout, &window, [&] {
+            auto* modal = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            if (pickTimeout.elapsed() > 5000) {
+                if (modal) modal->reject();
+                if (auto* file = window.findChild<QFileDialog*>()) file->reject();
+                pickPgn.stop();
+                return;
+            }
+            auto* file = qobject_cast<QFileDialog*>(modal);
+            if (!file) return;
+            file->setDirectory(directory.path());
+            const auto filename = QFileInfo(pgn.fileName()).fileName();
+            file->selectFile(filename);
+            if (auto* name = file->findChild<QLineEdit*>("fileNameEdit")) name->setText(filename);
+            QMetaObject::invokeMethod(file, "accept");
+            if (!file->isVisible()) pickPgn.stop();
+        });
+        pickTimeout.start();
+        pickPgn.start(10);
+        openAction("importOwnPgnFromLibrary");
+        QTRY_VERIFY(window.statusBar()->currentMessage().contains("1 imported, 0 duplicates"));
+        const auto path = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath("own-games.sqlite");
+        zelyrachess::database::Database database;
+        QVERIFY(!database.open(QFile::encodeName(path).toStdString()));
+        const auto repeated = database.importPgnFile(pgn.fileName().toStdString(), {});
+        QVERIFY(!repeated.fatalError);
+        QCOMPARE(repeated.gamesImported, std::size_t(0));
+        QCOMPARE(repeated.duplicates, std::size_t(1));
+        std::int64_t count = 0;
+        QVERIFY(!database.scalarInt64("SELECT count(*) FROM games", count));
+        QCOMPARE(count, 2);
+        zelyrachess::database::PositionSearchOptions position;
+        const auto afterD4 = Position::fromValidatedFen("rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1");
+        QVERIFY(afterD4);
+        position.fen = afterD4->toFen();
+        const auto result = database.searchPosition(position);
+        QVERIFY(!result.error);
+        QCOMPARE(result.totalMatches, 1);
+        settings.sync();
+        QSettings reopened(settings.fileName(), QSettings::IniFormat);
+        QCOMPARE(reopened.value("database/catalog").toStringList().count(path), 1);
+        QCOMPARE(reopened.value("database/selectedPath").toString(), path);
+        GameWindow reopenedWindow(&reopened, {});
+        const auto actions = reopenedWindow.menuBar()->actions();
+        const auto databaseMenu = std::ranges::find_if(actions, [](const auto* action) {
+            return action->text() == QStringLiteral("Database");
+        });
+        QVERIFY(databaseMenu != actions.end());
+        const auto entries = (*databaseMenu)->menu()->actions();
+        QVERIFY(std::ranges::any_of(entries, [&](const auto* entry) {
+            return entry->isChecked() && entry->toolTip() == path;
+        }));
     }
 
     void openingAndEndgameActionsInGerman() {
@@ -3218,7 +3485,7 @@ private slots:
             auto* engineLog = window.findChild<QDockWidget*>("engineOutputDock"); QVERIFY(engineLog);
             QCOMPARE(engineLog->windowTitle(), QString::fromUtf8("Engine-Protokoll"));
             // Verify key new translations are present in the compiled QM catalog.
-            for (const char* qobjKey : {"File", "Exit", "Install data package…", "Browse package catalog…", "Manage installed data packages…", "Reading installed packages…", "Could not read installed packages", "Installed packages", "No data packages are installed.", "Select a package version:", " [active]", "Package version", "Choose an action:", "Activate selected version", "Remove selected version", "Database analysis running", "Wait for database analysis to finish before removing this package.", "Package database is selected", "Select another database before removing this package version.", "Remove package version?", "Remove %1 version %2 from this computer?", "Removing package version…", "Checking package database…", "Package operation failed", "Package version removed.", "Package version activated.", "Package operation warning", "Open package catalog", "Catalog HTTPS address:", "Invalid catalog address", "Catalog URL must use HTTPS and may not include credentials or a fragment.", "Loading package catalog…", "Canceling catalog request…", "Could not load package catalog", "Package catalog", "This catalog contains no packages.", "Select a package to download:", "Publisher: %1\nLicense: %2\nGames: %3\nDownload size: %4 MiB\n\nThe downloaded archive is still untrusted until its publisher signature and source license are verified.", "Download package?", "Package download unavailable", "Could not create the package download cache.", "Downloading %1…", "Canceling package download…", "Package download failed", "Downloaded package size changed before installation.", "Downloaded %1 of %2 MiB", "Trust package publisher key…", "Revoke package publisher key…", "Trust package publisher key", "Confirm publisher fingerprint", "Publisher key storage unavailable", "Package storage unavailable", "Verifying package…", "Extracting package files…", "Importing games: %1 of %2", "Finalizing package installation…", "Game", "New game", "New Chess960 game…", "New Chess960 game", "Scharnagl position (0–959):", "Undo", "Redo", "Claim draw", "Offer draw", "Resign", "Play against engine…", "Time control…", "Playing strength…", "Pondering", "View", "Help", "About ZelyraChess", "Version %1 (GPL-3.0-or-later)", "Share game…", "Share game", "The complete current game, including its moves and variations, will be uploaded to the ZelyraChess PGN viewer.", "Anyone who has the generated link will be able to view the PGN. Only the PGN is sent; no account details or other game data are included. Continue?", "Upload PGN", "Could not share game", "The current game could not be exported as PGN: %1", "PGN is too large", "The PGN sharing request exceeds the 32 KiB limit. No data was uploaded.", "Game shared", "Your game is available at this public link:", "Copy link", "Open in browser", "Share link copied to clipboard.", "Could not open link", "The link was created, but no browser could be opened.", "The PGN viewer could not be reached. Check your internet connection and try again.", "The server response was unexpectedly large. No share link was accepted.", "The PGN viewer rejected this game (HTTP 422). Check that the game can be represented as valid PGN.", "The PGN viewer is temporarily rate limiting requests (HTTP 429). Please wait and try again.", "The PGN viewer returned an HTTP error (%1). Please try again later.", "The PGN viewer returned an invalid response or an unsafe link. No link was opened.",
+            for (const char* qobjKey : {"File", "Exit", "Install data package…", "Browse package catalog…", "Manage installed data packages…", "Reading installed packages…", "Could not read installed packages", "Installed packages", "No data packages are installed.", "Select a package version:", " [active]", "Package version", "Choose an action:", "Activate selected version", "Remove selected version", "Database analysis running", "Wait for database analysis to finish before removing this package.", "Package database is selected", "Select another database before removing this package version.", "Remove package version?", "Remove %1 version %2 from this computer?", "Removing package version…", "Checking package database…", "Package operation failed", "Package version removed.", "Package version activated.", "Package operation warning", "Open package catalog", "Catalog HTTPS address:", "Invalid catalog address", "Catalog URL must use HTTPS and may not include credentials or a fragment.", "Loading package catalog…", "Canceling catalog request…", "Could not load package catalog", "Package catalog", "This catalog contains no packages.", "Select a package to download:", "Publisher: %1\nLicense: %2\nGames: %3\nDownload size: %4\n\nThe package signature and source license will be checked before installation.", "\n\nInstallation needs %1 for extracted files and additional space for the game database.", "\n\nSource: %1", "This package requires ZelyraChess %1 or later.", "Download package?", "Package download unavailable", "Could not create the package download cache.", "Downloading %1…", "Canceling package download…", "Package download failed", "Downloaded package size changed before installation.", "Downloaded %1 of %2 MiB", "Trust package publisher key…", "Revoke package publisher key…", "Trust package publisher key", "Confirm publisher fingerprint", "Publisher key storage unavailable", "Package storage unavailable", "Verifying package…", "Extracting package files…", "Importing games: %1 of %2", "Finalizing package installation…", "Game", "New game", "New Chess960 game…", "New Chess960 game", "Scharnagl position (0–959):", "Undo", "Redo", "Claim draw", "Offer draw", "Resign", "Play against engine…", "Time control…", "Playing strength…", "Pondering", "View", "Help", "About ZelyraChess", "Version %1 (GPL-3.0-or-later)", "Share game…", "Share game", "The complete current game, including its moves and variations, will be uploaded to the ZelyraChess PGN viewer.", "Anyone who has the generated link will be able to view the PGN. Only the PGN is sent; no account details or other game data are included. Continue?", "Upload PGN", "Could not share game", "The current game could not be exported as PGN: %1", "PGN is too large", "The PGN sharing request exceeds the 32 KiB limit. No data was uploaded.", "Game shared", "Your game is available at this public link:", "Copy link", "Open in browser", "Share link copied to clipboard.", "Could not open link", "The link was created, but no browser could be opened.", "The PGN viewer could not be reached. Check your internet connection and try again.", "The server response was unexpectedly large. No share link was accepted.", "The PGN viewer rejected this game (HTTP 422). Check that the game can be represented as valid PGN.", "The PGN viewer is temporarily rate limiting requests (HTTP 429). Please wait and try again.", "The PGN viewer returned an HTTP error (%1). Please try again later.", "The PGN viewer returned an invalid response or an unsafe link. No link was opened.",
                                         "Analysis engine and lines", "Evaluation", "Add analysis engine…", "Remove engine", "Analyze with engines", "Analyze full game", "Stop analyses", "Lines ", "Starting", "Connecting", "Configuring", "Ready", "Stopping", "Failed", "Add analysis engine", "Choose an engine profile:", "Analysis engine name", "The maximum of eight analysis engines has been reached.", "This engine profile is invalid or already added.", "Could not construct the position for multi-engine analysis.", "Could not start multi-engine analysis.", "Wait until every analysis engine is ready.", "Could not read the complete game tree.", "The game tree contains an invalid path.", "Could not reconstruct a legal game-tree line.", "Analysis stopped because a position was invalid.", "The analysis engine rejected a full-game analysis request.", "The game changed during full-game analysis.", "Analyzing position %1 of %2…", "Best", "Good", "Inaccuracy", "Mistake", "Blunder", "Full-game analysis", "Move quality uses expected-score loss (centipawns mapped by a logistic curve, or engine WDL when available). Thresholds are heuristic.", "Ply", "Move", "Quality / expected-score loss", "No score", "%1 (%2%)", "Full-game analysis complete.", "Full-game analysis cancelled.", "Analysis engine %1: %2", "PV %1", "Double-click to add this line to the game tree.",
                                         "Flip board", "Dual view", "White view", "Black view",
                                         "Dual view — show both player perspectives",
@@ -3361,6 +3628,110 @@ private slots:
         QVERIFY(install->isVisible());
         QVERIFY(releaseNotes->verticalScrollBar()->maximum() > 0);
     }
+    void boardProfilesPersistAndApplyToOpenViews() {
+        using namespace zelyrachess::ui;
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("appearance.ini"), QSettings::IniFormat);
+        settings.setValue("appearance/dark_board_v1", true);
+        ThemeController theme(*qApp, settings);
+        const auto resetTheme = qScopeGuard([&theme] { theme.apply(ThemeController::Theme::System); });
+        const BoardAppearance opening{PieceSet::Burnett, QColor("#e6ebe7"), QColor("#386747")};
+        const BoardAppearance dual{PieceSet::Merida, QColor("#f0eee3"), QColor("#6381a1")};
+        const BoardAppearance training{PieceSet::Merida, QColor("#faf1cc"), QColor("#947142")};
+        const BoardAppearance editor{PieceSet::Burnett, QColor("#e6ebe7"), QColor("#386747")};
+        writeBoardAppearance(settings, BoardProfile::Opening, opening);
+        writeBoardAppearance(settings, BoardProfile::Dual, dual);
+        writeBoardAppearance(settings, BoardProfile::Training, training);
+        writeBoardAppearance(settings, BoardProfile::Editor, editor);
+        GameWindow window(&settings, {});
+        QVERIFY(window.board()->isDark());
+        window.findChild<QAction*>("actionOpeningAdvisor")->trigger();
+        window.findChild<QAction*>("actionTrainingStudio")->trigger();
+        const auto* openingBoard = static_cast<Board*>(window.findChild<QWidget*>("openingAdvisorBoard"));
+        const auto* trainingBoard = static_cast<Board*>(window.findChild<QWidget*>("trainingBoard"));
+        QVERIFY(openingBoard && trainingBoard);
+        QVERIFY(openingBoard->boardAppearance() == opening);
+        QVERIFY(trainingBoard->boardAppearance() == training);
+        for (const auto set : {PieceSet::ZelyraChess, PieceSet::Burnett, PieceSet::Merida})
+            for (const char piece : std::string_view("KQRBNPkqrbnp"))
+                QVERIFY(QSvgRenderer(pieceResource(set, piece)).isValid());
+
+        AppearanceDialog dialog(settings, theme, &window, true);
+        auto* profile = dialog.findChild<QComboBox*>("boardProfileChoice");
+        auto* pieces = dialog.findChild<QComboBox*>("boardPieceSetChoice");
+        auto* choices = dialog.findChild<QDialogButtonBox*>();
+        auto* themes = dialog.findChild<QComboBox*>("applicationThemeChoice");
+        auto* sounds = dialog.findChild<QCheckBox*>("gameSoundsChoice");
+        auto* reset = dialog.findChild<QPushButton*>("resetBoardAppearance");
+        auto* preview = static_cast<Board*>(dialog.findChild<QWidget*>("appearanceBoardPreview"));
+        QVERIFY(profile && pieces && choices && themes && sounds && reset && preview);
+        QVERIFY(!sounds->isChecked());
+        QCOMPARE(profile->count(), static_cast<int>(boardProfiles.size()));
+        profile->setCurrentIndex(static_cast<int>(BoardProfile::Training));
+        QVERIFY(preview->boardAppearance() == training);
+        pieces->setCurrentIndex(pieces->findData(static_cast<int>(PieceSet::Burnett)));
+        QVERIFY(preview->boardAppearance().pieces == PieceSet::Burnett);
+        QCOMPARE(preview->boardAppearance().darkSquare(), training.darkSquare());
+        profile->setCurrentIndex(static_cast<int>(BoardProfile::Game));
+        QVERIFY(preview->isDark());
+        pieces->setCurrentIndex(pieces->findData(static_cast<int>(PieceSet::Merida)));
+        themes->setCurrentIndex(static_cast<int>(ThemeController::Theme::Dark));
+        sounds->setChecked(true);
+        choices->button(QDialogButtonBox::Save)->click();
+        QCOMPARE(dialog.result(), static_cast<int>(QDialog::Accepted));
+        window.reloadBoardAppearance();
+        QVERIFY(window.board()->boardAppearance().pieces == PieceSet::Merida);
+        QVERIFY(trainingBoard->boardAppearance().pieces == PieceSet::Burnett);
+        QCOMPARE(trainingBoard->boardAppearance().darkSquare(), training.darkSquare());
+        QVERIFY(openingBoard->boardAppearance() == opening);
+        QVERIFY(theme.theme() == ThemeController::Theme::Dark);
+        QVERIFY(qApp->palette().color(QPalette::Window).lightness() < 128);
+        QVERIFY(window.palette().color(QPalette::Window).lightness() < 128);
+        QVERIFY(trainingBoard->window()->palette().color(QPalette::Window).lightness() < 128);
+
+        auto* editPosition = window.findChild<QAction*>("actionEditPosition");
+        QVERIFY(editPosition);
+        bool editorUsesProfile = false;
+        QTimer::singleShot(0, &window, [&] {
+            auto* active = window.findChild<QDialog*>("positionEditorDialog");
+            if (!active) return;
+            auto* square = active->findChild<QToolButton*>("positionSquare_a1");
+            auto* king = active->findChild<QToolButton*>("positionPiece_K");
+            editorUsesProfile = square && square->styleSheet().contains(editor.darkSquare().name()) && king &&
+                king->icon().pixmap(32, 32).toImage() == QIcon(pieceResource(editor.pieces, 'K')).pixmap(32, 32).toImage();
+            active->reject();
+        });
+        editPosition->trigger();
+        QVERIFY(editorUsesProfile);
+
+        AppearanceDialog resetDialog(settings, theme, &window);
+        auto* resetProfile = resetDialog.findChild<QComboBox*>("boardProfileChoice");
+        auto* resetBoard = resetDialog.findChild<QPushButton*>("resetBoardAppearance");
+        auto* resetChoices = resetDialog.findChild<QDialogButtonBox*>();
+        QVERIFY(resetProfile && resetBoard && resetChoices);
+        resetProfile->setCurrentIndex(static_cast<int>(BoardProfile::Editor));
+        resetBoard->click();
+        resetChoices->button(QDialogButtonBox::Save)->click();
+
+        auto* dualView = window.findChild<QAction*>("actionDualView");
+        QVERIFY(dualView);
+        dualView->trigger();
+        const auto* second = static_cast<Board*>(window.findChild<QWidget*>("dualViewBlackBoard"));
+        QVERIFY(second);
+        QVERIFY(second->boardAppearance() == dual);
+        QVERIFY(window.board()->boardAppearance() == dual);
+        dualView->trigger();
+        QVERIFY(window.board()->isDark());
+
+        settings.sync();
+        QSettings reopened(settings.fileName(), QSettings::IniFormat);
+        QVERIFY(reopened.value("game/sounds_v1").toBool());
+        QVERIFY(readBoardAppearance(&reopened, BoardProfile::Opening) == opening);
+        QVERIFY(readBoardAppearance(&reopened, BoardProfile::Training).pieces == PieceSet::Burnett);
+        QVERIFY(readBoardAppearance(&reopened, BoardProfile::Editor) == BoardAppearance{});
+    }
+
     void darkBoardPersistenceAndKeyboard() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());

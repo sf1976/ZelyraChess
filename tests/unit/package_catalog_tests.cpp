@@ -1,5 +1,7 @@
 #include "packages/package_catalog.h"
+#include "packages/package_trust_store.h"
 
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -32,6 +34,34 @@ private:
             {QStringLiteral("packages"), packages}}).toJson(QJsonDocument::Compact);
     }
 private slots:
+    void authenticatesOfficialCatalogWithBuiltInKey() {
+        QFile documentFile(QStringLiteral(ZELYRACHESS_PACKAGE_FIXTURES "/official-catalog.json"));
+        QFile signatureFile(QStringLiteral(ZELYRACHESS_PACKAGE_FIXTURES "/official-catalog.sig"));
+        QVERIFY(documentFile.open(QIODevice::ReadOnly));
+        QVERIFY(signatureFile.open(QIODevice::ReadOnly));
+        const auto data = documentFile.readAll();
+        const auto signature = signatureFile.readAll();
+        const auto result = parseOfficialPackageCatalog(data, signature);
+        QVERIFY2(result, qPrintable(result.error));
+        QCOMPARE(result.catalog->packages.size(), std::size_t(1));
+        const auto& item = result.catalog->packages.front();
+        QCOMPARE(item.gameCount, quint64(1000));
+        QCOMPARE(item.contentType, QStringLiteral("pgn-games"));
+        QCOMPARE(item.licenseSpdx, QStringLiteral("CC0-1.0"));
+        QCOMPARE(item.manifestSignature.size(), 64);
+        QVERIFY(item.uncompressedSize > 0);
+        QFile publisherKey(QFINDTESTDATA("../../config/zelyrachess-official-publisher.zkey"));
+        QVERIFY(publisherKey.open(QIODevice::ReadOnly));
+        const auto key = QJsonDocument::fromJson(publisherKey.readAll()).object();
+        QCOMPARE(officialPackageKeys().value(key.value(QStringLiteral("keyId")).toString()),
+                 QByteArray::fromBase64(key.value(QStringLiteral("publicKey")).toString().toLatin1()));
+        QVERIFY(!parseOfficialPackageCatalog(data, {}));
+        QVERIFY(!parseOfficialPackageCatalog(data + '\n', signature));
+        auto wrongSignature = signature;
+        wrongSignature[0] = wrongSignature.at(0) == 'A' ? 'B' : 'A';
+        QVERIFY(!parseOfficialPackageCatalog(data, wrongSignature));
+    }
+
     void parsesValidCatalog() {
         const auto result = parsePackageCatalog(document());
         QVERIFY2(result, qPrintable(result.error));

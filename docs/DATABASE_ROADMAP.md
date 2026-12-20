@@ -1,5 +1,47 @@
 # Datenbank- und Paketroadmap
 
+## Ausbau 1.3–3.0: Database Studio
+
+Dieser Abschnitt konkretisiert die Datenbankziele aus `ROADMAP.md` und ersetzt weder den verifizierten Implementierungsstatus noch bestehende Release-Gates. Die verifizierte Vergleichsbasis ist `../COMPETITIVE_MATRIX.md`.
+
+### Architekturgrenzen
+
+- SQLite bleibt Standard für lokale Offline-Datenbanken. SQL-Schemata, Indizes und jede Änderung daran sind versionierte, nachvollziehbare SQL-Dateien. Keine ORM-Migrationen.
+- Fachliche Abfragen gehen über typisierte Repository-/Query-Schnittstellen. Suchbedingungen werden als AST/Parameter modelliert und mit gebundenen SQL-Parametern ausgeführt.
+- Gemeinsame C++-Schachkernfunktionen erzeugen kanonische Positionen/Materialsignaturen. Hashes dienen der Kandidatenreduktion. Treffer werden bei Kollisionsrisiko gegen die kanonische Stellung geprüft.
+- Ein Schreibpfad pro Datenbank, begrenzte parallele Leser, explizite Transaktionen. Import, Indexierung und Analyse sind abbrechbare Jobs außerhalb des GUI-Threads.
+- Analyse und automatisch erzeugte Kommentare bleiben Provenienzdatensätze neben der Partie. Fremd-PGN und Nutzerkommentare werden nicht unbemerkt überschrieben.
+- Datenbankaktionen, die Daten verwerfen oder neu ordnen, zeigen Vorschau, Ziel und Sicherungsstatus. Zusammenführung/Korrektur verwendet Protokoll oder erzeugt eine getrennte Ausgabe.
+
+### Geplante Teilversionen und Abhängigkeiten
+
+| Stufe | Ergebnis | Abhängigkeit / Abnahme |
+|---|---|---|
+| 1.3.0–1.3.2 | Mehrdatenbankbrowser, sichere Lifecycle-Aktionen, Streaming-PGN | bestehende Repository-/Schema-Grundlage; Upgrade, Backup/Restore, Importfehler und Abbruch prüfen |
+| 1.3.3–1.3.6 | Header-/Positions-/Material-/Zugfolgensuche, gespeicherte Filter, Ergebnisexport | Indexsemantik dokumentieren; Treffer gegen PGN-Referenzfixtures vergleichen |
+| 1.3.7–1.3.9 | Vergleichsvorschau, Herkunft/Lizenz, optionale Onlineimports | zunächst keine stille Merge-Aktion; aktuelle API-/Rechteprüfung separat |
+| 1.4.x | Partie-/Variantenvergleich, Analyseprovenienz, Eröffnungsstatistik | Editor-/Variantenmodell und Analyse-Cache; Nutzertext getrennt von Enginebefund |
+| 1.6.x | persistente Batchanalyse und Analysejobs | Ressourcenmanager, Engineprovenienz, idempotenter Wiederanlauf |
+| 2.0.x | verbindliche Scid-vs.-PC-Kernworkflows und Vergleichsgates | konkrete Builds, identische Fixtures, dokumentierte Bediensequenzen |
+| 2.1.x | große Positions-/Struktur-/Mustersuche | signierte Indizes als Kandidatenfilter, exakte Verifikation, dokumentierte Heuristik |
+| 2.2.x | Identitäten, Dubletten, Reparatur und Datenpflege | Korrekturvorschau, Quellenbewahrung, reversible Transaktion/Backup |
+| 2.3–2.5 | Spieler-/Gegneranalyse und Berichte | explizite Datenbasis, Stichprobe, Aktualität und Unsicherheit |
+| 2.9–3.0 | Austausch, Audit und Plattformintegration | stabile Schemas, Fremdprogramm-Fixtures, vollständige Release-Gates |
+
+### Index- und Formatentscheidungen, die offen bleiben
+
+- FTS5 nur als optionale/erkannte SQLite-Fähigkeit einsetzen, falls Buildmatrix und Benchmark den Nutzen belegen. Ohne FTS5 muss eine dokumentierte, getestete Fallbacksuche funktionieren.
+- R-Tree nur einsetzen, wenn ein konkreter räumlicher Datenfall existiert. Für Schachpositionen ist dies derzeit keine begründete Standardwahl.
+- Position-/Material-/Bauernstrukturindizes müssen mit Versions-ID, Hashdefinition, Seitenrecht/Zugrecht und Regelvariantengrenzen dokumentiert werden. Indexe sind jederzeit reproduzierbar neu aufbaubar.
+- DuckDB und Parquet bleiben optionale Analyse-/Austauschkandidaten. Sie ersetzen SQLite nicht ohne Messung derselben Query-Suite, Importpipeline, Speichergrenzen, Integritäts- und Upgradefälle.
+- Scid/Scid-vs.-PC, Scid5 und Polyglot erhalten keine Kompatibilitätszusage, bevor Formatversion, Implementierungsrechte, Fixture-Sammlung und Roundtrip-Verhalten geprüft sind. Proprietäre ChessBase-Formate bleiben offen bis technische und rechtliche Machbarkeit belegt sind.
+
+### Benchmark- und Release-Gates
+
+Benchmarkdatensätze mit 100k, 1M und 10M Partien müssen vor 2.0 reproduzierbar sein. 50M/100M sind Skalierungsziele für spätere Prüfpunkte, kein derzeitiger Leistungsnachweis. Jeder Lauf hält CPU, RAM, Datenträger, Betriebssystem, Buildtyp, Cachezustand, Datenhash, Queryparameter, Wiederholungen und Median/p95 fest. Gemessen werden Import, Export, DB-Open, Header-/Position-/Material-/Patternsuche, Tree, Merge, Indexpflege, Batchanalyse, RSS und Dateigröße. Kalt- und Warmcache werden getrennt ausgewiesen.
+
+Kein allgemeines Zeitlimit wird vor Messungen auf Referenzhardware versprochen. Ein Release-Gate erhält ein Ziel erst nach Baseline, Messstreuung und festgelegtem Workload. Für destruktive Operationen zählen außerdem Abbruchkonsistenz, Backup-Integrität, Upgradepfad und Wiederherstellung.
+
 Diese Roadmap ergänzt `ROADMAP.md`; sie ersetzt keine dortigen Release-Gates. ZelyraChess 0.6.5 ist veröffentlicht. Der Release enthält den Paketmanager-Grundstock, aber keinen offiziellen Katalog und keine Erstanbieter-Datensätze; Issue #5 bleibt dafür offen. Explorative Datenbankbenchmarks bleiben dokumentiert; formale Hardware- und Performancekontrollen sind auf den Post-3.0-Abschnitt in `ROADMAP.md` verschoben.
 
 ## Phase A – Database Studio, 0.6.x

@@ -9,8 +9,11 @@ if(NOT result EQUAL 0)
 endif()
 foreach(file "${INSTALL_BINDIR}/zelyrachess" "${INSTALL_DATADIR}/applications/zelyrachess.desktop"
     "${INSTALL_DATADIR}/icons/hicolor/scalable/apps/zelyrachess.svg" "${INSTALL_DATADIR}/zelyrachess/translations/zelyrachess_de.qm"
+    "${INSTALL_DATADIR}/metainfo/eu.zelyra.ZelyraChess.metainfo.xml"
+    "${INSTALL_DATADIR}/doc/zelyrachess/copyright"
     "${INSTALL_DATADIR}/licenses/zelyrachess/LICENSE" "${INSTALL_DATADIR}/licenses/zelyrachess/THIRD_PARTY_LICENSES.md"
     "${INSTALL_DATADIR}/licenses/zelyrachess/COPYING.txt"
+    "${INSTALL_DATADIR}/licenses/zelyrachess/COPYING-GPL-2.0.txt"
     "${INSTALL_DATADIR}/zelyrachess/openings/lichess/manifest.json"
     "${INSTALL_DATADIR}/zelyrachess/openings/default.bin"
     "${INSTALL_DATADIR}/zelyrachess/openings/default-book-manifest.json"
@@ -20,6 +23,7 @@ foreach(file "${INSTALL_BINDIR}/zelyrachess" "${INSTALL_DATADIR}/applications/ze
     "${INSTALL_DATADIR}/zelyrachess/packages/data-sources.json"
     "${INSTALL_DATADIR}/zelyrachess/packages/package-manifest-v1.schema.json"
     "${INSTALL_DATADIR}/zelyrachess/packages/package-publisher-key-v1.schema.json"
+    "${INSTALL_DATADIR}/zelyrachess/packages/zelyrachess-official-publisher.zkey"
     "${INSTALL_DATADIR}/zelyrachess/packages/package-catalog-v1.schema.json")
   if(NOT EXISTS "${prefix}/${file}")
     message(FATAL_ERROR "Missing installed file: ${file}")

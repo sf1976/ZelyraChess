@@ -3,10 +3,13 @@
 
 #include "ui/board/board.h"
 #include "core/game/game_preset.h"
+#include "core/notation/epd.h"
 
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateTime>
+#include <QFile>
+#include <QFileInfo>
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QFutureWatcher>
@@ -24,6 +27,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <utility>
 
 namespace zelyrachess::ui {
 using namespace training;
@@ -87,7 +91,9 @@ TrainingDialog::TrainingDialog(QVector<engine::EngineProfile> engines, std::opti
     auto* content = new QHBoxLayout;
     board_ = new Board(this);
     board_->setObjectName("trainingBoard");
-    board_->dark(dark);
+    auto appearance = board_->boardAppearance();
+    appearance.shaded = dark;
+    board_->setBoardAppearance(appearance);
     board_->setGameChangedHandler([this](bool) { boardChanged(); });
     auto* controls = new QWidget(this);
     auto* controlsLayout = new QVBoxLayout(controls);
@@ -129,6 +135,8 @@ TrainingDialog::TrainingDialog(QVector<engine::EngineProfile> engines, std::opti
     reviews->start(60'000);
     run(tr("Loading local training profile…"), [path = profilePath_](const auto&) { return loadProfile(path); },
         [this](const auto& result) {
+            loadingProfile_ = false;
+            const auto pending = std::exchange(pendingEpd_, {});
             if (!result) { showStatus(tr("Could not load training profile. %1").arg(explanation(result.error()))); return; }
             profile_ = *result;
             if (!profile_->revision) profile_->name = tr("Local player");
@@ -137,6 +145,7 @@ TrainingDialog::TrainingDialog(QVector<engine::EngineProfile> engines, std::opti
             seconds_->setValue(static_cast<int>(profile_->targetSeconds));
             refresh();
             showStatus(tr("Choose an exercise or start an engine practice game."));
+            if (!pending.isEmpty()) importEpd(pending);
         });
 }
 
@@ -153,6 +162,10 @@ void TrainingDialog::reject() {
     }
     if (stop_) stop_->store(true);
     QDialog::reject();
+}
+
+void TrainingDialog::setBoardAppearance(const BoardAppearance& appearance) {
+    board_->setBoardAppearance(appearance);
 }
 
 void TrainingDialog::setCurrentMove(std::optional<PlayedMove> move) {
@@ -535,6 +548,42 @@ void TrainingDialog::hint() {
 std::optional<engine::EngineProfile> TrainingDialog::selectedEngine() const {
     const auto index = engine_->currentIndex();
     return index >= 0 && index < engines_.size() ? std::optional(engines_[index]) : std::nullopt;
+}
+
+void TrainingDialog::importEpd(const QString& path) {
+    if (loadingProfile_) {
+        pendingEpd_ = path;
+        return;
+    }
+    if (!profile_ || busy_ || unsaved_) {
+        showStatus(tr("Finish the current training operation before importing positions."));
+        return;
+    }
+    run(tr("Reading EPD positions…"), [path](const auto& stop) -> std::expected<std::vector<Exercise>, QString> {
+        QFile file(path);
+        if (!QFileInfo(file).isFile() || !file.open(QIODevice::ReadOnly))
+            return std::unexpected(tr("The EPD file could not be opened."));
+        const auto data = file.read(static_cast<qint64>(notation::epdMaxBytes + 1));
+        if (file.error() != QFileDevice::NoError) return std::unexpected(file.errorString());
+        auto records = notation::parseEpd(data.toStdString());
+        if (!records) return std::unexpected(tr("The EPD file contains an invalid entry (line %1).").arg(records.error().line));
+        std::vector<Exercise> result;
+        for (auto& record : *records) {
+            if (stop.load()) break;
+            if (record.bestMoves.empty()) continue;
+            const auto title = QString::fromStdString(record.id.value_or("")).trimmed();
+            const auto phase = classifyPhase(record.position);
+            Exercise exercise{{}, Topic::Tactics, phase, 2, std::move(record.position),
+                              std::move(record.bestMoves), 0,
+                              (title.isEmpty() ? label("Tactics") : title).toStdString(),
+                              QFileInfo(path).fileName().toStdString()};
+            if (validExercise(exercise)) result.push_back(std::move(exercise));
+        }
+        return result;
+    }, [this](const auto& result) {
+        if (result) addExercises(*result);
+        else showStatus(result.error());
+    });
 }
 
 void TrainingDialog::importPgn(bool review) {

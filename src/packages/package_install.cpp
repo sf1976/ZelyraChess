@@ -71,6 +71,8 @@ PackageInstallReport installPgnPackageToStaging(
 
     if (cancelled()) return failAndCleanup(result.error.isEmpty()
         ? QStringLiteral("package installation cancelled") : result.error);
+    if (options.catalogEntry && !matchesCatalogManifest(*options.catalogEntry, *extraction.manifest))
+        return failAndCleanup(QStringLiteral("the verified package does not match the catalog entry"));
     if (extraction.manifest->contentType != QStringLiteral("pgn-games"))
         return failAndCleanup(QStringLiteral("only standard PGN game packages can be installed in this release"));
 

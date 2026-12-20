@@ -57,7 +57,7 @@ struct Candidate {
     analysis::Evaluation evaluation;
 };
 
-[[nodiscard]] Phase classifyPhase(const chess::Position& position, unsigned ply);
+[[nodiscard]] Phase classifyPhase(const chess::Position& position, std::optional<unsigned> ply = std::nullopt);
 [[nodiscard]] bool validExercise(const Exercise& exercise);
 [[nodiscard]] std::vector<chess::Move> matingMoves(const chess::Position& position, unsigned moves);
 [[nodiscard]] std::optional<chess::Move> mateDefense(const chess::Position& position, unsigned movesLeft);

@@ -12,6 +12,7 @@ struct TrustedPackageKeys final {
     [[nodiscard]] explicit operator bool() const noexcept { return error.isEmpty(); }
 };
 
+[[nodiscard]] QHash<QString, QByteArray> officialPackageKeys();
 [[nodiscard]] QString packageKeyFingerprint(const QByteArray& rawEd25519PublicKey);
 [[nodiscard]] TrustedPackageKeys loadTrustedPackageKeys(const QString& registryPath);
 

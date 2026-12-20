@@ -1,3 +1,4 @@
+#include "official_publisher_config.h"
 #include "packages/package_trust_store.h"
 
 #include <QCryptographicHash>
@@ -160,6 +161,11 @@ TrustedPackageKeys modifyStore(const QString& path, const QString& keyId,
 }
 
 } // namespace
+
+QHash<QString, QByteArray> officialPackageKeys() {
+    return {{QStringLiteral(ZELYRACHESS_OFFICIAL_PACKAGE_KEY_ID),
+             QByteArray::fromBase64(QByteArrayLiteral(ZELYRACHESS_OFFICIAL_PACKAGE_PUBLIC_KEY))}};
+}
 
 QString packageKeyFingerprint(const QByteArray& rawEd25519PublicKey) {
     if (rawEd25519PublicKey.size() != 32) return {};

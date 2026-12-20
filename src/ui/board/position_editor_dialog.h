@@ -2,6 +2,7 @@
 
 #include "core/chess/position.h"
 #include "ui/widgets/dialog_window.h"
+#include "ui/themes/board_appearance.h"
 
 #include <QComboBox>
 #include <QDialog>
@@ -26,8 +27,9 @@
 
 class PositionEditorDialog final : public QDialog {
 public:
-    explicit PositionEditorDialog(const QString& initialFen, bool chess960, QWidget* parent = nullptr)
-        : QDialog(parent), chess960_(chess960) {
+    explicit PositionEditorDialog(const QString& initialFen, bool chess960, QWidget* parent = nullptr,
+                                  zelyrachess::ui::BoardAppearance appearance = {})
+        : QDialog(parent), appearance_(std::move(appearance)), chess960_(chess960) {
         zelyrachess::ui::enableDialogMaximizing(*this);
         setObjectName(QStringLiteral("positionEditorDialog"));
         setWindowTitle(tr("Edit position"));
@@ -56,9 +58,8 @@ public:
                 cell->setMinimumSize(48, 48);
                 cell->setIconSize(QSize(40, 40));
                 cell->setProperty("square", square);
-                cell->setStyleSheet(((file + rank) % 2 == 0)
-                    ? QStringLiteral("QToolButton { background:#e8dfc7; border:0; }")
-                    : QStringLiteral("QToolButton { background:#72916f; border:0; }"));
+                const auto color = (file + rank) % 2 ? appearance_.lightSquare() : appearance_.darkSquare();
+                cell->setStyleSheet(QStringLiteral("QToolButton { background: %1; border: 0; }").arg(color.name()));
                 QObject::connect(cell, &QToolButton::clicked, this, [this, square] { placeAt(square); });
                 squares_[static_cast<std::size_t>(square)] = cell;
                 boardLayout->addWidget(cell, visualRank, file);
@@ -86,11 +87,7 @@ public:
             button->setObjectName(QStringLiteral("positionPiece_%1").arg(QChar::fromLatin1(piece)));
             button->setAccessibleName(name);
             button->setToolTip(name);
-            const auto upper = static_cast<char>(std::toupper(static_cast<unsigned char>(piece)));
-            const QString iconPath = QStringLiteral(":/zelyrachess/pieces/%1%2.svg")
-                .arg(QChar::fromLatin1(std::isupper(static_cast<unsigned char>(piece)) ? 'w' : 'b'))
-                .arg(QChar::fromLatin1(upper));
-            button->setIcon(QIcon(iconPath));
+            button->setIcon(QIcon(zelyrachess::ui::pieceResource(appearance_.pieces, piece)));
             button->setIconSize(QSize(32, 32));
             button->setMinimumSize(42, 40);
             pieceButtons_[i] = button;
@@ -221,9 +218,7 @@ private:
             const char piece = board_[i];
             const auto icon = (piece == ' ' || piece == '\0')
                 ? QIcon{}
-                : QIcon(QStringLiteral(":/zelyrachess/pieces/%1%2.svg")
-                    .arg(QChar::fromLatin1(std::isupper(static_cast<unsigned char>(piece)) ? 'w' : 'b'))
-                    .arg(QChar::fromLatin1(static_cast<char>(std::toupper(static_cast<unsigned char>(piece))))));
+                : QIcon(zelyrachess::ui::pieceResource(appearance_.pieces, piece));
             squares_[i]->setIcon(icon);
             squares_[i]->setAccessibleDescription((piece == ' ' || piece == '\0') ? tr("Empty") : pieceName(piece));
         }
@@ -289,6 +284,7 @@ private:
         else validateFen();
     }
 
+    zelyrachess::ui::BoardAppearance appearance_;
     bool chess960_ = false;
     char selectedPiece_ = 'P';
     std::array<char, 64> board_{};

@@ -30,6 +30,9 @@ public:
     [[nodiscard]] std::optional<Position> played(Move move) const;
 private:
     [[nodiscard]] bool attacked(int square, char bySide) const;
+    [[nodiscard]] bool hasEnPassantTarget(int file, int rank, int pawnRank) const;
+    [[nodiscard]] std::string fenWithoutCounters(std::string_view enPassant) const;
+    [[nodiscard]] std::vector<Move> legalMoves(int firstSquare, int endSquare) const;
     [[nodiscard]] Position applyUnchecked(Move move) const;
     std::array<char, 64> squares_{};
     char side_ = 'w';

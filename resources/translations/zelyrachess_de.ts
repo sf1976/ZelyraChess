@@ -2,6 +2,28 @@
 <TS version="2.1" language="de_DE" sourcelanguage="en">
   <context>
     <name>QObject</name>
+    <message><source>Database registry…</source><translation>Datenbankregister…</translation></message>
+    <message><source>Database files</source><translation>Datenbankdateien</translation></message>
+    <message><source>New database…</source><translation>Neue Datenbank…</translation></message>
+    <message><source>Copy selected database…</source><translation>Ausgewählte Datenbank kopieren…</translation></message>
+    <message><source>Back up selected database…</source><translation>Ausgewählte Datenbank sichern…</translation></message>
+    <message><source>Restore backup to a new file…</source><translation>Sicherung in neuer Datei wiederherstellen…</translation></message>
+    <message><source>Choose a database backup</source><translation>Datenbanksicherung auswählen</translation></message>
+    <message><source>Choose a new database file</source><translation>Neue Datenbankdatei auswählen</translation></message>
+    <message><source>The destination must be a new database file.</source><translation>Das Ziel muss eine neue Datenbankdatei sein.</translation></message>
+    <message><source>Create database file?</source><translation>Datenbankdatei erstellen?</translation></message>
+    <message><source>Create an empty database at %1?</source><translation>Leere Datenbank unter %1 erstellen?</translation></message>
+    <message><source>Read the database at %1 and write a verified copy to %2?</source><translation>Datenbank unter %1 lesen und eine geprüfte Kopie unter %2 speichern?</translation></message>
+    <message><source>Preparing database file…</source><translation>Datenbankdatei wird vorbereitet…</translation></message>
+    <message><source>Database file could not be created</source><translation>Datenbankdatei konnte nicht erstellt werden</translation></message>
+    <message><source>Database file created.</source><translation>Datenbankdatei erstellt.</translation></message>
+    <message><source>Settings…</source><translation>Einstellungen…</translation></message>
+    <message><source>Online catalog…</source><translation>Online-Katalog…</translation></message>
+    <message><source>Own games</source><translation>Eigene Partien</translation></message>
+    <message><source>View own games…</source><translation>Eigene Partien ansehen…</translation></message>
+    <message><source>Import own PGN…</source><translation>Eigene PGN importieren…</translation></message>
+    <message><source>Save current game</source><translation>Aktuelle Partie speichern</translation></message>
+    <message><source>Training positions</source><translation>Trainingsstellungen</translation></message>
     <message><source>Board focus</source><translation>Brettfokus</translation></message>
     <message><source>Clear shortcut</source><translation>Tastenkürzel löschen</translation></message>
     <message><source>Commands</source><translation>Befehle</translation></message>
@@ -146,14 +168,25 @@
     <message><source>Publisher: %1
 License: %2
 Games: %3
-Download size: %4 MiB
+Download size: %4
 
-The downloaded archive is still untrusted until its publisher signature and source license are verified.</source><translation>Anbieter: %1
+The package signature and source license will be checked before installation.</source><translation>Anbieter: %1
 Lizenz: %2
 Partien: %3
-Downloadgröße: %4 MiB
+Downloadgröße: %4
 
-Das heruntergeladene Archiv bleibt nicht vertrauenswürdig, bis Anbietersignatur und Datenquellenlizenz geprüft wurden.</translation></message>
+Paketsignatur und Quellenlizenz werden vor der Installation geprüft.</translation></message>
+    <message><source>
+
+Installation needs %1 for extracted files and additional space for the game database.</source><translation>
+
+Die Installation benötigt %1 für entpackte Dateien und zusätzlichen Platz für die Partiedatenbank.</translation></message>
+    <message><source>
+
+Source: %1</source><translation>
+
+Quelle: %1</translation></message>
+    <message><source>This package requires ZelyraChess %1 or later.</source><translation>Dieses Datenpaket benötigt ZelyraChess %1 oder neuer.</translation></message>
     <message><source>Download package?</source><translation>Datenpaket herunterladen?</translation></message>
     <message><source>Package download unavailable</source><translation>Datenpaketdownload nicht verfügbar</translation></message>
     <message><source>Could not create the package download cache.</source><translation>Der Download-Zwischenspeicher konnte nicht erstellt werden.</translation></message>
@@ -776,8 +809,38 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
 Free and open source under GPL-3.0-or-later.</source><translation>Version %1
 Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
   </context>
+<context>
+    <name>DatabaseRegistryDialog</name>
+    <message><source>Database registry</source><translation>Datenbankregister</translation></message>
+    <message><source>Database path</source><translation>Datenbankpfad</translation></message>
+    <message><source>Format</source><translation>Format</translation></message>
+    <message><source>Size</source><translation>Größe</translation></message>
+    <message><source>Games</source><translation>Partien</translation></message>
+    <message><source>Modified</source><translation>Geändert</translation></message>
+    <message><source>Access</source><translation>Zugriff</translation></message>
+    <message><source>Role</source><translation>Rolle</translation></message>
+    <message><source>Tags</source><translation>Schlagwörter</translation></message>
+    <message><source>Favorite</source><translation>Favorit</translation></message>
+    <message><source>Reading…</source><translation>Wird gelesen…</translation></message>
+    <message><source>Personal</source><translation>Persönlich</translation></message>
+    <message><source>Reference</source><translation>Referenz</translation></message>
+    <message><source>Training</source><translation>Training</translation></message>
+    <message><source>Tags for %1</source><translation>Schlagwörter für %1</translation></message>
+    <message><source>Favorite database %1</source><translation>Favoritendatenbank %1</translation></message>
+    <message><source>Save and use selected</source><translation>Speichern und Auswahl verwenden</translation></message>
+    <message><source>ZelyraChess SQLite v%1</source><translation>ZelyraChess SQLite v%1</translation></message>
+    <message><source>Unavailable</source><translation>Nicht verfügbar</translation></message>
+    <message><source>Read/write</source><translation>Lesen und schreiben</translation></message>
+    <message><source>Read-only</source><translation>Schreibgeschützt</translation></message>
+</context>
   <context>
     <name>QWidget</name>
+    <message><source>Online catalog</source><translation>Online-Katalog</translation></message>
+    <message><source>Import own PGN…</source><translation>Eigene PGN importieren…</translation></message>
+    <message><source>The current game could not be saved to Own Games.</source><translation>Die aktuelle Partie konnte nicht in „Eigene Partien“ gespeichert werden.</translation></message>
+    <message><source>Current game saved to Own Games.</source><translation>Aktuelle Partie in „Eigene Partien“ gespeichert.</translation></message>
+    <message><source>Loading the ZelyraChess catalog…</source><translation>ZelyraChess-Katalog wird geladen…</translation></message>
+    <message><source>Downloading and verifying the dataset…</source><translation>Datensatz wird heruntergeladen und geprüft…</translation></message>
     <message><source>Analysis engines</source><translation>Analyse-Engines</translation></message>
     <message><source>Own games</source><translation>Eigene Partien</translation></message>
     <message><source>Completed games are saved automatically in this private local database.</source><translation>Abgeschlossene Partien werden automatisch in dieser privaten lokalen Datenbank gespeichert.</translation></message>
@@ -1461,6 +1524,10 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
   </context>
   <context>
     <name>zelyrachess::ui::TrainingDialog</name>
+    <message><source>Finish the current training operation before importing positions.</source><translation>Schließe den laufenden Trainingsvorgang ab, bevor du Stellungen importierst.</translation></message>
+    <message><source>Reading EPD positions…</source><translation>EPD-Stellungen werden gelesen…</translation></message>
+    <message><source>The EPD file could not be opened.</source><translation>Die EPD-Datei konnte nicht geöffnet werden.</translation></message>
+    <message><source>The EPD file contains an invalid entry (line %1).</source><translation>Die EPD-Datei enthält einen ungültigen Eintrag (Zeile %1).</translation></message>
     <message><source>Half-move number, counting from 1</source><translation>Halbzugnummer, beginnend bei 1</translation></message>
     <message><source>Opening repertoire side</source><translation>Farbe des Eröffnungsrepertoires</translation></message>
     <message><source>%1 played %2.</source><translation>%1 spielte %2.</translation></message>
@@ -1613,5 +1680,34 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Training profile is locked</source><translation>Das Trainingsprofil wird gerade in einem anderen Fenster gespeichert.</translation></message>
     <message><source>Unsupported or damaged training profile</source><translation>Das Trainingsprofil ist beschädigt oder verwendet ein unbekanntes Format.</translation></message>
     <message><source>The requested half-move is not in this PGN</source><translation>Die PGN enthält den angegebenen Halbzug nicht.</translation></message>
+  </context>
+  <context>
+    <name>AppearanceDialog</name>
+    <message><source>Play move, check and checkmate sounds</source><translation>Signaltöne für Zug, Schach und Schachmatt abspielen</translation></message>
+    <message><source>Settings</source><translation>Einstellungen</translation></message>
+    <message><source>System</source><translation>System</translation></message>
+    <message><source>Light</source><translation>Hell</translation></message>
+    <message><source>Dark</source><translation>Dunkel</translation></message>
+    <message><source>Application theme</source><translation>Anwendungsthema</translation></message>
+    <message><source>Board</source><translation>Brett</translation></message>
+    <message><source>Main game</source><translation>Hauptpartie</translation></message>
+    <message><source>Dual view</source><translation>Doppelansicht</translation></message>
+    <message><source>Training studio</source><translation>Trainingsstudio</translation></message>
+    <message><source>Opening advisor</source><translation>Eröffnungsberater</translation></message>
+    <message><source>Position editor</source><translation>Stellungseditor</translation></message>
+    <message><source>Piece set</source><translation>Figurensatz</translation></message>
+    <message><source>Light squares</source><translation>Helle Felder</translation></message>
+    <message><source>Dark squares</source><translation>Dunkle Felder</translation></message>
+    <message><source>Restore board defaults</source><translation>Brettstandard wiederherstellen</translation></message>
+  </context>
+  <context>
+    <name>OnlineLibraryDialog</name>
+    <message><source>Online catalog</source><translation>Online-Katalog</translation></message>
+    <message><source>Dataset</source><translation>Datensatz</translation></message>
+    <message><source>Download size</source><translation>Downloadgröße</translation></message>
+    <message><source>License</source><translation>Lizenz</translation></message>
+    <message><source>Public domain</source><translation>Gemeinfrei</translation></message>
+    <message><source>Download and use</source><translation>Herunterladen und verwenden</translation></message>
+    <message><source>Source</source><translation>Quelle</translation></message>
   </context>
 </TS>

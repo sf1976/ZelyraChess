@@ -272,6 +272,19 @@ public:
                 cursor_ = 0;
                 available_ = static_cast<std::size_t>(input_.gcount());
                 if (available_ == 0) return offset_ != line.startOffset;
+                if (offset_ == 0) {
+                    const std::string_view prefix(buffer_.data(), available_);
+                    if (prefix.starts_with("\xFF\xFE") || prefix.starts_with("\xFE\xFF") ||
+                        prefix.starts_with(std::string_view("\0\0\xFE\xFF", 4))) {
+                        unsupportedEncoding_ = true;
+                        return false;
+                    }
+                    if (prefix.starts_with("\xEF\xBB\xBF")) {
+                        cursor_ = 3;
+                        offset_ = line.startOffset = 3;
+                        if (cursor_ == available_) continue;
+                    }
+                }
             }
             const std::string_view block(buffer_.data() + cursor_, std::min(available_ - cursor_, untilPoll));
             const auto newline = block.find('\n');
@@ -295,12 +308,15 @@ public:
         }
     }
 
+    [[nodiscard]] bool unsupportedEncoding() const { return unsupportedEncoding_; }
+
 private:
     std::istream& input_;
     std::array<char, 64U * 1024U> buffer_;
     std::size_t cursor_ = 0;
     std::size_t available_ = 0;
     std::uint64_t offset_ = 0;
+    bool unsupportedEncoding_ = false;
 };
 
 void addError(PgnImportReport& report, const PgnImportOptions& options,
@@ -577,6 +593,11 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
         if (!reader.readLine(line, options.maximumGameBytes, cancellationRequested, readerCancelled)) {
             if (report.fatalError) { rollback(); return report; }
             if (readerCancelled) { report.cancelled = true; rollback(); return report; }
+            if (reader.unsupportedEncoding()) {
+                report.fatalError = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISMATCH,
+                    "This PGN uses UTF-16 or UTF-32. Save a UTF-8 copy and import that file."};
+                return report;
+            }
             break;
         }
 

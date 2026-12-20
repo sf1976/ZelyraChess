@@ -3,11 +3,17 @@
 #include <QCryptographicHash>
 #include <QEventLoop>
 #include <QFileInfo>
+#include <QLockFile>
+#include <QStorageInfo>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QSaveFile>
 #include <QTimer>
+
+#include <filesystem>
+#include <limits>
+#include <utility>
 
 namespace zelyrachess::packages {
 namespace {
@@ -29,9 +35,9 @@ QNetworkRequest requestFor(const QUrl& url) {
 
 } // namespace
 
-CatalogFetchResult fetchPackageCatalog(const QUrl& initialUrl, const CatalogLimits& limits,
-                                       DownloadCancelled cancelled) {
-    CatalogFetchResult result;
+HttpsDocumentResult fetchHttpsDocument(const QUrl& initialUrl, qsizetype maximumBytes,
+                                       DownloadCancelled cancelled, bool allowRedirects) {
+    HttpsDocumentResult result;
     if (!safeHttpsUrl(initialUrl)) {
         result.error = QStringLiteral("catalog URL must use HTTPS and may not include credentials or a fragment");
         return result;
@@ -42,6 +48,7 @@ CatalogFetchResult fetchPackageCatalog(const QUrl& initialUrl, const CatalogLimi
     for (int redirect = 0; redirect <= kMaximumRedirects; ++redirect) {
         if (cancelled && cancelled()) { result.error = QStringLiteral("catalog request canceled"); return result; }
         auto* reply = manager.get(requestFor(url));
+        reply->setReadBufferSize(256 * 1024);
         QEventLoop loop;
         QTimer cancelPoll;
         cancelPoll.setInterval(50);
@@ -50,7 +57,7 @@ CatalogFetchResult fetchPackageCatalog(const QUrl& initialUrl, const CatalogLimi
         });
         QObject::connect(reply, &QNetworkReply::readyRead, &loop, [&] {
             const auto part = reply->readAll();
-            if (body.size() + part.size() > limits.maximumDocumentBytes) reply->abort();
+            if (body.size() + part.size() > maximumBytes) reply->abort();
             else body.append(part);
         });
         QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
@@ -60,9 +67,9 @@ CatalogFetchResult fetchPackageCatalog(const QUrl& initialUrl, const CatalogLimi
         const auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const auto redirectTarget = reply->attribute(QNetworkRequest::RedirectionTargetAttribute);
         const auto networkError = reply->error() == QNetworkReply::NoError ? QString() : reply->errorString();
-        const auto responseBody = reply->readAll();
+        const auto responseBody = reply->isOpen() ? reply->readAll() : QByteArray{};
         if (!responseBody.isEmpty()) {
-            if (body.size() + responseBody.size() > limits.maximumDocumentBytes) {
+            if (body.size() + responseBody.size() > maximumBytes) {
                 reply->deleteLater(); result.error = QStringLiteral("package catalog exceeds the document size limit"); return result;
             }
             body.append(responseBody);
@@ -70,6 +77,7 @@ CatalogFetchResult fetchPackageCatalog(const QUrl& initialUrl, const CatalogLimi
         reply->deleteLater();
         if (cancelled && cancelled()) { result.error = QStringLiteral("catalog request canceled"); return result; }
         if (redirectTarget.isValid()) {
+            if (!allowRedirects) { result.error = QStringLiteral("redirects are disabled for this catalog"); return result; }
             if (redirect == kMaximumRedirects) { result.error = QStringLiteral("too many catalog redirects"); return result; }
             const auto target = url.resolved(redirectTarget.toUrl());
             if (!safeHttpsUrl(target)) { result.error = QStringLiteral("catalog redirect must remain on HTTPS"); return result; }
@@ -78,98 +86,171 @@ CatalogFetchResult fetchPackageCatalog(const QUrl& initialUrl, const CatalogLimi
         if (status < 200 || status >= 300 || !networkError.isEmpty()) {
             result.error = QStringLiteral("catalog request failed: ") + networkError; return result;
         }
-        const auto parsed = parsePackageCatalog(body, limits);
-        if (!parsed) { result.error = parsed.error; return result; }
-        result.catalog = *parsed.catalog;
+        result.body = std::move(body);
         return result;
     }
     result.error = QStringLiteral("catalog request failed");
     return result;
 }
 
+CatalogFetchResult fetchPackageCatalog(const QUrl& initialUrl, const CatalogLimits& limits,
+                                       DownloadCancelled cancelled, bool allowRedirects) {
+    const bool official = initialUrl == officialPackageCatalogUrl();
+    auto document = fetchHttpsDocument(initialUrl, limits.maximumDocumentBytes, cancelled, allowRedirects && !official);
+    if (!document.error.isEmpty()) return {std::nullopt, document.error};
+    if (!official) {
+        auto parsed = parsePackageCatalog(document.body, limits);
+        return {std::move(parsed.catalog), std::move(parsed.error)};
+    }
+    const auto signature = fetchHttpsDocument(initialUrl.resolved(QUrl(QStringLiteral("catalog.sig"))),
+                                              128, std::move(cancelled), false);
+    if (!signature.error.isEmpty()) return {std::nullopt, signature.error};
+    auto verified = parseOfficialPackageCatalog(document.body, signature.body, limits);
+    return {std::move(verified.catalog), std::move(verified.error)};
+}
+
 PackageDownloadResult downloadCatalogPackage(const CatalogPackage& package, const QString& destination,
-                                              DownloadCancelled cancelled,
-                                              DownloadProgressHandler progress) {
-    PackageDownloadResult result;
-    if (!safeHttpsUrl(package.archiveUrl) || package.archiveSize == 0 || package.archiveSha256.size() != 64) {
-        result.error = QStringLiteral("catalog package download metadata is invalid");
-        return result;
+                                             DownloadCancelled cancelled, DownloadProgressHandler progress,
+                                             PackageDownloadOptions options) {
+    const auto fail = [](const QString& error) -> PackageDownloadResult { return {{}, error}; };
+    const auto expectedHash = package.archiveSha256.toLower();
+    if (!safeHttpsUrl(package.archiveUrl) || package.archiveSize == 0 ||
+        package.archiveSize > static_cast<quint64>(std::numeric_limits<qint64>::max()) ||
+        expectedHash.size() != 64 || QByteArray::fromHex(expectedHash).toHex() != expectedHash)
+        return fail(QStringLiteral("catalog package download metadata is invalid"));
+
+    const QFileInfo target(destination);
+    if (cancelled && cancelled()) return fail(QStringLiteral("package download canceled"));
+    QLockFile lock(target.absoluteFilePath() + QStringLiteral(".lock"));
+    QSaveFile atomic(target.absoluteFilePath());
+    QFile partial(target.absoluteFilePath() + QLatin1Char('.') + QString::fromLatin1(expectedHash) + QStringLiteral(".part"));
+    QFileDevice& file = options.resume ? static_cast<QFileDevice&>(partial) : static_cast<QFileDevice&>(atomic);
+    if (options.resume) {
+        lock.setStaleLockTime(0);
+        if (!lock.tryLock(0)) return fail(QStringLiteral("this package is already being downloaded"));
+        if (QFileInfo(partial).isSymLink() || !partial.open(QIODevice::ReadWrite,
+                QFileDevice::ReadOwner | QFileDevice::WriteOwner))
+            return fail(QStringLiteral("could not open the partial package download: ") + partial.errorString());
+        if (static_cast<quint64>(partial.size()) > package.archiveSize && !partial.resize(0))
+            return fail(QStringLiteral("could not reset the partial package download"));
+    } else {
+        atomic.setDirectWriteFallback(false);
+        if (!atomic.open(QIODevice::WriteOnly))
+            return fail(QStringLiteral("could not create temporary package download: ") + atomic.errorString());
     }
-    QSaveFile file(destination);
-    file.setDirectWriteFallback(false);
-    if (!file.open(QIODevice::WriteOnly)) {
-        result.error = QStringLiteral("could not create temporary package download: ") + file.errorString();
-        return result;
-    }
+
     QCryptographicHash hash(QCryptographicHash::Sha256);
+    quint64 received = 0;
+    while (options.resume && !partial.atEnd()) {
+        if (cancelled && cancelled()) return fail(QStringLiteral("package download canceled"));
+        const auto bytes = partial.read(256 * 1024);
+        if (bytes.isEmpty()) return fail(QStringLiteral("could not read the partial package download"));
+        hash.addData(bytes);
+        received += static_cast<quint64>(bytes.size());
+    }
+    const auto hasSpaceFor = [&target](quint64 bytes) {
+        const QStorageInfo storage(target.absolutePath());
+        return storage.isReady() && storage.bytesAvailable() >= 0 &&
+            static_cast<quint64>(storage.bytesAvailable()) >= bytes;
+    };
+    if (!hasSpaceFor(package.archiveSize - received))
+        return fail(QStringLiteral("there is not enough free space for this package"));
+    if (progress) progress({received, package.archiveSize});
+
     QNetworkAccessManager manager;
     QUrl url = package.archiveUrl;
-    quint64 received = 0;
-    for (int redirect = 0; redirect <= kMaximumRedirects; ++redirect) {
-        if (cancelled && cancelled()) { file.cancelWriting(); result.error = QStringLiteral("package download canceled"); return result; }
-        auto* reply = manager.get(requestFor(url));
+    for (int redirect = 0; received < package.archiveSize; ++redirect) {
+        if (cancelled && cancelled()) return fail(QStringLiteral("package download canceled"));
+        auto request = requestFor(url);
+        request.setRawHeader("Accept-Encoding", "identity");
+        const auto offset = received;
+        if (offset > 0) request.setRawHeader("Range", "bytes=" + QByteArray::number(offset) + '-');
+        auto* reply = manager.get(request);
+        reply->setReadBufferSize(256 * 1024);
         QEventLoop loop;
         QTimer cancelPoll;
         cancelPoll.setInterval(50);
         QObject::connect(&cancelPoll, &QTimer::timeout, &loop, [&] {
             if (cancelled && cancelled() && reply->isRunning()) reply->abort();
         });
-        bool writeFailed = false;
-        QString writeError;
-        QObject::connect(reply, &QNetworkReply::readyRead, &loop, [&] {
+
+        QString transferError;
+        bool checkedRange = false;
+        const auto consume = [&] {
             const auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+            if (!reply->isOpen() || !transferError.isEmpty()) return;
             const auto bytes = reply->readAll();
-            if (status >= 300 && status < 400) return;
-            if (bytes.size() > 0 && (static_cast<quint64>(bytes.size()) > package.archiveSize - received)) {
-                writeFailed = true; writeError = QStringLiteral("download exceeded the catalog-declared size"); reply->abort(); return;
-            }
-            if (!bytes.isEmpty()) {
-                if (file.write(bytes) != bytes.size()) {
-                    writeFailed = true; writeError = QStringLiteral("could not write package download: ") + file.errorString(); reply->abort(); return;
+            if (status != 200 && status != 206) return;
+            if (!checkedRange) {
+                checkedRange = true;
+                if (status == 206) {
+                    const auto range = "bytes " + QByteArray::number(offset) + '-' +
+                        QByteArray::number(package.archiveSize - 1) + '/' + QByteArray::number(package.archiveSize);
+                    if (offset == 0 || reply->rawHeader("Content-Range") != range)
+                        transferError = QStringLiteral("package server sent an unexpected Content-Range");
+                } else if (offset > 0) {
+                    if (!partial.resize(0) || !partial.seek(0))
+                        transferError = QStringLiteral("could not restart the package download");
+                    else if (!hasSpaceFor(package.archiveSize))
+                        transferError = QStringLiteral("there is not enough free space to restart this package");
+                    received = 0;
+                    hash.reset();
                 }
-                hash.addData(bytes);
-                received += static_cast<quint64>(bytes.size());
-                if (progress) progress({received, package.archiveSize});
             }
-        });
+            if (transferError.isEmpty() && static_cast<quint64>(bytes.size()) > package.archiveSize - received)
+                transferError = QStringLiteral("download exceeded the catalog-declared size");
+            if (transferError.isEmpty() && !bytes.isEmpty()) {
+                if (file.write(bytes) != bytes.size()) {
+                    transferError = QStringLiteral("could not write package download: ") + file.errorString();
+                } else {
+                    hash.addData(bytes);
+                    received += static_cast<quint64>(bytes.size());
+                    if (progress) progress({received, package.archiveSize});
+                }
+            }
+            if (!transferError.isEmpty() && reply->isRunning()) reply->abort();
+        };
+        QObject::connect(reply, &QNetworkReply::readyRead, &loop, consume);
         QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
         cancelPoll.start();
         if (reply->isRunning()) loop.exec();
         cancelPoll.stop();
+        consume();
         const auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const auto redirectTarget = reply->attribute(QNetworkRequest::RedirectionTargetAttribute);
         const auto networkError = reply->error() == QNetworkReply::NoError ? QString() : reply->errorString();
-        const auto trailing = reply->readAll();
-        if (!trailing.isEmpty() && !(status >= 300 && status < 400) && !writeFailed) {
-            if (static_cast<quint64>(trailing.size()) > package.archiveSize - received || file.write(trailing) != trailing.size()) {
-                writeFailed = true; writeError = QStringLiteral("package download exceeded its declared size or could not be written");
-            } else {
-                hash.addData(trailing); received += static_cast<quint64>(trailing.size());
-                if (progress) progress({received, package.archiveSize});
-            }
-        }
         reply->deleteLater();
-        if (cancelled && cancelled()) { file.cancelWriting(); result.error = QStringLiteral("package download canceled"); return result; }
-        if (writeFailed) { file.cancelWriting(); result.error = writeError; return result; }
+        if (!transferError.isEmpty()) return fail(transferError);
+        if (cancelled && cancelled()) return fail(QStringLiteral("package download canceled"));
         if (redirectTarget.isValid()) {
-            if (redirect == kMaximumRedirects) { file.cancelWriting(); result.error = QStringLiteral("too many package redirects"); return result; }
-            const auto target = url.resolved(redirectTarget.toUrl());
-            if (!safeHttpsUrl(target)) { file.cancelWriting(); result.error = QStringLiteral("package redirect must remain on HTTPS"); return result; }
-            url = target; continue;
+            if (!options.allowRedirects) return fail(QStringLiteral("redirects are disabled for this download"));
+            if (redirect == kMaximumRedirects) return fail(QStringLiteral("too many package redirects"));
+            const auto targetUrl = url.resolved(redirectTarget.toUrl());
+            if (!safeHttpsUrl(targetUrl)) return fail(QStringLiteral("package redirect must remain on HTTPS"));
+            url = targetUrl;
+            continue;
         }
-        if (status < 200 || status >= 300 || !networkError.isEmpty()) {
-            file.cancelWriting(); result.error = QStringLiteral("package download failed: ") + networkError; return result;
-        }
-        if (received != package.archiveSize || hash.result().toHex() != package.archiveSha256.toLower()) {
-            file.cancelWriting(); result.error = QStringLiteral("download size or SHA-256 does not match the catalog"); return result;
-        }
-        if (!file.commit()) { result.error = QStringLiteral("could not commit package download: ") + file.errorString(); return result; }
-        result.savedPath = QFileInfo(destination).absoluteFilePath();
-        return result;
+        if ((status != 200 && status != 206) || !networkError.isEmpty())
+            return fail(QStringLiteral("package download failed: ") + networkError);
+        break;
     }
-    file.cancelWriting();
-    result.error = QStringLiteral("package download failed");
-    return result;
+    if (cancelled && cancelled()) return fail(QStringLiteral("package download canceled"));
+    if (received != package.archiveSize) return fail(QStringLiteral("download size does not match the catalog"));
+    if (hash.result().toHex() != expectedHash) {
+        if (options.resume) partial.remove();
+        return fail(QStringLiteral("download SHA-256 does not match the catalog"));
+    }
+    if (options.resume) {
+        if (!partial.flush()) return fail(QStringLiteral("could not flush the package download"));
+        partial.close();
+        std::error_code error;
+        std::filesystem::rename(QFile::encodeName(partial.fileName()).constData(),
+                                QFile::encodeName(target.absoluteFilePath()).constData(), error);
+        if (error) return fail(QStringLiteral("could not commit package download: ") + QString::fromStdString(error.message()));
+    } else if (!atomic.commit()) {
+        return fail(QStringLiteral("could not commit package download: ") + atomic.errorString());
+    }
+    return {target.absoluteFilePath(), {}};
 }
 
 } // namespace zelyrachess::packages

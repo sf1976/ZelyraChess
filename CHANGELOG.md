@@ -1,6 +1,12 @@
 # Changelog
 
-## Unveröffentlicht
+## [1.3.1] – Release-Vorbereitung
+
+- Der Erstanbieter-Katalog bietet ein signiertes CC0-Paket mit 1.000 Lichess-Partien. Abgebrochene Paketdownloads lassen sich fortsetzen. Gespeicherte Paketdateien können offline geprüft und installiert werden.
+- Unter „Ansicht → Einstellungen…“ lassen sich Anwendungsthema, Figurensätze und Brettfarben konfigurieren. Hauptpartie, Doppelansicht, Trainingsstudio, Eröffnungsberater und Stellungseditor speichern eigene Profile.
+- Spielsignale für Zug, Schach und Schachmatt lassen sich in den Einstellungen einschalten.
+- Die Bibliothek lädt freie Datensätze von zelyra.eu, prüft die heruntergeladenen Dateien und übergibt sie an Partiedatenbank, Eröffnungsbuch, Endspielabfrage oder Trainingsstudio. Eigene PGNs und aktuelle Partien lassen sich lokal in „Eigene Partien“ ablegen.
+- Das Datenbankregister zeigt mehrere lokale Sammlungen und speichert ihre Rollen, Schlagwörter und Favoriten. Die Dateiverwaltung erstellt und prüft neue Datenbanken, Kopien und Sicherungen.
 
 - Die lokale Datenbibliothek aktiviert Polyglot-Bücher, Syzygy-Sätze und Partiedatenbanken über ein gemeinsames Fenster. PGN-Sammlungen können vollständig oder als Stichprobe im Hintergrund importiert werden.
 - Der PGN-Import liest in Blöcken. Eine dauerhafte Warteschlange erfasst Partien, deren Stellungsindex fehlt oder nach einer Änderung neu aufgebaut werden muss.

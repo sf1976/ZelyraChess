@@ -3,7 +3,6 @@
 #include <array>
 #include <algorithm>
 #include <cctype>
-#include <sstream>
 #include <string_view>
 
 namespace zelyrachess::chess {
@@ -107,18 +106,15 @@ std::optional<PositionKey> makePositionKey(const Position& position) {
     if (position.isChess960()) hash ^= keys.chess960;
     result.zobrist = hash;
 
-    std::string castling(fields[2]);
-    std::sort(castling.begin(), castling.end());
-    result.canonical = std::string(fields[0]) + " " + std::string(fields[1]) + " " + castling + " " +
-                       std::string(fields[3]);
-    if (position.isChess960()) result.canonical += " chess960";
+    const auto castlingStart = result.canonical.begin() + (fields[2].data() - result.canonical.data());
+    std::sort(castlingStart, castlingStart + static_cast<std::ptrdiff_t>(fields[2].size()));
     return result;
 }
 
 std::string MaterialSignature::toString() const {
     static constexpr char hex[] = "0123456789abcdef";
     std::string result;
-    result.reserve(pieces.size());
+    result.reserve(2 * pieces.size());
     for (const auto count : pieces) {
         result.push_back(hex[count >> 4]);
         result.push_back(hex[count & 0x0f]);

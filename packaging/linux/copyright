@@ -1,0 +1,37 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: ZelyraChess
+Upstream-Contact: Stefan Siedelmann <stefan@siedelmann.com>
+Source: https://github.com/sf1976/ZelyraChess
+
+Files: *
+Copyright: ZelyraChess contributors
+License: GPL-3+
+
+Files: resources/pieces/cburnett/* resources/pieces/merida/*
+Copyright: Colin M. L. Burnett and Armando Hernandez Marroquin
+License: GPL-2+
+
+Files: resources/openings/lichess/* resources/openings/default.bin
+Copyright: Dedicated to the public domain by the Lichess contributors
+License: CC0-1.0
+ The CC0 legal code is installed in /usr/share/licenses/zelyrachess/COPYING.txt.
+
+Files: resources/tablebases/syzygy-3-4/*.rtbw resources/tablebases/syzygy-3-4/*.rtbz
+Copyright: Generated data released into the public domain
+License: Syzygy-generated-data
+ The upstream terms are at https://github.com/syzygy1/tb/blob/master/README.md#terms-of-use
+ and documented in /usr/share/licenses/zelyrachess/THIRD_PARTY_LICENSES.md.
+
+Files: src/third_party/fathom/*
+Copyright: Ronald de Man, basil00, Jon Dart and contributors
+License: Fathom-MIT
+ The original license notices and source references are documented in
+ /usr/share/licenses/zelyrachess/THIRD_PARTY_LICENSES.md.
+
+License: GPL-3+
+ On Debian systems the complete text of the GNU General Public License
+ version 3 is in /usr/share/common-licenses/GPL-3.
+
+License: GPL-2+
+ On Debian systems the complete text of the GNU General Public License
+ version 2 is in /usr/share/common-licenses/GPL-2.

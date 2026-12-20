@@ -679,6 +679,13 @@ private slots:
     void engineTournamentFailureExplainsPendingGame() {
         const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
         if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        const bool hadMode = qEnvironmentVariableIsSet("ZELYRACHESS_FAKE_UCI_MODE");
+        const auto previousMode = qgetenv("ZELYRACHESS_FAKE_UCI_MODE");
+        const auto restoreMode = qScopeGuard([&] {
+            if (hadMode) qputenv("ZELYRACHESS_FAKE_UCI_MODE", previousMode);
+            else qunsetenv("ZELYRACHESS_FAKE_UCI_MODE");
+        });
+        qputenv("ZELYRACHESS_FAKE_UCI_MODE", "illegal-bestmove");
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("failed-tournament.ini")), QSettings::IniFormat);

@@ -754,10 +754,11 @@ private slots:
                         actions->setCurrentRow(i);
                 auto* shortcut = dialog->findChild<QKeySequenceEdit*>("shortcutSequence"); QVERIFY(shortcut);
                 auto* apply = dialog->findChild<QPushButton*>("shortcutApply"); QVERIFY(apply);
+                auto* status = dialog->findChild<QLabel*>("shortcutStatus"); QVERIFY(status);
                 shortcut->setKeySequence(QKeySequence(QStringLiteral("Ctrl+E")));
                 apply->click();
                 QVERIFY(dialog->isVisible());
-                QVERIFY(dialog->findChild<QLabel*>("shortcutStatus")->text().contains(QStringLiteral("conflict")));
+                QVERIFY(status->text().contains(QStringLiteral("conflict")));
                 shortcut->setKeySequence(QKeySequence(QStringLiteral("F8")));
                 apply->click();
             });
@@ -777,7 +778,8 @@ private slots:
                 dialog->setTextValue(QStringLiteral("Endgames"));
                 dialog->accept();
             });
-            window.findChild<QAction*>("actionSaveSessionProfile")->trigger();
+            auto* saveProfile = window.findChild<QAction*>("actionSaveSessionProfile"); QVERIFY(saveProfile);
+            saveProfile->trigger();
             auto profiles = settings.value("ui/sessionProfiles_v1").toMap();
             QVERIFY(profiles.contains("Endgames"));
 
@@ -794,8 +796,10 @@ private slots:
                 for (int i = 0; i < actions->count(); ++i)
                     if (actions->item(i)->data(Qt::UserRole).toString() == QStringLiteral("actionPauseGame"))
                         actions->setCurrentRow(i);
-                dialog->findChild<QPushButton*>("shortcutDefault")->click();
-                dialog->findChild<QPushButton*>("shortcutApply")->click();
+                auto* reset = dialog->findChild<QPushButton*>("shortcutDefault"); QVERIFY(reset);
+                auto* apply = dialog->findChild<QPushButton*>("shortcutApply"); QVERIFY(apply);
+                reset->click();
+                apply->click();
             });
             keys->trigger();
             QVERIFY(pause->shortcut().isEmpty());
@@ -829,9 +833,12 @@ private slots:
         }
         QSettings settings(path, QSettings::IniFormat);
         GameWindow reopened(&settings, {});
-        QCOMPARE(reopened.findChild<QAction*>("actionPauseGame")->shortcut(), QKeySequence(QStringLiteral("F8")));
-        QCOMPARE(reopened.findChild<QTabWidget*>("analysisWorkspace")->currentIndex(), 4);
-        QVERIFY(!reopened.findChild<QAction*>("actionToggleStatusBar")->isChecked());
+        auto* reopenedPause = reopened.findChild<QAction*>("actionPauseGame"); QVERIFY(reopenedPause);
+        auto* reopenedTabs = reopened.findChild<QTabWidget*>("analysisWorkspace"); QVERIFY(reopenedTabs);
+        auto* reopenedStatus = reopened.findChild<QAction*>("actionToggleStatusBar"); QVERIFY(reopenedStatus);
+        QCOMPARE(reopenedPause->shortcut(), QKeySequence(QStringLiteral("F8")));
+        QCOMPARE(reopenedTabs->currentIndex(), 4);
+        QVERIFY(!reopenedStatus->isChecked());
     }
     void defaultStudioLayoutRatios() {
         QTemporaryDir directory; QVERIFY(directory.isValid());

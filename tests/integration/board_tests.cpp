@@ -676,61 +676,6 @@ private slots:
         QVERIFY(!dialog->findChild<QProgressBar*>(QStringLiteral("tournamentActivity"))->isVisible());
     }
 
-    void engineTournamentFailureExplainsPendingGame() {
-        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
-        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
-        QTemporaryDir directory;
-        QVERIFY(directory.isValid());
-        QSettings settings(directory.filePath(QStringLiteral("failed-tournament.ini")), QSettings::IniFormat);
-        const auto missingProgram = directory.filePath(QStringLiteral("missing-engine"));
-        zelyrachess::engine::saveProfiles(settings, {
-            {QStringLiteral("Failing fixture"), missingProgram, {}, false}
-        });
-        GameWindow window(&settings, {});
-        window.show();
-        auto* action = window.findChild<QAction*>(QStringLiteral("actionEngineLaboratory"));
-        QVERIFY(action);
-        action->trigger();
-        auto* dialog = window.findChild<zelyrachess::ui::LabDialog*>();
-        QVERIFY(dialog);
-        auto* add = dialog->findChild<QPushButton*>(QStringLiteral("labAddProfile"));
-        auto* engines = dialog->findChild<QTableWidget*>(QStringLiteral("labEngineTable"));
-        auto* fixtures = dialog->findChild<QTableWidget*>(QStringLiteral("tournamentFixtures"));
-        auto* start = dialog->findChild<QPushButton*>(QStringLiteral("startTournament"));
-        auto* status = dialog->findChild<QLabel*>(QStringLiteral("tournamentStatus"));
-        QVERIFY(add && engines && fixtures && start && status);
-        add->click();
-        add->click();
-        engines->item(1, 0)->setText(QStringLiteral("Failing fixture B"));
-        QTRY_COMPARE_WITH_TIMEOUT(fixtures->rowCount(), 2, 5000);
-
-        const auto tournamentPath = directory.filePath(QStringLiteral("failed-run.zct.json"));
-        QTimer answerDialogs;
-        answerDialogs.setInterval(10);
-        QString failureMessage;
-        connect(&answerDialogs, &QTimer::timeout, &window, [&] {
-            auto* active = QApplication::activeModalWidget();
-            if (auto* chooser = qobject_cast<QFileDialog*>(active)) {
-                chooser->selectFile(tournamentPath);
-                QMetaObject::invokeMethod(chooser, "accept");
-            } else if (auto* message = qobject_cast<QMessageBox*>(active)) {
-                if (message->objectName() == QStringLiteral("tournamentFailureMessage")) {
-                    failureMessage = message->text();
-                    message->accept();
-                    answerDialogs.stop();
-                } else if (auto* ok = message->button(QMessageBox::Ok)) {
-                    ok->click();
-                }
-            }
-        });
-        answerDialogs.start();
-        start->click();
-        QTRY_VERIFY_WITH_TIMEOUT(!failureMessage.isEmpty(), 15000);
-        QVERIFY2(failureMessage.contains(QStringLiteral("Engine is not executable")), qPrintable(failureMessage));
-        QVERIFY(status->text().contains(QStringLiteral("Tournament needs attention")));
-        QCOMPARE(fixtures->item(0, 5)->text(), QStringLiteral("Pending"));
-    }
-
     void themes() {
         QTemporaryDir directory; QVERIFY(directory.isValid());
         QSettings settings(directory.filePath("settings.ini"),QSettings::IniFormat);

@@ -9,8 +9,6 @@
 #include <QLockFile>
 #include <QRegularExpression>
 #include <QSet>
-#include <QStorageInfo>
-#include <QTemporaryDir>
 
 #include <algorithm>
 #include <cmath>
@@ -94,6 +92,23 @@ QString datasetPath(const QDir& directory, const LibraryDataset& dataset) {
     return dataset.kind == LibraryKind::Tablebase ? directory.absolutePath() : directory.filePath(dataset.files.front().name);
 }
 
+bool matchesLibraryFile(const QString& path, const LibraryAsset& asset, const DownloadCancelled& cancelled) {
+    const QFileInfo info(path);
+    if (!info.isFile() || info.isSymLink() || static_cast<quint64>(info.size()) != asset.size) return false;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    auto remaining = asset.size;
+    while (remaining > 0) {
+        if (cancelled && cancelled()) return false;
+        const auto part = file.read(static_cast<qint64>(std::min<quint64>(remaining, 256 * 1024)));
+        if (part.isEmpty()) return false;
+        hash.addData(part);
+        remaining -= static_cast<quint64>(part.size());
+    }
+    return file.atEnd() && hash.result().toHex() == asset.sha256;
+}
+
 } // namespace
 
 QUrl officialLibraryUrl() { return QUrl(QStringLiteral("https://zelyra.eu/downloads/zelyrachess-library/")); }
@@ -153,20 +168,7 @@ QString installedLibraryPath(const QDir& root, const LibraryDataset& dataset, Do
     const auto directory = installedDirectory(root, dataset);
     if (!directory.exists() || QFileInfo(directory.absolutePath()).isSymLink()) return {};
     for (const auto& asset : dataset.files) {
-        const QFileInfo info(directory.filePath(asset.name));
-        if (!info.isFile() || info.isSymLink() || static_cast<quint64>(info.size()) != asset.size) return {};
-        QFile file(info.absoluteFilePath());
-        if (!file.open(QIODevice::ReadOnly)) return {};
-        QCryptographicHash hash(QCryptographicHash::Sha256);
-        auto remaining = asset.size;
-        while (remaining > 0) {
-            if (cancelled && cancelled()) return {};
-            const auto part = file.read(static_cast<qint64>(std::min<quint64>(remaining, 256 * 1024)));
-            if (part.isEmpty()) return {};
-            hash.addData(part);
-            remaining -= static_cast<quint64>(part.size());
-        }
-        if (!file.atEnd() || hash.result().toHex() != asset.sha256) return {};
+        if (!matchesLibraryFile(directory.filePath(asset.name), asset, cancelled)) return {};
     }
     return datasetPath(directory, dataset);
 }
@@ -185,26 +187,32 @@ std::expected<QString, QString> installLibraryDataset(const QDir& root, const Li
     const QFileInfo destination(directory.absolutePath());
     if (destination.exists() || destination.isSymLink())
         return std::unexpected(QStringLiteral("The destination already contains a different dataset."));
-    const QStorageInfo storage(parent.absolutePath());
-    if (storage.isReady() && storage.bytesAvailable() >= 0 && static_cast<quint64>(storage.bytesAvailable()) < dataset.size)
-        return std::unexpected(QStringLiteral("There is not enough free space for this dataset."));
-    QTemporaryDir staging(parent.filePath(QStringLiteral(".install-XXXXXX")));
-    if (!staging.isValid()) return std::unexpected(QStringLiteral("Could not create a temporary library folder."));
+    const QDir staging(parent.filePath(QStringLiteral(".%1.download").arg(dataset.id)));
+    if (QFileInfo(staging.absolutePath()).isSymLink() || !staging.mkpath("."))
+        return std::unexpected(QStringLiteral("Could not create the library download folder."));
     quint64 complete = 0;
+    constexpr quint64 chunkBytes = 32ULL * 1024 * 1024;
     for (const auto& file : dataset.files) {
+        const auto path = staging.filePath(file.name);
+        if (matchesLibraryFile(path, file, cancelled)) {
+            complete += file.size;
+            if (progress) progress({complete, dataset.size});
+            continue;
+        }
         CatalogPackage payload;
         payload.archiveUrl = officialLibraryUrl().resolved(QUrl(dataset.id + QLatin1Char('/') + file.name));
         payload.archiveSha256 = file.sha256;
         payload.archiveSize = file.size;
-        const auto downloaded = downloadCatalogPackage(payload, QDir(staging.path()).filePath(file.name), cancelled,
+        const auto downloaded = downloadCatalogPackage(payload, path, cancelled,
             [&](const PackageDownloadProgress& chunk) {
                 if (progress) progress({complete + chunk.received, dataset.size});
-            }, {.allowRedirects = false});
+            }, {.allowRedirects = false, .resume = true,
+                .rangeChunkBytes = file.size > chunkBytes ? chunkBytes : 0});
         if (!downloaded) return std::unexpected(downloaded.error);
         complete += file.size;
     }
     if (cancelled && cancelled()) return std::unexpected(QStringLiteral("Library download canceled."));
-    if (!QDir().rename(staging.path(), directory.absolutePath()))
+    if (!QDir().rename(staging.absolutePath(), directory.absolutePath()))
         return std::unexpected(QStringLiteral("Could not activate the downloaded library dataset."));
     return datasetPath(directory, dataset);
 }

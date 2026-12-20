@@ -133,20 +133,25 @@ TrainingDialog::TrainingDialog(QVector<engine::EngineProfile> engines, std::opti
         if (!busy_ && !unsaved_) refresh();
     });
     reviews->start(60'000);
-    run(tr("Loading local training profile…"), [path = profilePath_](const auto&) { return loadProfile(path); },
-        [this](const auto& result) {
-            loadingProfile_ = false;
-            const auto pending = std::exchange(pendingEpd_, {});
-            if (!result) { showStatus(tr("Could not load training profile. %1").arg(explanation(result.error()))); return; }
-            profile_ = *result;
-            if (!profile_->revision) profile_->name = tr("Local player");
-            name_->setText(profile_->name);
-            goal_->setValue(static_cast<int>(profile_->dailyGoal));
-            seconds_->setValue(static_cast<int>(profile_->targetSeconds));
-            refresh();
-            showStatus(tr("Choose an exercise or start an engine practice game."));
-            if (!pending.isEmpty()) importEpd(pending);
-        });
+    run(tr("Loading local training profile…"), [path = profilePath_](const auto&) {
+        auto profile = loadProfile(path);
+        auto exercises = profile ? builtInExercises() : std::vector<Exercise>{};
+        return std::pair(std::move(profile), std::move(exercises));
+    }, [this](auto loaded) {
+        auto& [result, exercises] = loaded;
+        loadingProfile_ = false;
+        const auto pending = std::exchange(pendingEpd_, {});
+        if (!result) { showStatus(tr("Could not load training profile. %1").arg(explanation(result.error()))); return; }
+        profile_ = std::move(*result);
+        exercises_ = std::move(exercises);
+        if (!profile_->revision) profile_->name = tr("Local player");
+        name_->setText(profile_->name);
+        goal_->setValue(static_cast<int>(profile_->dailyGoal));
+        seconds_->setValue(static_cast<int>(profile_->targetSeconds));
+        refresh();
+        showStatus(tr("Choose an exercise or start an engine practice game."));
+        if (!pending.isEmpty()) importEpd(pending);
+    });
 }
 
 TrainingDialog::~TrainingDialog() {
@@ -350,7 +355,6 @@ QWidget* TrainingDialog::profileTab() {
 
 void TrainingDialog::refresh() {
     if (!profile_) return;
-    if (exercises_.empty()) exercises_ = builtInExercises();
     auto all = exercises_;
     all.insert(all.end(), profile_->library.begin(), profile_->library.end());
     const auto now = QDateTime::currentDateTime();
@@ -360,8 +364,9 @@ void TrainingDialog::refresh() {
     }));
     const auto selected = topics_->currentData().toInt();
     const auto topic = selected < 0 ? std::nullopt : std::optional(static_cast<Topic>(selected));
-    const auto due = studyPlan(all, profile_->history, topic, now.toSecsSinceEpoch(), all.size());
     const auto remaining = done < profile_->dailyGoal ? profile_->dailyGoal - done : 0;
+    const auto due = studyPlan(all, profile_->history, topic, now.toSecsSinceEpoch(), all.size(),
+                               remaining, today.startOfDay().toSecsSinceEpoch());
     progress_->setText(tr("Today: %1 / %2 exercises · %3 available")
         .arg(done).arg(profile_->dailyGoal).arg(due.size()));
     const auto selectedId = plans_->currentItem() ? plans_->currentItem()->data(Qt::UserRole).toString() : QString();

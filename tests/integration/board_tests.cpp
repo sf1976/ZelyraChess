@@ -214,6 +214,12 @@ private slots:
             }
             table->selectRow(1);
             auto* role = qobject_cast<QComboBox*>(table->cellWidget(1, 6));
+            if (!role || role->height() < role->sizeHint().height() * 2 ||
+                role->width() < role->sizeHint().width() * 2) {
+                error = QStringLiteral("Registry role selector was clipped");
+                dialog->reject();
+                return;
+            }
             role->setCurrentIndex(role->findData(QStringLiteral("training")));
             qobject_cast<QLineEdit*>(table->cellWidget(1, 7))->setText(QStringLiteral("practice"));
             qobject_cast<QCheckBox*>(table->cellWidget(1, 8))->setChecked(true);
@@ -2353,9 +2359,11 @@ private slots:
         zelyrachess::engine::saveProfiles(settings, {{QStringLiteral("Test engine"), program, {}, false}});
         GameWindow window(&settings, {}); window.resize(980, 780); window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
-        QTimer::singleShot(0, [] {
+        bool fullScreen = false;
+        QTimer::singleShot(0, [&fullScreen] {
             auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
             if (!dialog || dialog->objectName() != QStringLiteral("newGameDialog")) return;
+            fullScreen = dialog->isFullScreen();
             const auto choices = dialog->findChildren<QToolButton*>(QStringLiteral("gameModeChoice"));
             if (choices.size() > 1) choices.at(1)->click();
             if (auto* engine = dialog->findChild<QComboBox*>(QStringLiteral("humanEngineChoice"))) {
@@ -2368,6 +2376,7 @@ private slots:
             if (auto* start = dialog->findChild<QPushButton*>(QStringLiteral("startGameButton"))) start->click();
         });
         auto* newGame = window.findChild<QAction*>("actionNewGame"); QVERIFY(newGame); newGame->trigger();
+        QVERIFY(fullScreen);
         auto* mode = window.findChild<QLabel*>("gameModeStatus"); QVERIFY(mode);
         QTRY_VERIFY_WITH_TIMEOUT(mode->text().contains("You are Black"), 5000);
         QTRY_VERIFY_WITH_TIMEOUT(window.board()->sanHistory().size() == 1, 5000);
@@ -3527,6 +3536,33 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
     }
+    void maiaSetupKeepsModelAndExecutableSeparate() {
+        using namespace zelyrachess;
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        const auto maia = std::ranges::find(engine::engineCatalog, engine::EngineNetwork::Maia,
+                                           &engine::EngineCatalogEntry::network);
+        QVERIFY(maia != engine::engineCatalog.end());
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QFile model(directory.filePath(QStringLiteral("maia model.pb.gz")));
+        QVERIFY(model.open(QIODevice::WriteOnly));
+        model.close();
+
+        ui::EngineInstallDialog dialog(*maia, nullptr);
+        auto* executable = dialog.findChild<QLineEdit*>("engineInstallExecutable");
+        auto* network = dialog.findChild<QLineEdit*>("engineInstallNetwork");
+        auto* buttons = dialog.findChild<QDialogButtonBox*>();
+        QVERIFY(executable && network && buttons);
+        executable->setText(program);
+        QVERIFY(!buttons->button(QDialogButtonBox::Save)->isEnabled());
+        network->setText(model.fileName());
+        QVERIFY(buttons->button(QDialogButtonBox::Save)->isEnabled());
+        const auto profile = dialog.profile();
+        QCOMPARE(profile.program, QFileInfo(program).absoluteFilePath());
+        const QStringList expected{QStringLiteral("policyhead"), QStringLiteral("--weights=") + model.fileName()};
+        QCOMPARE(profile.arguments, expected);
+    }
     void engineStudioTestsSavedUciProfile() {
         const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
         if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
@@ -3550,7 +3586,11 @@ private slots:
             auto* probe = dialog->findChild<QPushButton*>("testEngineProfile");
             auto* status = dialog->findChild<QLabel*>("engineInstallStatus");
             if (!catalogue || !engines || !probe || !status) return;
-            cataloguePresent = catalogue->count() == 4;
+            cataloguePresent = catalogue->findText(QStringLiteral("Leela Chess Zero")) >= 0 &&
+                catalogue->findText(QStringLiteral("Maia Chess")) >= 0 &&
+                catalogue->findText(QStringLiteral("Berserk")) >= 0 &&
+                catalogue->findText(QStringLiteral("PlentyChess")) >= 0 &&
+                catalogue->findText(QStringLiteral("RubiChess")) >= 0;
             if (!started) {
                 for (int row = 0; row < engines->count(); ++row) {
                     if (!engines->item(row)->text().startsWith(QStringLiteral("Studio fixture"))) continue;
@@ -4130,6 +4170,23 @@ private slots:
         QCOMPARE(stable.normalized(), parseUpdateVersion(QStringLiteral("1.3.2.0")).normalized());
         for (const auto* invalid : {"1.3", "1.3.2.1.1", "1.3.2-rc", "1.3.2\n", "1.3.2.2147483648"})
             QVERIFY2(parseUpdateVersion(QString::fromLatin1(invalid)).isNull(), invalid);
+    }
+
+    void updateIncludesEverySkippedStableRelease() {
+        using namespace zelyrachess::ui;
+        const auto release = [](const QString& tag, bool draft = false, bool prerelease = false) {
+            return QJsonObject{{"tag_name", tag}, {"draft", draft}, {"prerelease", prerelease},
+                {"html_url", QStringLiteral("https://github.com/sf1976/ZelyraChess/releases/tag/") + tag},
+                {"body", tag + QStringLiteral(" notes")}};
+        };
+        const auto releases = availableUpdateReleases(
+            {release("v1.3.2.1"), release("v1.3.1"), release("v1.3.5"), release("v1.3.2"),
+             release("v1.3.3"), release("v2.0.0", true), release("v1.4.0", false, true)},
+            parseUpdateVersion(QStringLiteral("1.3.2")));
+        QCOMPARE(releases.size(), std::size_t(3));
+        QCOMPARE(releases[0].tag, QStringLiteral("v1.3.5"));
+        QCOMPARE(releases[1].notes, QStringLiteral("v1.3.3 notes"));
+        QCOMPARE(releases[2].tag, QStringLiteral("v1.3.2.1"));
     }
 
     void updatePromptKeepsInstallButtonVisibleWithLongNotes() {

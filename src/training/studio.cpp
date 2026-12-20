@@ -1,4 +1,6 @@
 #include "training/studio.h"
+#include "core/notation/epd.h"
+#include "training_puzzles.h"
 
 #include "core/game/game.h"
 #include "core/notation/uci.h"
@@ -139,6 +141,16 @@ std::vector<Exercise> builtInExercises() {
     add("open-bishop", Topic::Opening, Phase::Opening, 2,
         "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
         "Start the Italian or Spanish Game", 0, {"f1c4", "f1b5"});
+    if (auto records = notation::parseEpd(lichessPuzzles)) {
+        for (auto& record : *records) {
+            if (!record.id || record.bestMoves.empty()) continue;
+            const auto code = record.id->substr(record.id->find_last_of(' ') + 1);
+            const auto phase = classifyPhase(record.position);
+            Exercise entry{"lichess-" + code, Topic::Tactics, phase, 2, std::move(record.position),
+                           std::move(record.bestMoves), 0, std::move(*record.id), "https://lichess.org/training/" + code};
+            if (validExercise(entry)) entries.push_back(std::move(entry));
+        }
+    }
     return entries;
 }
 
@@ -222,31 +234,39 @@ unsigned adaptiveDifficulty(std::span<const Attempt> attempts, Topic topic) {
 }
 
 std::vector<std::string> studyPlan(std::span<const Exercise> exercises, std::span<const Attempt> attempts,
-                                  std::optional<Topic> topic, std::int64_t now, std::size_t limit) {
+                                  std::optional<Topic> topic, std::int64_t now, std::size_t limit,
+                                  std::size_t dailyRemaining, std::int64_t todayStart) {
     struct Choice {
         const Exercise* exercise;
         ReviewDue due;
         unsigned distance;
     };
-    std::unordered_map<std::string_view, ReviewDue> reviews;
+    struct Review {
+        ReviewDue due;
+        std::int64_t lastAttempt = 0;
+    };
+    std::unordered_map<std::string_view, Review> reviews;
     for (const auto& attempt : attempts) {
         if (attempt.topic == Topic::Practice || (topic && attempt.topic != *topic)) continue;
-        updateReview(reviews[attempt.exerciseId], attempt);
+        auto& review = reviews[attempt.exerciseId];
+        updateReview(review.due, attempt);
+        review.lastAttempt = attempt.completedUtc;
     }
     const std::array<unsigned, 5> targets{
         adaptiveDifficulty(attempts, Topic::Tactics), adaptiveDifficulty(attempts, Topic::Mate),
         adaptiveDifficulty(attempts, Topic::Opening), adaptiveDifficulty(attempts, Topic::Endgame),
         adaptiveDifficulty(attempts, Topic::Review)};
-    std::vector<Choice> choices;
+    std::vector<Choice> choices, earlyReviews;
     for (const auto& exercise : exercises) {
         if ((topic && exercise.topic != *topic) || exercise.topic < Topic::Tactics || exercise.topic > Topic::Review)
             continue;
         const auto review = reviews.find(exercise.id);
-        const auto due = review == reviews.end() ? ReviewDue{} : review->second;
-        if (due.nextUtc > now) continue;
+        const auto due = review == reviews.end() ? ReviewDue{} : review->second.due;
         const auto target = targets[static_cast<std::size_t>(exercise.topic)];
         const auto distance = target > exercise.difficulty ? target - exercise.difficulty : exercise.difficulty - target;
-        choices.push_back({&exercise, due, distance});
+        if (due.nextUtc <= now) choices.push_back({&exercise, due, distance});
+        else if (dailyRemaining > 0 && review->second.lastAttempt < todayStart)
+            earlyReviews.push_back({&exercise, due, distance});
     }
     std::ranges::stable_sort(choices, {}, [](const Choice& c) {
         return std::tuple{c.due.nextUtc == 0, -static_cast<int>(c.due.lapses), c.distance, c.due.nextUtc};
@@ -255,6 +275,13 @@ std::vector<std::string> studyPlan(std::span<const Exercise> exercises, std::spa
     for (const auto& choice : choices) {
         if (result.size() == limit) break;
         result.push_back(choice.exercise->id);
+    }
+    if (result.size() < std::min(limit, dailyRemaining)) {
+        std::ranges::stable_sort(earlyReviews, {}, [](const Choice& c) { return c.due.nextUtc; });
+        for (const auto& choice : earlyReviews) {
+            if (result.size() >= std::min(limit, dailyRemaining)) break;
+            result.push_back(choice.exercise->id);
+        }
     }
     return result;
 }

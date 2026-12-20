@@ -1,5 +1,8 @@
 # Trainingsstudio
 
+Ab 1.3.6 sind 500 lokale Taktikstellungen aus dem CC0-Datensatz [Lichess Puzzles](https://database.lichess.org/#puzzles) enthalten. Der Projektkatalog wählt Aufgaben mit einer Lichess-Wertung von 1200 bis 2000 und mindestens 500 Lösungsversuchen aus. Die mitgelieferten EPD-Daten enthalten die Stellung nach dem gegnerischen Zug, den ersten Lösungszug und die originale Aufgaben-ID. Für den Tagesplan haben neue und fällige Aufgaben Vorrang. Bei Bedarf werden weitere Aufgaben aus früheren Tagen vorgezogen.
+
+
 Das Trainingsstudio öffnet sich in ZelyraChess über **Engine → Trainingsstudio…**. Es verwendet dasselbe Brett und denselben Figurensatz wie die Hauptpartie und führt eine eigene Trainingsstellung.
 
 ## Aufgaben und Tagesplan

@@ -71,7 +71,8 @@ struct Candidate {
 [[nodiscard]] ReviewDue reviewDue(std::span<const Attempt> attempts, std::string_view exerciseId);
 [[nodiscard]] unsigned adaptiveDifficulty(std::span<const Attempt> attempts, Topic topic);
 [[nodiscard]] std::vector<std::string> studyPlan(std::span<const Exercise> exercises,
-    std::span<const Attempt> attempts, std::optional<Topic> topic, std::int64_t now, std::size_t limit);
+    std::span<const Attempt> attempts, std::optional<Topic> topic, std::int64_t now, std::size_t limit,
+    std::size_t dailyRemaining = 0, std::int64_t todayStart = 0);
 [[nodiscard]] int adaptiveElo(int target, std::span<const Attempt> history);
 
 } // namespace zelyrachess::training

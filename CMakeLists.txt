@@ -80,7 +80,11 @@ add_library(zelyrachess_tournament
 target_include_directories(zelyrachess_tournament PUBLIC src)
 target_compile_options(zelyrachess_tournament PRIVATE -Wall -Wextra -Wpedantic)
 add_library(zelyrachess_training src/training/studio.cpp src/training/studio.h)
-target_include_directories(zelyrachess_training PUBLIC src)
+set(training_puzzles "${CMAKE_CURRENT_SOURCE_DIR}/resources/training/lichess-500-tactics.epd")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${training_puzzles}")
+file(READ "${training_puzzles}" ZELYRACHESS_TRAINING_PUZZLES)
+configure_file(cmake/training_puzzles.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/training_puzzles.h" @ONLY)
+target_include_directories(zelyrachess_training PUBLIC src PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_link_libraries(zelyrachess_training PUBLIC zelyrachess_core)
 target_compile_options(zelyrachess_training PRIVATE -Wall -Wextra -Wpedantic)
 find_package(SQLite3 3.35 REQUIRED)
@@ -91,7 +95,8 @@ set(ZELYRACHESS_DB_MIGRATION_FILES
   "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0003_position_index.sql"
   "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0004_saved_filters.sql"
   "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0005_pending_position_index.sql"
-  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0006_pgn_import_progress.sql")
+  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0006_pgn_import_progress.sql"
+  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0007_pgn_parser_revision.sql")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ZELYRACHESS_DB_MIGRATION_FILES})
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0001_initial.sql" ZELYRACHESS_DB_MIGRATION_0001)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0002_import_lookup_indexes.sql" ZELYRACHESS_DB_MIGRATION_0002)
@@ -99,6 +104,7 @@ file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0003_position_index.sql
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0004_saved_filters.sql" ZELYRACHESS_DB_MIGRATION_0004)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0005_pending_position_index.sql" ZELYRACHESS_DB_MIGRATION_0005)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0006_pgn_import_progress.sql" ZELYRACHESS_DB_MIGRATION_0006)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0007_pgn_parser_revision.sql" ZELYRACHESS_DB_MIGRATION_0007)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
 configure_file(cmake/database_migrations.h.in
   "${CMAKE_CURRENT_BINARY_DIR}/generated/database_migrations.h" @ONLY)
@@ -118,7 +124,7 @@ if(NOT ZELYRACHESS_PAYPAL_ME_URL STREQUAL "" AND
   message(FATAL_ERROR "ZELYRACHESS_PAYPAL_ME_URL must be empty or a single HTTPS PayPal.Me profile URL")
 endif()
 if(ZELYRACHESS_BUILD_GUI)
-  find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Svg Concurrent Network)
+  find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Svg Concurrent Network Multimedia)
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(LIBZIP REQUIRED IMPORTED_TARGET libzip>=1.7)
   set(ZELYRACHESS_OFFICIAL_KEY_FILE "${CMAKE_CURRENT_SOURCE_DIR}/config/zelyrachess-official-publisher.zkey")
@@ -266,17 +272,12 @@ if(ZELYRACHESS_BUILD_GUI)
   target_compile_definitions(zelyrachess PRIVATE ZELYRACHESS_BUILTIN_SYZYGY_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/resources/tablebases/syzygy-3-4")
 
   target_link_libraries(zelyrachess PRIVATE zelyrachess_advisors zelyrachess_core zelyrachess_tablebase zelyrachess_opening zelyrachess_opening_analysis zelyrachess_engine zelyrachess_packages zelyrachess_package_install zelyrachess_database Qt6::Widgets Qt6::Svg Qt6::Concurrent Qt6::Network)
-  find_package(Qt6Multimedia 6.2 QUIET)
-  if(TARGET Qt6::Multimedia)
-    target_compile_definitions(zelyrachess PRIVATE ZELYRACHESS_GAME_AUDIO)
-    target_link_libraries(zelyrachess PRIVATE Qt6::Multimedia)
-    qt_add_resources(zelyrachess zelyrachess_sounds PREFIX "/zelyrachess/sounds"
-      BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/sounds"
-      FILES resources/sounds/move.wav resources/sounds/capture.wav
-            resources/sounds/check.wav resources/sounds/checkmate.wav)
-  else()
-    message(STATUS "Qt Multimedia not found. The build omits game sounds.")
-  endif()
+  target_compile_definitions(zelyrachess PRIVATE ZELYRACHESS_GAME_AUDIO)
+  target_link_libraries(zelyrachess PRIVATE Qt6::Multimedia)
+  qt_add_resources(zelyrachess zelyrachess_sounds PREFIX "/zelyrachess/sounds"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/sounds"
+    FILES resources/sounds/move.wav resources/sounds/capture.wav
+          resources/sounds/check.wav resources/sounds/checkmate.wav)
   target_sources(zelyrachess PRIVATE src/ui/board/position_tests_dialog.cpp src/ui/board/workspace_controller.cpp)
   target_link_libraries(zelyrachess PRIVATE zelyrachess_lab_ui zelyrachess_training_ui)
   if(BUILD_TESTING)
@@ -316,9 +317,7 @@ if(ZELYRACHESS_BUILD_GUI)
   set(CPACK_DEBIAN_PACKAGE_SECTION "games")
   set(CPACK_DEBIAN_PACKAGE_DEPENDS
     "libc6 (>= 2.41), libstdc++6 (>= 14), libqt6widgets6 (>= 6.8.2), libqt6concurrent6 (>= 6.8.2), libqt6network6 (>= 6.8.2), libqt6svg6 (>= 6.8.2), qt6-svg-plugins (>= 6.8.2), qt6-qpa-plugins (>= 6.8.2), libssl3t64, libsqlite3-0, libzip5, ca-certificates")
-  if(TARGET Qt6::Multimedia)
-    string(APPEND CPACK_DEBIAN_PACKAGE_DEPENDS ", libqt6multimedia6 (>= 6.8.2)")
-  endif()
+  string(APPEND CPACK_DEBIAN_PACKAGE_DEPENDS ", libqt6multimedia6 (>= 6.8.2)")
   set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "qt6-wayland, libsecret-tools")
   set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
   include(CPack)

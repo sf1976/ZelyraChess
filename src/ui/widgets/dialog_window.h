@@ -18,7 +18,7 @@ inline void enableDialogMaximizing(QDialog& dialog) {
     maximize->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     dialog.addAction(maximize);
     QObject::connect(maximize, &QAction::triggered, &dialog, [&dialog] {
-        if (dialog.isMaximized()) dialog.showNormal();
+        if (dialog.isMaximized() || dialog.isFullScreen()) dialog.showNormal();
         else dialog.showMaximized();
     });
 }

@@ -66,6 +66,10 @@ public:
             auto roleIndex = role->findData(record.value(QStringLiteral("role"), defaultRole));
             if (roleIndex < 0) roleIndex = role->findData(defaultRole);
             role->setCurrentIndex(roleIndex);
+            role->setAccessibleName(tr("Role"));
+            const auto naturalSize = role->sizeHint();
+            role->setMinimumSize(naturalSize * 2);
+            table_->setRowHeight(row, std::max(table_->rowHeight(row), role->minimumHeight()));
             table_->setCellWidget(row, Role, role);
             auto* tags = new QLineEdit(record.value(QStringLiteral("tags")).toString(), table_);
             tags->setAccessibleName(tr("Tags for %1").arg(path));

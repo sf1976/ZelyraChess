@@ -42,8 +42,10 @@ int main(int argc, char** argv) {
 #else
     const auto applySounds = [] {};
 #endif
-    auto* view = window.viewMenu();
-    auto* appearance = view->addAction(QObject::tr("Settings…"), &window, [&] {
+    auto* file = window.fileMenu();
+    auto* appearance = new QAction(QObject::tr("Settings…"), &window);
+    file->insertAction(window.exitAction(), appearance);
+    QObject::connect(appearance, &QAction::triggered, &window, [&] {
         zelyrachess::ui::AppearanceDialog::SoundPreview previewSound;
 #ifdef ZELYRACHESS_GAME_AUDIO
         std::unique_ptr<zelyrachess::ui::GameSounds> preview;
@@ -61,7 +63,9 @@ int main(int argc, char** argv) {
     });
     appearance->setObjectName(QStringLiteral("actionAppearanceSettings"));
 
-    auto* languageMenu = view->addMenu(QObject::tr("Language"));
+    auto* languageMenu = new QMenu(QObject::tr("Language"), file);
+    file->insertMenu(window.exitAction(), languageMenu);
+    file->insertSeparator(window.exitAction());
     auto* languages = new QActionGroup(&window); languages->setExclusive(true);
     auto addLanguage = [&](const QString& name, zelyrachess::ui::LanguageController::Language choice) {
         auto* action = languageMenu->addAction(name);

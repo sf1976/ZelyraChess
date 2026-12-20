@@ -73,7 +73,7 @@ Das [Benutzerhandbuch DE/EN](docs/user-guide/index.md) beschreibt Spiel, Tastatu
 
 ## Voraussetzungen
 
-Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets, Qt SVG, Qt Concurrent und Qt Network ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3, eine lokal installierte Stockfish-Engine und python-chess sind optionale Testabhängigkeiten für unabhängige Zug- und SAN-Vergleiche; sie sind für die Anwendung nicht erforderlich. Für den Build werden SQLite 3.35 oder neuer (`libsqlite3-dev`), OpenSSL 3 (`libssl-dev`), pkg-config und libzip 1.7+ (`libzip-dev`) benötigt. ZelyraChess 0.6.4 enthält versionierte Datenbankschemata, Backup/Restore, PGN-Import und -Export, Metadaten- und Stellungssuche sowie gespeicherte Engine-Analysen als Qt-freie APIs. Die Oberfläche bietet Datenbankauswahl und Batchanalyse; ein vollständiger GUI-Datenbankbrowser ist noch nicht integriert.
+Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets, Qt SVG, Qt Concurrent, Qt Network und Qt Multimedia ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3, eine lokal installierte Stockfish-Engine und python-chess sind optionale Testabhängigkeiten für unabhängige Zug- und SAN-Vergleiche; sie sind für die Anwendung nicht erforderlich. Für den Build werden SQLite 3.35 oder neuer (`libsqlite3-dev`), OpenSSL 3 (`libssl-dev`), pkg-config und libzip 1.7+ (`libzip-dev`) benötigt. ZelyraChess 0.6.4 enthält versionierte Datenbankschemata, Backup/Restore, PGN-Import und -Export, Metadaten- und Stellungssuche sowie gespeicherte Engine-Analysen als Qt-freie APIs. Die Oberfläche bietet Datenbankauswahl und Batchanalyse; ein vollständiger GUI-Datenbankbrowser ist noch nicht integriert.
 
 Unter Debian und Ubuntu prüft das Bootstrap-Skript die benötigten Entwicklungspakete:
 
@@ -81,7 +81,7 @@ Unter Debian und Ubuntu prüft das Bootstrap-Skript die benötigten Entwicklungs
 ./scripts/bootstrap-debian.sh --check
 ```
 
-Mit `qt6-multimedia-dev` stehen Spielsignale für Zug, Schlagen, Schach und Schachmatt zur Verfügung. Unter **Ansicht → Einstellungen… → Spielsignale** lassen sie sich aktivieren, in der Lautstärke einstellen und einzeln anhören. Neue Profile starten stumm.
+Unter **Datei → Einstellungen… → Spielsignale** lassen sich Zug-, Schlag-, Schach- und Mattgeräusche aktivieren, in der Lautstärke einstellen und einzeln anhören. Neue Profile starten stumm.
 
 Falls Pakete fehlen, installiert der ausdrücklich aufgerufene Installationsmodus sie systemweit über `sudo`:
 

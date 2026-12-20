@@ -124,6 +124,13 @@ std::optional<DatabaseError> checkSchema(sqlite3* db, int version) {
         if (result) return result;
         if (importTables != 1) return error(ErrorCode::CorruptDatabase, "PGN import progress storage is missing.");
     }
+    if (version >= 7) {
+        std::int64_t revisionColumn = 0;
+        result = scalar(db, "SELECT count(*) FROM pragma_table_info('pgn_import_progress') WHERE name='parser_revision'",
+                        revisionColumn);
+        if (result) return result;
+        if (revisionColumn != 1) return error(ErrorCode::CorruptDatabase, "PGN import parser revision storage is missing.");
+    }
     return std::nullopt;
 }
 
@@ -145,6 +152,8 @@ std::optional<DatabaseError> migrate(sqlite3* db, int& version) {
             failure = execute(db, migrations::kMigration0005);
         } else if (nextVersion == 6) {
             failure = execute(db, migrations::kMigration0006);
+        } else if (nextVersion == 7) {
+            failure = execute(db, migrations::kMigration0007);
         } else {
             failure = error(ErrorCode::UnsupportedSchema, "No migration is available for the requested schema version.");
         }

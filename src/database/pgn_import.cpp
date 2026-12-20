@@ -410,6 +410,7 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
     };
     std::string sourcePath;
     std::string sourceHash;
+    constexpr int parserRevision = 2;
     std::optional<Statement> checkpoint;
     if (options.resume) {
         sourcePath = std::filesystem::canonical(path, fileError).string();
@@ -424,7 +425,7 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
             return report;
         }
         sourceHash = std::move(*digest);
-        Statement existing(handle_, "SELECT next_offset,processed_games,completed FROM pgn_import_progress"
+        Statement existing(handle_, "SELECT next_offset,processed_games,completed,parser_revision FROM pgn_import_progress"
                                      " WHERE source_path=?1 AND source_sha256=?2 AND record_limit=?3");
         if (!existing.ready() || !bindText(existing, 1, sourcePath) || !bindText(existing, 2, sourceHash) ||
             sqlite3_bind_int64(existing.get(), 3, static_cast<sqlite3_int64>(options.maximumGames)) != SQLITE_OK) {
@@ -432,7 +433,9 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
             return report;
         }
         const int row = sqlite3_step(existing.get());
-        if (row == SQLITE_ROW) {
+        // Rescan old checkpoints once so previously rejected games can be recovered.
+        // Previously stored games are matched by the normal duplicate lookup.
+        if (row == SQLITE_ROW && sqlite3_column_int(existing.get(), 3) == parserRevision) {
             report.committedBytes = static_cast<std::uint64_t>(sqlite3_column_int64(existing.get(), 0));
             report.resumedGames = static_cast<std::size_t>(sqlite3_column_int64(existing.get(), 1));
             if (report.committedBytes > sourceSize || (options.maximumGames && report.resumedGames > options.maximumGames)) {
@@ -440,7 +443,7 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
                 return report;
             }
             if (sqlite3_column_int(existing.get(), 2) != 0) return report;
-        } else if (row != SQLITE_DONE) {
+        } else if (row != SQLITE_ROW && row != SQLITE_DONE) {
             report.fatalError = existing.error("Could not read PGN import progress");
             return report;
         }
@@ -451,12 +454,14 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
             return report;
         }
         checkpoint.emplace(handle_, "INSERT INTO pgn_import_progress"
-            "(source_path,source_sha256,record_limit,source_size,next_offset,processed_games,completed)"
-            " VALUES(?1,?2,?3,?4,?5,?6,?7)"
+            "(source_path,source_sha256,record_limit,source_size,next_offset,processed_games,completed,parser_revision)"
+            " VALUES(?1,?2,?3,?4,?5,?6,?7,?9)"
             " ON CONFLICT(source_path,source_sha256,record_limit) DO UPDATE SET"
             " next_offset=excluded.next_offset,processed_games=excluded.processed_games,completed=excluded.completed,"
-            " updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')"
-            " WHERE pgn_import_progress.next_offset=?8 AND pgn_import_progress.completed=0");
+            " updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),parser_revision=excluded.parser_revision"
+            " WHERE pgn_import_progress.parser_revision<excluded.parser_revision OR"
+            " (pgn_import_progress.parser_revision=excluded.parser_revision AND"
+            " pgn_import_progress.next_offset=?8 AND pgn_import_progress.completed=0)");
         if (!checkpoint->ready()) {
             report.fatalError = checkpoint->error("Could not prepare PGN import progress");
             return report;
@@ -523,7 +528,7 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
             const bool saved = bindText(*checkpoint, 1, sourcePath) && bindText(*checkpoint, 2, sourceHash) &&
                 bind(3, options.maximumGames) && bind(4, sourceSize) && bind(5, nextOffset) &&
                 bind(6, report.resumedGames + report.gamesSeen) && bind(7, complete) &&
-                bind(8, report.committedBytes) && sqlite3_step(sql) == SQLITE_DONE;
+                bind(8, report.committedBytes) && bind(9, parserRevision) && sqlite3_step(sql) == SQLITE_DONE;
             if (!saved) report.fatalError = checkpoint->error("Could not save PGN import progress");
             else if (sqlite3_changes(handle_) != 1)
                 report.fatalError = DatabaseError{ErrorCode::InvalidState, SQLITE_BUSY, "Another process advanced this PGN import."};

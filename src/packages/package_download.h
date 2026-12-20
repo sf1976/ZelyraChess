@@ -40,6 +40,7 @@ struct HttpsDocumentResult final {
 struct PackageDownloadOptions final {
     bool allowRedirects = true;
     bool resume = false;
+    quint64 rangeChunkBytes = 0;
 };
 
 [[nodiscard]] CatalogFetchResult fetchPackageCatalog(

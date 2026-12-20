@@ -36,6 +36,8 @@ public:
     bool interrupt = false;
     bool ignoreRange = false;
     bool wrongRange = false;
+    bool failNextRange = false;
+    int transientFailures = 0;
     quint64 lastOffset = 0;
 
     QUrl url(const QString& path) const {
@@ -77,18 +79,31 @@ protected:
                 return;
             }
             lastOffset = 0;
+            qsizetype lastByte = archive.size() - 1;
+            bool ranged = false;
             for (const auto& line : request.split('\n')) {
-                if (line.toLower().startsWith("range: bytes="))
-                    lastOffset = line.mid(13, line.indexOf('-', 13) - 13).toULongLong();
+                if (!line.toLower().startsWith("range: bytes=")) continue;
+                const auto dash = line.indexOf('-', 13);
+                lastOffset = line.mid(13, dash - 13).toULongLong();
+                const auto end = line.mid(dash + 1).trimmed();
+                if (!end.isEmpty()) lastByte = end.toLongLong();
+                ranged = true;
             }
-            if (lastOffset == 0 || ignoreRange) {
+            if (ranged && failNextRange) {
+                failNextRange = false;
+                ++transientFailures;
+                socket->write("HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                socket->disconnectFromHost();
+                return;
+            }
+            if (!ranged || ignoreRange) {
                 respond(*socket, archive.size(), interrupt ? archive.first(archive.size() / 2) : archive, {}, interrupt);
                 return;
             }
-            const auto body = archive.sliced(static_cast<qsizetype>(lastOffset));
+            const auto body = archive.sliced(static_cast<qsizetype>(lastOffset), lastByte + 1 - static_cast<qsizetype>(lastOffset));
             const auto from = wrongRange ? lastOffset - 1 : lastOffset;
             const auto range = "bytes " + QByteArray::number(from) + '-' +
-                QByteArray::number(archive.size() - 1) + '/' + QByteArray::number(archive.size());
+                QByteArray::number(lastByte) + '/' + QByteArray::number(archive.size());
             respond(*socket, body.size(), body, range);
         });
         socket->startServerEncryption();
@@ -278,6 +293,26 @@ private slots:
         const auto restarted = downloadCatalogPackage(package, target, {}, {}, options);
         QVERIFY2(restarted, qPrintable(restarted.error));
         QCOMPARE(server.lastOffset, package.archiveSize / 2);
+        QCOMPARE(readFile(target), server.archive);
+        QVERIFY(QFile::remove(target));
+
+        server.ignoreRange = false;
+        constexpr quint64 chunkBytes = 32 * 1024;
+        const PackageDownloadOptions bounded{.resume = true, .rangeChunkBytes = chunkBytes};
+        bool cancelledRange = false;
+        const auto firstChunk = downloadCatalogPackage(package, target, [&] { return cancelledRange; },
+            [&](const auto& progress) { cancelledRange = progress.received >= chunkBytes; }, bounded);
+        QVERIFY(!firstChunk);
+        QVERIFY(!QFileInfo::exists(target));
+        server.failNextRange = true;
+        quint64 startingOffset = 0;
+        const auto chunked = downloadCatalogPackage(package, target, {}, [&](const auto& progress) {
+            if (startingOffset == 0) startingOffset = progress.received;
+        }, bounded);
+        QVERIFY2(chunked, qPrintable(chunked.error));
+        QCOMPARE(startingOffset, chunkBytes);
+        QCOMPARE(server.transientFailures, 1);
+        QCOMPARE(server.lastOffset, package.archiveSize - chunkBytes);
         QCOMPARE(readFile(target), server.archive);
         QVERIFY(QFile::remove(target));
 

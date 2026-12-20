@@ -6,7 +6,7 @@
 namespace zelyrachess::notation {
 namespace {
 char pieceType(char piece) { return static_cast<char>(std::toupper(static_cast<unsigned char>(piece))); }
-std::string render(const chess::Position& position, chess::Move move, const std::vector<chess::Move>& moves) {
+std::string render(const chess::Position& position, chess::Move move, const std::vector<chess::Move>& moves, bool fullOrigin = false) {
     int fromFile=move.from%8, fromRank=move.from/8, toFile=move.to%8, toRank=move.to/8;
     char piece=pieceType(position.at(fromFile,fromRank));
     std::string result;
@@ -26,7 +26,10 @@ std::string render(const chess::Position& position, chess::Move move, const std:
                 sameFile |= other.from%8==fromFile;
                 sameRank |= other.from/8==fromRank;
             }
-            if (ambiguous) {
+            if (fullOrigin) {
+                result += static_cast<char>('a' + fromFile);
+                result += static_cast<char>('1' + fromRank);
+            } else if (ambiguous) {
                 if (!sameFile) result+=static_cast<char>('a'+fromFile);
                 else if (!sameRank) result+=static_cast<char>('1'+fromRank);
                 else { result+=static_cast<char>('a'+fromFile); result+=static_cast<char>('1'+fromRank); }
@@ -47,7 +50,7 @@ std::optional<std::string> formatSan(const chess::Position& position, chess::Mov
     if (std::find(moves.begin(),moves.end(),move)==moves.end()) return std::nullopt;
     return render(position,move,moves);
 }
-std::optional<chess::Move> parseSan(const chess::Position& position, std::string_view text) {
+std::optional<chess::Move> parseSan(const chess::Position& position, std::string_view text, bool allowFullOrigin) {
     if (text.size() < 2 || text.size() > 16) return std::nullopt;
     const char first = text[0];
     const bool castle = (first == 'O');
@@ -72,6 +75,9 @@ std::optional<chess::Move> parseSan(const chess::Position& position, std::string
             if (p != first) continue;
         }
         if (render(position, move, moves) == text) return move;
+        if (allowFullOrigin && piece && text.size() >= 5 &&
+            text[1] == 'a' + move.from % 8 && text[2] == '1' + move.from / 8 &&
+            render(position, move, moves, true) == text) return move;
     }
     return std::nullopt;
 }

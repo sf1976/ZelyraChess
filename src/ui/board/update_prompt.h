@@ -2,11 +2,16 @@
 
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QVBoxLayout>
 #include <QVersionNumber>
+#include <algorithm>
+#include <functional>
+#include <vector>
 #include "ui/widgets/dialog_window.h"
 
 namespace zelyrachess::ui {
@@ -18,6 +23,42 @@ inline QVersionNumber parseUpdateVersion(const QString& text) {
     const auto version = QVersionNumber::fromString(text, &suffixIndex);
     return suffixIndex == text.size() ? version : QVersionNumber{};
 }
+
+struct UpdateRelease {
+    QVersionNumber version;
+    QString tag;
+    QString notes;
+};
+
+inline std::vector<UpdateRelease> availableUpdateReleases(const QJsonArray& entries,
+                                                          const QVersionNumber& current) {
+    std::vector<UpdateRelease> updates;
+    for (const auto& entry : entries) {
+        const auto release = entry.toObject();
+        if (release.value("draft").toBool(true) || release.value("prerelease").toBool(true)) continue;
+        const auto tag = release.value("tag_name").toString();
+        if (!tag.startsWith(QLatin1Char('v')) ||
+            release.value("html_url").toString() != QStringLiteral("https://github.com/sf1976/ZelyraChess/releases/tag/") + tag)
+            continue;
+        const auto version = parseUpdateVersion(tag.mid(1)).normalized();
+        if (!version.isNull() && version > current.normalized())
+            updates.push_back({version, tag, release.value("body").toString()});
+    }
+    std::ranges::sort(updates, std::greater{}, &UpdateRelease::version);
+    const auto duplicates = std::ranges::unique(updates, {}, &UpdateRelease::version);
+    updates.erase(duplicates.begin(), duplicates.end());
+    return updates;
+}
+
+class UpdateProgressDialog final : public QDialog {
+public:
+    using QDialog::QDialog;
+    void finish() { running_ = false; }
+    void reject() override { if (!running_) QDialog::reject(); }
+
+private:
+    bool running_ = true;
+};
 
 class UpdatePromptDialog final : public QDialog {
 public:

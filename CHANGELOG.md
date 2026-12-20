@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.2] – Zwischenrelease in Arbeit
+
+- Das Engine-Labor führt mit nummerierten Schritten durch Einrichtung, Vorschau, Start, Fortsetzen und Auswertung. Die Startbestätigung fasst Zeitmodus, Teilnehmer und Ressourcen zusammen.
+- Größere Argument- und Protokollfelder erleichtern die Einrichtung. Gespeicherte Partien lassen sich aus der Turnierauswertung in einem neuen Partie-Tab nachspielen.
+- Der Engine-Katalog ist mit Profilfeldern, Prüfkriterien und offenen Lizenz-/Quellenentscheidungen dokumentiert. Die Spezifikation liefert keine neuen Engines oder Netze aus.
+
 ## [1.3.1] – Release-Vorbereitung
 
 - Der Erstanbieter-Katalog bietet ein signiertes CC0-Paket mit 1.000 Lichess-Partien. Abgebrochene Paketdownloads lassen sich fortsetzen. Gespeicherte Paketdateien können offline geprüft und installiert werden.

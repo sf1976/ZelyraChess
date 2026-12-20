@@ -1,14 +1,15 @@
 # Engine-Labor unter Linux
 
-Das Engine-Labor öffnet sich über **Engine → Engine-Labor**. In der Einrichtung wählst du einen Turniertitel, Teilnehmer in Setzreihenfolge und das Format. Du kannst gespeicherte Engine-Profile hinzufügen oder eine lokale Programmdatei wählen. Programme und Argumente sind vor dem Start in der Bestätigung einsehbar. Das Labor startet keine Engines beim Öffnen einer Turnierdatei.
+Das Engine-Labor öffnet sich über **Engine → Engine-Labor**. Die Register führen durch **1. Einrichtung**, **2. Partien und Tabelle** und **3. Enginevergleich**. Der Ablauf ist: Teilnehmer und Regeln einstellen, Paarungen vorschauen, Start bestätigen und Ergebnisse prüfen. Die Vorschau startet keine Engine. Beim Start zeigt die Bestätigung Format, geplante Partien, Zeitmodus, Ressourcen und die lokalen Programme samt Argumenten. Das Labor startet keine Engines beim Öffnen einer Turnierdatei.
 
 ## Planen, spielen und fortsetzen
 
-1. Plane die Paarungen in der Vorschau. Rundenturnier und Gauntlet können bis zu vier Durchgänge und Rückspiele mit Farbwechsel einplanen. K.-o.- und Schweizer Runden werden nach den bestätigten Ergebnissen der vorigen Runde festgelegt. In K.-o.-Spielen führt ein Remis zum Farbwechsel und einer Wiederholung.
+1. Plane die Paarungen in der Vorschau. Rundenturnier und Gauntlet können bis zu vier Durchgänge und Rückspiele mit Farbwechsel einplanen. K.-o.- und Schweizer Runden werden nach den bestätigten Ergebnissen der vorigen Runde festgelegt. In K.-o.-Spielen führt ein Remis zum Farbwechsel und einer Wiederholung. Die Vorschau nennt Turniergröße und geplante Partien, startet jedoch keine Engines.
 2. Lade bei Bedarf eine Datei mit einzelnen Standard-FEN-Zeilen oder taggetrennten PGN-Partien. Bei PGN legst du fest, wie viele Halbzüge übernommen werden. Eine Paarung verwendet unabhängig von der Farbzuordnung dieselbe Eröffnung. Andere Paarungen greifen deterministisch auf die Eröffnungsliste zu.
-3. Starte den Plan und wähle eine neue `.zct.json`-Datei. Das Labor speichert nach jeder bestätigten Partie automatisch. **Pause** beendet laufende unbestätigte Suchen nach dem Speichern der bereits fertigen Partien.
+3. Starte den Plan und wähle eine neue `.zct.json`-Datei. Prüfe in der Bestätigung die Programme und Ressourcen. Das Labor speichert nach jeder bestätigten Partie automatisch. **Pause** beendet laufende unbestätigte Suchen nach dem Speichern der bereits fertigen Partien.
 4. Öffne eine vorhandene Turnierdatei und wähle **Starten oder fortsetzen**. Eine offene Begegnung beginnt erneut mit derselben Partie-ID und derselben Eröffnung. Bestätigte Begegnungen werden ausgelassen. Bei einer geänderten Engine-Datei meldet das Labor den Konflikt. Verwende für die neue Version ein neues Turnier.
-5. Exportiere unter **Runden und Tabelle** PGN oder CSV. PGN enthält die legal gespielten Züge und Ergebnis-Tags. Ein Startausfall ohne Zug wird in CSV und Tabelle geführt. Der CSV-Bericht weist Partienummer, Spieler, Versionen, Ergebnis und Ergebnisgrund aus.
+5. Unter **Partien und Tabelle** kannst du eine gespeicherte Partie auswählen und **Partie nachspielen** wählen oder ihre Zeile doppelklicken. Die Zugfolge wird in einem neuen Partie-Tab geöffnet; die Turnierdatei bleibt unverändert. Ein Startausfall ohne aufgezeichnete Züge kann nicht nachgespielt werden und bleibt in Tabelle und CSV sichtbar.
+6. Exportiere unter **Partien und Tabelle** PGN oder CSV. PGN enthält die legal gespielten Züge und Ergebnis-Tags. Ein Startausfall ohne Zug wird in CSV und Tabelle geführt. Der CSV-Bericht weist Partienummer, Spieler, Versionen, Ergebnis und Ergebnisgrund aus.
 
 ## Ressourcen, Bedenkzeit und Ausfälle
 

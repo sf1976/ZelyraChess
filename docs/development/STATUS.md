@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-Stand vom 20. Dezember 2026 · **lokal geprüfter Release-Kandidat [v1.3.1](../releases/v1.3.1.md) nach v1.2.0**
+Stand vom 20. Dezember 2026 · **Release-Kandidat [v1.3.2](../releases/v1.3.2.md) nach v1.3.1**
 
 ## Roadmap-Erweiterung für Lernen und Ausbildung
 
@@ -8,7 +8,9 @@ Die Lernroadmap plant auf Basis des lokalen Trainingsstudios ein Lernzentrum, op
 
 ## In Entwicklung nach 1.2.0
 
-- Für v1.3.1 bestanden lokal Debug 56/56 und Release 57/57. DEB, AppImage und Flatpak wurden gebaut; AppImage und Flatpak starteten im Offscreen-Container. Die Release-Automation auf `release/v1.3.1` wartet auf die Remote-CI- und Fuzzing-Ergebnisse. Umbenennen/Ersetzen einer registrierten Datenbank bleibt als 1.3.1 offen. [Release-Hinweise](../releases/v1.3.1.md) · [Arbeitspaket](issues/1.3.1.md)
+- v1.3.2 basiert auf `release/v1.3.1` und ergänzt die Bedienung des Engine-Labors sowie die Partiewiedergabe aus gespeicherten PGNs. Das Arbeitspaket 1.3.11 bleibt bis zu Debug-/Release-CI und GUI-Prüfung offen. [Release-Hinweise](../releases/v1.3.2.md) · [Arbeitspaket](issues/1.3.11.md)
+
+- v1.3.1 ist veröffentlicht. Debug, Release, Sanitizer, Fuzzing und Wayland-CI bestanden; DEB, AppImage und Flatpak sind mit SHA256-Datei verfügbar. Umbenennen/Ersetzen einer registrierten Datenbank bleibt als 1.3.1 offen. [Release](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.1) · [Release-Hinweise](../releases/v1.3.1.md) · [Arbeitspaket](issues/1.3.1.md)
 
 - Der Online-Katalog stellt sechs Datensätze mit insgesamt 5,8 GB auf zelyra.eu bereit. ZelyraChess lädt die Auswahl, prüft die Dateiintegrität und aktiviert die Daten in der passenden lokalen Funktion. Eigene PGNs und aktuelle Partien bleiben in der privaten Partiedatenbank. [Öffentlicher Katalog](https://zelyra.eu/downloads/zelyrachess-library/index.html) · [Arbeitspaket](issues/1.3-library.md)
 - Die zentralen Einstellungen bieten drei Figurensätze, zwei konfigurierbare Feldfarben und eine Vorschau je Brettprofil. Das Anwendungsthema ist appweit. [Arbeitspaket](issues/1.3-appearance.md)

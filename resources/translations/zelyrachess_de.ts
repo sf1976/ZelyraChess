@@ -1408,6 +1408,40 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>The PGN contains no usable standard-chess moves.</source><translation>Die PGN enthält keine verwendbaren Standardschachzüge.</translation></message>
     <name>zelyrachess::ui::LabDialog</name>
     <message><source>Engine laboratory</source><translation>Engine-Labor</translation></message>
+    <message><source>1. Setup</source><translation>1. Einrichtung</translation></message>
+    <message><source>2. Games and standings</source><translation>2. Partien und Tabelle</translation></message>
+    <message><source>3. Engine comparison</source><translation>3. Engine-Vergleich</translation></message>
+    <message><source>Start tournament…</source><translation>Turnier starten…</translation></message>
+    <message><source>Resume tournament…</source><translation>Turnier fortsetzen…</translation></message>
+    <message><source>Tournament complete</source><translation>Turnier abgeschlossen</translation></message>
+    <message><source>Set the tournament rules and participants, preview the schedule, then start. A preview never starts an engine. Saved tournaments can be opened and resumed.</source><translation>Lege Turnierregeln und Teilnehmer fest, zeige den Spielplan an und starte anschließend. Die Vorschau startet keine Engine. Gespeicherte Turniere lassen sich öffnen und fortsetzen.</translation></message>
+    <message><source>Round robin and gauntlet schedules are fixed in advance. Knockout and Swiss rounds are added after the previous round is complete.</source><translation>Rundenturnier und Gauntlet werden vorab geplant. K.-o.- und Schweizer Runden kommen nach Abschluss der vorherigen Runde hinzu.</translation></message>
+    <message><source>Edit the label, executable path, and arguments in the table. Arguments are split into process parameters and are never passed through a shell. The protocol is selected per engine.</source><translation>Name, Programmdatei und Argumente lassen sich in der Tabelle bearbeiten. Argumente werden einzeln an den Prozess übergeben, niemals über eine Shell. Das Protokoll wird je Engine gewählt.</translation></message>
+    <message><source>Recommended first run: one game at a time, fixed depth, and the default pause-on-error policy. Increase parallel games only when the CPU and memory budgets allow it.</source><translation>Empfehlung für den ersten Lauf: eine Partie gleichzeitig, feste Suchtiefe und bei Fehlern pausieren. Erhöhe die parallele Partienzahl nur, wenn CPU- und Speicherbudget ausreichen.</translation></message>
+    <message><source>Complete every engine row before previewing the schedule.</source><translation>Vervollständige vor der Vorschau jede Engine-Zeile.</translation></message>
+    <message><source>Review and start tournament</source><translation>Turnier prüfen und starten</translation></message>
+    <message><source>Review the tournament and local executables before starting.</source><translation>Prüfe vor dem Start das Turnier und die lokalen Programme.</translation></message>
+    <message><source>Tournament: %1</source><translation>Turnier: %1</translation></message>
+    <message><source>Games currently scheduled: %1</source><translation>Derzeit geplante Partien: %1</translation></message>
+    <message><source>Time control: fixed depth %1</source><translation>Bedenkzeit: feste Suchtiefe %1</translation></message>
+    <message><source>Time control: %1 s + %2 s per move</source><translation>Bedenkzeit: %1 s + %2 s je Zug</translation></message>
+    <message><source>Parallel games: %1 · CPU budget: %2 cores · memory budget: %3 MiB</source><translation>Parallele Partien: %1 · CPU-Budget: %2 Kerne · Speicherbudget: %3 MiB</translation></message>
+    <message><source>Opening positions: %1 · engine failure: %2</source><translation>Eröffnungsstellungen: %1 · Engine-Ausfall: %2</translation></message>
+    <message><source>Only run local engines you trust. The tournament file is saved after every confirmed game.</source><translation>Starte nur lokalen Engines, denen du vertraust. Die Turnierdatei wird nach jeder bestätigten Partie gespeichert.</translation></message>
+    <message><source>pause</source><translation>pausieren</translation></message>
+    <message><source>retry once, then pause</source><translation>einmal wiederholen, dann pausieren</translation></message>
+    <message><source>forfeit failing engine</source><translation>ausgefallene Engine verliert</translation></message>
+    <message><source>unknown</source><translation>unbekannt</translation></message>
+    <message><source>Select a completed game and choose Replay, or double-click its row. Games without recorded moves (for example an engine startup forfeit) cannot be replayed.</source><translation>Wähle eine beendete Partie und klicke auf „Partie nachspielen“ oder doppelklicke auf die Zeile. Partien ohne aufgezeichnete Züge (etwa eine Niederlage beim Engine-Start) lassen sich nicht nachspielen.</translation></message>
+    <message><source>Replay selected game</source><translation>Partie nachspielen</translation></message>
+    <message><source>Open this recorded game in a new game tab.</source><translation>Diese gespeicherte Partie in einem neuen Partie-Tab öffnen.</translation></message>
+    <message><source>Select a completed game with recorded moves.</source><translation>Wähle eine beendete Partie mit aufgezeichneten Zügen.</translation></message>
+    <message><source>Could not replay game</source><translation>Partie konnte nicht nachgespielt werden</translation></message>
+    <message><source>The recorded game could not be opened.</source><translation>Die gespeicherte Partie konnte nicht geöffnet werden.</translation></message>
+    <message><source>Game %1 opened in a new game tab for replay.</source><translation>Partie %1 wurde zum Nachspielen in einem neuen Partie-Tab geöffnet.</translation></message>
+    <message><source>Preview ready · %1 engines · %2 scheduled games · no engines have started</source><translation>Vorschau bereit · %1 Engines · %2 Partien geplant · noch keine Engine gestartet</translation></message>
+    <message><source>Tournament complete · %1 of %2 games saved</source><translation>Turnier abgeschlossen · %1 von %2 Partien gespeichert</translation></message>
+    <message><source>Saved tournament · %1 games complete · %2 remaining</source><translation>Gespeichertes Turnier · %1 Partien abgeschlossen · %2 offen</translation></message>
     <message><source>Open tournament…</source><translation>Turnier öffnen…</translation></message>
     <message><source>Start or resume…</source><translation>Starten oder fortsetzen…</translation></message>
     <message><source>Pause</source><translation>Pause</translation></message>

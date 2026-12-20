@@ -649,7 +649,15 @@ public:
                 existing->activateWindow();
                 return;
             }
-            auto* dialog = new zelyrachess::ui::LabDialog(availableEngineProfiles(), this);
+            auto* dialog = new zelyrachess::ui::LabDialog(availableEngineProfiles(), this,
+                [this](const QByteArray& pgn, QString* error) {
+                    auto loaded = buildGameFromPgn({pgn.constData(), static_cast<std::size_t>(pgn.size())});
+                    if (!loaded.game) {
+                        if (error) *error = loaded.error;
+                        return false;
+                    }
+                    return openGameInNewTab(std::move(*loaded.game), error);
+                });
             dialog->setAttribute(Qt::WA_DeleteOnClose);
             dialog->show();
         });

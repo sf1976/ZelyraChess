@@ -1,6 +1,6 @@
 # ADR 0045: Optionales Syzygy-Paket bis fünf Figuren
 
-- **Status:** Angenommen, Implementierung in der 1.2-Entwicklungslinie; Veröffentlichung des Assets ausstehend
+- **Status:** Angenommen, Implementierung für v1.2.1; Veröffentlichung ausstehend
 - **Datum:** 2026-12-20
 - **Bezieht sich auf:** `src/tablebase/optional_package.*`, Tablebase-Dialog und GitHub Actions
 
@@ -20,7 +20,7 @@ Der in der Standardinstallation enthaltene Drei-/Vier-Figuren-Bestand ist klein.
 ## Folgen
 
 - Eine Installation erfordert Netzwerkzugriff erst nach bewusster Aktion und benötigt ausreichend freien Speicherplatz. Die Standardinstallation bleibt klein.
-- Vor der Veröffentlichung des v1.2.0-Release-Assets kann die GUI das optionale Paket nicht herunterladen. Diese Einschränkung bleibt in Status- und Installationsdokumentation sichtbar.
+- Vor der Veröffentlichung des v1.2.1-Release-Assets kann die GUI das optionale Paket nicht herunterladen. v1.2.0 wurde bereits ohne dieses Asset veröffentlicht; bestehender Release-Tag und Release-Assets bleiben unverändert.
 - Die Anwendung überprüft Hashes und Transport, aber eine Signatur des Paketmanifests ist derzeit nicht die Vertrauenswurzel. Der fest eingebettete Descriptor ist die veröffentlichte Vertrauenswurzel.
 - Der echte Download und die Installation des rund 934 MiB großen Archivs bleiben ein gesonderter Netzwerk-/Hardwaretest, sofern die automatisierte CI ihn nicht sicher und reproduzierbar ausführt.
 

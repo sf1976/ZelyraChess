@@ -32,7 +32,7 @@ def fetch(record: dict[str, object], cache_dir: Path) -> None:
         raise ValueError(f"unapproved source URL: {source_url}")
     if target.is_file() and target.stat().st_size == expected_size and sha256(target) == expected_hash:
         return
-    request = urllib.request.Request(source_url, headers={"User-Agent": "ZelyraChess-data-packager/1.2.0"})
+    request = urllib.request.Request(source_url, headers={"User-Agent": "ZelyraChess-data-packager/1.2.1"})
     digest = hashlib.sha256()
     received = 0
     try:

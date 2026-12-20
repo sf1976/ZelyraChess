@@ -2,7 +2,7 @@
 
 ## Optionales Syzygy-Datenpaket
 
-Der Dialog „Syzygy-Tabellenbasen verwalten“ bietet in 1.2.0 einen ausdrücklich ausgelösten Download für den vollständigen Standard-Schach-Fünf-Steine-Satz. Das Paket wird getrennt von Programmcode und Standardinstallation als GitHub-Release-Asset gehostet. Der im Programm eingebettete Descriptor legt URL, Archivgröße und SHA-256 fest; ein eingebettetes Quellenmanifest legt jeden Dateinamen, Byteumfang und Datei-Hash fest.
+Der Dialog „Syzygy-Tabellenbasen verwalten“ bietet ab v1.2.1 einen ausdrücklich ausgelösten Download für den vollständigen Standard-Schach-Fünf-Steine-Satz. Das Paket wird getrennt von Programmcode und Standardinstallation als GitHub-Release-Asset gehostet. Der im Programm eingebettete Descriptor legt URL, Archivgröße und SHA-256 fest; ein eingebettetes Quellenmanifest legt jeden Dateinamen, Byteumfang und Datei-Hash fest.
 
 Der Download schreibt in einen lokalen Cache und kann mit HTTP Range fortgesetzt werden. Abbruch bewahrt das Teilarchiv. Vor dem Installieren wird der komplette Archivhash geprüft. Das ZIP darf nur die exakt im Manifest aufgelisteten flachen `.rtbw`- und `.rtbz`-Dateien enthalten; die entpackte Größe wird begrenzt und jeder Dateiinhalt erneut gehasht. Extraktion läuft in einem temporären Verzeichnis im Ziel-Dateisystem; erst danach wird die Paketversion atomar aktiviert. Ein fehlgeschlagenes Update stellt das vorherige Paket wieder her. Entfernen löscht nur verwaltete `syzygy-5-v*`-Verzeichnisse im ZelyraChess-App-Datenordner.
 
@@ -10,7 +10,7 @@ Das optionale Paket ist nicht GPL-lizenziert. Herkunft und die separat dokumenti
 
 **Status:** Der PGN-Datenpaketmanager bleibt ein eigener `.zcp`-Pfad. Manifest-v1-Validierung, Quelllizenzabgleich, lesende ZIP-Archivprüfung, abbrechbare Extraktion, strikter PGN-Import in eine neue SQLite-Datenbank, versionierter lokaler Paketstore, lokaler Ed25519-Vertrauensschlüsselspeicher, Recovery von Crash-Zuständen, Katalogschema/-parser, HTTPS-Download-Backend, Katalogbrowser und Verwaltung installierter Versionen sind implementiert. Der Katalog ist nutzerkonfiguriert; ein vom Projekt signierter Erstanbieter-Katalog und ein öffentlich signiertes Datenpaket sind mangels eingerichteter Release-Schlüsselhoheit noch nicht enthalten. Der Bestand wird nach abgeschlossenem Import, Spielzahlvergleich und SQLite-Integritätsprüfung registriert.
 
-Die normale Installation bündelt ab 0.9.8 ein kleines Polyglot-Standardbuch und Syzygy-Daten für drei-/vierfigurige Endspiele direkt. Das optionale 5-Steine-Paket hat einen eigenen, aus der GUI nutzbaren Downloadpfad. Der `.zcp`-Installationsablauf bleibt für PGN-Datenbanken zuständig und installiert keine Tablebases. Die 1.2.0-Arbeit ergänzt Paket-Hosting, Größen-/Hashprüfung, sicheren atomaren Einbau, Fortsetzen und Entfernen; Remote-Release-Asset und abschließender CI-Nachweis stehen noch aus.
+Die normale Installation bündelt ab 0.9.8 ein kleines Polyglot-Standardbuch und Syzygy-Daten für drei-/vierfigurige Endspiele direkt. Das optionale 5-Steine-Paket hat einen eigenen, aus der GUI nutzbaren Downloadpfad. Der `.zcp`-Installationsablauf bleibt für PGN-Datenbanken zuständig und installiert keine Tablebases. Die 1.2.1-Arbeit ergänzt Paket-Hosting, Größen-/Hashprüfung, sicheren atomaren Einbau, Fortsetzen und Entfernen; Remote-Release-Asset und abschließender CI-Nachweis stehen noch aus.
 
 ## Oberfläche
 

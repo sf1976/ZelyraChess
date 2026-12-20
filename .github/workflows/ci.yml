@@ -59,7 +59,7 @@ jobs:
           test -f docs/releases/v${version}.md
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build and verify optional five-piece Syzygy package
-        if: steps.verify.outputs.version == '1.2.0'
+        if: steps.verify.outputs.version == '1.2.1'
         run: |
           set -euo pipefail
           cache="$RUNNER_TEMP/syzygy-five-piece"
@@ -70,7 +70,7 @@ jobs:
             --cache-dir "$cache" --workers 8
           python3 scripts/build-syzygy-5piece-package.py \
             --source-manifest resources/tablebases/syzygy-5/source-manifest.json \
-            --cache-dir "$cache" --output "$archive" --descriptor "$descriptor" --version 1.2.0
+            --cache-dir "$cache" --output "$archive" --descriptor "$descriptor" --version 1.2.1
           cmp resources/tablebases/syzygy-5/package-descriptor.json "$descriptor"
       - name: Publish GitHub release
         env:
@@ -81,11 +81,11 @@ jobs:
           version="v${RELEASE_VERSION}"
           if gh release view "$version" >/dev/null 2>&1; then
             echo "Release $version already exists; no second release will be created."
-            if [ "$version" = "v1.2.0" ]; then
+            if [ "$version" = "v1.2.1" ]; then
               gh release upload "$version" "$RUNNER_TEMP/zelyrachess-syzygy-5piece.zip" --clobber
             fi
           else
-            if [ "$version" = "v1.2.0" ]; then
+            if [ "$version" = "v1.2.1" ]; then
               gh release create "$version" "$RUNNER_TEMP/zelyrachess-syzygy-5piece.zip" \
                 --target "$GITHUB_SHA" --title "ZelyraChess $version" \
                 --notes-file "docs/releases/$version.md"

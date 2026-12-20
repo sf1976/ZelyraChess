@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 BASE = "https://tablebase.lichess.ovh/tables/standard/3-4-5-{}"
-USER_AGENT = "ZelyraChess-data-packager/1.2.0"
+USER_AGENT = "ZelyraChess-data-packager/1.2.1"
 INDEX_PATTERN = re.compile(
     r'<a href="([A-Za-z0-9]+\.rtb[zw])">[^<]+</a>\s+[^\n]*?([0-9]+)\s*(?:\r?\n|$)'
 )

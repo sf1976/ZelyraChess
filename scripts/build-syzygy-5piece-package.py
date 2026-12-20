@@ -26,7 +26,7 @@ def main() -> int:
     parser.add_argument("--cache-dir", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--descriptor", type=Path)
-    parser.add_argument("--version", default="1.2.0")
+    parser.add_argument("--version", default="1.2.1")
     args = parser.parse_args()
     manifest = json.loads(args.source_manifest.read_text(encoding="utf-8"))
     if manifest.get("format") != "zelyrachess-syzygy-5piece-source-v1":

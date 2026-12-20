@@ -6,7 +6,7 @@ Dieses Verzeichnis enthält nur die gepinnten Paketmetadaten, keine großen Tabl
 - Entpackte Größe: 979.611.840 Byte
 - Vorgesehene ZIP-Größe: 979.637.822 Byte
 - Vorgesehene ZIP-SHA-256: `6b2df8c5f1c243f44151b0f79206436697e147f65dfa851623b86e98e79f36c7`
-- Vorgesehener Host: `https://github.com/sf1976/ZelyraChess/releases/download/v1.2.0/zelyrachess-syzygy-5piece.zip`
+- Vorgesehener Host: `https://github.com/sf1976/ZelyraChess/releases/download/v1.2.1/zelyrachess-syzygy-5piece.zip`
 
 `source-manifest.json` pinnt für jede Quelldatei den konkreten HTTPS-Pfad, die Größe und SHA-256. `package-descriptor.json` pinnt Downloadgröße, Archivhash und Release-URL. Die Datenrechte werden in `docs/DATA_LICENSES.md` separat von der GPL-Software beschrieben.
 

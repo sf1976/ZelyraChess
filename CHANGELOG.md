@@ -1,11 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+- Bereitet für v1.2.1 ein separates optionales Syzygy-Paket bis fünf Figuren vor. Der Download ist ausdrücklich, fortsetzbar und prüft Archiv und alle Dateien per SHA-256; Installation und Entfernung laufen mit Staging und Rollback.
+- GitHub-Releases werden ausschließlich durch einen manuellen Workflow-Aufruf mit `publish_release=true` erstellt oder ergänzt. Merge und Push veröffentlichen nicht.
+
 ## [1.2.0] - 2026-12-20
 
 - Anwendungsdialoge bieten normale Fenstersteuerung zum Maximieren und Wiederherstellen. Strg+Umschalt+M schaltet die Ansicht auch per Tastatur um.
 - Der Eröffnungsberater bietet ein eigenes Brett für Varianten, Buchgewichte und farbige Balken für Partiestatistiken. Das Lichess-Token lässt sich im Desktop-Schlüsselbund speichern und entfernen.
-- Optionale Syzygy-Tabellen bis fünf Figuren können im Tablebase-Dialog installiert und entfernt werden. Download, Archiv und einzelne Dateien werden anhand festgelegter SHA-256-Werte geprüft; abgebrochene Downloads lassen sich fortsetzen.
-- Die Veröffentlichung eines Releases wird nur durch einen manuellen Workflow-Aufruf mit ausdrücklicher Freigabe ausgelöst. Pushes und Merge in einen Release-Branch allein erzeugen keinen GitHub-Release.
 
 ## [1.1.0] - 2026-12-20
 
@@ -21,7 +24,7 @@
 - Ein Polyglot-Standardbuch aus dem gepinnten CC0-Lichess-Eröffnungskatalog wird reproduzierbar gebaut und erstmals beim Öffnen der Buchverwaltung in den beschreibbaren Benutzerbereich kopiert. Bereits ausgewählte eigene Bücher bleiben erhalten.
 - Die Standardinstallation enthält 35 Syzygy-WDL- und 35 DTZ-Dateien für Standardstellungen mit drei oder vier Figuren. Sie werden bei fehlender Nutzereinstellung automatisch als Tablebase-Pfad verwendet; eine bewusst leere Einstellung wird respektiert.
 - Herkunft, Abrufdatum, Bytezahlen und SHA-256-Werte der Daten sind manifestiert und werden mit einem Integritätstest geprüft. Die Datenrechte bleiben von GPL-3.0-or-later getrennt.
-- Der optionale Syzygy-Installationsweg wurde auf die 1.2-Entwicklungslinie übernommen; 0.9.9 wird nicht veröffentlicht. Der vorhandene `.zcp`-Installer bleibt auf PGN-Datenbanken beschränkt.
+- Größere optionale Buch- und Tablebase-Bestände erhalten einen getrennten Hosting- und GUI-Installationsweg in 0.9.9; der vorhandene `.zcp`-Installer bleibt auf PGN-Datenbanken beschränkt.
 
 ## [0.9.7] - 2026-12-21
 

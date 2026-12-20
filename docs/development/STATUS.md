@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-Stand vom 20. Dezember 2026 · **Patchrelease-Kandidat [v1.3.2.1](../releases/v1.3.2.1.md) nach v1.3.2**
+Stand vom 20. Dezember 2026 · **[v1.3.2.1](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.2.1) veröffentlicht**
 
 ## Roadmap-Erweiterung für Lernen und Ausbildung
 
@@ -8,7 +8,8 @@ Die Lernroadmap plant auf Basis des lokalen Trainingsstudios ein Lernzentrum, op
 
 ## In Entwicklung nach 1.2.0
 
-- v1.3.2 ist veröffentlicht. Der Nutzer meldete verzögerten Turnierstart, ausstehende Partien und eine nicht reagierende Wiedergabeaktion. v1.3.2.1 ist lokal in Debug (54/54) und Release (55/55) geprüft; die vollständige GitHub-CI einschließlich Wayland-Smoke steht vor der Freigabe noch aus. Der spezifizierte Engine-Katalog bleibt als Produktfunktion 1.3.10 offen. [v1.3.2](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.2) · [Patchrelease-Hinweise](../releases/v1.3.2.1.md) · [Arbeitspaket](issues/1.3.11.md)
+- v1.3.2.1 behebt Probleme bei Turnierstart und Wiedergabe. Die Release-CI einschließlich Wayland-Smoke ist bestanden. Der Engine-Katalog bleibt als Produktfunktion 1.3.10 offen. [Release-CI](https://github.com/sf1976/ZelyraChess/actions/runs/50638701994) · [Arbeitspaket](issues/1.3.11.md)
+- Die Updatekorrektur für drei oder vier Versionsbestandteile ist für ein späteres Release vorgesehen. [Arbeitspaket](issues/update-version-components.md)
 
 - v1.3.1 ist veröffentlicht. Debug, Release, Sanitizer, Fuzzing und Wayland-CI bestanden; DEB, AppImage und Flatpak sind mit SHA256-Datei verfügbar. Umbenennen/Ersetzen einer registrierten Datenbank bleibt als 1.3.1 offen. [Release](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.1) · [Release-Hinweise](../releases/v1.3.1.md) · [Arbeitspaket](issues/1.3.1.md)
 

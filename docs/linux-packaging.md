@@ -41,4 +41,4 @@ flatpak build-bundle build/dist/flatpak-repo \
   build/dist/ZelyraChess-1.3.1-x86_64.flatpak eu.zelyra.ZelyraChess master
 ```
 
-Ein lokal gebautes Bundle kann für die Prüfung in einer getrennten Flatpak-Benutzerinstallation installiert werden. Eine sandbox-lokal verfügbare UCI-Engine ist für Engine-Funktionen erforderlich. Der systemweite Quellcode-Updater ist kein Updatekanal für Flatpak. [Flatpak-Manifestreferenz](https://docs.flatpak.org/en/latest/flatpak-builder-command-reference.html)
+Ein lokal gebautes Bundle kann für die Prüfung in einer getrennten Flatpak-Benutzerinstallation installiert werden. Eine in der Sandbox verfügbare UCI-Engine ist für Engine-Funktionen erforderlich. `flatpak update eu.zelyra.ZelyraChess` lädt Aktualisierungen aus der Flatpak-Quelle der Installation. Ein GitHub-Tag steht dort erst zur Verfügung, wenn ein entsprechendes Flatpak in dieser Quelle liegt. [Flatpak-Manifestreferenz](https://docs.flatpak.org/en/latest/flatpak-builder-command-reference.html)

@@ -225,6 +225,8 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 
 **Release-Zuschnitt v1.3.2:** Das Engine-Labor-Turnierpaket aus 1.3.11 wurde in v1.3.2 ausgeliefert und in v1.3.2.1 nachgebessert. Streaming-/Batch-PGN-Import (Arbeitspunkt 1.3.2) und Engine-Studio (Arbeitspunkt 1.3.10) bleiben getrennte offene Arbeitspakete; deren Arbeitsnummern sind keine Releasezuordnung. Für 1.3.10 ist noch kein Zielrelease festgelegt. Die geprüften Engine-Rechercheangaben bleiben in [Arbeitspaket 1.3.10](docs/development/issues/1.3-engine-catalog.md) erhalten. Es werden keine neuen Engine-Binärdateien oder Netze durch diesen Roadmap-Punkt als bereits ausgeliefert behauptet.
 
+- [ ] Updatekorrektur nach v1.3.2.1 ausliefern. Die Updateprüfung muss drei und vier numerische Versionsbestandteile vergleichen können. Flatpak-Installationen verweisen auf ihre Paketquelle. [Arbeitspaket](docs/development/issues/update-version-components.md)
+
 #### 1.4 – Analyse, Repertoire und Spielablauf
 
 **Abhängigkeiten:** 1.3-Suche, verlässliche Spielindizes, Engineverwaltung und Variantenbaum.

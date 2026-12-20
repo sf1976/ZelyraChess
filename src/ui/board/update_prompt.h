@@ -4,10 +4,20 @@
 #include <QDialogButtonBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QVBoxLayout>
+#include <QVersionNumber>
 #include "ui/widgets/dialog_window.h"
 
 namespace zelyrachess::ui {
+
+inline QVersionNumber parseUpdateVersion(const QString& text) {
+    static const QRegularExpression format(QStringLiteral("\\A[0-9]+\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?\\z"));
+    if (!format.match(text).hasMatch()) return {};
+    qsizetype suffixIndex = 0;
+    const auto version = QVersionNumber::fromString(text, &suffixIndex);
+    return suffixIndex == text.size() ? version : QVersionNumber{};
+}
 
 class UpdatePromptDialog final : public QDialog {
 public:

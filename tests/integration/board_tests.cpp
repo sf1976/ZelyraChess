@@ -3682,6 +3682,7 @@ private slots:
                 QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey) || QString::fromUtf8(qobjKey) == "ZelyraChess", qobjKey);
             }
             for (const char* qobjKey : {"Check for updates…", "Checking GitHub for updates…",
+                    "Flatpak updates", "Use your software center or run %1 to check for updates from your Flatpak source.",
                     "Update check failed", "GitHub could not be reached or returned invalid release data: %1",
                     "GitHub returned invalid release data.", "GitHub returned an unsupported release entry.",
                     "No update available", "ZelyraChess is already up to date (version %1).",
@@ -3799,6 +3800,18 @@ private slots:
             QVERIFY(!restored.germanActive());
         }
     }
+    void updateVersionsCompareThreeAndFourComponents() {
+        using zelyrachess::ui::parseUpdateVersion;
+        const auto stable = parseUpdateVersion(QStringLiteral("1.3.2"));
+        const auto bugfix = parseUpdateVersion(QStringLiteral("1.3.2.1"));
+        QVERIFY(stable < bugfix);
+        QVERIFY(bugfix < parseUpdateVersion(QStringLiteral("1.3.2.10")));
+        QVERIFY(bugfix < parseUpdateVersion(QStringLiteral("1.3.3")));
+        QCOMPARE(stable.normalized(), parseUpdateVersion(QStringLiteral("1.3.2.0")).normalized());
+        for (const auto* invalid : {"1.3", "1.3.2.1.1", "1.3.2-rc", "1.3.2\n", "1.3.2.2147483648"})
+            QVERIFY2(parseUpdateVersion(QString::fromLatin1(invalid)).isNull(), invalid);
+    }
+
     void updatePromptKeepsInstallButtonVisibleWithLongNotes() {
         QString notes;
         for (int line = 0; line < 100; ++line)

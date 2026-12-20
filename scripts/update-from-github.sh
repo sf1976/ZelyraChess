@@ -2,13 +2,13 @@
 set -Eeuo pipefail
 
 usage() {
-    printf '%s\n' 'Usage: update-from-github.sh vMAJOR.MINOR.PATCH [install-prefix]' >&2
+    printf '%s\n' 'Usage: update-from-github.sh vMAJOR.MINOR.PATCH[.BUGFIX] [install-prefix]' >&2
 }
 
 if (($# < 1 || $# > 2)); then usage; exit 2; fi
 tag=$1
-if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    printf '%s\n' 'Only stable version tags in vMAJOR.MINOR.PATCH form are accepted.' >&2
+if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+    printf '%s\n' 'Only stable version tags in vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH.BUGFIX form are accepted.' >&2
     exit 2
 fi
 

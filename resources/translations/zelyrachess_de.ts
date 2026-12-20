@@ -608,6 +608,8 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>New Chess960 game…</source><translation>Neue Chess960-Partie…</translation></message>
     <message><source>Help</source><translation>Hilfe</translation></message>
     <message><source>Check for updates…</source><translation>Nach Aktualisierungen suchen…</translation></message>
+    <message><source>Flatpak updates</source><translation>Flatpak-Aktualisierungen</translation></message>
+    <message><source>Use your software center or run %1 to check for updates from your Flatpak source.</source><translation>Prüfe im Softwarecenter oder mit %1 auf Aktualisierungen aus deiner Flatpak-Quelle.</translation></message>
     <message><source>ZelyraChess Online</source><translation>ZelyraChess im Internet</translation></message>
     <message><source>Checking GitHub for updates…</source><translation>Suche auf GitHub nach Aktualisierungen…</translation></message>
     <message><source>Update check failed</source><translation>Suche nach Aktualisierungen fehlgeschlagen</translation></message>

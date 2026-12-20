@@ -2154,6 +2154,12 @@ private:
     }
     void checkForUpdates() {
         if (!updateNetwork_ || !updateAction_ || updateProcess_) return;
+        if (QFileInfo::exists(QStringLiteral("/.flatpak-info"))) {
+            QMessageBox::information(this, QObject::tr("Flatpak updates"),
+                QObject::tr("Use your software center or run %1 to check for updates from your Flatpak source.")
+                    .arg(QStringLiteral("flatpak update eu.zelyra.ZelyraChess")));
+            return;
+        }
         updateAction_->setEnabled(false);
         statusBar()->showMessage(QObject::tr("Checking GitHub for updates…"));
         QNetworkRequest request(QUrl(QStringLiteral("https://api.github.com/repos/sf1976/ZelyraChess/releases/latest")));
@@ -2191,18 +2197,16 @@ private:
             const auto tag = release.value(QStringLiteral("tag_name")).toString();
             const auto url = release.value(QStringLiteral("html_url")).toString();
             const auto versionText = tag.startsWith(QLatin1Char('v')) ? tag.mid(1) : QString{};
-            qsizetype suffixIndex = -1;
-            const auto candidate = QVersionNumber::fromString(versionText, &suffixIndex);
-            const auto current = QVersionNumber::fromString(QCoreApplication::applicationVersion());
+            const auto candidate = zelyrachess::ui::parseUpdateVersion(versionText);
+            const auto current = zelyrachess::ui::parseUpdateVersion(QCoreApplication::applicationVersion());
             if (release.value(QStringLiteral("draft")).toBool(true) ||
                 release.value(QStringLiteral("prerelease")).toBool(true) ||
-                candidate.segmentCount() != 3 || suffixIndex != versionText.size() ||
-                current.segmentCount() != 3 ||
+                candidate.isNull() || current.isNull() ||
                 url != QStringLiteral("https://github.com/sf1976/ZelyraChess/releases/tag/") + tag) {
                 QMessageBox::warning(this, QObject::tr("Update check failed"), QObject::tr("GitHub returned an unsupported release entry."));
                 return;
             }
-            if (QVersionNumber::compare(candidate, current) <= 0) {
+            if (QVersionNumber::compare(candidate.normalized(), current.normalized()) <= 0) {
                 QMessageBox::information(this, QObject::tr("No update available"),
                     QObject::tr("ZelyraChess is already up to date (version %1).")
                         .arg(QCoreApplication::applicationVersion()));

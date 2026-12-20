@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ui/board/board.h"
+#include "ui/board/game_sounds.h"
 #include "ui/themes/theme_controller.h"
 #include "ui/widgets/dialog_window.h"
 
@@ -9,11 +10,14 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QSpinBox>
 #include <QVBoxLayout>
+#include <functional>
 
 namespace zelyrachess::ui {
 
@@ -21,8 +25,10 @@ class AppearanceDialog final : public QDialog {
     Q_DECLARE_TR_FUNCTIONS(AppearanceDialog)
 
 public:
+    using SoundPreview = std::function<void(GameSound, int)>;
+
     AppearanceDialog(QSettings& settings, ThemeController& theme, QWidget* parent = nullptr,
-                     bool gameAudioAvailable = false)
+                     SoundPreview previewSound = {})
         : QDialog(parent), settings_(settings), theme_(theme) {
         enableDialogMaximizing(*this);
         setObjectName(QStringLiteral("appearanceSettings"));
@@ -38,13 +44,43 @@ public:
         themeChoice_->addItems({tr("System"), tr("Light"), tr("Dark")});
         themeChoice_->setCurrentIndex(static_cast<int>(theme_.theme()));
         general->addRow(tr("Application theme"), themeChoice_);
-        if (gameAudioAvailable) {
-            sounds_ = new QCheckBox(tr("Play move, check and checkmate sounds"), this);
-            sounds_->setObjectName(QStringLiteral("gameSoundsChoice"));
-            sounds_->setChecked(settings_.value(QStringLiteral("game/sounds_v1"), false).toBool());
-            general->addRow(sounds_);
-        }
         layout->addLayout(general);
+        if (previewSound) {
+            const auto options = readGameSoundSettings(settings_);
+            auto* audio = new QGroupBox(tr("Game sounds"), this);
+            auto* fields = new QFormLayout(audio);
+            sounds_ = new QCheckBox(tr("Enable game sounds"), audio);
+            sounds_->setObjectName(QStringLiteral("gameSoundsChoice"));
+            sounds_->setChecked(options.enabled);
+            fields->addRow(sounds_);
+
+            volume_ = new QSpinBox(audio);
+            volume_->setObjectName(QStringLiteral("gameSoundVolume"));
+            volume_->setRange(0, 100);
+            volume_->setSuffix(tr(" %"));
+            volume_->setValue(options.volume);
+            fields->addRow(tr("Volume"), volume_);
+
+            auto* previewRow = new QHBoxLayout;
+            auto* sound = new QComboBox(audio);
+            sound->setObjectName(QStringLiteral("gameSoundPreviewChoice"));
+            sound->addItem(tr("Move"), static_cast<int>(GameSound::Move));
+            sound->addItem(tr("Capture"), static_cast<int>(GameSound::Capture));
+            sound->addItem(tr("Check"), static_cast<int>(GameSound::Check));
+            sound->addItem(tr("Checkmate"), static_cast<int>(GameSound::Checkmate));
+            auto* play = new QPushButton(tr("Play preview"), audio);
+            play->setObjectName(QStringLiteral("gameSoundPreviewButton"));
+            previewRow->addWidget(sound);
+            previewRow->addWidget(play);
+            previewRow->addStretch();
+            auto* previewLabel = new QLabel(tr("Sound"), audio);
+            previewLabel->setBuddy(sound);
+            fields->addRow(previewLabel, previewRow);
+            connect(play, &QPushButton::clicked, this, [this, sound, previewSound = std::move(previewSound)] {
+                previewSound(static_cast<GameSound>(sound->currentData().toInt()), volume_->value());
+            });
+            layout->addWidget(audio);
+        }
 
         auto* content = new QHBoxLayout;
         auto* fields = new QFormLayout;
@@ -92,7 +128,7 @@ public:
             }
             const auto selectedTheme = static_cast<ThemeController::Theme>(themeChoice_->currentIndex());
             if (selectedTheme != theme_.theme()) theme_.apply(selectedTheme);
-            if (sounds_) settings_.setValue(QStringLiteral("game/sounds_v1"), sounds_->isChecked());
+            if (sounds_) writeGameSoundSettings(settings_, {sounds_->isChecked(), volume_->value()});
             accept();
         });
         connect(profileChoice_, &QComboBox::currentIndexChanged, this, [this] { updatePreview(); });
@@ -144,6 +180,7 @@ private:
     std::array<BoardAppearance, boardProfiles.size()> profiles_;
     QComboBox *themeChoice_{}, *profileChoice_{}, *pieces_{};
     QCheckBox* sounds_{};
+    QSpinBox* volume_{};
     QPushButton *light_{}, *dark_{};
     Board* preview_{};
 };

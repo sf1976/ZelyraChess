@@ -2,15 +2,19 @@
 
 #include "core/chess/position.h"
 #include "core/notation/pgn.h"
+#include "core/notation/uci.h"
+#include "database/game_search.h"
 #include "database/position_index_internal.h"
 
 #include <sqlite3.h>
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cctype>
 #include <charconv>
 #include <exception>
+#include <deque>
 #include <limits>
 #include <string_view>
 #include <utility>
@@ -355,6 +359,94 @@ PositionSearchReport Database::searchMaterial(const MaterialSearchOptions& optio
     const int paginationIndex = static_cast<int>(values.size()) + 1;
     if (!bindPagination(query, paginationIndex, options.limit, options.offset)) { report.error = query.error("Could not bind material pagination"); return report; }
     readPositionRows(report, query);
+    return report;
+}
+
+PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOptions& options,
+                                  const std::atomic_bool& stop) {
+    PgnPatternReport report;
+    const auto invalid = [&](std::string message) {
+        report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, std::move(message)};
+        return report;
+    };
+    if (!validPagination(options.limit, options.offset)) return invalid("Position search page limits are invalid.");
+    if (options.sideToMove && *options.sideToMove != 'w' && *options.sideToMove != 'b')
+        return invalid("Select White, Black, or either side.");
+    std::optional<chess::PositionKey> wantedPosition;
+    std::optional<chess::MaterialSignature> wantedMaterial;
+    if (options.kind == PgnPatternKind::Moves) {
+        const auto validUci = [](std::string_view move) {
+            const auto square = [](char file, char rank) { return file >= 'a' && file <= 'h' && rank >= '1' && rank <= '8'; };
+            return (move.size() == 4 || (move.size() == 5 && std::string_view("qrbn").contains(move[4]))) &&
+                square(move[0], move[1]) && square(move[2], move[3]);
+        };
+        if (options.moves.empty() || options.moves.size() > 64 || !std::ranges::all_of(options.moves, validUci))
+            return invalid("Enter 1 to 64 UCI moves, for example e2e4 e7e5.");
+    } else {
+        const auto position = chess::Position::fromValidatedFen(options.fen, options.chess960);
+        if (!position) return invalid("The search FEN is invalid.");
+        if (options.kind == PgnPatternKind::Position) {
+            wantedPosition = chess::makePositionKey(*position);
+            if (!wantedPosition) return invalid("Could not normalize the search position.");
+        } else {
+            wantedMaterial = chess::materialSignature(*position);
+        }
+    }
+
+    using Moves = std::deque<std::string>;
+    const auto matches = [&](const chess::Position& position, const Moves& moves) {
+        if (options.sideToMove && position.sideToMove() != *options.sideToMove) return false;
+        if (wantedPosition) return chess::makePositionKey(position) == wantedPosition;
+        if (wantedMaterial) return chess::materialSignature(position) == *wantedMaterial;
+        return std::ranges::equal(moves, options.moves);
+    };
+    const auto visit = database.visitGamePgns({}, [&](std::int64_t id, std::string_view pgn) {
+        if (stop.load(std::memory_order_relaxed)) return false;
+        const auto parsed = notation::parsePgn(pgn);
+        if (!parsed) { ++report.unreadableGames; return true; }
+        const auto& game = *parsed.game;
+        std::optional<PgnPatternMatch> hit;
+        const auto record = [&](const chess::Position& position, std::size_t ply, bool variation) {
+            const auto name = [&](std::string_view tag) {
+                const auto it = std::ranges::find(game.tags, tag, &notation::PgnTag::name);
+                return it == game.tags.end() ? std::string{} : it->value;
+            };
+            hit.emplace(PgnPatternMatch{id, ply, variation, position, name("White"), name("Black")});
+        };
+        const auto scan = [&](const auto& self, const notation::PgnLine& line, chess::Position position,
+                              std::size_t ply, Moves moves, bool variation) -> bool {
+            for (const auto& item : line.plies) {
+                if (stop.load(std::memory_order_relaxed)) return true;
+                if (options.includeVariations) {
+                    for (const auto& branch : item.variations)
+                        if (self(self, branch, position, ply, moves, true)) return true;
+                }
+                if (options.kind == PgnPatternKind::Moves) {
+                    const auto uci = notation::formatUci(position, item.move);
+                    if (!uci) return false;
+                    if (moves.size() == options.moves.size()) moves.pop_front();
+                    moves.push_back(*uci);
+                }
+                const auto next = position.played(item.move);
+                if (!next) return false;
+                position = *next;
+                ++ply;
+                if (matches(position, moves)) {
+                    record(position, ply, variation);
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (matches(game.initialPosition, {})) record(game.initialPosition, 0, false);
+        else (void)scan(scan, game.mainline, game.initialPosition, 0, {}, false);
+        if (hit && report.totalMatches++ >= options.offset && report.matches.size() < options.limit)
+            report.matches.push_back(std::move(*hit));
+        return !stop.load(std::memory_order_relaxed);
+    }, &stop);
+    report.error = visit.error;
+    report.cancelled = visit.cancelled || stop.load(std::memory_order_relaxed);
+    if (report.error || report.cancelled) report.matches.clear();
     return report;
 }
 

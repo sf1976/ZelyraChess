@@ -69,6 +69,18 @@ static void answerClockExpirySoon(QTimer& timer, const QString& buttonText) {
     });
     timer.start(10);
 }
+static void approvePgnImportPreview(QTimer& timer, QWidget& window, bool& approved) {
+    QObject::connect(&timer, &QTimer::timeout, &window, [&timer, &window, &approved] {
+        auto* preview = window.findChild<QMessageBox*>(QStringLiteral("pgnImportPreview"));
+        if (!preview || !preview->isVisible()) return;
+        if (auto* yes = preview->button(QMessageBox::Yes)) {
+            approved = true;
+            timer.stop();
+            yes->click();
+        }
+    });
+    timer.start(10);
+}
 class IsolatedApplicationData final {
 public:
     IsolatedApplicationData() { QStandardPaths::setTestModeEnabled(true); }
@@ -377,6 +389,28 @@ private slots:
         restored->trigger();
         QTRY_COMPARE(results->rowCount(), 2);
         QCOMPARE(results->item(0, 9)->text(), QStringLiteral("104"));
+
+        auto* exportButton = dialog->findChild<QPushButton*>("gameSearchExport");
+        auto* status = dialog->findChild<QLabel*>("gameSearchStatus");
+        QVERIFY(exportButton && exportButton->menu() && status);
+        QCOMPARE(exportButton->menu()->actions().size(), 2);
+        const auto exportPgn = [&](int action, const QString& name, const QString& summary) {
+            const auto destination = directory.filePath(name);
+            QTimer::singleShot(0, &window, [destination] {
+                if (auto* chooser = qobject_cast<QFileDialog*>(QApplication::activeModalWidget())) {
+                    chooser->selectFile(destination);
+                    QMetaObject::invokeMethod(chooser, "accept");
+                }
+            });
+            exportButton->menu()->actions().at(action)->trigger();
+            QTRY_COMPARE(status->text(), summary);
+            QFile pgn(destination);
+            QVERIFY(pgn.open(QIODevice::ReadOnly));
+            const QByteArray text = pgn.readAll();
+            QCOMPARE(text.count("1. e4 *"), action == 0 ? qsizetype{1} : qsizetype{2});
+        };
+        exportPgn(0, "selection.pgn", QStringLiteral("Exported one game to PGN."));
+        exportPgn(1, "matches.pgn", QStringLiteral("Exported 2 games to PGN."));
     }
 
     void databaseFileOperationsPreserveExistingFiles() {
@@ -454,6 +488,9 @@ private slots:
         GameWindow window(&settings, {});
         auto* library = window.findChild<QAction*>("actionLocalDataLibrary");
         QVERIFY(library);
+        bool approved = false;
+        QTimer approve;
+        approvePgnImportPreview(approve, window, approved);
         QTimer::singleShot(0, &window, [&window] {
             auto* dialog = window.findChild<QDialog*>("localDataLibrary");
             if (!dialog) return;
@@ -469,6 +506,7 @@ private slots:
         });
         library->trigger();
         QTRY_VERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("Import finished.")));
+        QVERIFY(approved);
         zelyrachess::database::Database database;
         QVERIFY(!database.openReadOnly(games.filePath("sample-first-1.sqlite").toStdString()));
         std::int64_t count = 0;
@@ -532,8 +570,12 @@ private slots:
         });
         pickTimeout.start();
         pickPgn.start(10);
+        bool approved = false;
+        QTimer approve;
+        approvePgnImportPreview(approve, window, approved);
         openAction("importOwnPgnFromLibrary");
         QTRY_VERIFY(window.statusBar()->currentMessage().contains("1 imported, 0 duplicates"));
+        QVERIFY(approved);
         const auto path = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath("own-games.sqlite");
         zelyrachess::database::Database database;
         QVERIFY(!database.open(QFile::encodeName(path).toStdString()));
@@ -3485,6 +3527,54 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
     }
+    void engineStudioTestsSavedUciProfile() {
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("studio.ini"), QSettings::IniFormat);
+        zelyrachess::engine::saveProfiles(settings, {{QStringLiteral("Studio fixture"), program, {}, false}});
+        GameWindow window(&settings, {});
+        auto* open = window.findChild<QAction*>("actionManageEngines");
+        QVERIFY(open);
+        QTimer poll;
+        poll.setInterval(10);
+        bool started = false;
+        bool cataloguePresent = false;
+        QString result;
+        connect(&poll, &QTimer::timeout, &window, [&] {
+            auto* dialog = window.findChild<QDialog*>("engineManagerDialog");
+            if (!dialog) return;
+            auto* catalogue = dialog->findChild<QComboBox*>("engineCatalogChoice");
+            auto* engines = dialog->findChild<QListWidget*>("installedEngineList");
+            auto* probe = dialog->findChild<QPushButton*>("testEngineProfile");
+            auto* status = dialog->findChild<QLabel*>("engineInstallStatus");
+            if (!catalogue || !engines || !probe || !status) return;
+            cataloguePresent = catalogue->count() == 4;
+            if (!started) {
+                for (int row = 0; row < engines->count(); ++row) {
+                    if (!engines->item(row)->text().startsWith(QStringLiteral("Studio fixture"))) continue;
+                    engines->setCurrentRow(row);
+                    started = true;
+                    probe->click();
+                    break;
+                }
+            }
+            if (status->text().contains(QStringLiteral("returned legal move e2e4"))) {
+                result = status->text();
+                dialog->accept();
+            }
+        });
+        QTimer::singleShot(5000, &window, [&window] {
+            if (auto* dialog = window.findChild<QDialog*>("engineManagerDialog")) dialog->reject();
+        });
+        poll.start();
+        open->trigger();
+        QVERIFY(started && cataloguePresent && !result.isEmpty());
+        const auto checks = settings.value("engine/smokeTests_v1").toMap();
+        QVERIFY(checks.value(program).toMap().value(QStringLiteral("date")).toDateTime().isValid());
+    }
+
     void engineResultForOldPositionIsDiscarded() {
         const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
         if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
@@ -3913,7 +4003,6 @@ private slots:
                 QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey) || QString::fromUtf8(qobjKey) == "ZelyraChess", qobjKey);
             }
             for (const char* qobjKey : {"Check for updates…", "Checking GitHub for updates…",
-                    "Flatpak updates", "Use your software center or run %1 to check for updates from your Flatpak source.",
                     "Update check failed", "GitHub could not be reached or returned invalid release data: %1",
                     "GitHub returned invalid release data.", "GitHub returned an unsupported release entry.",
                     "No update available", "ZelyraChess is already up to date (version %1).",
@@ -4085,16 +4174,30 @@ private slots:
             for (const char piece : std::string_view("KQRBNPkqrbnp"))
                 QVERIFY(QSvgRenderer(pieceResource(set, piece)).isValid());
 
-        AppearanceDialog dialog(settings, theme, &window, true);
+        std::optional<std::pair<zelyrachess::ui::GameSound, int>> previewedSound;
+        const auto playSound = [&](auto sound, int volume) { previewedSound.emplace(sound, volume); };
+        AppearanceDialog dialog(settings, theme, &window, playSound);
         auto* profile = dialog.findChild<QComboBox*>("boardProfileChoice");
         auto* pieces = dialog.findChild<QComboBox*>("boardPieceSetChoice");
         auto* choices = dialog.findChild<QDialogButtonBox*>();
         auto* themes = dialog.findChild<QComboBox*>("applicationThemeChoice");
         auto* sounds = dialog.findChild<QCheckBox*>("gameSoundsChoice");
+        auto* volume = dialog.findChild<QSpinBox*>("gameSoundVolume");
+        auto* signal = dialog.findChild<QComboBox*>("gameSoundPreviewChoice");
+        auto* playPreview = dialog.findChild<QPushButton*>("gameSoundPreviewButton");
         auto* reset = dialog.findChild<QPushButton*>("resetBoardAppearance");
         auto* preview = static_cast<Board*>(dialog.findChild<QWidget*>("appearanceBoardPreview"));
-        QVERIFY(profile && pieces && choices && themes && sounds && reset && preview);
+        QVERIFY(profile && pieces && choices && themes && sounds && volume && signal && playPreview && reset && preview);
         QVERIFY(!sounds->isChecked());
+        QCOMPARE(volume->value(), 35);
+        volume->setValue(62);
+        signal->setCurrentIndex(signal->findData(static_cast<int>(zelyrachess::ui::GameSound::Capture)));
+        playPreview->click();
+        QVERIFY(previewedSound);
+        QCOMPARE(previewedSound->first, zelyrachess::ui::GameSound::Capture);
+        QCOMPARE(previewedSound->second, 62);
+        QVERIFY(!settings.contains("game/sounds_v1"));
+        QVERIFY(!settings.contains("game/sound_volume_v1"));
         QCOMPARE(profile->count(), static_cast<int>(boardProfiles.size()));
         profile->setCurrentIndex(static_cast<int>(BoardProfile::Training));
         QVERIFY(preview->boardAppearance() == training);
@@ -4155,9 +4258,47 @@ private slots:
         settings.sync();
         QSettings reopened(settings.fileName(), QSettings::IniFormat);
         QVERIFY(reopened.value("game/sounds_v1").toBool());
+        QCOMPARE(reopened.value("game/sound_volume_v1").toInt(), 62);
+        AppearanceDialog cancel(reopened, theme, &window, playSound);
+        auto* cancelSounds = cancel.findChild<QCheckBox*>("gameSoundsChoice");
+        auto* cancelVolume = cancel.findChild<QSpinBox*>("gameSoundVolume");
+        QVERIFY(cancelSounds && cancelVolume);
+        QVERIFY(cancelSounds->isChecked());
+        QCOMPARE(cancelVolume->value(), 62);
+        cancelSounds->setChecked(false);
+        cancelVolume->setValue(10);
+        cancel.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Cancel)->click();
+        QVERIFY(reopened.value("game/sounds_v1").toBool());
+        QCOMPARE(reopened.value("game/sound_volume_v1").toInt(), 62);
         QVERIFY(readBoardAppearance(&reopened, BoardProfile::Opening) == opening);
         QVERIFY(readBoardAppearance(&reopened, BoardProfile::Training).pieces == PieceSet::Burnett);
         QVERIFY(readBoardAppearance(&reopened, BoardProfile::Editor) == BoardAppearance{});
+    }
+
+    void playsDistinctSoundsForActualMoves() {
+        using zelyrachess::ui::GameSound;
+        GameWindow window(nullptr, {});
+        std::vector<GameSound> sounds;
+        window.setGameSoundHandler([&](GameSound sound) { sounds.push_back(sound); });
+        auto* board = window.board();
+        for (const char* uci : {"e2e4", "d7d5", "e4d5", "d8d5", "f1b5"}) {
+            const auto move = zelyrachess::notation::parseUci(board->currentPosition(), uci);
+            QVERIFY(move && board->playMove(*move));
+        }
+        QCOMPARE(sounds, (std::vector{GameSound::Move, GameSound::Move, GameSound::Capture,
+                                     GameSound::Capture, GameSound::Check}));
+        board->undo();
+        board->redo();
+        QCOMPARE(sounds.size(), std::size_t{5});
+
+        board->reset();
+        for (const char* uci : {"f2f3", "e7e5", "g2g4", "d8h4"}) {
+            const auto move = zelyrachess::notation::parseUci(board->currentPosition(), uci);
+            QVERIFY(move && board->playMove(*move));
+        }
+        QCOMPARE(sounds.size(), std::size_t{9});
+        QCOMPARE(sounds.back(), GameSound::Checkmate);
+        window.setGameSoundHandler({});
     }
 
     void darkBoardPersistenceAndKeyboard() {

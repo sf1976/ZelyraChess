@@ -6,23 +6,13 @@ Quellcode, veröffentlichte Versionen und Installationshinweise findest du im [G
 
 ## Herunterladen und installieren
 
-**ZelyraChess 1.3.4** ergänzt sortierbare Ergebnisseiten, gespeicherte Abfragen und Mehrfachauswahl in der Partiensuche. Partie-Tabs lassen sich einzeln schließen. Quellcode und Linux-Pakete stehen auf der Release-Seite. [Release 1.3.4](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.4)
+**ZelyraChess 1.3.5** ergänzt Spielsignale, den fortsetzbaren PGN-Import und die Suche nach Stellungen, Material und Zugfolgen. Der Syzygy-Installer lädt den Fünf-Figuren-Satz von zelyra.eu. [Release 1.3.5](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.5) · [Datenbibliothek](https://zelyra.eu/downloads/zelyrachess-library/index.html)
 
-### Flatpak für Linux (x86-64)
+### Linux-Pakete (x86-64)
 
-Das Paket für Intel- und AMD-Rechner kannst du direkt herunterladen. [ZelyraChess 1.3.4 als Flatpak](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.4/ZelyraChess-1.3.4-x86_64.flatpak) · [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.4/SHA256SUMS-v1.3.4.txt)
-
-Richte bei Bedarf zuerst Flatpak und die Flathub-Quelle für die KDE-Laufzeit ein. [Anleitung für deine Linux-Distribution](https://flathub.org/setup)
-
-Öffne danach ein Terminal im Downloadordner und führe diese Befehle aus.
-
-```sh
-flatpak install --user flathub org.kde.Platform//6.10
-flatpak install --user --bundle ./ZelyraChess-1.3.4-x86_64.flatpak
-flatpak run --user eu.zelyra.ZelyraChess
-```
-
-Das ZelyraChess-Paket kommt von GitHub. Flathub liefert in dieser Anleitung die KDE-Laufzeit. Sobald ein neueres `.flatpak`-Paket auf GitHub bereitsteht, kannst du es ebenfalls lokal installieren. Für einen eigenen Flatpak-Build aus dem aktuellen Quellcode gibt es eine Bauanleitung. [Flatpak selbst bauen](docs/linux-packaging.md#flatpak)
+- **DEB für Debian 13.** Installiere die heruntergeladene Datei aus ihrem Ordner mit `sudo apt install ./zelyrachess_1.3.5_amd64.deb`. [DEB herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.5/zelyrachess_1.3.5_amd64.deb)
+- **AppImage.** Mache die Datei ausführbar und starte sie direkt. Der Build setzt eine zu Debian 13 kompatible glibc voraus. [AppImage herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.5/ZelyraChess-1.3.5-x86_64.AppImage)
+- [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.5/SHA256SUMS-v1.3.5.txt)
 
 Unter **Datenbank → Lokale Datenbibliothek…** lassen sich lokale Bücher, Tablebases und Partiensammlungen öffnen. [Bedienung der lokalen Bibliothek](docs/local-data-library.md)
 
@@ -73,7 +63,7 @@ Die Zugliste zeigt Weiß und Schwarz pro Zugnummer nebeneinander. Der [grafische
 - DualView für lokale Partien zeigt dieselbe Position gleichzeitig aus Weiß- und Schwarzsicht. Der aktive Spieler zieht auf seinem Brett; Züge, Navigation und Rücknahmen bleiben synchron. Linke und rechte Seitenleisten werden temporär ausgeblendet und danach wiederhergestellt.
 - Chess960-Engines werden nur verwendet, wenn sie im UCI-Handshake eine boolesche `UCI_Chess960`-Option melden. Rochadezüge werden positionsabhängig in König-zu-Turm-UCI-Notation kodiert; Engines ohne Unterstützung erhalten keine irreführenden Standardzüge.
 - Ein eigener skalierbarer SVG-Figurensatz sowie helle und dunkle Brettfarbsätze sind enthalten. Das Anwendungsdesign (System/Hell/Dunkel) und die Sprache (System/English/Deutsch) lassen sich zur Laufzeit umstellen und werden lokal gespeichert. `--version` gibt die Programmversion aus.
-- Das Menü „Hilfe“ zeigt die Versionsnummer und den Lizenzhinweis. Bei einer Quellcodeinstallation prüft „Nach Aktualisierungen suchen…“ den neuesten stabilen GitHub-Release-Tag. Nach Bestätigung wird der Quellcode lokal gebaut und unter `~/.local` installiert. Dafür werden Git, CMake, Ninja und die C++-/Qt-Entwicklungsabhängigkeiten benötigt. Flatpak-Installationen werden über ihre Paketquelle oder durch Installation eines neueren Bundles aktualisiert.
+- Das Menü „Hilfe“ zeigt die Versionsnummer und den Lizenzhinweis. Bei einer Quellcodeinstallation prüft „Nach Aktualisierungen suchen…“ den neuesten stabilen GitHub-Release-Tag. Nach Bestätigung wird der Quellcode lokal gebaut und unter `~/.local` installiert. Dafür werden Git, CMake, Ninja und die C++-/Qt-Entwicklungsabhängigkeiten benötigt.
 
 ## Veröffentlicht und geprüft
 
@@ -91,7 +81,7 @@ Unter Debian und Ubuntu prüft das Bootstrap-Skript die benötigten Entwicklungs
 ./scripts/bootstrap-debian.sh --check
 ```
 
-Mit `qt6-multimedia-dev` stehen beim Build optionale Spielsignale für Zug, Schach und Schachmatt zur Verfügung.
+Mit `qt6-multimedia-dev` stehen Spielsignale für Zug, Schlagen, Schach und Schachmatt zur Verfügung. Unter **Ansicht → Einstellungen… → Spielsignale** lassen sie sich aktivieren, in der Lautstärke einstellen und einzeln anhören. Neue Profile starten stumm.
 
 Falls Pakete fehlen, installiert der ausdrücklich aufgerufene Installationsmodus sie systemweit über `sudo`:
 

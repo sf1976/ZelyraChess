@@ -378,6 +378,34 @@ INSERT INTO games(id,event_id,white_player_id,black_player_id,played_on,result,w
     stop.store(true);
     const auto cancelled = zelyrachess::database::searchGameDatabases(paths, preview, stop);
     check("cancelled search produces no partial preview", cancelled.cancelled && cancelled.games.empty());
+    stop.store(false);
+    Database comparison;
+    const auto comparisonPath = temporary.path() / "comparison #.sqlite";
+    check("comparison database opens", !comparison.open(comparisonPath));
+    const auto comparisonSource = temporary.path() / "comparison.pgn";
+    const auto comparisonPeer = temporary.path() / "peer.sqlite";
+    Database peer;
+    check("comparison fixture is independent", !peer.open(comparisonPeer));
+    {
+        std::ofstream fixture(comparisonSource);
+        fixture << "[Event \"Match\"]\n[White \"Alice\"]\n[Black \"Bob\"]\n"
+                   "[Date \"2026.01.01\"]\n[Round \"1\"]\n\n1. e4 *\n";
+    }
+    zelyrachess::database::PgnImportOptions imports;
+    const auto leftImport = comparison.importPgnFile(comparisonSource, imports);
+    const auto duplicate = peer.importPgnFile(comparisonSource, imports);
+    {
+        std::ofstream fixture(comparisonSource);
+        fixture << "[Event \"Match\"]\n[White \"Alice\"]\n[Black \"Bob\"]\n"
+                   "[Date \"2026.01.01\"]\n[Round \"1\"]\n\n1. d4 *\n";
+    }
+    const auto different = peer.importPgnFile(comparisonSource, imports);
+    const auto checkMatches = zelyrachess::database::compareGameDatabases(comparisonPath, comparisonPeer, stop);
+    check("comparison shows verified identical PGNs and metadata conflicts with their separate IDs",
+          leftImport.gamesImported == 1 && duplicate.gamesImported == 1 && different.gamesImported == 1 &&
+          !checkMatches.error && checkMatches.leftGames == 1 && checkMatches.rightGames == 2 &&
+          checkMatches.matches.size() == 2 && checkMatches.matches.front().identicalPgn &&
+          !checkMatches.matches.back().identicalPgn && checkMatches.matches.front().rightId != checkMatches.matches.back().rightId);
 
     return failures == 0 ? 0 : 1;
 }

@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-Stand vom 20. Dezember 2026 · **[v1.3.4](../releases/v1.3.4.md)**
+Stand vom 20. Dezember 2026 · **[v1.3.5](../releases/v1.3.5.md)**
 
 ## Roadmap-Erweiterung für Lernen und Ausbildung
 
@@ -8,9 +8,11 @@ Die Lernroadmap plant auf Basis des lokalen Trainingsstudios ein Lernzentrum, op
 
 ## In Entwicklung nach 1.2.0
 
-- v1.3.2.1 behebt Probleme bei Turnierstart und Wiedergabe. Die Release-CI einschließlich Wayland-Smoke ist bestanden. Der Engine-Katalog bleibt als Produktfunktion 1.3.10 offen. [Release-CI](https://github.com/sf1976/ZelyraChess/actions/runs/50638701994) · [Arbeitspaket](issues/1.3.11.md)
+- v1.3.2.1 behebt Probleme bei Turnierstart und Wiedergabe. Die Release-CI einschließlich Wayland-Smoke ist bestanden. [Release-CI](https://github.com/sf1976/ZelyraChess/actions/runs/50638701994) · [Arbeitspaket](issues/1.3.11.md)
 - v1.3.3 verbindet die gemeinsame Partiensuche aus Arbeitspunkt 1.3.3 mit der Updatekorrektur für drei und vier Versionsbestandteile. Die Suche liest bestehende SQLite-Schemata direkt und durchsucht bei Bedarf Kommentare, Varianten und PGN-Tags mit dem vorhandenen PGN-Parser. [Suche](issues/1.3.3.md) · [Updater](issues/update-version-components.md) · [Release-Hinweise](../releases/v1.3.3.md)
 - v1.3.4 behebt das Schließen und Wiederherstellen mehrerer Partie-Tabs. Nach dem Schließen des letzten Tabs erscheint die Grundstellung. Die Partiensuche erhält Seiten, Sortierung, Spaltenauswahl, Mehrfachauswahl, gespeicherte Abfragen, Verlauf und logische Filterregeln. [Abnahme](issues/1.3.4.md) · [Release-Hinweise](../releases/v1.3.4.md)
+- v1.3.5 schließt die lokalen 1.3-Arbeitspakete ab. Die Partiebibliothek bietet fortsetzbaren PGN-Import, Vergleichsvorschau, Herkunftsdaten, Stellungssuche und Export. Dazu kommen Engine-Studio und Spielsignale. Arbeitspunkt 1.3.8 liefert den Plan für spätere Online-Importe. [Abnahme der Partiebibliothek](issues/1.3-abschluss.md) · [Online-Importplan](issues/1.3.md) · [Release-Hinweise](../releases/v1.3.5.md)
+- Das optionale Syzygy-Paket wird von zelyra.eu geladen. Im Live-Test wurden der Bytebereich ab einem vorhandenen 4096-Byte-Teilarchiv und die Installation aller 220 Dateien geprüft. [Arbeitspaket](issues/1.2.1-syzygy-package.md)
 
 - v1.3.1 ist veröffentlicht. Debug, Release, Sanitizer, Fuzzing und Wayland-CI bestanden; DEB, AppImage und Flatpak sind mit SHA256-Datei verfügbar. Umbenennen/Ersetzen einer registrierten Datenbank bleibt als 1.3.1 offen. [Release](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.1) · [Release-Hinweise](../releases/v1.3.1.md) · [Arbeitspaket](issues/1.3.1.md)
 

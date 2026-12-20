@@ -61,7 +61,7 @@ int main() {
     {
         Database database;
         auto result = database.open(databasePath);
-        check("new database migrates to schema version 5", !result && database.schemaVersion() == Database::kSchemaVersion,
+        check("new database migrates to schema version 6", !result && database.schemaVersion() == Database::kSchemaVersion,
               result ? result->message : "schema version mismatch");
         std::int64_t tables = 0;
         result = database.scalarInt64("SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('players','events','games','database_metadata','game_positions')", tables);
@@ -187,8 +187,9 @@ int main() {
     const auto migration3 = readFile(sourceDir / "upgrades" / "0003_position_index.sql");
     const auto migration4 = readFile(sourceDir / "upgrades" / "0004_saved_filters.sql");
     const auto migration5 = readFile(sourceDir / "upgrades" / "0005_pending_position_index.sql");
+    const auto migration6 = readFile(sourceDir / "upgrades" / "0006_pgn_import_progress.sql");
     check("schema reference DDL matches the complete migration chain", schema == migration1 + "\n" + migration2 +
-          "\n" + migration3 + "\n" + migration4 + "\n" + migration5);
+          "\n" + migration3 + "\n" + migration4 + "\n" + migration5 + "\n" + migration6);
 
     const auto v1Path = temporary.path() / "existing-v1.sqlite";
     const auto v1Migration = readFile(sourceDir / "upgrades" / "0001_initial.sql");

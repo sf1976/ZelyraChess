@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.5] – 2026-12-20
+
+- Eigene Spielsignale für Zug, Schlagen, Schach und Matt. Neue Profile starten stumm. Die Einstellungen bieten Lautstärke und Hörproben.
+- Der Syzygy-Installer lädt den geprüften Fünf-Figuren-Satz von zelyra.eu. Linux-Programmpakete stehen als DEB und AppImage bereit.
+- PGN-Importe erhalten eine Vorschau, bytegenaue Fehler und eine wiederaufnehmbare Position im Zielbestand. Das Datenbankregister zeigt Quelle, Lizenzangaben und die Prüfsummen bekannter Importe.
+- Die Stellungssuche findet genaue Stellungen, gleiches Material und zusammenhängende UCI-Zugfolgen. Sie kann Varianten einbeziehen und ausgewählte Stellungen als EPD exportieren. Die Partiensuche exportiert ausgewählte oder gefilterte Partien als PGN.
+- Das Datenbankmenü unterstützt nachvollziehbare Wechsel des registrierten Dateipfads und eine schreibgeschützte Vergleichsvorschau für Duplikate und Konflikte.
+- Die Engine-Verwaltung zeigt einen lokalen Katalog, prüft gespeicherte UCI-Profile mit einer legalen Antwort und bietet eine Vorschau für Änderungen über APT.
+
 ## [1.3.4] – 2026-12-20
 
 - Aktive und inaktive Partie-Tabs lassen sich einzeln schließen. Wer die letzte Partie schließt, erhält ein frisches Brett. Ungespeicherte Änderungen erfordern eine Rückfrage. Beim Wiederherstellen mehrerer Tabs wird jede gesicherte Partie verarbeitet.

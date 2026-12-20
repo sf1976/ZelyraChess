@@ -29,6 +29,9 @@ struct PgnImportOptions {
     // Sample at most this many source records, including rejected or duplicate games.
     // Zero reads to the end of the file.
     std::size_t maximumGames = 0;
+    // Persist the source fingerprint and committed position in the target database.
+    bool resume = false;
+    std::function<void(std::uint64_t committedBytes, std::uint64_t sourceBytes)> progress;
 };
 
 struct PgnImportError {
@@ -47,8 +50,22 @@ struct PgnImportReport {
     std::size_t omittedErrors = 0;
     std::size_t maximumBufferedGameBytes = 0;
     bool cancelled = false;
+    std::size_t resumedGames = 0;
+    std::uint64_t committedBytes = 0;
     std::vector<PgnImportError> errors;
     std::optional<DatabaseError> fatalError;
+};
+
+struct PgnImportSource {
+    std::string path;
+    std::string sha256;
+    std::string importedAt;
+    bool complete = false;
+};
+
+struct PgnImportSourcesReport {
+    std::vector<PgnImportSource> sources;
+    std::optional<DatabaseError> error;
 };
 
 } // namespace zelyrachess::database

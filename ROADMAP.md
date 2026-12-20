@@ -171,7 +171,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 **Abhängigkeiten:** 0.1–0.9.
 
 - [ ] 1.0.0 Feature-Freeze, UX-Audit, Fehlerbehebung, Datenkompatibilität
-- [x] 1.0.1 DEB, AppImage, Flatpak, Desktop-Integration, reproduzierbare Build-Anleitung ([Arbeitspaket und lokale Paketprüfung](docs/development/issues/1.0.1.md))
+- [x] 1.0.1 Linux-Pakete, Desktop-Integration und reproduzierbare Build-Anleitung ([Arbeitspaket und lokale Paketprüfung](docs/development/issues/1.0.1.md))
 - [x] 1.0.2 Benutzerhandbuch DE/EN, Barrierearmut, HiDPI, Wayland/X11 ([Arbeitspaket und GUI-Prüfung](docs/development/issues/1.0.2.md))
 - [x] 1.0.3 Release-Candidate- und externe Testphase als laufenden Feedbackprozess berücksichtigen. Rückmeldungen fließen fortlaufend in Fehlerbehebung und Releases ein; daraus folgt keine zusätzliche Freigabe durch externe Tester.
 - [ ] 1.0.3.1 Sicherheits- und Lizenzprüfung als reguläre interne Release-Gates fortführen. Sie sind keine separate externe Freigabephase.
@@ -179,7 +179,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [x] 1.0.5 Vorgabepartien und Figuren-/Zugvorgaben; Zugvorschläge und Spieltrainer-Hilfen bleiben konfigurierbar ([Arbeitspaket und lokale Verifikation](docs/development/issues/1.0.5.md), [Bedienung DE/EN](docs/user-guide/game-presets.md))
 - [x] 1.0.6 EPD-Import/-Export und CSV-Export von Stellungstests ([Arbeitspaket und lokale Verifikation](docs/development/issues/1.0.6.md), [Bedienung DE/EN](docs/user-guide/position-tests.md))
 
-**Abschluss der Version 1.0:** Bereitstellung der vorgesehenen DEB-, AppImage- und Flatpak-Pakete sowie der DE/EN-Benutzerdokumentation. Die externe Testphase ist ein laufender Feedbackprozess und benötigt keine gesonderte Freigabe. Kontinuierliche Tests, Prüfung von Fehlerberichten und Fehlerbehebung gelten für alle Entwicklungsphasen und Releases. Sie sind ein dauerhafter Entwicklungsprozess und kein einmaliges 1.0-Release-Gate. Sicherheits- und Lizenzprüfungen bleiben normale interne Release-Gates. Bekannte Einschränkungen werden transparent dokumentiert.
+**Abschluss der Version 1.0:** Bereitstellung der Linux-Pakete und der DE/EN-Benutzerdokumentation. Die externe Testphase ist ein laufender Feedbackprozess und benötigt keine gesonderte Freigabe. Kontinuierliche Tests, Prüfung von Fehlerberichten und Fehlerbehebung gelten für alle Entwicklungsphasen und Releases. Sie sind ein dauerhafter Entwicklungsprozess und kein einmaliges 1.0-Release-Gate. Sicherheits- und Lizenzprüfungen bleiben normale interne Release-Gates. Bekannte Einschränkungen werden transparent dokumentiert.
 
 ### 1.1–1.4 – Professional Refinement
 
@@ -207,25 +207,27 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 **Abhängigkeiten:** abgeschlossene Datenbankindizes, lokale Bibliothek und sichere PGN-Importe aus 1.2.1. Die Arbeitspakete erhalten die SQLite-/SQL-Migrationsarchitektur aus `ARCHITECTURE.md`; kein ORM.
 
 - [x] 1.3.0 Datenbankregister und Browser für mehrere lokale Datenbanken: Pfad, Format, Größe, Partienzahl, Änderungszeit, Rolle (persönlich, Referenz, Training), Tags, Favoriten und schreibgeschützter Zustand ([Arbeitspaket und Debug-/Release-Prüfung](docs/development/issues/1.3.0.md)).
-- [ ] 1.3.1 Lebenszyklusaktionen mit Vorschau: neu, öffnen, schließen, kopieren, umbenennen, Backup und Wiederherstellung. Quelldateien bleiben bei Kopien/Importen unangetastet; riskante Aktionen sind protokolliert und rückgängig machbar.
-- [ ] 1.3.2 Streaming-/Batch-PGN-Import mit UTF-Erkennung, Vorschau, Fehlerprotokoll, Fortschritt, Abbruch und Fortsetzung. Varianten, Kommentare, NAGs, FEN-Startstellungen und benutzerdefinierte Tags erhalten.
-- [ ] 1.3.10 Engine-Katalog und Engine-Studio: mehrere lokal installierte Engines verwalten, deren geprüfte Profile und verständliche Beschreibungen (Stärken, Grenzen, Protokoll, Varianten, Ressourcenbedarf, Offlinefähigkeit, Lizenz und Herkunft) anzeigen; optionale Installation/Entfernung nur über nachvollziehbare, geprüfte Quellen. Startauswahl: Stockfish, GNU Chess, Lc0 und Fairy-Stockfish; weitere Engines erst nach Protokoll-, Lizenz-, Plattform- und Wartungsprüfung. Varianteneinsatz nur für Varianten, die sowohl Engine als auch ZelyraChess-Regelkern/Notation tatsächlich unterstützen. Lc0-Netzdateien und GPU-Backends separat behandeln, nicht ungeprüft bündeln ([Arbeitspaket und Quellen](docs/development/issues/1.3-engine-catalog.md)).
+- [x] 1.3.1 Datenbankdateien anlegen, registrieren, schließen, kopieren, sichern und wiederherstellen. Umbenennung und Ersatz eines Registereintrags erfolgen über eine geprüfte neue Datei mit Rücknahmeprotokoll. [Arbeitspaket](docs/development/issues/1.3.1.md)
+- [x] 1.3.2 Blockweiser PGN-Import mit UTF-8-Prüfung, Vorschau, Fehlerprotokoll, Fortschritt, Abbruch und Fortsetzung. Varianten, Kommentare, NAGs, FEN-Startstellungen und benutzerdefinierte Tags bleiben erhalten. [Arbeitspaket](docs/development/issues/1.3.2.md)
+- [x] 1.3.10 Lokaler Engine-Katalog für Stockfish, GNU Chess, Lc0 und Fairy-Stockfish. Profile verwalten und mit einer legalen UCI-Antwort testen. Installieren, Aktualisieren und Entfernen von unterstützten APT-Paketen nach Paketvorschau und Bestätigung. [Arbeitspaket und Quellen](docs/development/issues/1.3-engine-catalog.md)
 - [x] 1.3.11 Engine-Labor-Turniere mit automatischer Paarungsvorschau, nachvollziehbarer Start-/Pause-/Fortsetzen-Bedienung und Wiederöffnung aufgezeichneter Partien ([Release 1.3.2.1](docs/releases/v1.3.2.1.md), [Abnahmekriterien](docs/development/issues/1.3.11.md)).
 - [x] 1.3.3 Gemeinsame Suche in eigenen Partien, importierten PGNs und ausgewählten lokalen Datenbanken. Filter nach Spielern, Elo-Bereich, Datum, Ort, Turnier, Runde, Ergebnis, ECO, Partielänge, Kommentaren, Varianten und Tags. [Abnahme](docs/development/issues/1.3.3.md) · [Release 1.3.3](docs/releases/v1.3.3.md)
 - [x] 1.3.4 Paginierte, sortierbare Partieliste mit konfigurierbaren Spalten, Mehrfachauswahl, gespeicherten Abfragen, Verlauf und UND/ODER/UND NICHT. Partie-Tabs einzeln schließen. [Abnahme](docs/development/issues/1.3.4.md) · [Release 1.3.4](docs/releases/v1.3.4.md)
-- [ ] 1.3.5 Stellungs-, Material- und Zugfolgensuche auf vorhandene Kernfunktionen abbilden. Trefferposition, Zugrecht, Varianten-Einbezug und Suchmodus explizit anzeigen.
-- [ ] 1.3.6 gefilterte/ausgewählte Partien als PGN exportieren; Roundtrip für Kommentare, NAGs, Varianten und benutzerdefinierte Tags prüfen. EPD-Export nur für ausgewählte Stellungen.
-- [ ] 1.3.7 Datenbankvergleich und Zusammenführung zunächst als Vorschau mit Herkunft, Konflikten und Duplikatkandidaten. Keine automatische Metadatenzusammenführung ohne Bestätigung.
-- [ ] 1.3.8 optionale Importe eigener abgeschlossener Partien und zulässiger Studien über Lichess-/Chess.com-APIs separat planen; aktuelle API-Regeln, Einwilligung, Limits und Schlüsselbund prüfen.
-- [ ] 1.3.9 jede Sammlung mit Quelle, Lizenz, Abruf-/Importdatum und Prüfsumme verknüpfen, soweit verfügbar.
+- [x] 1.3.5 Stellungs-, Material- und Zugfolgensuche mit sichtbarer Trefferstellung, Zugrecht und wählbarer Einbeziehung von Varianten. [Abnahme](docs/development/issues/1.3-abschluss.md#zc-135--stellung-material-und-zugfolge)
+- [x] 1.3.6 Gefilterte oder ausgewählte Partien als PGN und gewählte Standard-Schachstellungen als EPD exportieren. Varianten, Kommentare, NAGs und benutzerdefinierte Tags bleiben im PGN erhalten. [Abnahme](docs/development/issues/1.3-abschluss.md#zc-136--export)
+- [x] 1.3.7 Schreibgeschützte Vergleichsvorschau mit Herkunft, Partie-IDs, Konflikten und Duplikatkandidaten. [Abnahme](docs/development/issues/1.3-abschluss.md#zc-137--vergleichsvorschau)
+- [x] 1.3.8 Separate Planung für optionale Importe abgeschlossener Partien und zulässiger Studien über Lichess und Chess.com einschließlich Einwilligung, API-Limits und Schlüsselbund. [Plan und offizielle Quellen](docs/development/issues/1.3.md)
+- [x] 1.3.9 Sammlungen mit bekannter Quelle, Lizenz, Abruf- oder Importdatum und Prüfsumme verknüpfen. [Abnahme](docs/development/issues/1.3-abschluss.md#zc-139--herkunft)
 
 **Abnahmekriterien:** deterministische Suchtreffer auf fixierten PGN-Fixtures; abgebrochene/unterbrochene Importe hinterlassen einen konsistenten letzten Commit und können sicher fortgesetzt werden; PGN-Roundtrip erhält unterstützte Inhalte; Mehrdatenbankaktionen überschreiben Quellen nicht; UI-Thread bleibt während Suche/Import frei; SQL-Bindings für sämtliche Nutzereingaben.
 
 **Release-Gate 1.3:** Schema-Upgrade und Rücksicherung auf unterstützten Ausgangsversionen, Parser-/Integritäts-/GUI-Smokes und reproduzierbare Suchfälle bestehen. Laufzeiten werden gemessen, aber ohne Referenzhardware nicht als allgemeines Leistungsversprechen veröffentlicht.
 
-**Release-Zuschnitt v1.3.2:** Das Engine-Labor-Turnierpaket aus 1.3.11 wurde in v1.3.2 ausgeliefert und in v1.3.2.1 nachgebessert. Streaming-/Batch-PGN-Import (Arbeitspunkt 1.3.2) und Engine-Studio (Arbeitspunkt 1.3.10) bleiben getrennte offene Arbeitspakete; deren Arbeitsnummern sind keine Releasezuordnung. Für 1.3.10 ist noch kein Zielrelease festgelegt. Die geprüften Engine-Rechercheangaben bleiben in [Arbeitspaket 1.3.10](docs/development/issues/1.3-engine-catalog.md) erhalten. Es werden keine neuen Engine-Binärdateien oder Netze durch diesen Roadmap-Punkt als bereits ausgeliefert behauptet.
+**Release-Zuschnitt v1.3.2:** Das Engine-Labor-Turnierpaket aus 1.3.11 wurde in v1.3.2 ausgeliefert und in v1.3.2.1 nachgebessert. Streaming-/Batch-PGN-Import und Engine-Studio gehören zum Abschluss in [v1.3.5](docs/releases/v1.3.5.md).
 
-**Release-Zuschnitt v1.3.3:** Gemeinsame Partiensuche aus Arbeitspunkt 1.3.3 und Updateprüfung für drei oder vier numerische Versionsbestandteile. Flatpak-Installationen verweisen auf ihre Paketquelle. [Arbeitspaket zur Updateprüfung](docs/development/issues/update-version-components.md)
+**Release-Zuschnitt v1.3.3:** Gemeinsame Partiensuche aus Arbeitspunkt 1.3.3 und Updateprüfung für drei oder vier numerische Versionsbestandteile. [Arbeitspaket zur Updateprüfung](docs/development/issues/update-version-components.md)
+
+**Spielsignale und Linux-Pakete:** Die Einstellungen bieten standardmäßig deaktivierte Spielsignale mit Lautstärke und Hörprobe. Neue Linux-Pakete sind DEB für Debian 13 und AppImage für kompatible x86-64-Systeme. [Arbeitspaket](docs/development/issues/1.3-sound.md)
 
 #### 1.4 – Analyse, Repertoire und Spielablauf
 

@@ -118,6 +118,12 @@ std::optional<DatabaseError> checkSchema(sqlite3* db, int version) {
         if (result) return result;
         if (queueObjects != 4) return error(ErrorCode::CorruptDatabase, "The position-index queue is incomplete.");
     }
+    if (version >= 6) {
+        std::int64_t importTables = 0;
+        result = scalar(db, "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='pgn_import_progress'", importTables);
+        if (result) return result;
+        if (importTables != 1) return error(ErrorCode::CorruptDatabase, "PGN import progress storage is missing.");
+    }
     return std::nullopt;
 }
 
@@ -137,6 +143,8 @@ std::optional<DatabaseError> migrate(sqlite3* db, int& version) {
             failure = execute(db, migrations::kMigration0004);
         } else if (nextVersion == 5) {
             failure = execute(db, migrations::kMigration0005);
+        } else if (nextVersion == 6) {
+            failure = execute(db, migrations::kMigration0006);
         } else {
             failure = error(ErrorCode::UnsupportedSchema, "No migration is available for the requested schema version.");
         }

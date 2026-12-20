@@ -212,5 +212,30 @@ int main() {
     const auto afterDelete = cancelDb.rebuildPositionIndex({1, {}});
     check("deleting a game also removes the queued work", !transient && !afterDelete.error && afterDelete.gamesScanned == 0);
 
+    database::Database patterns;
+    check("pattern fixture opens", !patterns.open(temporary.path() / "patterns.sqlite"));
+    check("pattern fixture contains a stored main line and variation", !patterns.executeSql(
+        "INSERT INTO games(result,pgn) VALUES ('*','1. e4 e5 2. Nf3 (2. Nc3) Nc6 *')"));
+    std::atomic_bool stop{false};
+    database::PgnPatternOptions pattern;
+    pattern.fen = std::string(kPositionAfterE4);
+    auto hits = database::searchPgnPatterns(patterns, pattern, stop);
+    check("exact position search returns the position and side to move",
+          !hits.error && hits.matches.size() == 1 && hits.matches.front().ply == 1 &&
+          hits.matches.front().position.sideToMove() == 'b' && !hits.matches.front().variation);
+    pattern.kind = database::PgnPatternKind::Material;
+    pattern.sideToMove = 'b';
+    hits = database::searchPgnPatterns(patterns, pattern, stop);
+    check("material search can restrict the side to move", !hits.error && hits.matches.size() == 1 &&
+          hits.matches.front().position.sideToMove() == 'b');
+    pattern.kind = database::PgnPatternKind::Moves;
+    pattern.moves = {"e7e5", "b1c3"};
+    hits = database::searchPgnPatterns(patterns, pattern, stop);
+    check("main-line sequence search excludes alternative moves", !hits.error && hits.matches.empty());
+    pattern.includeVariations = true;
+    hits = database::searchPgnPatterns(patterns, pattern, stop);
+    check("variation sequence search can start before its branch", !hits.error && hits.matches.size() == 1 &&
+          hits.matches.front().variation && hits.matches.front().ply == 3);
+
     return failures == 0 ? 0 : 1;
 }

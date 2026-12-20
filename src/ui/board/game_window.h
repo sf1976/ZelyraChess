@@ -28,6 +28,7 @@
 #include "database/game_search.h"
 #include "database/pgn_import.h"
 #include "database/position_search.h"
+#include "ui/library/position_search_dialog.h"
 #include "ui/board/game_sounds.h"
 #include "ui/library/database_file_operations.h"
 #include "ui/library/database_registry_dialog.h"
@@ -123,6 +124,7 @@
 #include <QDateTime>
 #include <QRegularExpression>
 #include <QRandomGenerator>
+#include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QUuid>
 #include <utility>
@@ -2149,12 +2151,6 @@ private:
     }
     void checkForUpdates() {
         if (!updateNetwork_ || !updateAction_ || updateProcess_) return;
-        if (QFileInfo::exists(QStringLiteral("/.flatpak-info"))) {
-            QMessageBox::information(this, QObject::tr("Flatpak updates"),
-                QObject::tr("Use your software center or run %1 to check for updates from your Flatpak source.")
-                    .arg(QStringLiteral("flatpak update eu.zelyra.ZelyraChess")));
-            return;
-        }
         updateAction_->setEnabled(false);
         statusBar()->showMessage(QObject::tr("Checking GitHub for updates…"));
         QNetworkRequest request(QUrl(QStringLiteral("https://api.github.com/repos/sf1976/ZelyraChess/releases/latest")));
@@ -2518,12 +2514,8 @@ private:
             syncRecovery(target);
             if (target != board_) return;
             if (movePlayed && gameSoundHandler_) {
-                using zelyrachess::ui::GameSound;
                 const auto san = target->game().sanAt(target->game().currentNodeId());
-                auto sound = GameSound::Move;
-                if (san && san->ends_with('#')) sound = GameSound::Checkmate;
-                else if (san && san->ends_with('+')) sound = GameSound::Check;
-                gameSoundHandler_(sound);
+                gameSoundHandler_(zelyrachess::ui::gameSoundForMove(san ? std::string_view(*san) : std::string_view{}));
             }
             if (target->sessionGeneration() != graphSessionGeneration_) {
                 resetClock(target->game().position().sideToMove());
@@ -3122,7 +3114,7 @@ private:
                     return canonicalPath(profile.program) == canonicalPath(saved.program);
                 });
                 if (duplicate == profiles.end()) profiles.push_back(saved);
-                else if (!saved.name.isEmpty()) duplicate->name = saved.name;
+                else *duplicate = saved;
             }
         }
         if (!engineProgram_.isEmpty()) {
@@ -3148,10 +3140,19 @@ private:
         auto* layout = new QVBoxLayout(&dialog);
         auto* title = new QLabel(QObject::tr("Your chess engines"), &dialog);
         title->setObjectName(QStringLiteral("newGameTitle"));
-        auto* intro = new QLabel(QObject::tr("Engines run locally on your computer. Add a UCI engine or install Fairy-Stockfish from your system package manager."), &dialog);
+        auto* intro = new QLabel(tr("Add a local UCI engine or choose a project from the engine catalog."), &dialog);
         intro->setWordWrap(true);
         layout->addWidget(title);
         layout->addWidget(intro);
+        auto* catalog = new QComboBox(&dialog);
+        catalog->setObjectName(QStringLiteral("engineCatalogChoice"));
+        for (const auto& entry : zelyrachess::engine::engineCatalog) catalog->addItem(QString::fromLatin1(entry.name));
+        auto* about = new QLabel(&dialog);
+        about->setTextFormat(Qt::RichText);
+        about->setOpenExternalLinks(true);
+        about->setWordWrap(true);
+        layout->addWidget(catalog);
+        layout->addWidget(about);
         auto* list = new QListWidget(&dialog);
         list->setObjectName(QStringLiteral("installedEngineList"));
         layout->addWidget(list, 1);
@@ -3162,11 +3163,23 @@ private:
         auto* controls = new QHBoxLayout;
         auto* addEngine = new QPushButton(QObject::tr("Add engine from file…"), &dialog);
         addEngine->setObjectName(QStringLiteral("addEngineFromFileButton"));
-        auto* installFairy = new QPushButton(QObject::tr("Install Fairy-Stockfish"), &dialog);
-        installFairy->setObjectName(QStringLiteral("installFairyStockfishButton"));
+        auto* install = new QPushButton(tr("Install or update…"), &dialog);
+        auto* uninstall = new QPushButton(tr("Remove system package…"), &dialog);
+        install->setObjectName(QStringLiteral("installCatalogEngineButton"));
+        uninstall->setObjectName(QStringLiteral("removeCatalogEnginePackage"));
+        auto* probe = new QPushButton(tr("Test selected engine"), &dialog);
+        auto* use = new QPushButton(tr("Add selected to analysis"), &dialog);
+        auto* forget = new QPushButton(tr("Remove saved profile"), &dialog);
+        probe->setObjectName(QStringLiteral("testEngineProfile"));
+        use->setObjectName(QStringLiteral("useSelectedEngineProfile"));
+        forget->setObjectName(QStringLiteral("removeSavedEngineProfile"));
         controls->addWidget(addEngine);
+        controls->addWidget(probe);
+        controls->addWidget(use);
+        controls->addWidget(forget);
         controls->addStretch(1);
-        controls->addWidget(installFairy);
+        controls->addWidget(install);
+        controls->addWidget(uninstall);
         layout->addLayout(controls);
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
         layout->addWidget(buttons);
@@ -3174,33 +3187,147 @@ private:
         QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
 
         const QPointer<QListWidget> listGuard(list);
-        const QPointer<QPushButton> installGuard(installFairy);
-        const QPointer<QLabel> statusGuard(status);
-        const auto refresh = [this, listGuard, installGuard, statusGuard] {
-            if (!listGuard || !installGuard || !statusGuard) return;
+        const auto refresh = [this, listGuard] {
+            if (!listGuard) return;
             auto* list = listGuard.data();
-            auto* installFairy = installGuard.data();
-            auto* status = statusGuard.data();
+            const auto prior = list->currentItem() ? list->currentItem()->data(Qt::UserRole).toString() : QString{};
             list->clear();
-            bool fairyInstalled = false;
+            const auto checked = settings_ ? settings_->value(QStringLiteral("engine/smokeTests_v1")).toMap() : QVariantMap{};
             for (const auto& profile : availableEngineProfiles()) {
-                const auto fileName = QFileInfo(profile.program).fileName();
                 auto* item = new QListWidgetItem(QStringLiteral("%1\n%2").arg(profile.name, profile.program), list);
-                item->setToolTip(profile.program + (profile.arguments.isEmpty()
-                    ? QString{} : QStringLiteral("\n") + profile.arguments.join(QLatin1Char(' '))));
-                if (fileName.compare(QStringLiteral("fairy-stockfish"), Qt::CaseInsensitive) == 0)
-                    fairyInstalled = true;
+                item->setData(Qt::UserRole, profile.program);
+                item->setData(Qt::UserRole + 1, profile.arguments);
+                item->setData(Qt::UserRole + 2, profile.name);
+                if (profile.program == prior) list->setCurrentItem(item);
+                auto details = profile.program + (profile.arguments.isEmpty()
+                    ? QString{} : QStringLiteral("\n") + profile.arguments.join(QLatin1Char(' ')));
+                const auto health = checked.value(profile.program).toMap();
+                if (health.value(QStringLiteral("arguments")).toStringList() == profile.arguments) {
+                    const auto date = health.value(QStringLiteral("date")).toDateTime();
+                    if (date.isValid()) details += QStringLiteral("\n") + tr("UCI test: %1, %2")
+                        .arg(health.value(QStringLiteral("identity")).toString(), QLocale().toString(date.toLocalTime(), QLocale::ShortFormat));
+                }
+                item->setToolTip(details);
             }
             if (list->count() == 0) list->addItem(QObject::tr("No engines found yet. Add a UCI-compatible engine to get started."));
-            const bool canInstall = !fairyInstalled && !engineInstallerProcess_ &&
-                !QStandardPaths::findExecutable(QStringLiteral("pkexec")).isEmpty() &&
-                !QStandardPaths::findExecutable(QStringLiteral("apt-get")).isEmpty();
-            installFairy->setEnabled(canInstall);
-            if (fairyInstalled) status->setText(QObject::tr("Fairy-Stockfish is installed and ready to use."));
-            else if (!canInstall && !engineInstallerProcess_)
-                status->setText(QObject::tr("Automatic installation is available on Debian and Ubuntu systems with PolicyKit. You can still add any local UCI engine manually."));
+            if (!list->currentItem()) list->setCurrentRow(0);
         };
         refresh();
+        const auto updateCatalog = [this, catalog, about, install, uninstall] {
+            const auto& entry = zelyrachess::engine::engineCatalog.at(static_cast<std::size_t>(catalog->currentIndex()));
+            const QStringList descriptions{
+                tr("Classical chess and Chess960. Runs locally on a CPU."),
+                tr("Classical chess via its UCI mode. Runs locally on a CPU."),
+                tr("Neural-network chess engine. Requires a compatible network file and a CPU or GPU backend."),
+                tr("Variant engine for local analysis. ZelyraChess uses the supported chess rules.")
+            };
+            const auto index = catalog->currentIndex();
+            about->setText(tr("%1<br>License: %2 · <a href=\"%3\">Official project</a>")
+                .arg(descriptions.at(index).toHtmlEscaped(), QString::fromLatin1(entry.license), QString::fromLatin1(entry.projectUrl)));
+            const bool canManage = *entry.aptPackage && !engineInstallerProcess_ &&
+                QFileInfo(QStringLiteral("/usr/bin/pkexec")).isExecutable() &&
+                QFileInfo(QStringLiteral("/usr/bin/apt-get")).isExecutable();
+            install->setEnabled(canManage);
+            uninstall->setEnabled(canManage);
+        };
+        QObject::connect(catalog, &QComboBox::currentIndexChanged, &dialog, updateCatalog);
+        updateCatalog();
+
+        const auto selectedProfile = [list]() -> std::optional<zelyrachess::engine::EngineProfile> {
+            const auto* item = list->currentItem();
+            if (!item || item->data(Qt::UserRole).toString().isEmpty()) return std::nullopt;
+            return zelyrachess::engine::EngineProfile{item->data(Qt::UserRole + 2).toString(),
+                item->data(Qt::UserRole).toString(), item->data(Qt::UserRole + 1).toStringList(), false};
+        };
+        const auto updateSelection = [this, probe, use, forget, selectedProfile] {
+            const auto profile = selectedProfile();
+            const bool executable = profile && QFileInfo(profile->program).isExecutable();
+            probe->setEnabled(executable);
+            use->setEnabled(executable && analysisManager_.engineCount() < 8);
+            const auto saved = settings_ ? zelyrachess::engine::loadSavedProfiles(*settings_)
+                                         : QVector<zelyrachess::engine::EngineProfile>{};
+            forget->setEnabled(profile && std::ranges::any_of(saved, [&](const auto& entry) {
+                return entry.program == profile->program;
+            }));
+        };
+        QObject::connect(list, &QListWidget::currentItemChanged, &dialog, updateSelection);
+        updateSelection();
+        QObject::connect(use, &QPushButton::clicked, &dialog, [this, &dialog, selectedProfile] {
+            if (const auto profile = selectedProfile()) {
+                addAnalysisEngine({profile->program, profile->arguments, profile->name});
+                dialog.accept();
+            }
+        });
+        QObject::connect(forget, &QPushButton::clicked, &dialog, [this, selectedProfile, refresh] {
+            const auto profile = selectedProfile();
+            if (!settings_ || !profile) return;
+            auto saved = zelyrachess::engine::loadSavedProfiles(*settings_);
+            saved.removeIf([&](const auto& entry) { return entry.program == profile->program; });
+            zelyrachess::engine::saveProfiles(*settings_, saved);
+            refresh();
+        });
+        auto* check = new zelyrachess::engine::UciProcess(&dialog);
+        auto* deadline = new QTimer(&dialog);
+        deadline->setSingleShot(true);
+        const auto testPosition = *zelyrachess::chess::Position::fromValidatedFen(zelyrachess::game::standardStartFen);
+        const auto finishProbe = [check, deadline, status, list, updateSelection](const QString& result) {
+            deadline->stop();
+            status->setText(result);
+            check->shutdown();
+            list->setEnabled(true);
+            updateSelection();
+        };
+        QObject::connect(deadline, &QTimer::timeout, &dialog, [finishProbe] {
+            finishProbe(tr("Engine test timed out."));
+        });
+        QObject::connect(check, &zelyrachess::engine::UciProcess::stateChanged, &dialog,
+            [check, deadline, testPosition, finishProbe](auto state) {
+            using State = zelyrachess::engine::UciProcess::State;
+            if (!deadline->isActive()) return;
+            if (state == State::Failed) {
+                finishProbe(tr("Engine test failed: %1").arg(check->errorString()));
+            } else if (state == State::Ready) {
+                const auto options = check->options();
+                if (options.contains(QStringLiteral("Threads")))
+                    (void)check->setOption(QStringLiteral("Threads"), QStringLiteral("1"));
+                if (!check->sendPosition(QString::fromStdString(testPosition.toFen())) || !check->goDepth(2))
+                    finishProbe(tr("The engine could not search the test position."));
+            }
+        });
+        QObject::connect(check, &zelyrachess::engine::UciProcess::bestMoveReceived, &dialog,
+            [this, check, deadline, testPosition, selectedProfile, finishProbe](const QString& move, const QString&) {
+            if (!deadline->isActive()) return;
+            if (!zelyrachess::notation::parseUci(testPosition, move.toStdString())) {
+                finishProbe(tr("The engine returned an illegal move in the test."));
+                return;
+            }
+            if (settings_) {
+                auto tests = settings_->value(QStringLiteral("engine/smokeTests_v1")).toMap();
+                if (const auto profile = selectedProfile()) {
+                    tests.insert(profile->program, QVariantMap{
+                        {QStringLiteral("date"), QDateTime::currentDateTimeUtc()},
+                        {QStringLiteral("arguments"), profile->arguments},
+                        {QStringLiteral("identity"), check->engineName()}});
+                }
+                settings_->setValue(QStringLiteral("engine/smokeTests_v1"), tests);
+            }
+            finishProbe(tr("%1 returned legal move %2.").arg(check->engineName(), move));
+        });
+        QObject::connect(probe, &QPushButton::clicked, &dialog, [probe, check, deadline, status, list, selectedProfile] {
+            if (check->state() != zelyrachess::engine::UciProcess::State::Stopped) return;
+            const auto profile = selectedProfile();
+            if (!profile) return;
+            probe->setEnabled(false);
+            list->setEnabled(false);
+            status->setText(tr("Checking UCI handshake and a legal move…"));
+            deadline->start(10000);
+            if (!check->start(profile->program, profile->arguments)) {
+                deadline->stop();
+                status->setText(tr("Could not start the selected engine."));
+                probe->setEnabled(true);
+                list->setEnabled(true);
+            }
+        });
         QObject::connect(addEngine, &QPushButton::clicked, &dialog, [this, &dialog, refresh] {
             const auto program = QFileDialog::getOpenFileName(&dialog, QObject::tr("Choose UCI engine"));
             if (program.isEmpty()) return;
@@ -3213,7 +3340,7 @@ private:
                 QObject::tr("Profile name:"), QLineEdit::Normal, QFileInfo(program).completeBaseName(), &nameAccepted);
             if (!nameAccepted) return;
             if (settings_) {
-                auto profiles = availableEngineProfiles();
+                auto profiles = zelyrachess::engine::loadSavedProfiles(*settings_);
                 profiles.erase(std::remove_if(profiles.begin(), profiles.end(), [&](const auto& profile) {
                     return QFileInfo(profile.program).canonicalFilePath() == QFileInfo(program).canonicalFilePath() ||
                            profile.name.compare(name.trimmed(), Qt::CaseInsensitive) == 0;
@@ -3227,41 +3354,76 @@ private:
             }
             refresh();
         });
-        QObject::connect(installFairy, &QPushButton::clicked, &dialog, [this, installFairy, status, refresh] {
+        const auto managePackage = [this, &dialog, catalog, status, refresh, updateCatalog](bool remove) {
             if (engineInstallerProcess_) return;
-            engineInstallerProcess_ = new QProcess(this);
-            QPointer<QProcess> process(engineInstallerProcess_);
-            QPointer<QPushButton> installGuard(installFairy);
-            QPointer<QLabel> statusGuard(status);
-            installFairy->setEnabled(false);
-            status->setText(QObject::tr("Requesting system authorization and installing Fairy-Stockfish…"));
-            QObject::connect(engineInstallerProcess_, &QProcess::finished, this,
-                [this, process, installGuard, statusGuard, refresh](int exitCode, QProcess::ExitStatus exitStatus) {
-                    if (!process) return;
-                    const auto output = QString::fromLocal8Bit(process->readAllStandardError()).trimmed();
-                    const auto standardOutput = QString::fromLocal8Bit(process->readAllStandardOutput()).trimmed();
-                    const bool succeeded = exitStatus == QProcess::NormalExit && exitCode == 0;
-                    process->deleteLater();
-                    if (engineInstallerProcess_ == process) engineInstallerProcess_ = nullptr;
+            const auto& entry = zelyrachess::engine::engineCatalog.at(static_cast<std::size_t>(catalog->currentIndex()));
+            const auto package = QString::fromLatin1(entry.aptPackage);
+            if (package.isEmpty()) return;
+            const auto operation = remove ? QStringLiteral("remove") : QStringLiteral("install");
+            auto* preview = new QProcess(&dialog);
+            engineInstallerProcess_ = preview;
+            updateCatalog();
+            status->setText(tr("Checking the package manager plan…"));
+            const auto complete = [this, &dialog, preview, status, package, operation, remove, refresh, updateCatalog]
+                (int exitCode, QProcess::ExitStatus exitStatus) {
+                if (engineInstallerProcess_ != preview) return;
+                engineInstallerProcess_ = nullptr;
+                const auto plan = QString::fromLocal8Bit(preview->readAllStandardOutput()).trimmed();
+                const auto errors = QString::fromLocal8Bit(preview->readAllStandardError()).trimmed();
+                preview->deleteLater();
+                updateCatalog();
+                if (exitStatus != QProcess::NormalExit || exitCode != 0) {
+                    status->setText(tr("Package manager preview failed: %1").arg(errors.left(4000)));
+                    return;
+                }
+                QMessageBox confirm(QMessageBox::Question, remove ? tr("Remove system package?") : tr("Install engine package?"),
+                    {}, QMessageBox::Yes | QMessageBox::Cancel, &dialog);
+                confirm.setTextFormat(Qt::PlainText);
+                confirm.setText(tr("Package %1 · Source: your configured authenticated APT repositories.").arg(package));
+                confirm.setDetailedText(plan);
+                confirm.setDefaultButton(QMessageBox::Cancel);
+                if (confirm.exec() != QMessageBox::Yes) {
+                    status->setText(tr("Package manager change cancelled."));
+                    return;
+                }
+                auto* installer = new QProcess(this);
+                engineInstallerProcess_ = installer;
+                updateCatalog();
+                status->setText(tr("Waiting for the system package manager…"));
+                const QPointer<QLabel> statusGuard(status);
+                const auto finish = [this, installer, statusGuard, refresh, updateCatalog](QString error) {
+                    if (engineInstallerProcess_ != installer) return;
+                    engineInstallerProcess_ = nullptr;
+                    installer->deleteLater();
+                    if (!statusGuard) return;
                     refresh();
-                    if (statusGuard) statusGuard->setText(succeeded
-                        ? QObject::tr("Fairy-Stockfish installed. It is now available in new-game and engine-match setup.")
-                        : QObject::tr("Engine installation was not completed. %1").arg(output.isEmpty() ? standardOutput : output));
-                    if (installGuard) installGuard->setEnabled(!succeeded &&
-                        !QStandardPaths::findExecutable(QStringLiteral("pkexec")).isEmpty() &&
-                        !QStandardPaths::findExecutable(QStringLiteral("apt-get")).isEmpty());
+                    updateCatalog();
+                    statusGuard->setText(error.isEmpty() ? tr("Package manager change completed.") : error);
+                };
+                connect(installer, &QProcess::finished, this, [installer, finish](int code, QProcess::ExitStatus result) {
+                    finish(code == 0 && result == QProcess::NormalExit ? QString{} :
+                        tr("Package manager change failed: %1").arg(QString::fromLocal8Bit(installer->readAllStandardError()).left(4000)));
                 });
-            QObject::connect(engineInstallerProcess_, &QProcess::errorOccurred, this,
-                [this, process, statusGuard](QProcess::ProcessError) {
-                    if (!process) return;
-                    if (statusGuard) statusGuard->setText(QObject::tr("Could not start the system package installer."));
-                    process->deleteLater();
-                    if (engineInstallerProcess_ == process) engineInstallerProcess_ = nullptr;
+                connect(installer, &QProcess::errorOccurred, this, [finish](QProcess::ProcessError) {
+                    finish(tr("Could not start the system package manager."));
                 });
-            engineInstallerProcess_->start(QStandardPaths::findExecutable(QStringLiteral("pkexec")),
-                {QStandardPaths::findExecutable(QStringLiteral("apt-get")), QStringLiteral("install"),
-                 QStringLiteral("-y"), QStringLiteral("fairy-stockfish")});
-        });
+                QStringList args{QStringLiteral("/usr/bin/apt-get"), QStringLiteral("--no-allow-unauthenticated"),
+                    QStringLiteral("--yes")};
+                if (!remove) args.append(QStringLiteral("--no-remove"));
+                args.append({operation, package});
+                installer->start(QStringLiteral("/usr/bin/pkexec"), args);
+            };
+            connect(preview, &QProcess::finished, &dialog, complete);
+            connect(preview, &QProcess::errorOccurred, &dialog, [complete](QProcess::ProcessError) {
+                complete(-1, QProcess::CrashExit);
+            });
+            connect(preview, &QObject::destroyed, this, [this, preview] {
+                if (engineInstallerProcess_ == preview) engineInstallerProcess_ = nullptr;
+            });
+            preview->start(QStringLiteral("/usr/bin/apt-get"), {QStringLiteral("--simulate"), operation, package});
+        };
+        QObject::connect(install, &QPushButton::clicked, &dialog, [managePackage] { managePackage(false); });
+        QObject::connect(uninstall, &QPushButton::clicked, &dialog, [managePackage] { managePackage(true); });
         dialog.exec();
     }
     void applyTimeControlPreset(int index) {
@@ -5365,6 +5527,18 @@ private:
         databaseMenu_->addAction(ownGamesAction_);
         auto* search = databaseMenu_->addAction(QObject::tr("Search games…"), this, [this] { showGameSearch(); });
         search->setObjectName(QStringLiteral("actionSearchGames"));
+        auto* positions = databaseMenu_->addAction(QObject::tr("Search positions and move sequences…"), this, [this] {
+            if (selectedDatabasePath_.isEmpty()) return;
+            zelyrachess::ui::PositionSearchDialog dialog(selectedDatabasePath_, board_->currentPosition(), this);
+            if (dialog.exec() != QDialog::Accepted) return;
+            const auto selected = dialog.selectedPosition();
+            if (!selected) return;
+            QString error;
+            if (!openGameInNewTab(zelyrachess::game::Game(*selected), &error))
+                QMessageBox::information(this, tr("Open position"), error);
+        });
+        positions->setEnabled(!selectedDatabasePath_.isEmpty());
+        positions->setObjectName(QStringLiteral("actionSearchPositions"));
         localLibraryAction_->setText(QObject::tr("Local data library…"));
         databaseMenu_->addAction(localLibraryAction_);
         auto* registry = databaseMenu_->addAction(QObject::tr("Database registry…"), this, [this] {
@@ -5394,6 +5568,17 @@ private:
         files->addAction(QObject::tr("Restore backup to a new file…"), this, [this] {
             manageDatabaseFile(FileOperation::Restore);
         });
+        auto* rename = files->addAction(tr("Rename registered collection…"), this, [this] { switchCollectionFile(false); });
+        auto* replace = files->addAction(tr("Replace registered collection from backup…"), this, [this] { switchCollectionFile(true); });
+        auto* undo = files->addAction(tr("Undo last collection file change"), this, [this] { undoCollectionFileChange(); });
+        const auto activeFile = QFileInfo(selectedDatabasePath_).canonicalFilePath();
+        const bool maySwitch = settings_ && !activeFile.isEmpty() &&
+            activeFile != QFileInfo(ownGamesDatabasePath()).canonicalFilePath();
+        rename->setEnabled(maySwitch);
+        replace->setEnabled(maySwitch);
+        undo->setEnabled(settings_ && !settings_->value(QStringLiteral("database/fileChanges_v1")).toList().isEmpty());
+        auto* compare = files->addAction(tr("Compare with another database…"), this, [this] { previewDatabaseComparison(); });
+        compare->setEnabled(!selectedDatabasePath_.isEmpty());
         copy->setEnabled(!selectedDatabasePath_.isEmpty());
         backup->setEnabled(!selectedDatabasePath_.isEmpty());
         positionIndexAction_->setText(QObject::tr("Update position index…"));
@@ -5463,7 +5648,7 @@ private:
         progress->setMinimumDuration(0);
         progress->setCancelButton(nullptr);
         auto* watcher = new QFutureWatcher<QString>(this);
-        QObject::connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, progress, destination, operation] {
+        QObject::connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, progress, source, destination, operation] {
             databaseFileRunning_ = false;
             progress->close();
             progress->deleteLater();
@@ -5475,11 +5660,161 @@ private:
                 QMessageBox::warning(this, QObject::tr("Database file could not be created"), error);
                 return;
             }
-            if (operation != FileOperation::Backup) addDatabaseToCatalog(destination);
+            if (operation != FileOperation::Backup) {
+                if (!source.isEmpty()) carryCollectionMetadata(source, QFileInfo(destination).canonicalFilePath());
+                addDatabaseToCatalog(destination);
+            }
             statusBar()->showMessage(QObject::tr("Database file created."), 5000);
         });
         watcher->setFuture(QtConcurrent::run([operation, source, destination] {
             return zelyrachess::ui::writeNewDatabaseFile(operation, source, destination);
+        }));
+        progress->show();
+    }
+
+    void carryCollectionMetadata(const QString& source, const QString& destination) {
+        if (!settings_ || destination.isEmpty()) return;
+        const auto key = QLatin1String(zelyrachess::ui::registryMetadataKey);
+        auto records = settings_->value(key).toMap();
+        const auto existing = records.value(QFileInfo(source).canonicalFilePath());
+        if (existing.isValid()) {
+            records.insert(destination, existing);
+            settings_->setValue(key, records);
+        }
+    }
+
+    void switchCollectionFile(bool fromBackup) {
+        if (!settings_ || databaseFileRunning_) return;
+        const auto previous = selectedDatabasePath_;
+        if (!QFileInfo(previous).isFile() ||
+            QFileInfo(previous).canonicalFilePath() == QFileInfo(ownGamesDatabasePath()).canonicalFilePath()) return;
+        const auto filter = tr("ZelyraChess databases (*.sqlite *.db);;All files (*)");
+        const auto source = fromBackup ? QFileDialog::getOpenFileName(this, tr("Choose a database backup"), {}, filter) : previous;
+        if (source.isEmpty()) return;
+        const auto destination = QFileDialog::getSaveFileName(this, tr("Choose a new database file"),
+            QFileInfo(previous).absolutePath(), filter, nullptr, QFileDialog::DontConfirmOverwrite);
+        if (destination.isEmpty()) return;
+        if (QFileInfo::exists(destination) || QFileInfo(destination).isSymLink()) {
+            QMessageBox::information(this, tr("Change collection file"), tr("The destination must be a new database file."));
+            return;
+        }
+        QMessageBox confirm(QMessageBox::Question, tr("Change collection file?"), {},
+                            QMessageBox::Yes | QMessageBox::Cancel, this);
+        confirm.setTextFormat(Qt::PlainText);
+        confirm.setText(tr("Create a verified SQLite snapshot from %1 at %2 and use it in the registry? "
+            "The previous file %3 stays on disk for undo.").arg(source, destination, previous));
+        confirm.setDefaultButton(QMessageBox::Cancel);
+        if (confirm.exec() != QMessageBox::Yes) return;
+        databaseFileRunning_ = true;
+        auto* progress = new QProgressDialog(tr("Preparing database file…"), {}, 0, 0, this);
+        progress->setWindowModality(Qt::WindowModal);
+        progress->setCancelButton(nullptr);
+        auto* watcher = new QFutureWatcher<QString>(this);
+        QObject::connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, progress, previous, destination] {
+            databaseFileRunning_ = false;
+            progress->close();
+            progress->deleteLater();
+            watcher->deleteLater();
+            const auto failure = watcher->result();
+            if (!failure.isEmpty()) { QMessageBox::warning(this, tr("Change collection file"), failure); return; }
+            const auto index = databaseCatalog_.indexOf(previous);
+            const auto next = QFileInfo(destination).canonicalFilePath();
+            if (index < 0 || next.isEmpty() || databaseCatalog_.contains(next)) return;
+            auto history = settings_->value(QStringLiteral("database/fileChanges_v1")).toList();
+            history.append(QVariantMap{{QStringLiteral("from"), previous}, {QStringLiteral("to"), next},
+                {QStringLiteral("at"), QDateTime::currentDateTimeUtc()}});
+            if (history.size() > 32) history.removeFirst();
+            settings_->setValue(QStringLiteral("database/fileChanges_v1"), history);
+            carryCollectionMetadata(previous, next);
+            databaseCatalog_[index] = next;
+            settings_->setValue(QStringLiteral("database/catalog"), databaseCatalog_);
+            selectDatabase(next);
+            settings_->sync();
+            updateDatabaseMenu();
+            statusBar()->showMessage(tr("Collection file changed. The previous file is available for undo."), 8000);
+        });
+        watcher->setFuture(QtConcurrent::run([source, destination, fromBackup] {
+            using Operation = zelyrachess::ui::DatabaseFileOperation;
+            return zelyrachess::ui::writeNewDatabaseFile(fromBackup ? Operation::Restore : Operation::Copy, source, destination);
+        }));
+        progress->show();
+    }
+
+    void undoCollectionFileChange() {
+        if (!settings_ || databaseFileRunning_) return;
+        const auto key = QStringLiteral("database/fileChanges_v1");
+        auto history = settings_->value(key).toList();
+        if (history.isEmpty()) return;
+        const auto entry = history.last().toMap();
+        const auto from = entry.value(QStringLiteral("from")).toString();
+        const auto to = entry.value(QStringLiteral("to")).toString();
+        const auto index = databaseCatalog_.indexOf(to);
+        if (index < 0 || !QFileInfo(from).isFile() || databaseCatalog_.contains(from)) {
+            QMessageBox::information(this, tr("Undo collection file change"),
+                tr("The registry or previous file has changed since this operation."));
+            return;
+        }
+        databaseCatalog_[index] = from;
+        history.removeLast();
+        settings_->setValue(key, history);
+        settings_->setValue(QStringLiteral("database/catalog"), databaseCatalog_);
+        selectDatabase(from);
+        settings_->sync();
+        QTimer::singleShot(0, this, [this] { updateDatabaseMenu(); });
+    }
+
+    void previewDatabaseComparison() {
+        if (selectedDatabasePath_.isEmpty()) return;
+        const auto first = selectedDatabasePath_;
+        const auto second = QFileDialog::getOpenFileName(this, tr("Choose a database to compare"), {},
+            tr("ZelyraChess databases (*.sqlite *.db);;All files (*)"));
+        if (second.isEmpty()) return;
+        auto* progress = new QProgressDialog(tr("Comparing databases…"), tr("Cancel"), 0, 0, this);
+        progress->setWindowModality(Qt::WindowModal);
+        auto stop = std::make_shared<std::atomic_bool>(false);
+        connect(progress, &QProgressDialog::canceled, this, [stop] { stop->store(true, std::memory_order_relaxed); });
+        using Report = zelyrachess::database::DatabaseComparisonReport;
+        auto* watcher = new QFutureWatcher<Report>(this);
+        connect(watcher, &QFutureWatcher<Report>::finished, this, [this, progress, watcher, first, second] {
+            progress->close();
+            progress->deleteLater();
+            watcher->deleteLater();
+            const auto report = watcher->result();
+            if (report.cancelled) return;
+            if (report.error) {
+                QMessageBox::warning(this, tr("Compare databases"), QString::fromStdString(report.error->message));
+                return;
+            }
+            QDialog dialog(this);
+            zelyrachess::ui::enableDialogMaximizing(dialog);
+            dialog.setWindowTitle(tr("Database comparison preview"));
+            dialog.resize(780, 500);
+            auto* layout = new QVBoxLayout(&dialog);
+            auto* summary = new QLabel(tr("%1 · %2 games\n%3 · %4 games")
+                .arg(first).arg(report.leftGames).arg(second).arg(report.rightGames), &dialog);
+            summary->setTextFormat(Qt::PlainText);
+            layout->addWidget(summary);
+            auto* table = new QTableWidget(static_cast<int>(report.matches.size()), 3, &dialog);
+            table->setHorizontalHeaderLabels({tr("First database game ID"), tr("Second database game ID"), tr("Match")});
+            table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+            table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+            for (int row = 0; row < table->rowCount(); ++row) {
+                const auto& match = report.matches[static_cast<std::size_t>(row)];
+                table->setItem(row, 0, new QTableWidgetItem(QString::number(match.leftId)));
+                table->setItem(row, 1, new QTableWidgetItem(QString::number(match.rightId)));
+                table->setItem(row, 2, new QTableWidgetItem(match.identicalPgn ? tr("Identical PGN") : tr("Same metadata, different PGN")));
+            }
+            layout->addWidget(table, 1);
+            const auto note = report.truncated ? tr("Showing the first 250 candidates. No games were changed.")
+                                               : tr("%1 candidates. No games were changed.").arg(report.matches.size());
+            layout->addWidget(new QLabel(note, &dialog));
+            auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+            connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+            layout->addWidget(buttons);
+            dialog.exec();
+        });
+        watcher->setFuture(QtConcurrent::run([a = QFile::encodeName(first), b = QFile::encodeName(second), stop] {
+            return zelyrachess::database::compareGameDatabases(a.constData(), b.constData(), *stop);
         }));
         progress->show();
     }
@@ -5600,12 +5935,28 @@ private:
                         state.total.store(progress.total);
                         state.received.store(progress.received);
                     });
-            }, [this, kind = dataset.kind](const QString& path) {
+            }, [this, dataset](const QString& path) {
                 using LocalKind = zelyrachess::ui::LocalLibraryDialog::Kind;
-                switch (kind) {
+                switch (dataset.kind) {
                 case LibraryKind::Book: useLibraryEntry({LocalKind::Book, path}); break;
                 case LibraryKind::Tablebase: useLibraryEntry({LocalKind::Tablebase, path}); break;
-                case LibraryKind::Pgn: useLibraryEntry({LocalKind::Pgn, path}); break;
+                case LibraryKind::Pgn: {
+                    if (settings_) {
+                        const auto key = QStringLiteral("database/librarySourceMetadata_v1");
+                        auto sources = settings_->value(key).toMap();
+                        const QFileInfo file(path);
+                        const auto entry = std::ranges::find(dataset.files, file.fileName(), &LibraryAsset::name);
+                        QVariantMap metadata{{QStringLiteral("source"), dataset.source.toString()},
+                            {QStringLiteral("license"), dataset.license},
+                            {QStringLiteral("retrievedAt"), file.lastModified().toUTC().toString(Qt::ISODate)}};
+                        if (entry != dataset.files.end())
+                            metadata.insert(QStringLiteral("checksum"), QStringLiteral("SHA-256 %1").arg(QString::fromLatin1(entry->sha256)));
+                        sources.insert(file.canonicalFilePath(), metadata);
+                        settings_->setValue(key, sources);
+                    }
+                    useLibraryEntry({LocalKind::Pgn, path});
+                    break;
+                }
                 case LibraryKind::Epd: useLibraryEntry({LocalKind::Epd, path}); break;
                 }
             });
@@ -5624,24 +5975,42 @@ private:
         const auto suffix = maximum == 0 ? QString{} : QStringLiteral("-first-%1").arg(maximum);
         const auto destination = ownDestination.isEmpty()
             ? input.dir().filePath(input.completeBaseName().left(60) + suffix + QStringLiteral(".sqlite")) : ownDestination;
+        runLibraryPgnImport(source, destination, maximum, true);
+    }
+
+    void runLibraryPgnImport(const QString& source, const QString& destination, int maximum, bool preview) {
         if (QFileInfo(destination).isSymLink()) {
             QMessageBox::warning(this, QWidget::tr("Import PGN from library"), QWidget::tr("The target database is a symbolic link."));
             return;
         }
-        auto* progress = new QProgressDialog(QWidget::tr("Importing %1 into the library…").arg(input.fileName()),
-                                              tr("Cancel"), 0, 0, this);
+        const auto fileName = QFileInfo(source).fileName();
+        const auto title = preview ? tr("Preparing a preview of %1…").arg(fileName)
+                                   : QWidget::tr("Importing %1 into the library…").arg(fileName);
+        auto* progress = new QProgressDialog(title, tr("Cancel"), 0, 0, this);
         zelyrachess::ui::enableDialogMaximizing(*progress);
         progress->setWindowModality(Qt::WindowModal);
         progress->setMinimumDuration(0);
         auto cancelled = std::make_shared<std::atomic_bool>(false);
+        auto percent = std::make_shared<std::atomic_int>(-1);
         const auto stop = [cancelled] { cancelled->store(true, std::memory_order_relaxed); };
         QObject::connect(progress, &QProgressDialog::canceled, this, stop);
         QObject::connect(progress, &QObject::destroyed, stop);
         using Report = zelyrachess::database::PgnImportReport;
         auto* watcher = new QFutureWatcher<Report>(this);
+        auto* refresh = new QTimer(progress);
+        QObject::connect(refresh, &QTimer::timeout, progress, [progress, percent] {
+            const int value = percent->load(std::memory_order_relaxed);
+            if (value >= 0) {
+                if (progress->maximum() == 0) progress->setRange(0, 1000);
+                progress->setValue(value);
+            }
+        });
+        refresh->start(200);
         libraryImportRunning_ = true;
-        QObject::connect(watcher, &QFutureWatcher<Report>::finished, this, [this, watcher, progress, destination] {
+        QObject::connect(watcher, &QFutureWatcher<Report>::finished, this,
+            [this, watcher, progress, refresh, source, destination, maximum, preview] {
             libraryImportRunning_ = false;
+            refresh->stop();
             progress->close();
             progress->deleteLater();
             watcher->deleteLater();
@@ -5651,19 +6020,75 @@ private:
                     QMessageBox::warning(this, QWidget::tr("Import PGN from library"), QString::fromStdString(report.fatalError->message));
                     return;
                 }
-                if (report.gamesImported || report.duplicates) addDatabaseToCatalog(destination);
+                QStringList issues;
+                for (const auto& issue : report.errors)
+                    issues.append(tr("Game %1, byte %2: %3").arg(issue.gameNumber).arg(issue.byteOffset)
+                        .arg(QString::fromStdString(issue.message)));
+                if (report.omittedErrors) issues.append(tr("%1 additional messages omitted.").arg(report.omittedErrors));
+                if (preview) {
+                    if (report.cancelled) return;
+                    QMessageBox confirm(QMessageBox::Question, tr("PGN import preview"), {},
+                        QMessageBox::Yes | QMessageBox::Cancel, this);
+                    confirm.setObjectName(QStringLiteral("pgnImportPreview"));
+                    confirm.setTextFormat(Qt::PlainText);
+                    confirm.setText(tr("Source: %1\nDestination: %2\nSample: %3 valid, %4 rejected, %5 duplicates. Import or resume?")
+                        .arg(source, destination).arg(report.gamesImported).arg(report.gamesRejected).arg(report.duplicates));
+                    if (!issues.isEmpty()) confirm.setDetailedText(issues.join(QLatin1Char('\n')));
+                    confirm.setDefaultButton(QMessageBox::Cancel);
+                    if (confirm.exec() == QMessageBox::Yes) runLibraryPgnImport(source, destination, maximum, false);
+                    return;
+                }
+                if (report.gamesImported || report.duplicates || report.resumedGames) {
+                    if (settings_) {
+                        const auto sources = settings_->value(QStringLiteral("database/librarySourceMetadata_v1")).toMap();
+                        const auto metadata = sources.value(QFileInfo(source).canonicalFilePath()).toMap();
+                        const auto target = QFileInfo(destination).canonicalFilePath();
+                        if (!metadata.isEmpty() && !target.isEmpty()) {
+                            const auto key = QLatin1String(zelyrachess::ui::registryMetadataKey);
+                            auto entries = settings_->value(key).toMap();
+                            auto record = entries.value(target).toMap();
+                            for (auto it = metadata.cbegin(); it != metadata.cend(); ++it)
+                                if (record.value(it.key()).toString().isEmpty()) record.insert(it.key(), it.value());
+                            entries.insert(target, record);
+                            settings_->setValue(key, entries);
+                        }
+                    }
+                    addDatabaseToCatalog(destination);
+                }
+                if (report.resumedGames && !report.gamesSeen && !report.cancelled) {
+                    statusBar()->showMessage(tr("This source has already been imported."), 10000);
+                    return;
+                }
                 const auto message = report.cancelled
                     ? QWidget::tr("Import cancelled. %1 imported, %2 duplicates, %3 rejected.")
                     : QWidget::tr("Import finished. %1 imported, %2 duplicates, %3 rejected.");
                 statusBar()->showMessage(message.arg(report.gamesImported).arg(report.duplicates).arg(report.gamesRejected), 10000);
+                if (!issues.isEmpty()) {
+                    QMessageBox log(QMessageBox::Information, tr("PGN import log"), {},
+                                    QMessageBox::Ok, this);
+                    log.setText(message.arg(report.gamesImported).arg(report.duplicates).arg(report.gamesRejected));
+                    log.setDetailedText(issues.join(QLatin1Char('\n')));
+                    log.exec();
+                }
             } catch (const std::exception& error) {
                 QMessageBox::warning(this, QWidget::tr("Import PGN from library"), QString::fromUtf8(error.what()));
             }
         });
         watcher->setFuture(QtConcurrent::run([source = QFile::encodeName(source).toStdString(),
-                                              target = QFile::encodeName(destination).toStdString(), maximum, cancelled] {
+                                              target = QFile::encodeName(destination).toStdString(), maximum, preview, cancelled, percent] {
             zelyrachess::database::Database database;
-            const std::filesystem::path targetPath(target);
+            std::optional<QTemporaryDir> staging;
+            std::filesystem::path targetPath(target);
+            if (preview) {
+                staging.emplace();
+                if (!staging->isValid()) {
+                    Report report;
+                    report.fatalError = zelyrachess::database::DatabaseError{zelyrachess::database::ErrorCode::InvalidPath,
+                        0, "Could not create a temporary database for the preview."};
+                    return report;
+                }
+                targetPath = QFile::encodeName(staging->filePath(QStringLiteral("preview.sqlite"))).toStdString();
+            }
             std::error_code directoryError;
             std::filesystem::create_directories(targetPath.parent_path(), directoryError);
             if (directoryError) {
@@ -5672,11 +6097,20 @@ private:
                     directoryError.value(), directoryError.message()};
                 return report;
             }
-            if (const auto error = database.open(target)) { Report report; report.fatalError = error; return report; }
+            if (const auto error = database.open(targetPath)) { Report report; report.fatalError = error; return report; }
             zelyrachess::database::PgnImportOptions options;
-            options.maximumGames = static_cast<std::size_t>(maximum);
+            options.maximumGames = preview ? static_cast<std::size_t>(maximum == 0 ? 10 : std::min(maximum, 10))
+                                           : static_cast<std::size_t>(maximum);
             options.shouldCancel = [cancelled](std::size_t) { return cancelled->load(std::memory_order_relaxed); };
-            return database.importPgnFile(source, options);
+            options.resume = !preview;
+            if (!preview) options.progress = [percent](std::uint64_t committed, std::uint64_t total) {
+                if (total)
+                    percent->store(static_cast<int>(1000.0 * static_cast<double>(committed) / static_cast<double>(total)),
+                                   std::memory_order_relaxed);
+            };
+            const auto report = database.importPgnFile(source, options);
+            database.close();
+            return report;
         }));
         progress->show();
     }

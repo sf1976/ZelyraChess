@@ -30,6 +30,7 @@ def write_signal(name, notes):
 def main():
     OUT.mkdir(exist_ok=True)
     write_signal("move", [(240, 0.065, 0.004, 65)])
+    write_signal("capture", [(350, 0.035, 0.003, 48), (175, 0.085, 0.004, 43)])
     write_signal("check", [(490, 0.080, 0.006, 22), (710, 0.090, 0.006, 18)])
     write_signal("checkmate", [(620, 0.085, 0.007, 17), (470, 0.100, 0.007, 16), (320, 0.160, 0.012, 16)])
 

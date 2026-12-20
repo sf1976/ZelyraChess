@@ -7,6 +7,13 @@
 - Partien mit und ohne Uhr lassen sich unterbrechen und fortsetzen. Die Pause gilt pro Tab und verspätete Züge aus einer abgebrochenen Engine-Suche werden verworfen.
 - Blitz-, Schnellschach- und Turniervorgaben sind im Partiedialog benannt. Eine neue Vorgabe wirkt erst ab der nächsten Partie. Rücknahme und Wiederholung verwenden den Uhrenstand des gewählten Zugs und Bronstein-Verzögerungen werden bei einer Pause anteilig erhalten.
 
+## [0.9.8] - 2026-12-20
+
+- Ein Polyglot-Standardbuch aus dem gepinnten CC0-Lichess-Eröffnungskatalog wird reproduzierbar gebaut und erstmals beim Öffnen der Buchverwaltung in den beschreibbaren Benutzerbereich kopiert. Bereits ausgewählte eigene Bücher bleiben erhalten.
+- Die Standardinstallation enthält 35 Syzygy-WDL- und 35 DTZ-Dateien für Standardstellungen mit drei oder vier Figuren. Sie werden bei fehlender Nutzereinstellung automatisch als Tablebase-Pfad verwendet; eine bewusst leere Einstellung wird respektiert.
+- Herkunft, Abrufdatum, Bytezahlen und SHA-256-Werte der Daten sind manifestiert und werden mit einem Integritätstest geprüft. Die Datenrechte bleiben von GPL-3.0-or-later getrennt.
+- Größere optionale Buch- und Tablebase-Bestände erhalten einen getrennten Hosting- und GUI-Installationsweg in 0.9.9; der vorhandene `.zcp`-Installer bleibt auf PGN-Datenbanken beschränkt.
+
 ## [0.9.7] - 2026-12-21
 
 - Rechte Analyseleiste in speicherbare Register für Stellung, Partie und Engines aufgeteilt; lange Engine-Metriken umbrechen ohne horizontales Scrollen.

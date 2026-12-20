@@ -4,7 +4,9 @@
 #include "core/notation/san.h"
 
 #include <QFileDialog>
+#include <QFile>
 #include <QFileInfo>
+#include <QDir>
 #include <QFutureWatcher>
 #include <QGridLayout>
 #include <QHeaderView>
@@ -19,6 +21,8 @@
 #include <QNetworkRequest>
 #include <QPushButton>
 #include <QSettings>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTimer>
@@ -63,6 +67,32 @@ void row(QTableWidget* view, int index, const QStringList& cells) {
 }
 
 using Entries = opening::BookEntries;
+QString ensureWritableDefaultBook() {
+    const auto dataDirectory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (dataDirectory.isEmpty()) return {};
+    const QDir root(dataDirectory);
+    if (!root.mkpath(QStringLiteral("openings"))) return {};
+    const auto path = root.filePath(QStringLiteral("openings/default-v1.bin"));
+    if (QFileInfo(path).isFile()) return path;
+
+    QFile bundled(QStringLiteral(":/zelyrachess/openings/default.bin"));
+    if (!bundled.open(QIODevice::ReadOnly)) return {};
+    QSaveFile installed(path);
+    if (!installed.open(QIODevice::WriteOnly)) return {};
+    while (!bundled.atEnd()) {
+        const auto block = bundled.read(64 * 1024);
+        if (block.isEmpty() && bundled.error() != QFileDevice::NoError) {
+            installed.cancelWriting();
+            return {};
+        }
+        if (installed.write(block) != block.size()) {
+            installed.cancelWriting();
+            return {};
+        }
+    }
+    return installed.commit() ? path : QString{};
+}
+
 std::expected<Entries, QString> combine(const Entries& current, Entries extra, const QString& limitMessage) {
     if (current.size() + extra.size() > bookByteLimit / 16) return std::unexpected(limitMessage);
     extra.insert(extra.end(), current.begin(), current.end());
@@ -103,6 +133,11 @@ OpeningDialog::OpeningDialog(QSettings* settings, BoardGame game, SelectedDataba
     refresh();
     const auto previous = settings_ ? settings_->value(bookSetting).toString() : QString();
     if (!previous.isEmpty()) openBook(previous);
+    else {
+        const auto bundled = ensureWritableDefaultBook();
+        if (!bundled.isEmpty()) openBook(bundled);
+        else showMessage(tr("The built-in opening book could not be copied to your user data directory."));
+    }
 }
 
 OpeningDialog::~OpeningDialog() {
@@ -125,6 +160,7 @@ void OpeningDialog::makeBookTab() {
     auto* page = new QWidget(tabs_);
     auto* layout = new QVBoxLayout(page);
     bookLabel_ = textLabel(page);
+    bookLabel_->setObjectName(QStringLiteral("openingBookSummary"));
     bookLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(bookLabel_);
     auto* tools = new QGridLayout;
@@ -210,8 +246,10 @@ void OpeningDialog::updatePosition(const chess::Position& position) {
 
 void OpeningDialog::refresh() {
     positionLabel_->setText(tr("Position %1").arg(QString::fromStdString(position_.toFen())));
+    const auto displayPath = path_.endsWith(QStringLiteral("/openings/default-v1.bin"))
+        ? tr("ZelyraChess standard opening book") : path_.isEmpty() ? tr("Untitled book") : path_;
     bookLabel_->setText(!book_ ? tr("Open or create a local Polyglot book.") :
-        tr("%1 · %2 entries%3").arg(path_.isEmpty() ? tr("Untitled book") : path_, number(book_->size()),
+        tr("%1 · %2 entries%3").arg(displayPath, number(book_->size()),
                                    dirty_ ? tr(" · unsaved changes") : QString()));
     const auto selected = bookMoves_->currentRow();
     bookMoves_->clearContents();

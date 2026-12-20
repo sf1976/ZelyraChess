@@ -1334,7 +1334,26 @@ public:
         });
 
         installBoardHandler(board_);
-        tablebasePaths_ = settings_ ? settings_->value(QStringLiteral("tablebase/syzygyPaths")).toStringList() : QStringList{};
+        const auto syzygySetting = QStringLiteral("tablebase/syzygyPaths");
+        if (settings_ && settings_->contains(syzygySetting)) {
+            tablebasePaths_ = settings_->value(syzygySetting).toStringList();
+        } else {
+            const auto appendIfUsable = [this](const QString& path) {
+                const QDir directory(path);
+                if (!directory.exists()) return;
+                const auto files = directory.entryList({QStringLiteral("*.rtbw"), QStringLiteral("*.rtbz")}, QDir::Files);
+                if (files.isEmpty()) return;
+                const auto normalized = QDir::cleanPath(directory.absolutePath());
+                if (!tablebasePaths_.contains(normalized)) tablebasePaths_.push_back(normalized);
+            };
+#if defined(ZELYRACHESS_BUILTIN_SYZYGY_SOURCE_DIR)
+            appendIfUsable(QStringLiteral(ZELYRACHESS_BUILTIN_SYZYGY_SOURCE_DIR));
+#endif
+            const auto installed = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation,
+                QStringLiteral("zelyrachess/tablebases/syzygy-3-4"), QStandardPaths::LocateDirectory);
+            for (const auto& directory : installed) appendIfUsable(directory);
+            if (settings_ && !tablebasePaths_.isEmpty()) settings_->setValue(syzygySetting, tablebasePaths_);
+        }
         tablebaseWatcher_ = new QFutureWatcher<std::pair<quint64, zelyrachess::tablebase::Probe>>(this);
         QObject::connect(tablebaseWatcher_, &QFutureWatcher<std::pair<quint64, zelyrachess::tablebase::Probe>>::finished,
                          this, [this] { finishTablebaseProbe(); });
@@ -2531,7 +2550,7 @@ private:
         dialog.setWindowTitle(QObject::tr("Syzygy tablebases"));
         dialog.setMinimumWidth(520);
         auto* layout = new QVBoxLayout(&dialog);
-        auto* description = new QLabel(QObject::tr("Add local directories containing Syzygy .rtbw and .rtbz files. Tablebases are optional and are never downloaded automatically."), &dialog);
+        auto* description = new QLabel(QObject::tr("ZelyraChess includes standard-chess Syzygy data for positions with three or four pieces. Add more local .rtbw/.rtbz directories here."), &dialog);
         description->setWordWrap(true);
         layout->addWidget(description);
         auto* paths = new QListWidget(&dialog);

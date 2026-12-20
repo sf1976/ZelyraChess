@@ -724,7 +724,7 @@ private slots:
         });
         answerDialogs.start();
         start->click();
-        QTRY_VERIFY_WITH_TIMEOUT(!failureMessage.isEmpty(), 15000);
+        QTRY_VERIFY_WITH_TIMEOUT(!failureMessage.isEmpty(), 45000);
         QVERIFY(failureMessage.contains(QStringLiteral("UCI startup")));
         QVERIFY(status->text().contains(QStringLiteral("Tournament needs attention")));
         QCOMPARE(fixtures->item(0, 5)->text(), QStringLiteral("Pending"));

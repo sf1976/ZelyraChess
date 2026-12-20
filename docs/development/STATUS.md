@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 22154)
-Total output lines: 415
-
 # Entwicklungsstand
 
 Stand vom 20. Dezember 2026 · **v1.2.0 ist veröffentlicht; v1.2.1 ist unveröffentlicht und in PR #35 nach `main` gemergt**
@@ -210,7 +207,52 @@ Stand vom 20. Dezember 2026 · **v1.2.0 ist veröffentlicht; v1.2.1 ist unveröf
 - **Paketstore-Recovery:** Crash-Fixtures prüfen Wiederherstellung vor Registry-Commit, Bereinigung alter Staging-/Promotions-/Trash-Verzeichnisse, 24-Stunden-Schutzfrist und Abbruch ohne Dateibereinigung bei beschädigter Registry. Debug und Release: `package_manifest_tests`, `board_tests`, `install_smoke` jeweils 3/3 bestanden. Recovery ist bewusst lazy beim Store-Listing oder Installieren; ein automatischer App-Start-Hook fehlt. End-to-End-Test eines echten HTTPS-Katalogs/Downloads und ein veröffentlichter Erstanbieter-Datensatz fehlen.
 - **Zusätzliche UI-Fehlerbehebungen:** Themepalette wird beim Wechsel auf vorhandene Widgets angewandt; FEN-Menütexte nutzen nun den tatsächlich vorhandenen `QWidget`-Übersetzungskontext; Disabled-Texte im hellen Theme haben stärkeren Kontrast.
 - **Menüstruktur ergänzt:** Datei-Menü links mit Neue Partie und Beenden; Reihenfolge Datei, Partie, Ansicht, Engine, Datenbank, Hilfe. Datenbank steht direkt vor Hilfe. GUI-Tests prüfen die Reihenfolge und DE/EN-Texte.
-- **Optische Überarbeitung in Arbeit:** gemeinsames helles/dunkles Oberflächendesign mit neuer Menütypografie, kontrastreichen deaktivierten Einträgen, ruhigeren Panel-Flächen und klar hervorgehobenem Analysewert; Brett mit Einfassung, Tiefenwirkung und wärmerer Feldpalette. Das Bewertungsdiagramm zeigt die ±5-Bauern-Skala mit kont…2154 tokens truncated…che Analyseanforderungen binden Wurzel-FEN, legalen UCI-Pfad, Chess960, Tiefe, MultiPV und effektive Optionen im Cache-Schlüssel.
+- **Optische Überarbeitung in Arbeit:** gemeinsames helles/dunkles Oberflächendesign mit neuer Menütypografie, kontrastreichen deaktivierten Einträgen, ruhigeren Panel-Flächen und klar hervorgehobenem Analysewert; Brett mit Einfassung, Tiefenwirkung und wärmerer Feldpalette. Das Bewertungsdiagramm zeigt die ±5-Bauern-Skala mit kontrastierten Vorteilszonen, markanter Nulllinie und sichtbaren Analysepunkten. Die Partieauswahlfelder sind mindestens 44 logische Pixel hoch und auf 12 pt gesetzt. Die Zugliste hat höhere wechselnde Zeilen, eine klare Positionsauswahl und kursiv markierte Varianten; Hauptlinie und Varianten bleiben bündig ausgerichtet. Die aktuelle lokale Dockanordnung (Zugliste links, Engine-Panel und Protokoll rechts) ist als Standard-Fallback eingebettet; gültige persönliche Layouts bleiben vorrangig. GUI-Regressionen zu Zugliste, Partieauswahl, Bewertungsbereich und lokalem Standardlayout bestehen in Debug und Release. Das Release-Install-Smoke und die beiden Updater-Skriptprüfungen bestehen in Release (**4/4** gezielte Tests). `lrelease` erzeugt 480 deutsche Übersetzungen. Ein vollständiger Netzwerk-Download/Build-Update wurde noch nicht Ende-zu-Ende ausgeführt; vollständige Projektsuite nach den Änderungen, aktueller Wayland-Lauf und Remote-CI sind noch offen.
+- **Neuer Partie-Assistent:** „Neue Partie“, „Gegen Engine spielen“ und „Engine gegen Engine“ öffnen einen gemeinsamen Dialog. Er übernimmt Modus, Engine-Profile, Farbe, Spielstärke, Variante, Chess960-Startnummer und Bedenkzeit in die Partie. Engine-Partien starten erst nach erfolgreichem UCI-Handshake; Engine-Züge beginnen automatisch, wenn die Engine Weiß spielt. Auswahlfelder in beiden Engine-Modi wurden auf 12 pt und mindestens 44 px Höhe vergrößert; ein GUI-Regressionstest prüft die Maße und Schriftgröße. Engine-Verwaltung erkennt installierte UCI-Engines und gespeicherte Profile; manuelles Hinzufügen und optionale PolicyKit-Installation von Fairy-Stockfish sind verfügbar.
+- **Zusätzliche Engine lokal installiert:** Fairy-Stockfish 11.1-1, GPL-3.0, separat als Systempaket und nicht gebündelt. Stockfish, GNU Chess (UCI-Modus) und Fairy-Stockfish liegen unter `/usr/games`; Fairy-Stockfish meldet `uciok` und `readyok`. Diese Tests sind manuelle Installations-/Handshake-Prüfungen, kein Engine-gegen-Engine-Qualitätsbenchmark.
+- **Verifikation des Partie-Assistenten:** `board_tests` besteht nach den neuen Tests in Debug und Release jeweils **1/1 CTest-Ziel**; das vollständige App-Ziel `zelyrachess` wurde in beiden Build-Konfigurationen gebaut. `lrelease` erzeugt **370 vollständig übersetzte Einträge**; die Sprachvollständigkeitsprüfung besteht. Stockfish 16, GNU Chess 6.2.7 im UCI-Modus und Fairy-Stockfish 11.1 melden `uciok`/`readyok`. Die Engine-gegen-Engine-GUI-Regression spielt mit zwei Fake-UCI-Prozessen zwei legale Züge. Noch nicht ausgeführt: vollständige Projektsuiten, Match mit zwei realen Produktionsengines, Wayland-/X11-Sichtprüfung und Remote-CI. Keine Aussage über abgeschlossene 0.6.5 oder Release-Gates.
+- **Standardlayout umgesetzt:** Brett/Informationsspalte ungefähr 1:1, Engine-Panel über Zugliste und unteres Engine-Protokoll-Dock; gespeicherte Layoutversion auf `docks_v2` erhöht. Qt-Regressionen für Dark/Light-Palette, deutsche FEN-Menüs, Dockbereiche und Layoutverhältnisse bestehen gezielt.
+- **GUI-Regression nach Layout-/Theme-Fix:** vollständige Debug- und Release-`board_tests` bestehen; isolierter Wayland-Lauf **60 bestanden, 0 Fehler, 3 erwartete Skips**. Skips: Zwischenablage ohne `wl_seat`, optionaler echter Engine-Test, separater Lock-Probe.
+
+## Verifizierter Release ZC-0.6.2 – Metadatenfilter und GUI-Regressionen
+
+- Implementiert: kombinierbare, Qt-freie Metadatenfilter, stabile sortierte Pagination, Gesamttrefferzahl, validierte Grenzen und ausschließlich gebundene SQL-Parameter.
+- Verifiziert: Debug 24/24, Release 25/25, Core-ASan/UBSan 16/16, Weston-Wayland 59/0/3 erwartete Skips und GitHub Actions Run [`50013675536`](https://github.com/sf1976/ZelyraChess/actions/runs/50013675536); [v0.6.2](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.2) veröffentlicht und auf `main` übernommen.
+- Release-Build nach `/home/stefan/.local` installiert; `/home/stefan/.local/bin/zelyrachess --version` meldet **0.6.2**.
+- Abfragepläne auf 100.000 synthetischen Partien geprüft; keine Latenzbenchmarks und keine 1M/10M-Messung.
+- Nächster Schritt: [ZC-0.6.3, Issue #3](https://github.com/sf1976/ZelyraChess/issues/3) – Stellungssuche, Kollisionsprüfung und Materialfilter.
+
+## Verifizierter Release ZC-0.6.1 – Streaming-PGN-Import
+
+- Implementiert: gebundener zeilenweiser Mehrpartien-Import, bestehender legaler PGN-Parser pro Partie und explizite Partieabschlussprüfung.
+- Implementiert: vorbereitete SQLite-Statements, Spieler-/Ereignis-Lookup-Indizes, Schema-Upgrade v1→v2, Batch-Transaktionen und Abbruch mit Rollback des aktiven Batches.
+- Implementiert: kanonische, tag-sortierte PGN-SHA-256-Fingerprints. Gleicher Fingerprint wird durch exakten Textvergleich verifiziert; erkannte Kollisionen werden gespeichert und nicht als Duplikate verworfen.
+- Importtest deckt ungültige Partien, Kommentare/Varianten, Hash-Kollision, Batch-Abbruch, übergroße Partie, Abbruch bei langer Zeile, Fehlerprotokollgrenze und v1-Upgrade ab.
+- Verifiziert lokal unter Linux Mint 22.3, GCC 13.3, Qt 6.4.2, SQLite 3.45.1, OpenSSL 3.0.13: Debug **23/23** (37,41 s); Release **24/24** (75,79 s), `perft_deep` Tiefe 5 **57,21 s**; Core-ASan/UBSan **15/15** (65,29 s).
+- Weston headless: **59 bestanden, 0 Fehler, 3 erwartete Skips** (Clipboard mangels `wl_seat`, optionaler echter Engine-Test und separater Lock-Probe). `scripts/bootstrap-debian.sh --check` und `git diff --check` erfolgreich.
+- `python-chess` war lokal nicht verfügbar, daher kein optionaler SAN-Differentialtest; Stockfish-Differentialtest in Debug, Release und Core-Sanitizer bestanden.
+- Release-PGN-Benchmark: fünf Läufe zu je 10.000 synthetischen Partien; Median **6.581,70 Partien/s**, **1,51936 s**, ausgewiesener Peak-RSS-Zuwachs median **4.736 KiB**, maximaler Partie-Puffer **116 Byte**. Dieser kleine Benchmark ersetzt nicht die Roadmap-Benchmarks mit 100k/1M/10M Partien.
+- GitHub Actions Run [`50009223789`](https://github.com/sf1976/ZelyraChess/actions/runs/50009223789) bestand Debug, Release/Perft, Core-Sanitizer, GUI-Engine-Manager-Sanitizer, Wayland und Fuzzing; [v0.6.1](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.1) veröffentlicht und auf `main` übernommen.
+- Release-Build nach `/home/stefan/.local` installiert; `/home/stefan/.local/bin/zelyrachess --version` meldet **0.6.1**.
+- Nächster Schritt: [ZC-0.6.2, Issue #2](https://github.com/sf1976/ZelyraChess/issues/2) – Datenbank-Metadatenfilter und GUI-Korrekturen.
+- Nicht im Umfang: GUI-Dateidialog, Suche, mehrere Datenbanken, Export und Batch-Analyse.
+
+## Verifizierter Release ZC-0.6.0 – SQLite-Schema und atomare Backups
+
+- Implementiert: Qt-freies SQLite-Target mit Schema v1 für Spieler, Ereignisse und Partien; `application_id`/`user_version`, eingebettete nummerierte Migration und transaktionaler Rollback.
+- Implementiert: Online-Backup und Restore über geprüfte Stagingdateien und atomare Umbenennung. Abgewiesene fremde oder unvollständige Dateien bleiben unangetastet.
+- Tests: Migration, fremde/neuere/unvollständige Datenbanken, Schemafehler, Rollback, Integritätsprüfung, Backup/Restore, beschädigte Sicherung und unverändertes Ziel.
+- Verifiziert auf Linux Mint 22.3, GCC 13.3, Qt 6.4.2, SQLite 3.45.1: Debug **22/22** (56,84 s); Release **23/23** (121,80 s), `perft_deep` Tiefe 5 **103,54 s**; Core-ASan/UBSan **14/14** (148,28 s).
+- Weston headless: **59 bestanden, 0 Fehler, 3 erwartete Skips**; der Zwischenablage-Test wurde wegen fehlendem `wl_seat` übersprungen. `bootstrap-debian.sh --check` und `git diff --check` erfolgreich.
+- Optionaler SAN-Vergleich gegen python-chess wurde mangels python-chess lokal nicht registriert; Stockfish-Differentialtest lief in Debug, Release und Core-Sanitizer erfolgreich.
+- GitHub Actions Run [`50002748371`](https://github.com/sf1976/ZelyraChess/actions/runs/50002748371) bestand alle Jobs; [v0.6.0](https://github.com/sf1976/ZelyraChess/releases/tag/v0.6.0) ist veröffentlicht und `main` enthält den Release-Commit.
+- GitHub-Release enthält Quellcodearchive ohne Binärpakete. Release-Build lokal nach `/home/stefan/.local` installiert; `/home/stefan/.local/bin/zelyrachess --version` meldet **0.6.0**.
+- Nicht im Umfang: PGN-Import/-Export, GUI, Suchfilter und Stellungssuche; folgen in 0.6.1–0.6.3.
+
+## Verifizierter Release 0.5.4 – Analyse-Cache mit Provenienz
+
+- Implementiert: Engine-Fingerabdruck mit SHA-256 des ausführbaren Programms, Startargumenten, UCI-Optionsschema sowie erkannten externen Dateien/Netzen. Datei-Hashing läuft asynchron.
+- Implementiert: endliche Analyseanforderungen binden Wurzel-FEN, legalen UCI-Pfad, Chess960, Tiefe, MultiPV und effektive Optionen im Cache-Schlüssel.
 - Implementiert: nur abgeschlossene Suchen mit Score pro erwartetem PV-Rang mindestens in Ziel-Tiefe werden atomar und begrenzt gespeichert. Endlossuche, Abbruch und unvollständige Suchen werden nicht gecacht.
 - Implementiert: Treffer geben gespeicherte UCI-Infozeilen über dieselben Manager-Signale zurück; Anfrage-ID wird vor Wiedergabe geprüft. Engine- und Anfrageprovenienz liegt im Eintrags-JSON und wird im Engine-Log angezeigt.
 - Implementiert: Cache-Formatversion 1, Größen-/Eintragsgrenzen, SHA-256-Dateinamen und Inhaltsdigest, Provenienz-Key-Prüfung, QSaveFile und beschädigungstoleranter Miss. Cachefehler verhindern Engine-Suche nicht.

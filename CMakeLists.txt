@@ -158,7 +158,7 @@ if(ZELYRACHESS_BUILD_GUI)
   set_target_properties(zelyrachess_advisors PROPERTIES AUTOMOC ON)
   target_include_directories(zelyrachess_advisors PUBLIC src)
   target_link_libraries(zelyrachess_advisors PUBLIC zelyrachess_opening zelyrachess_tablebase Qt6::Widgets Qt6::Network
-    PRIVATE zelyrachess_database Qt6::Concurrent)
+    PRIVATE zelyrachess_database Qt6::Concurrent Qt6::Svg)
   target_compile_options(zelyrachess_advisors PRIVATE -Wall -Wextra -Wpedantic)
   add_library(zelyrachess_training_services
     src/training/training_store.cpp src/training/training_store.h
@@ -327,6 +327,7 @@ if(BUILD_TESTING)
     set_target_properties(opening_advisors_tests PROPERTIES AUTOMOC ON)
     target_compile_definitions(opening_advisors_tests PRIVATE ZELYRACHESS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(opening_advisors_tests PRIVATE zelyrachess_advisors zelyrachess_database Qt6::Test)
+    zelyrachess_add_piece_resources(opening_advisors_tests)
     target_compile_options(opening_advisors_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME opening_advisors_tests COMMAND opening_advisors_tests)
     set_tests_properties(opening_advisors_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 20)

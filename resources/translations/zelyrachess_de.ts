@@ -1187,6 +1187,23 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
   <context>
 
     <name>zelyrachess::ui::OpeningDialog</name>
+    <message><source>%1% wins · %2% draws · %3% losses · %4% unknown</source><translation>%1 % Siege · %2 % Remis · %3 % Niederlagen · %4 % unbekannt</translation></message>
+    <message><source>Back</source><translation>Zurück</translation></message>
+    <message><source>Forward</source><translation>Vor</translation></message>
+    <message><source>Current game position</source><translation>Aktuelle Partiestellung</translation></message>
+    <message><source>Lichess token…</source><translation>Lichess-Token…</translation></message>
+    <message><source>Results</source><translation>Ergebnisse</translation></message>
+    <message><source>Personal access token</source><translation>Persönliches Zugriffstoken</translation></message>
+    <message><source>Saving a token requires secret-tool and a desktop keyring.</source><translation>Zum Speichern benötigst du secret-tool und einen Desktop-Schlüsselbund.</translation></message>
+    <message><source>Use for this session</source><translation>Für diese Sitzung verwenden</translation></message>
+    <message><source>Save in keyring</source><translation>Im Schlüsselbund speichern</translation></message>
+    <message><source>Forget token</source><translation>Token entfernen</translation></message>
+    <message><source>Lichess token cleared from this session.</source><translation>Lichess-Token aus dieser Sitzung entfernt.</translation></message>
+    <message><source>Lichess token removed from the keyring.</source><translation>Lichess-Token aus dem Schlüsselbund entfernt.</translation></message>
+    <message><source>The keyring did not confirm removal of a saved Lichess token.</source><translation>Der Schlüsselbund hat das Entfernen eines gespeicherten Lichess-Tokens nicht bestätigt.</translation></message>
+    <message><source>Lichess token available for this session.</source><translation>Das Lichess-Token steht für diese Sitzung zur Verfügung.</translation></message>
+    <message><source>The keyring could not save the token. It is available for this session.</source><translation>Der Schlüsselbund konnte das Token nicht speichern. Es steht für diese Sitzung zur Verfügung.</translation></message>
+    <message><source>Lichess token saved in the keyring.</source><translation>Lichess-Token im Schlüsselbund gespeichert.</translation></message>
     <message><source> (sample limit)</source><translation> (Stichprobengrenze)</translation></message>
     <message><source> · unsaved changes</source><translation> · ungespeicherte Änderungen</translation></message>
     <message><source>%1 games imported · %2 skipped</source><translation>%1 Partien importiert · %2 übersprungen</translation></message>
@@ -1214,7 +1231,7 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Cleaning up book…</source><translation>Buch wird bereinigt…</translation></message>
     <message><source>Close</source><translation>Schließen</translation></message>
     <message><source>Could not update this book move.</source><translation>Dieser Buchzug konnte nicht aktualisiert werden.</translation></message>
-    <message><source>Create a personal token without extra permissions at lichess.org/account/oauth/token. The token is kept in memory while this window is open.</source><translation>Erstelle unter lichess.org/account/oauth/token ein persönliches Token ohne Zusatzrechte. Es bleibt im Arbeitsspeicher, solange dieses Fenster geöffnet ist.</translation></message>
+    <message><source>Create a personal token without extra permissions at lichess.org/account/oauth/token.</source><translation>Erstelle unter lichess.org/account/oauth/token ein persönliches Token ohne Zusatzrechte.</translation></message>
     <message><source>Current line added.</source><translation>Aktuelle Zugfolge übernommen.</translation></message>
     <message><source>Discard the current unsaved book changes?</source><translation>Ungespeicherte Buchänderungen verwerfen?</translation></message>
     <message><source>Draws</source><translation>Remis</translation></message>
@@ -1260,7 +1277,7 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Saving Polyglot book…</source><translation>Polyglot-Buch wird gespeichert…</translation></message>
     <message><source>Search local database</source><translation>Lokale Datenbank durchsuchen</translation></message>
     <message><source>Set weight…</source><translation>Gewicht setzen…</translation></message>
-    <message><source>Statistics show wins, draws and losses for the side to move.</source><translation>Siege, Remis und Niederlagen werden aus Sicht der ziehenden Seite gezählt.</translation></message>
+    <message><source>Results are shown from the side to move. Activate a row to play its move on this board.</source><translation>Die Ergebnisse gelten aus Sicht der ziehenden Seite. Aktiviere eine Zeile, um den Zug auf diesem Brett zu spielen.</translation></message>
     <message><source>The board position changed.</source><translation>Die Brettstellung hat sich geändert.</translation></message>
     <message><source>The book changed on disk. Save to a different file to keep both versions.</source><translation>Die Buchdatei wurde geändert. Speichere unter einem anderen Namen, um beide Fassungen zu behalten.</translation></message>
     <message><source>The book file changed while it was being read.</source><translation>Die Buchdatei hat sich während des Lesens geändert.</translation></message>

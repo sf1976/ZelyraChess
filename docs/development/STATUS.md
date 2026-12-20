@@ -2,6 +2,11 @@
 
 Stand vom 20. Dezember 2026 · **Release-Stand [v1.1.0](../releases/v1.1.0.md)**
 
+## Entwicklungsstand 1.2
+
+- Anwendungsdialoge erhalten die regulären Fenstersteuerungen. Strg+Umschalt+M schaltet im aktiven Dialog zwischen maximierter und normaler Ansicht um.
+- Der Eröffnungsberater zeigt ein eigenständiges Variantenbrett, Buchgewichte und Ergebnisbalken. Die lokale Datenbank und Lichess liefern getrennte Abfragen zur dargestellten Stellung. Der Linux-Desktop-Schlüsselbund kann den Lichess-Token für spätere Sitzungen speichern. [Bedienung](../opening-and-endgame.md#eröffnungsberater) · [Arbeitspaket und Prüfung](issues/1.2-opening-advisor.md)
+
 ## Release v1.1.0
 
 - Studio-Layout, Brettfokus und Partieanalyse sind im Ansichtsmenü abrufbar. Benannte Sitzungsprofile speichern Dockpositionen, Fenstergeometrie, Analyseregister, Anzeigeeinstellungen und Tastenkürzel. Eröffnung, Endspiel und Training haben eigene Register. [Arbeitspaket](issues/1.1.md) · [Bedienung DE/EN](../user-guide/workspaces.md)

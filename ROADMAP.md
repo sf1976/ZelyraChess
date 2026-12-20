@@ -184,6 +184,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 
 - [x] 1.1 Arbeitsbereiche, Tastaturbelegung, Mehrmonitor und Sitzungsprofile; Fachregister für Eröffnung, Endspiel und Training ([Arbeitspaket und lokale Verifikation](docs/development/issues/1.1.md), [Bedienung DE/EN](docs/user-guide/workspaces.md), [Quellcode-Release 1.1.0](docs/releases/v1.1.0.md))
 - [ ] 1.2 Datenbank- und Importoptimierung, inkrementelle Indizes
+- [x] 1.2 Eigenes Variantenbrett und Ergebnisbalken im Eröffnungsberater, Lichess-Token im Desktop-Schlüsselbund und native Fenstersteuerung für Anwendungsdialoge ([Arbeitspaket](docs/development/issues/1.2-opening-advisor.md))
 - [ ] 1.3 optionale Lichess/Chess.com-Importe mit API-Limits
 - [ ] 1.4 erweiterte Repertoire- und Gegnerberichte, Regressionen und UX-Verbesserungen
 - [ ] 1.4.1 Multi-Stage-Zeitkontrollen, Uhrenanzeige für verbleibende/verstrichene Zeit, Sound/Ansage, Animationssteuerung und vollständige Spielpausen-Wiederherstellung

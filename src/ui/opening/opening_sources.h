@@ -37,6 +37,7 @@ inline constexpr unsigned openingImportPlies = 40;
 [[nodiscard]] std::expected<LocalOpeningStats, QString> readLocalOpeningStats(
     const QString& database, const chess::Position& position, const std::atomic_bool& stop);
 [[nodiscard]] QUrl onlineOpeningUrl(const chess::Position& position);
+[[nodiscard]] bool validOnlineOpeningToken(const QByteArray& token);
 [[nodiscard]] std::optional<QNetworkRequest> onlineOpeningRequest(const chess::Position& position, const QByteArray& token);
 [[nodiscard]] std::expected<OnlineOpeningStats, QString> readOnlineOpeningStats(
     const QByteArray& response, const chess::Position& position);

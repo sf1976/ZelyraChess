@@ -7,6 +7,7 @@
 #include <QDeadlineTimer>
 #include <QDialog>
 #include <QPointer>
+#include <QStringList>
 
 #include <functional>
 #include <memory>
@@ -15,10 +16,12 @@ class QCloseEvent;
 class QLabel;
 class QNetworkAccessManager;
 class QNetworkReply;
+class QProcess;
 class QPushButton;
 class QSettings;
 class QTableWidget;
 class QTabWidget;
+class Board;
 
 namespace zelyrachess::ui {
 
@@ -46,6 +49,7 @@ private:
     void makeBookTab();
     void makeAdvisorTab();
     void refresh();
+    void refreshAdvisor();
     void refreshButtons();
     void clearStatistics();
     void renderStatistics(const std::vector<opening::ObservedMove>& moves);
@@ -58,6 +62,10 @@ private:
     void saveBook(bool exportAs);
     void localStatistics();
     void onlineStatistics();
+    void requestOnlineStatistics();
+    void editToken(bool query);
+    void runKeyring(const QStringList& arguments, QByteArray input,
+                    std::function<void(bool, QByteArray)> finished);
     void showMessage(const QString& message);
     [[nodiscard]] bool allowDiscard();
     [[nodiscard]] static Stamp stamp(const QString& path);
@@ -78,17 +86,24 @@ private:
     std::shared_ptr<std::atomic_bool> stop_;
     std::vector<chess::Move> visibleMoves_;
     std::vector<opening::BookChoice> choices_;
+    std::vector<opening::BookChoice> advisorChoices_;
+    std::vector<opening::ObservedMove> observedMoves_;
     quint64 positionGeneration_ = 0;
     QDeadlineTimer nextOnline_{0};
     QNetworkAccessManager* network_;
     QPointer<QNetworkReply> reply_;
     QByteArray onlineToken_;
+    QString keyringTool_;
+    QProcess* keyringOperation_ = nullptr;
+    bool lookedUpToken_ = false;
 
     QTabWidget* tabs_;
-    QLabel *positionLabel_{}, *bookLabel_{}, *status_{}, *source_{};
+    Board* advisorBoard_ = nullptr;
+    QLabel *positionLabel_{}, *bookLabel_{}, *status_{}, *source_{}, *advisorPosition_{};
     QTableWidget *bookMoves_{}, *probabilities_{}, *stats_{};
     QPushButton *new_{}, *open_{}, *merge_{}, *import_{}, *addGame_{}, *optimize_{}, *save_{}, *saveAs_{};
     QPushButton *edit_{}, *remove_{}, *cancel_{}, *local_{}, *online_{};
+    QPushButton *advisorBack_{}, *advisorForward_{}, *tokenButton_{};
 };
 
 } // namespace zelyrachess::ui

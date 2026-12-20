@@ -2,6 +2,7 @@
 
 #include "core/game/game_preset.h"
 #include "ui/board/position_editor_dialog.h"
+#include "ui/widgets/dialog_window.h"
 
 #include <QInputDialog>
 #include <QMessageBox>
@@ -19,6 +20,7 @@ public:
     GamePresetDialog(GamePreset base, const GamePreset& initial, bool chess960,
                      QSettings* settings, QWidget* parent)
         : QDialog(parent), chess960_(chess960), settings_(settings) {
+        enableDialogMaximizing(*this);
         setObjectName("gamePresetDialog");
         setWindowTitle(QObject::tr("Game preset"));
         auto* layout = new QVBoxLayout(this);

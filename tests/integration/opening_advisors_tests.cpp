@@ -5,10 +5,17 @@
 
 #include <QFile>
 #include <QLabel>
+#include <QLineEdit>
+#include <QNetworkAccessManager>
+#include <QNetworkProxy>
+#include <QNetworkReply>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QTableWidget>
+#include <QTcpServer>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QUrlQuery>
 #include <QtTest/QtTest>
 
@@ -161,6 +168,144 @@ private slots:
         QCOMPARE(book->rowCount(), 1);
         QCOMPARE(book->item(0, 0)->text(), QStringLiteral("e4"));
         QCOMPARE(book->item(0, 1)->text(), QStringLiteral("1"));
+    }
+
+    void openingAdvisorShowsResultsAndExploresOnItsOwnBoard() {
+        const auto pgn = notation::parsePgn("1. e4 e5 1-0");
+        QVERIFY(pgn);
+        const auto root = pgn.game->initialPosition;
+        const auto afterE4 = root.played(pgn.game->mainline.plies.front().move);
+        QVERIFY(afterE4);
+        game::Game game(root);
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("opening.ini"), QSettings::IniFormat);
+        const auto bookPath = directory.filePath("book.bin");
+        QVERIFY(opening::PolyglotBook::write(bookPath.toStdString(), {}));
+        settings.setValue("opening/selectedPolyglotBook_v1", bookPath);
+        QFile games(directory.filePath("games.pgn"));
+        QVERIFY(games.open(QIODevice::WriteOnly));
+        QVERIFY(games.write("[Event \"Test\"]\n\n1. e4 e5 1-0\n") > 0);
+        games.close();
+        database::Database db;
+        const auto databasePath = directory.filePath("games.sqlite");
+        QVERIFY(!db.open(databasePath.toStdString()));
+        QCOMPARE(db.importPgnFile(games.fileName().toStdString(), {}).gamesImported, 1u);
+        db.close();
+
+        ui::OpeningDialog dialog(&settings, [&]() -> const game::Game& { return game; }, [databasePath] { return databasePath; });
+        dialog.showAdvisor(true);
+        QVERIFY(dialog.windowFlags().testFlag(Qt::WindowMaximizeButtonHint));
+        QCOMPARE(dialog.windowType(), Qt::Window);
+        dialog.showMaximized();
+        QTRY_VERIFY(dialog.isMaximized());
+        dialog.showNormal();
+        auto* summary = dialog.findChild<QLabel*>("openingAdvisorPosition");
+        auto* query = dialog.findChild<QPushButton*>("openingLocalStatistics");
+        auto* table = dialog.findChild<QTableWidget*>("openingStatistics");
+        auto* back = dialog.findChild<QPushButton*>("openingAdvisorBack");
+        auto* forward = dialog.findChild<QPushButton*>("openingAdvisorForward");
+        auto* reset = dialog.findChild<QPushButton*>("openingAdvisorReset");
+        QVERIFY(summary && query && table && back && forward && reset);
+        QTRY_VERIFY(query->isEnabled());
+        query->click();
+        QTRY_COMPARE(table->rowCount(), 1);
+        QCOMPARE(table->item(0, 0)->text(), QStringLiteral("e4"));
+        QCOMPARE(table->item(0, 2)->text(), QStringLiteral("1"));
+        QVERIFY(table->cellWidget(0, 6));
+        QVERIFY(QMetaObject::invokeMethod(table, "cellActivated", Q_ARG(int, 0), Q_ARG(int, 0)));
+        QCOMPARE(summary->toolTip(), QString::fromStdString(afterE4->toFen()));
+        QCOMPARE(game.position().toFen(), root.toFen());
+        QCOMPARE(table->rowCount(), 0);
+        back->click();
+        QCOMPARE(summary->toolTip(), QString::fromStdString(root.toFen()));
+        forward->click();
+        QCOMPARE(summary->toolTip(), QString::fromStdString(afterE4->toFen()));
+        reset->click();
+        QCOMPARE(summary->toolTip(), QString::fromStdString(root.toFen()));
+    }
+
+    void lichessTokenUsesKeyringInputAndCanBeRemoved() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto oldPath = qgetenv("PATH");
+        const auto oldKeyring = qgetenv("ZELYRACHESS_TEST_KEYRING");
+        const auto restore = qScopeGuard([&] {
+            qputenv("PATH", oldPath);
+            if (oldKeyring.isNull()) qunsetenv("ZELYRACHESS_TEST_KEYRING");
+            else qputenv("ZELYRACHESS_TEST_KEYRING", oldKeyring);
+        });
+        const auto storedPath = directory.filePath("stored");
+        qputenv("PATH", directory.path().toLocal8Bit() + ':' + oldPath);
+        qputenv("ZELYRACHESS_TEST_KEYRING", storedPath.toLocal8Bit());
+        QFile tool(directory.filePath("secret-tool"));
+        QVERIFY(tool.open(QIODevice::WriteOnly));
+        QVERIFY(tool.write(R"(#!/bin/sh
+case "$1" in
+  store) [ "$#" -eq 6 ] || exit 1; cat > "$ZELYRACHESS_TEST_KEYRING" ;;
+  lookup) [ "$#" -eq 5 ] || exit 1; cat "$ZELYRACHESS_TEST_KEYRING" ;;
+  clear) [ "$#" -eq 5 ] || exit 1; rm "$ZELYRACHESS_TEST_KEYRING" ;;
+  *) exit 1 ;;
+esac
+)") > 0);
+        tool.close();
+        QVERIFY(tool.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+        const auto pgn = notation::parsePgn("1. e4 *");
+        QVERIFY(pgn);
+        game::Game game(pgn.game->initialPosition);
+        const auto bookPath = directory.filePath("book.bin");
+        QVERIFY(opening::PolyglotBook::write(bookPath.toStdString(), {}));
+        QSettings settings(directory.filePath("opening.ini"), QSettings::IniFormat);
+        settings.setValue("opening/selectedPolyglotBook_v1", bookPath);
+        ui::OpeningDialog dialog(&settings, [&]() -> const game::Game& { return game; }, [] { return QString(); });
+        dialog.showAdvisor(true);
+        auto* credentials = dialog.findChild<QPushButton*>("openingLichessToken");
+        QVERIFY(credentials);
+        QTimer::singleShot(0, &dialog, [&] {
+            auto* form = dialog.findChild<QDialog*>("lichessTokenDialog");
+            if (!form) return;
+            auto* field = form->findChild<QLineEdit*>("lichessAccessToken");
+            auto* save = form->findChild<QPushButton*>("saveLichessToken");
+            if (!field || !save) { form->reject(); return; }
+            field->setText(QStringLiteral("test_token_123"));
+            if (save->isEnabled()) save->click();
+            else form->reject();
+        });
+        credentials->click();
+        QTRY_VERIFY(credentials->isEnabled());
+        QFile stored(storedPath);
+        QVERIFY(stored.open(QIODevice::ReadOnly));
+        QCOMPARE(stored.readAll(), QByteArray("test_token_123"));
+        stored.close();
+        settings.sync();
+        QFile settingsFile(settings.fileName());
+        QVERIFY(settingsFile.open(QIODevice::ReadOnly));
+        QVERIFY(!settingsFile.readAll().contains("test_token_123"));
+        {
+            // Hold the HTTPS tunnel locally so the request cannot reach Lichess.
+            QTcpServer proxy;
+            QVERIFY(proxy.listen(QHostAddress::LocalHost));
+            ui::OpeningDialog reopened(&settings, [&]() -> const game::Game& { return game; }, [] { return QString(); });
+            auto* network = reopened.findChild<QNetworkAccessManager*>();
+            auto* query = reopened.findChild<QPushButton*>("openingOnlineStatistics");
+            QVERIFY(network && query);
+            network->setProxy(QNetworkProxy(QNetworkProxy::HttpProxy, QStringLiteral("127.0.0.1"), proxy.serverPort()));
+            reopened.showAdvisor(true);
+            QTRY_VERIFY(query->isEnabled());
+            query->click();
+            QTRY_VERIFY(network->findChild<QNetworkReply*>());
+            const auto* request = network->findChild<QNetworkReply*>();
+            QCOMPARE(request->request().rawHeader("Authorization"), QByteArray("Bearer test_token_123"));
+        }
+        QTimer::singleShot(0, &dialog, [&] {
+            auto* form = dialog.findChild<QDialog*>("lichessTokenDialog");
+            if (!form) return;
+            auto* forget = form->findChild<QPushButton*>("forgetLichessToken");
+            if (forget && forget->isEnabled()) forget->click();
+            else form->reject();
+        });
+        credentials->click();
+        QTRY_VERIFY(!QFile::exists(storedPath));
     }
 
     void endgameExplorerShowsContinuationsAndActualDraw() {

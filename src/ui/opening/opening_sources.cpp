@@ -106,11 +106,15 @@ QUrl onlineOpeningUrl(const chess::Position& position) {
     return url;
 }
 
-std::optional<QNetworkRequest> onlineOpeningRequest(const chess::Position& position, const QByteArray& token) {
-    if (position.isChess960() || token.isEmpty() || token.size() > 512 || !std::ranges::all_of(token, [](char byte) {
+bool validOnlineOpeningToken(const QByteArray& token) {
+    return !token.isEmpty() && token.size() <= 512 && std::ranges::all_of(token, [](char byte) {
         return (byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9')
             || byte == '_' || byte == '-' || byte == '.' || byte == '~' || byte == '+' || byte == '/' || byte == '=';
-    })) return std::nullopt;
+    });
+}
+
+std::optional<QNetworkRequest> onlineOpeningRequest(const chess::Position& position, const QByteArray& token) {
+    if (position.isChess960() || !validOnlineOpeningToken(token)) return std::nullopt;
     QNetworkRequest request(onlineOpeningUrl(position));
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
     request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);

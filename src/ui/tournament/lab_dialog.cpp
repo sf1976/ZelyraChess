@@ -670,9 +670,11 @@ void LabDialog::completed() {
     }
     setBusy(false);
     if (!failure.isEmpty()) {
-        QMessageBox::warning(this, tr("Tournament action failed"),
+        QMessageBox warning(QMessageBox::Warning, tr("Tournament action failed"),
             tr("The operation did not complete. Previously confirmed results are preserved; unfinished games remain pending.\n\n%1")
-                .arg(failure));
+                .arg(failure), QMessageBox::Ok, this);
+        warning.setObjectName(QStringLiteral("tournamentFailureMessage"));
+        warning.exec();
     }
 }
 

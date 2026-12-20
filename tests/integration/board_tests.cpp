@@ -643,7 +643,7 @@ private slots:
                 chooser->selectFile(tournamentPath);
                 QMetaObject::invokeMethod(chooser, "accept");
             } else if (auto* confirm = qobject_cast<QMessageBox*>(active)) {
-                if (confirm->windowTitle() == QStringLiteral("Tournament action failed")) {
+                if (confirm->objectName() == QStringLiteral("tournamentFailureMessage")) {
                     failureMessage = confirm->text();
                     confirm->accept();
                     answerDialogs.stop();
@@ -709,7 +709,7 @@ private slots:
                 chooser->selectFile(tournamentPath);
                 QMetaObject::invokeMethod(chooser, "accept");
             } else if (auto* message = qobject_cast<QMessageBox*>(active)) {
-                if (message->windowTitle() == QStringLiteral("Tournament action failed")) {
+                if (message->objectName() == QStringLiteral("tournamentFailureMessage")) {
                     failureMessage = message->text();
                     message->accept();
                     answerDialogs.stop();

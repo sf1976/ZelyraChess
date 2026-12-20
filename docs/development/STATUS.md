@@ -1,11 +1,19 @@
 # Entwicklungsstand
 
-Stand vom 20. Dezember 2026 · **Release-Stand [v1.2.0](../releases/v1.2.0.md)**
+Stand vom 20. Dezember 2026 · **v1.2.0 ist veröffentlicht; v1.2.1 ist als unveröffentlichter PR #35 gegen `main` offen**
 
-## Release v1.2.0
+## Veröffentlicht: v1.2.0
 
 - Anwendungsdialoge erhalten die regulären Fenstersteuerungen. Strg+Umschalt+M schaltet im aktiven Dialog zwischen maximierter und normaler Ansicht um.
 - Der Eröffnungsberater zeigt ein eigenständiges Variantenbrett, Buchgewichte und Ergebnisbalken. Die lokale Datenbank und Lichess liefern getrennte Abfragen zur dargestellten Stellung. Der Linux-Desktop-Schlüsselbund kann den Lichess-Token für spätere Sitzungen speichern. [Bedienung](../opening-and-endgame.md#eröffnungsberater) · [Arbeitspaket und Prüfung](issues/1.2-opening-advisor.md)
+- Der Release-Tag [v1.2.0](https://github.com/sf1976/ZelyraChess/releases/tag/v1.2.0) und seine Release-Assets bleiben unverändert.
+
+## Unveröffentlichte Entwicklung: v1.2.1
+
+- Optionales 5-Steine-Syzygy-Paket: 220 einzeln geprüfte Dateien, fortsetzbarer Download, Staging, Rollback und Entfernen. Das reproduzierbare ZIP ist lokal gebaut (979.637.822 Byte, SHA-256 `6b2df8c5f1c243f44151b0f79206436697e147f65dfa851623b86e98e79f36c7`). Das Asset v1.2.1 ist noch nicht veröffentlicht. [Arbeitspaket](issues/1.2.1-syzygy-package.md) · [Architekturentscheidung ADR 0045](../architecture/decisions/0045-optional-syzygy-package.md)
+- Auf Linux Mint 22.3 mit GCC 13.3.0, CMake 3.28.3, Qt 6.4.2, SQLite 3.45.1 und libzip 1.7.3 bestanden auf dem v1.2.1-Arbeitsstand Debug CTest **56/56** und Release CTest **57/57** (einschließlich `perft_deep`). `python-chess` war nicht verfügbar; der optionale SAN-Differentialtest wurde lokal nicht registriert.
+- GitHub Actions PR-Lauf [50590370026](https://github.com/sf1976/ZelyraChess/actions/runs/50590370026) bestand Debug, Release, Sanitizer, Fuzzing, GUI-Sanitizer und Wayland. Der Publish-Job wurde im PR-Lauf übersprungen; es wurde kein Release erstellt.
+- Die Veröffentlichung bleibt auf manuelles `workflow_dispatch` mit `publish_release=true` begrenzt. Merge und Push veröffentlichen weder Release noch Tag. Für diese Arbeit wird kein Release ausgelöst.
 
 ## Release v1.1.0
 
@@ -41,7 +49,7 @@ Stand vom 20. Dezember 2026 · **Release-Stand [v1.2.0](../releases/v1.2.0.md)**
 - Buch-Regeneration ergab dieselbe SHA-256-Prüfsumme; `scripts/validate-bundled-chess-data.py` prüfte 70 Tablebase-Dateien, 4.346.080 Bytes und alle SHA-256-Werte. Release-Installation unter `/tmp/zelyra-0.9.8-install` enthielt alle Daten und startete mit Versionsausgabe 0.9.8.
 - Remote verifiziert: PR-Run [50580588719](https://github.com/sf1976/ZelyraChess/actions/runs/50580588719) und Release-Run [50581466489](https://github.com/sf1976/ZelyraChess/actions/runs/50581466489) bestanden Debug, Release, Core-/GUI-Sanitizer, Fuzzing und Wayland; der Release-Run veröffentlichte [v0.9.8](https://github.com/sf1976/ZelyraChess/releases/tag/v0.9.8). PR #32 ist in `main` gemergt.
 - Der lokale optionale SAN-Differentialtest war nicht registriert, weil `python-chess` nicht installiert war; Remote-CI installierte die festgelegte Referenzversion. Eine manuelle Desktop-Abnahme auf Wayland/X11 wurde lokal nicht durchgeführt.
-- Nächster Schritt 0.9.9: größere optionale Datenbestände separat hosten und eine hashgeprüfte, unterbrechbare GUI-Installation samt Entfernen/Fehler-Rollback ergänzen. Diese Funktion ist noch nicht implementiert.
+- Das Folgepaket für größeres optionales Tablebase-Hosting wurde auf die 1.2-Entwicklungslinie übernommen; 0.9.9 wird nicht veröffentlicht. Der `.zcp`-Installer bleibt separat für PGN-Datenbanken.
 
 ## Verifizierter Stand – Release v0.9.7
 

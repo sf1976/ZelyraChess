@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Bereitet für v1.2.1 ein separates optionales Syzygy-Paket bis fünf Figuren vor. Der Download ist ausdrücklich, fortsetzbar und prüft Archiv und alle Dateien per SHA-256; Installation und Entfernung laufen mit Staging und Rollback.
+- GitHub-Releases werden ausschließlich durch einen manuellen Workflow-Aufruf mit `publish_release=true` erstellt oder ergänzt. Merge und Push veröffentlichen nicht.
+
 ## [1.2.0] - 2026-12-20
 
 - Anwendungsdialoge bieten normale Fenstersteuerung zum Maximieren und Wiederherstellen. Strg+Umschalt+M schaltet die Ansicht auch per Tastatur um.

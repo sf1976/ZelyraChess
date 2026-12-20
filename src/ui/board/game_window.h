@@ -31,6 +31,7 @@
 #include "ui/board/game_sounds.h"
 #include "ui/library/database_file_operations.h"
 #include "ui/library/database_registry_dialog.h"
+#include "ui/library/game_search_dialog.h"
 #include "ui/library/local_library_dialog.h"
 #include "ui/library/online_library_dialog.h"
 #include "core/game/time_control.h"
@@ -2049,10 +2050,6 @@ private:
     };
     struct OwnGameListResult final {
         zelyrachess::database::GameSearchReport report;
-        QString error;
-    };
-    struct OwnGameLoadResult final {
-        std::optional<zelyrachess::game::Game> game;
         QString error;
     };
     struct FullGamePosition {
@@ -5124,6 +5121,41 @@ private:
             return result;
         }));
     }
+    static PgnGameBuildResult readDatabaseGame(const QString& path, std::int64_t id) {
+        zelyrachess::database::Database database;
+        const auto encodedPath = QFile::encodeName(path);
+        if (const auto error = database.openReadOnly(std::filesystem::path(encodedPath.constData())))
+            return {std::nullopt, QString::fromStdString(error->message)};
+        auto pgn = database.gamePgn(id);
+        if (pgn.error) return {std::nullopt, QString::fromStdString(pgn.error->message)};
+        return buildGameFromPgn(pgn.pgn);
+    }
+
+    void showGameSearch() {
+        if (auto* existing = findChild<QDialog*>(QStringLiteral("gameSearchDialog"))) {
+            existing->raise();
+            existing->activateWindow();
+            return;
+        }
+        auto* dialog = new zelyrachess::ui::GameSearchDialog(databaseCatalog_, ownGamesDatabasePath(), selectedDatabasePath_, this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        connect(dialog, &QDialog::accepted, this, [this, dialog] {
+            const auto selected = dialog->selectedGame();
+            if (!selected) return;
+            auto* watcher = new QFutureWatcher<PgnGameBuildResult>(this);
+            connect(watcher, &QFutureWatcher<PgnGameBuildResult>::finished, this, [this, watcher] {
+                auto result = watcher->result();
+                watcher->deleteLater();
+                if (!result.game || !openGameInNewTab(std::move(*result.game), &result.error))
+                    QMessageBox::warning(this, tr("Could not load game"), result.error);
+            });
+            watcher->setFuture(QtConcurrent::run([selected = *selected] {
+                return readDatabaseGame(selected.path, selected.gameId);
+            }));
+        });
+        dialog->show();
+    }
+
     void showOwnGames() {
         const auto databasePath = ownGamesDatabasePath();
         auto* dialog = new QDialog(this);
@@ -5171,8 +5203,8 @@ private:
             if (id <= 0) return;
             table->setEnabled(false);
             load->setEnabled(false);
-            auto* watcher = new QFutureWatcher<OwnGameLoadResult>(dialog);
-            QObject::connect(watcher, &QFutureWatcher<OwnGameLoadResult>::finished, dialog,
+            auto* watcher = new QFutureWatcher<PgnGameBuildResult>(dialog);
+            QObject::connect(watcher, &QFutureWatcher<PgnGameBuildResult>::finished, dialog,
                 [this, dialog, table, load, watcher] {
                     auto result = watcher->result();
                     watcher->deleteLater();
@@ -5192,22 +5224,7 @@ private:
                     dialog->accept();
                 });
             watcher->setFuture(QtConcurrent::run([databasePath, id] {
-                OwnGameLoadResult result;
-                const auto encodedPath = QFile::encodeName(databasePath);
-                zelyrachess::database::Database database;
-                if (database.openReadOnly(std::filesystem::path(encodedPath.constData()))) {
-                    result.error = QWidget::tr("The selected game could not be read from Own Games.");
-                    return result;
-                }
-                const auto pgn = database.gamePgn(id);
-                if (pgn.error) {
-                    result.error = QWidget::tr("The selected game could not be read from Own Games.");
-                    return result;
-                }
-                auto parsed = GameWindow::buildGameFromPgn(pgn.pgn);
-                result.game = std::move(parsed.game);
-                result.error = std::move(parsed.error);
-                return result;
+                return readDatabaseGame(databasePath, id);
             }));
         });
         auto* listWatcher = new QFutureWatcher<OwnGameListResult>(dialog);
@@ -5283,6 +5300,8 @@ private:
         }
         ownGamesAction_->setText(QObject::tr("Own games…"));
         databaseMenu_->addAction(ownGamesAction_);
+        auto* search = databaseMenu_->addAction(QObject::tr("Search games…"), this, [this] { showGameSearch(); });
+        search->setObjectName(QStringLiteral("actionSearchGames"));
         localLibraryAction_->setText(QObject::tr("Local data library…"));
         databaseMenu_->addAction(localLibraryAction_);
         auto* registry = databaseMenu_->addAction(QObject::tr("Database registry…"), this, [this] {

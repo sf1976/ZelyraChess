@@ -20,6 +20,8 @@ In der Engine-Verwaltung wählst du ein UCI-Profil aus. Starte die Analyse für 
 
 Öffne **Datenbank → Lokale Datenbibliothek…** für öffentliche Datensätze, signierte Pakete und eigene PGNs. Wähle im **Datenbankregister…** die aktive Sammlung. Für ein bereits gespeichertes signiertes Archiv steht **Datei → Datenpaket installieren…** zur Verfügung. Die installierten Bestände sind offline nutzbar. [Lokale Datenbibliothek](../local-data-library.md)
 
+Unter **Datenbank → Partien suchen …** wählst du die Sammlungen für eine gemeinsame Suche aus. Leere Felder lassen das jeweilige Kriterium offen. Datumsgrenzen verwenden `JJJJ-MM-TT`, und die Länge der Hauptvariante wird in Halbzügen angegeben. Beim PGN-Tag genügt der genaue Tag-Name, um nach seinem Vorhandensein zu suchen. Ein Doppelklick öffnet den gewählten Treffer im Partieeditor. Die Liste zeigt bis zu 250 Treffer, die Gesamtzahl und bei Bedarf Fehler einzelner Quellen.
+
 ## Hilfe und Rückmeldungen
 
 Die aktuelle Versionsnummer steht unter **Hilfe → Über ZelyraChess** oder in der Ausgabe von `zelyrachess --version`. Gib bei einer Fehlermeldung Version, Linux-Distribution, X11/Wayland und die Schritte zur Reproduktion an. [Fehler melden](https://github.com/sf1976/ZelyraChess/issues)
@@ -45,6 +47,8 @@ Use Tab and Shift+Tab to move between controls. Ctrl+Shift+M maximizes or restor
 Choose a UCI profile in engine management, then analyze the current position or a full game. Engine evaluations and move lines refer to the displayed position. The opening advisor has its own board for exploring variations. The training studio stores exercises, progress and review schedules locally. [Analysis](analysis.md)
 
 Open **Database → Local data library…** for downloadable datasets, signed packages, and your own PGN files. Use the **Database registry…** to select an active collection and save labels or favorites. Use **File → Install data package…** to verify and install an existing signed archive offline. **Database → Database files** provides new collections, copies, backups and restoration into a new file.
+
+Open **Database → Search games…** and select the collections to search together. Leave filters blank to match any value. Dates use `YYYY-MM-DD` and main line lengths use half-moves. Enter a PGN tag name to match its presence. Double-click a result to open it in a game tab. The preview shows up to 250 results, the total count and any sources that could not be searched.
 
 ## Help and feedback
 

@@ -1,6 +1,7 @@
 #include "database/database.h"
 #include "database/engine_analysis.h"
 #include "database/game_search.h"
+#include "database/pgn_import.h"
 
 #include <filesystem>
 #include <fstream>
@@ -247,6 +248,84 @@ INSERT INTO games(id,event_id,white_player_id,black_player_id,played_on,result,w
     result = closed.searchGames({});
     check("closed database returns a typed error", result.error.has_value() &&
           result.error->code == zelyrachess::database::ErrorCode::InvalidState);
+
+    const auto pgnPath = temporary.path() / "annotated.pgn";
+    std::ofstream(pgnPath) << R"PGN([Event "Spring Open"]
+[Site "Berlin"]
+[Date "2024.01.12"]
+[Round "7.2"]
+[White "Alice Example"]
+[Black "Dan Example"]
+[WhiteElo "2190"]
+[ECO "C50"]
+[Topic "Pinned variation"]
+[Result "*"]
+
+1. e4 (1. d4 {Comment only in the variation}) e5 *
+
+[Event "Spring Open"]
+[Site "Berlin"]
+[Round "7.2"]
+[Topic "Plain game"]
+[Result "*"]
+
+1. d4 d5 *
+)PGN";
+    Database imported;
+    const auto importedPath = temporary.path() / "ref.sqlite";
+    const auto extraOpened = imported.open(importedPath);
+    check("reference database opens", !extraOpened);
+    if (extraOpened) return 1;
+    const auto importReport = imported.importPgnFile(pgnPath, {});
+    check("two PGN fixtures imported", !importReport.fatalError && importReport.gamesImported == 2);
+    check("can seed a malformed historical PGN", !imported.executeSql("INSERT INTO games(pgn) VALUES ('broken historical record')"));
+
+    GameSearchOptions annotated;
+    annotated.site = "berlin";
+    annotated.round = "7.2";
+    annotated.minimumPlies = 2;
+    annotated.maximumPlies = 2;
+    annotated.hasComments = true;
+    annotated.hasVariations = true;
+    annotated.tagName = "Topic";
+    annotated.tagValue = "Pinned variation";
+    result = imported.searchGames(annotated);
+    check("combined location, round, length, nested comment, variation and tag match imported PGN",
+          !result.error && result.totalMatches == 1 && result.games.front().site == "Berlin" && result.games.front().plyCount == 2);
+    check("old saved-filter format rejects criteria it cannot store", imported.saveGameFilter("Detailed", annotated).has_value());
+    annotated.tagValue = "Pinned variation' OR 1=1 --";
+    result = imported.searchGames(annotated);
+    check("PGN tag value is a bound parameter", !result.error && result.totalMatches == 0);
+    annotated = {};
+    annotated.hasComments = false;
+    annotated.hasVariations = false;
+    int visitedPlain = 0;
+    const auto plain = imported.visitGamePgns(annotated, [&](std::int64_t, std::string_view text) {
+        if (text.find("Plain game") != std::string_view::npos) ++visitedPlain;
+        return true;
+    });
+    check("PGN visitors share filters and exclude malformed records even on absence queries",
+          !plain.error && plain.gamesVisited == 1 && visitedPlain == 1);
+    annotated = {};
+    annotated.tagName = "Topic";
+    result = imported.searchGames(annotated);
+    check("PGN tag presence is independent of its value", !result.error && result.totalMatches == 2);
+    imported.close();
+
+    const auto missing = temporary.path() / "missing.sqlite";
+    const std::vector<std::filesystem::path> paths{db.path(), importedPath, missing, importedPath};
+    std::atomic_bool stop{false};
+    GameSearchOptions preview;
+    preview.limit = 2;
+    const auto merged = zelyrachess::database::searchGameDatabases(paths, preview, stop);
+    check("multi-database preview is ordered, bounded, and reports failed sources without creating them",
+          !merged.error && merged.totalMatches == 7 && merged.games.size() == 2 &&
+          merged.games[0].sourceIndex == 0 && merged.games[0].game.id == 2 &&
+          merged.games[1].sourceIndex == 1 && merged.games[1].game.id == 1 &&
+          merged.sourceErrors.size() == 1 && merged.sourceErrors.front().sourceIndex == 2 && !std::filesystem::exists(missing));
+    stop.store(true);
+    const auto cancelled = zelyrachess::database::searchGameDatabases(paths, preview, stop);
+    check("cancelled search produces no partial preview", cancelled.cancelled && cancelled.games.empty());
 
     return failures == 0 ? 0 : 1;
 }

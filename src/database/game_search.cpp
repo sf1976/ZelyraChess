@@ -1,4 +1,5 @@
 #include "database/game_search.h"
+#include "core/notation/pgn.h"
 
 #include <sqlite3.h>
 
@@ -10,12 +11,12 @@
 #include <cstdio>
 #include <fcntl.h>
 #include <limits>
+#include <new>
 #include <system_error>
 #include <string_view>
 #include <unistd.h>
 #include <utility>
 #include <type_traits>
-#include <utility>
 #include <variant>
 
 namespace zelyrachess::database {
@@ -118,6 +119,92 @@ struct StagedExport final {
     }
 };
 
+bool needsPgnFilter(const GameSearchOptions& options) {
+    return options.hasComments || options.hasVariations || options.tagName;
+}
+
+bool hasPgnComments(const notation::PgnLine& line) {
+    if (!line.leadingComments.empty()) return true;
+    return std::ranges::any_of(line.plies, [](const auto& ply) {
+        return !ply.comments.empty() || std::ranges::any_of(ply.variations, hasPgnComments);
+    });
+}
+
+std::string_view valueText(sqlite3_value* value) {
+    const auto* text = sqlite3_value_text(value);
+    if (!text) return {};
+    return {reinterpret_cast<const char*>(text), static_cast<std::size_t>(sqlite3_value_bytes(value))};
+}
+
+// Optional PGN criteria decode each candidate once, using the same parser as import.
+void matchesPgn(sqlite3_context* context, int, sqlite3_value** arguments) noexcept {
+    try {
+        const auto parsed = notation::parsePgn(valueText(arguments[0]));
+        if (!parsed) return sqlite3_result_null(context);
+        const auto& game = *parsed.game;
+        const int comments = sqlite3_value_int(arguments[1]);
+        const int variations = sqlite3_value_int(arguments[2]);
+        const auto tagName = valueText(arguments[3]);
+        if (comments >= 0 && hasPgnComments(game.mainline) != (comments == 1))
+            return sqlite3_result_int(context, 0);
+        if (variations >= 0 && std::ranges::any_of(game.mainline.plies,
+                [](const auto& ply) { return !ply.variations.empty(); }) != (variations == 1))
+            return sqlite3_result_int(context, 0);
+        if (tagName.empty()) return sqlite3_result_int(context, 1);
+        const bool compareValue = sqlite3_value_type(arguments[4]) != SQLITE_NULL;
+        const auto tagValue = valueText(arguments[4]);
+        sqlite3_result_int(context, std::ranges::any_of(game.tags, [&](const auto& tag) {
+            return tag.name == tagName && (!compareValue || tag.value == tagValue);
+        }));
+    } catch (const std::bad_alloc&) {
+        sqlite3_result_error_nomem(context);
+    } catch (...) {
+        sqlite3_result_error(context, "Could not inspect stored PGN", -1);
+    }
+}
+
+// Some older or partial PGNs have a Site tag but no Event row.
+void pgnSite(sqlite3_context* context, int, sqlite3_value** arguments) noexcept {
+    try {
+        const auto parsed = notation::parsePgn(valueText(arguments[0]));
+        if (!parsed) return sqlite3_result_null(context);
+        const auto& tags = parsed.game->tags;
+        const auto site = std::ranges::find(tags, "Site", &notation::PgnTag::name);
+        if (site == tags.end()) return sqlite3_result_null(context);
+        sqlite3_result_text64(context, site->value.data(), site->value.size(), SQLITE_TRANSIENT, SQLITE_UTF8);
+    } catch (const std::bad_alloc&) {
+        sqlite3_result_error_nomem(context);
+    } catch (...) {
+        sqlite3_result_error(context, "Could not inspect stored PGN site", -1);
+    }
+}
+
+std::optional<DatabaseError> preparePgnFilter(sqlite3* db, const GameSearchOptions& options) {
+    constexpr int flags = SQLITE_UTF8 | SQLITE_DETERMINISTIC | SQLITE_DIRECTONLY;
+    int code = SQLITE_OK;
+    if (needsPgnFilter(options)) code = sqlite3_create_function_v2(db, "zelyra_matches_pgn", 5,
+        flags, nullptr, matchesPgn, nullptr, nullptr, nullptr);
+    if (code == SQLITE_OK && options.site) code = sqlite3_create_function_v2(db, "zelyra_pgn_site", 1,
+        flags, nullptr, pgnSite, nullptr, nullptr, nullptr);
+    if (code == SQLITE_OK) return std::nullopt;
+    return DatabaseError{ErrorCode::Sqlite, code, "Could not initialize PGN search: " + std::string(sqlite3_errmsg(db))};
+}
+
+class SearchProgress final {
+public:
+    SearchProgress(sqlite3* db, const std::atomic_bool* stop) : db_(stop ? db : nullptr), stop_(stop) {
+        if (db_) sqlite3_progress_handler(db_, 1000, [](void* data) -> int {
+            return static_cast<const SearchProgress*>(data)->stop_->load(std::memory_order_relaxed);
+        }, this);
+    }
+    ~SearchProgress() { if (db_) sqlite3_progress_handler(db_, 0, nullptr, nullptr); }
+    SearchProgress(const SearchProgress&) = delete;
+    SearchProgress& operator=(const SearchProgress&) = delete;
+private:
+    sqlite3* db_;
+    const std::atomic_bool* stop_;
+};
+
 std::optional<std::string> validate(const GameSearchOptions& options) {
     if (options.limit == 0 || options.limit > 10'000 || options.offset > static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max()))
         return "Search limit or offset is outside supported bounds.";
@@ -125,6 +212,16 @@ std::optional<std::string> validate(const GameSearchOptions& options) {
         return "Player name must contain 1 to 512 bytes.";
     if (options.eventName && (options.eventName->empty() || options.eventName->size() > 512))
         return "Event name must contain 1 to 512 bytes.";
+    const auto validText = [](const std::optional<std::string>& text) {
+        return !text || (!text->empty() && text->size() <= 512 && text->find('\0') == std::string::npos);
+    };
+    if (!validText(options.site) || !validText(options.round)) return "Site and round must contain 1 to 512 bytes.";
+    if ((options.minimumPlies && *options.minimumPlies < 0) || (options.maximumPlies && *options.maximumPlies < 0) ||
+        (options.minimumPlies && options.maximumPlies && *options.minimumPlies > *options.maximumPlies))
+        return "Main line length must be a nonnegative ordered range.";
+    if (!validText(options.tagName) || (options.tagValue && (!options.tagName || options.tagValue->size() > 65536 ||
+            options.tagValue->find('\0') != std::string::npos)))
+        return "PGN tag search requires a tag name and supports values up to 64 KiB.";
     if ((options.minimumElo && (*options.minimumElo < 0 || *options.minimumElo > 4000)) ||
         (options.maximumElo && (*options.maximumElo < 0 || *options.maximumElo > 4000)) ||
         (options.minimumElo && options.maximumElo && *options.minimumElo > *options.maximumElo))
@@ -171,6 +268,23 @@ std::string makeWhere(const GameSearchOptions& options, std::vector<Parameter>& 
         where += " AND g.event_id IN (SELECT e.id FROM events e WHERE e.name=? COLLATE NOCASE)";
         parameters.emplace_back(*options.eventName);
     }
+    if (options.site) {
+        where += " AND (g.event_id IN (SELECT e.id FROM events e WHERE e.site=? COLLATE NOCASE)"
+                 " OR (NOT EXISTS (SELECT 1 FROM events e WHERE e.id=g.event_id AND e.site IS NOT NULL)"
+                 " AND zelyra_pgn_site(g.pgn)=? COLLATE NOCASE))";
+        parameters.emplace_back(*options.site);
+        parameters.emplace_back(*options.site);
+    }
+    if (options.round) { where += " AND g.round=? COLLATE NOCASE"; parameters.emplace_back(*options.round); }
+    if (options.minimumPlies) { where += " AND g.ply_count>=?"; parameters.emplace_back(*options.minimumPlies); }
+    if (options.maximumPlies) { where += " AND g.ply_count<=?"; parameters.emplace_back(*options.maximumPlies); }
+    if (needsPgnFilter(options)) {
+        where += options.tagValue ? " AND zelyra_matches_pgn(g.pgn,?,?,?,?)" : " AND zelyra_matches_pgn(g.pgn,?,?,?,NULL)";
+        parameters.emplace_back(static_cast<std::int64_t>(options.hasComments ? *options.hasComments : -1));
+        parameters.emplace_back(static_cast<std::int64_t>(options.hasVariations ? *options.hasVariations : -1));
+        parameters.emplace_back(options.tagName.value_or(""));
+        if (options.tagValue) parameters.emplace_back(*options.tagValue);
+    }
     return where;
 }
 
@@ -182,6 +296,8 @@ std::optional<DatabaseError> Database::saveGameFilter(std::string_view name, con
         return DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Filter name must contain 1 to 128 bytes."};
     if (const auto invalid = validate(options))
         return DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, *invalid};
+    if (needsPgnFilter(options) || options.site || options.round || options.minimumPlies || options.maximumPlies)
+        return DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Saved filters do not yet support these criteria."};
     constexpr const char* sql =
         "INSERT INTO saved_game_filters(name,player_name,minimum_elo,maximum_elo,eco,date_from,date_to,result,event_name) "
         "VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(name) DO UPDATE SET player_name=excluded.player_name,"
@@ -293,6 +409,7 @@ PgnExportReport Database::exportPgnFile(const std::filesystem::path& destination
         return report;
     }
     if (const auto invalid = validate(options)) { fail(ErrorCode::InvalidArgument, SQLITE_MISUSE, *invalid); return report; }
+    if (const auto failure = preparePgnFilter(handle_, options)) { report.error = failure; return report; }
 
     std::vector<Parameter> parameters;
     const auto where = makeWhere(options, parameters);
@@ -408,6 +525,7 @@ PgnVisitReport Database::visitGamePgns(const GameSearchOptions& options,
         report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, *invalid};
         return report;
     }
+    if (const auto failure = preparePgnFilter(handle_, options)) { report.error = failure; return report; }
     std::vector<Parameter> parameters;
     const auto where = makeWhere(options, parameters);
     Statement query(handle_, "SELECT g.id,g.pgn FROM games g LEFT JOIN players wp ON wp.id=g.white_player_id "
@@ -449,7 +567,7 @@ PgnVisitReport Database::visitGamePgns(const GameSearchOptions& options,
     return report;
 }
 
-GameSearchReport Database::searchGames(const GameSearchOptions& options) const {
+GameSearchReport Database::searchGames(const GameSearchOptions& options, const std::atomic_bool* stop) const {
     GameSearchReport report;
     if (!handle_) {
         report.error = DatabaseError{ErrorCode::InvalidState, SQLITE_MISUSE, "Database is not open."};
@@ -459,6 +577,8 @@ GameSearchReport Database::searchGames(const GameSearchOptions& options) const {
         report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, *invalid};
         return report;
     }
+    if (const auto failure = preparePgnFilter(handle_, options)) { report.error = failure; return report; }
+    const SearchProgress progress(handle_, stop);
 
     std::vector<Parameter> parameters;
     const auto where = makeWhere(options, parameters);
@@ -468,10 +588,11 @@ GameSearchReport Database::searchGames(const GameSearchOptions& options) const {
     if (sqlite3_step(count.get()) != SQLITE_ROW) { report.error = count.error("Could not count matching games"); return report; }
     report.totalMatches = sqlite3_column_int64(count.get(), 0);
 
-    std::string sql =
+    const std::string siteColumn = options.site ? "COALESCE(e.site,zelyra_pgn_site(g.pgn))" : "e.site";
+    const std::string sql =
         "WITH page AS MATERIALIZED (SELECT g.id FROM games g" + where +
         " ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC LIMIT ? OFFSET ?) "
-        "SELECT g.id,g.played_on,wp.name,bp.name,g.white_elo,g.black_elo,g.eco,e.name,g.round,g.result "
+        "SELECT g.id,g.played_on,wp.name,bp.name,g.white_elo,g.black_elo,g.eco,e.name,g.round,g.result," + siteColumn + ",g.ply_count "
         "FROM page JOIN games g ON g.id=page.id LEFT JOIN players wp ON wp.id=g.white_player_id "
         "LEFT JOIN players bp ON bp.id=g.black_player_id LEFT JOIN events e ON e.id=g.event_id "
         "ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC";
@@ -499,7 +620,53 @@ GameSearchReport Database::searchGames(const GameSearchOptions& options) const {
         game.event = optionalText(query.get(), 7);
         game.round = optionalText(query.get(), 8);
         game.result = columnText(query.get(), 9);
+        game.site = optionalText(query.get(), 10);
+        game.plyCount = sqlite3_column_int64(query.get(), 11);
         report.games.push_back(std::move(game));
+    }
+    return report;
+}
+
+MultiDatabaseGameSearchReport searchGameDatabases(const std::vector<std::filesystem::path>& paths,
+    const GameSearchOptions& options, const std::atomic_bool& stop) {
+    MultiDatabaseGameSearchReport report;
+    if (const auto invalid = validate(options)) {
+        report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, *invalid};
+        return report;
+    }
+    if (paths.empty() || options.offset != 0) {
+        report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Select at least one source for the result preview."};
+        return report;
+    }
+    const auto newer = [](const GameSearchHit& a, const GameSearchHit& b) {
+        if (a.game.playedOn != b.game.playedOn) return a.game.playedOn > b.game.playedOn;
+        if (a.sourceIndex != b.sourceIndex) return a.sourceIndex < b.sourceIndex;
+        return a.game.id > b.game.id;
+    };
+    std::vector<std::filesystem::path> opened;
+    for (std::size_t index = 0; index < paths.size() && !stop.load(std::memory_order_relaxed); ++index) {
+        const auto& path = paths[index];
+        if (std::ranges::any_of(opened, [&](const auto& previous) { return samePath(previous, path); })) continue;
+        Database database;
+        if (auto failure = database.openReadOnly(path)) {
+            report.sourceErrors.push_back({index, std::move(*failure)});
+            continue;
+        }
+        opened.push_back(path);
+        auto source = database.searchGames(options, &stop);
+        if (stop.load(std::memory_order_relaxed)) break;
+        if (source.error) {
+            report.sourceErrors.push_back({index, std::move(*source.error)});
+            continue;
+        }
+        report.totalMatches += source.totalMatches;
+        for (auto& game : source.games) report.games.push_back({index, std::move(game)});
+        std::ranges::sort(report.games, newer);
+        if (report.games.size() > options.limit) report.games.resize(options.limit);
+    }
+    if (stop.load(std::memory_order_relaxed)) {
+        report = {};
+        report.cancelled = true;
     }
     return report;
 }

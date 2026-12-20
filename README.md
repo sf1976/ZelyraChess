@@ -6,11 +6,11 @@ Quellcode, veröffentlichte Versionen und Installationshinweise findest du im [G
 
 ## Herunterladen und installieren
 
-Das aktuelle Quellcode-Release **1.3.2.1** verbessert den Start und die Auswertung von Engine-Turnieren. Als fertige Linux-Pakete stehen für **1.3.1** Flatpak, AppImage und DEB bereit. [Aktuelles Release](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.2.1) · [Linux-Pakete für 1.3.1](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.1)
+**ZelyraChess 1.3.3** bietet die gemeinsame Suche in lokalen Partiedatenbanken und akzeptiert beim GitHub-Update Versionen mit drei oder vier Bestandteilen. Quellcode und Linux-Pakete stehen auf der Release-Seite. [Release 1.3.3](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.3)
 
 ### Flatpak für Linux (x86-64)
 
-Das Paket für Intel- und AMD-Rechner kannst du direkt herunterladen. [ZelyraChess 1.3.1 als Flatpak](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.1/ZelyraChess-1.3.1-x86_64.flatpak) · [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.1/SHA256SUMS-v1.3.1.txt)
+Das Paket für Intel- und AMD-Rechner kannst du direkt herunterladen. [ZelyraChess 1.3.3 als Flatpak](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.3/ZelyraChess-1.3.3-x86_64.flatpak) · [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.3/SHA256SUMS-v1.3.3.txt)
 
 Richte bei Bedarf zuerst Flatpak und die Flathub-Quelle für die KDE-Laufzeit ein. [Anleitung für deine Linux-Distribution](https://flathub.org/setup)
 
@@ -18,7 +18,7 @@ Richte bei Bedarf zuerst Flatpak und die Flathub-Quelle für die KDE-Laufzeit ei
 
 ```sh
 flatpak install --user flathub org.kde.Platform//6.10
-flatpak install --user --bundle ./ZelyraChess-1.3.1-x86_64.flatpak
+flatpak install --user --bundle ./ZelyraChess-1.3.3-x86_64.flatpak
 flatpak run --user eu.zelyra.ZelyraChess
 ```
 

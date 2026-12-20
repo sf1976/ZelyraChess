@@ -1,6 +1,6 @@
 # Updateprüfung für Versionen mit drei oder vier Bestandteilen
 
-**ID** · ZC-UPDATE-VERSION. **Status** · Für ein späteres Release vorgesehen.
+**ID** · ZC-UPDATE-VERSION. **Zielrelease** · 1.3.3.
 
 Die Updateprüfung im veröffentlichten v1.3.2.1 und älteren Builds verlangt drei Versionsbestandteile. Das zugehörige Shell-Skript verlangt dasselbe Format. Daher können diese Builds `v1.3.2.1` nicht über diesen Weg installieren.
 

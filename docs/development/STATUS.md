@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-Stand: 2026-12-20. **Aktueller veröffentlichter Release [v0.9.8](https://github.com/sf1976/ZelyraChess/releases/tag/v0.9.8).** Der Release-Workflow für `c8ef160` bestand und veröffentlichte v0.9.8. [GitHub Actions Run 50581466489](https://github.com/sf1976/ZelyraChess/actions/runs/50581466489)
+Stand: 2026-12-20. **Aktueller veröffentlichter Release [v0.9.8](https://github.com/sf1976/ZelyraChess/releases/tag/v0.9.8).** Pull Request [#32](https://github.com/sf1976/ZelyraChess/pull/32) führte den Release-Stand in `main` zusammen (`c8ef160`). Die kumulierte Version enthält auch die vorbereiteten Arbeitsstände 0.7.10–0.7.12 und 0.8.0–0.9.6.
 
 ## Entwicklungsstand – 1.1
 
@@ -8,7 +8,7 @@ Stand: 2026-12-20. **Aktueller veröffentlichter Release [v0.9.8](https://github
 
 ## Integration von 0.9.8 mit 1.0.4 bis 1.0.6
 
-- Der 1.0-Zweig enthält den Stand von v0.9.8 mit Standard-Eröffnungsbuch und Syzygy-Daten sowie die Schachuhr-, Vorgabe- und EPD-Arbeitspakete. Der Merge `43cb501` bestand unter Debian 13 mit Qt 6.8.2 und GCC 14.2 in Debug 56/56 und in Release 57/57 CTest-Einträge. [Merge auf GitHub](https://github.com/sf1976/ZelyraChess/commit/43cb501)
+- Der Merge `43cb501` verband v0.9.8 mit den Schachuhr-, Vorgabe- und EPD-Arbeitspaketen. Unter Debian 13 mit Qt 6.8.2 und GCC 14.2 bestanden in Debug 56/56 und in Release 57/57 CTest-Einträge. [Merge auf GitHub](https://github.com/sf1976/ZelyraChess/commit/43cb501)
 
 ## Lokaler Entwicklungsstand – 1.0.5
 
@@ -31,7 +31,8 @@ Stand: 2026-12-20. **Aktueller veröffentlichter Release [v0.9.8](https://github
 - Herkunft, Rechtehinweis, Bytezahlen und SHA-256-Werte sind für jeden Datenbestand dokumentiert. Die Datendateien werden nicht als GPL-Code gekennzeichnet.
 - Linux Mint 22.3, GCC 13.3.0, CMake 3.28.3, Ninja 1.11.1, Qt 6.4.2, SQLite 3.45.1: Debug CTest **53/53** und Release CTest **54/54** bestanden; Release enthält `perft_deep`. `application_version` meldet 0.9.8.
 - Buch-Regeneration ergab dieselbe SHA-256-Prüfsumme; `scripts/validate-bundled-chess-data.py` prüfte 70 Tablebase-Dateien, 4.346.080 Bytes und alle SHA-256-Werte. Release-Installation unter `/tmp/zelyra-0.9.8-install` enthielt alle Daten und startete mit Versionsausgabe 0.9.8.
-- Der optionale SAN-Differentialtest mit `python-chess` war beim ursprünglichen lokalen Kandidatenlauf nicht verfügbar. GitHub Actions bestand anschließend einschließlich Wayland-Smoke-Test. [GitHub Actions Run 50581466489](https://github.com/sf1976/ZelyraChess/actions/runs/50581466489)
+- Remote verifiziert: PR-Run [50580588719](https://github.com/sf1976/ZelyraChess/actions/runs/50580588719) und Release-Run [50581466489](https://github.com/sf1976/ZelyraChess/actions/runs/50581466489) bestanden Debug, Release, Core-/GUI-Sanitizer, Fuzzing und Wayland; der Release-Run veröffentlichte [v0.9.8](https://github.com/sf1976/ZelyraChess/releases/tag/v0.9.8). PR #32 ist in `main` gemergt.
+- Der lokale optionale SAN-Differentialtest war nicht registriert, weil `python-chess` nicht installiert war; Remote-CI installierte die festgelegte Referenzversion. Eine manuelle Desktop-Abnahme auf Wayland/X11 wurde lokal nicht durchgeführt.
 - Nächster Schritt 0.9.9: größere optionale Datenbestände separat hosten und eine hashgeprüfte, unterbrechbare GUI-Installation samt Entfernen/Fehler-Rollback ergänzen. Diese Funktion ist noch nicht implementiert.
 
 ## Verifizierter Stand – Release v0.9.7

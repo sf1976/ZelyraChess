@@ -33,7 +33,8 @@ fi
 printf 'Isolated Wayland test; compositor log: %s/weston.log\n' "$wayland_run"
 # The headless backend has no physical keyboard or accessibility bus; QtTest injects events.
 # Generic theme and software rendering avoid inheriting the host desktop's GTK integration.
-env XDG_RUNTIME_DIR="$wayland_run" WAYLAND_DISPLAY=wayland-zelyra QT_QPA_PLATFORM=wayland QT_QPA_PLATFORMTHEME=none \
+env XDG_RUNTIME_DIR="$wayland_run" XDG_DATA_HOME="$wayland_run/data" XDG_CONFIG_HOME="$wayland_run/config" \
+  WAYLAND_DISPLAY=wayland-zelyra QT_QPA_PLATFORM=wayland QT_QPA_PLATFORMTHEME=none \
   QT_IM_MODULE=compose GTK_IM_MODULE=xim QT_ACCESSIBILITY=0 LIBGL_ALWAYS_SOFTWARE=1 \
   XDG_CURRENT_DESKTOP=Weston DESKTOP_SESSION=weston \
   ZELYRACHESS_FAKE_UCI_ENGINE="$PWD/build/zelyra-debug/fake_uci_engine" \

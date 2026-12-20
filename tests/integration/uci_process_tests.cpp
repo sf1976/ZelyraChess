@@ -49,6 +49,7 @@ private slots:
         QVERIFY(!engine.goClock(1000,1000,0,-1));
         QVERIFY(!engine.goClock(7*24*60*60*1000+1,1000));
         QVERIFY(!engine.goClock(1000,1000,0,0,10001));
+        QVERIFY(!engine.goClock(1000,1000,0,0,0,257));
         QVERIFY(engine.goClock(300000,240000,2000,0));
         QTRY_COMPARE_WITH_TIMEOUT(best.size(),2,3000);
         engine.shutdown();
@@ -59,9 +60,9 @@ private slots:
         QSignalSpy info(&engine,&zelyrachess::engine::UciProcess::infoReceived);
         QVERIFY(engine.start(fake(),{"report-clock"}));
         QTRY_COMPARE_WITH_TIMEOUT(engine.state(),zelyrachess::engine::UciProcess::State::Ready,3000);
-        QVERIFY(engine.goClock(90000,120000,1000,2000,40));
+        QVERIFY(engine.goClock(90000,120000,1000,2000,40,12));
         QTRY_VERIFY_WITH_TIMEOUT(std::any_of(info.cbegin(),info.cend(),[](const auto& event) {
-            return event[0].toString().contains(QStringLiteral("go wtime 90000 btime 120000 winc 1000 binc 2000 movestogo 40"));
+            return event[0].toString().contains(QStringLiteral("go wtime 90000 btime 120000 winc 1000 binc 2000 movestogo 40 depth 12"));
         }),3000);
         engine.shutdown();
         QTRY_COMPARE_WITH_TIMEOUT(engine.state(),zelyrachess::engine::UciProcess::State::Stopped,3000);

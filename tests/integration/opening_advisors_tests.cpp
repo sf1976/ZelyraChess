@@ -169,6 +169,7 @@ private slots:
         const auto tables = QStringLiteral(ZELYRACHESS_SOURCE_DIR "/tests/fixtures/syzygy/KQvK");
         const auto probe = tablebase::probeSyzygy({tables.toStdString()}, *root);
         ui::EndgameDialog dialog;
+        QVERIFY(dialog.windowFlags().testFlag(Qt::WindowMaximizeButtonHint));
         dialog.showPosition(*root, game::Game(*root).status(), &probe);
         auto* moves = dialog.findChild<QTableWidget*>("endgameContinuations");
         auto* summary = dialog.findChild<QLabel*>("endgameSummary");

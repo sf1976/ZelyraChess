@@ -233,8 +233,11 @@ public:
         }
         while (peek() && peek()->kind == TokenKind::Comment) ++index_;
         if (peek()) return failure(peek()->offset, "Unexpected token after PGN game");
-        if (const auto* resultTag = findTag(game.tags, "Result"); resultTag && resultTag->value != game.result)
+        const auto* resultTag = findTag(game.tags, "Result");
+        if (resultTag && resultTag->value != game.result)
             return failure(0, "Result tag does not match the movetext result");
+        if (!resultTag && game.mainline.plies.empty() && game.result != "*")
+            return failure(0, "A game without moves requires a matching Result tag");
         return {std::move(game), std::nullopt};
     }
 
@@ -326,8 +329,6 @@ private:
             if (token->kind != TokenKind::Symbol) return lineFailure(position, token->offset, "Unexpected PGN token");
             if (isResult(token->first)) {
                 if (nested) return lineFailure(position, token->offset, "Game result cannot appear inside a RAV");
-                if (result.line.plies.empty() && token->first != "*")
-                    return lineFailure(position, token->offset, "A decisive result requires at least one move");
                 result.result = token->first;
                 take(); result.endPosition = position; return result;
             }

@@ -1,4 +1,5 @@
 #include "ui/opening/opening_dialog.h"
+#include "ui/widgets/dialog_window.h"
 
 #include "core/notation/san.h"
 
@@ -72,6 +73,7 @@ std::expected<Entries, QString> combine(const Entries& current, Entries extra, c
 OpeningDialog::OpeningDialog(QSettings* settings, BoardGame game, SelectedDatabase database, QWidget* parent)
     : QDialog(parent), settings_(settings), boardGame_(std::move(game)), selectedDatabase_(std::move(database)),
       position_(boardGame_().position()), network_(new QNetworkAccessManager(this)), tabs_(new QTabWidget(this)) {
+    enableDialogMaximizing(*this);
     setObjectName("openingWorkspace");
     setWindowTitle(tr("Opening workspace"));
     resize(860, 680);
@@ -116,9 +118,7 @@ void OpeningDialog::reject() {
 
 void OpeningDialog::showAdvisor(bool advisor) {
     tabs_->setCurrentIndex(advisor ? 1 : 0);
-    showNormal();
-    raise();
-    activateWindow();
+    showAndRaiseDialog(*this);
 }
 
 void OpeningDialog::makeBookTab() {

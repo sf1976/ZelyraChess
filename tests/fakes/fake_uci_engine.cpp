@@ -16,10 +16,12 @@ int main(int argc,char** argv) {
             if(mode=="huge-output") { std::cout<<std::string(70000,'x')<<std::flush; continue; }
             std::cout<<"id name Zelyra Fake\n"
                      <<"option name Threads type spin default 1 min 1 max 512\n"
-                     <<"option name Ponder type check default false\n"
-                     <<"option name Skill Level type spin default 20 min 0 max 20\n"
-                     <<"option name UCI_LimitStrength type check default false\n"
-                     <<"option name UCI_Elo type spin default 2500 min 800 max 3200\n"
+                     <<"option name Ponder type check default false\n";
+            if (mode!="clock-sequence-no-strength")
+                std::cout<<"option name Skill Level type spin default 20 min 0 max 20\n"
+                         <<"option name UCI_LimitStrength type check default false\n"
+                         <<"option name UCI_Elo type spin default 2500 min 800 max 3200\n";
+            std::cout
                      <<"option name Hash type spin default 16 min 1 max 4096\n"
                      <<"option name MultiPV type spin default 1 min 1 max "<<(mode=="low-multipv"?2:8)<<"\n"
                      <<"option name UCI_ShowWDL type check default false\n"
@@ -80,6 +82,19 @@ int main(int argc,char** argv) {
                 std::cout<<"info string ponder clock started "<<line<<"\n"<<std::flush;
             else if(mode=="report-clock" && line.rfind("go wtime ",0)==0)
                 std::cout<<"info string received "<<line<<"\nbestmove e2e4\n"<<std::flush;
+            else if((mode=="clock-sequence" || mode=="clock-sequence-no-strength") && line.rfind("go wtime ",0)==0) {
+                std::cout<<"info string received "<<line<<"\n";
+                if(positionCommand.find(" moves e2e4 e7e5")!=std::string::npos) std::cout<<"bestmove g1f3\n";
+                else std::cout<<"bestmove e2e4\n";
+                std::cout<<std::flush;
+            }
+            else if(mode=="move-now") {
+                if(positionCommand.find(" moves e2e4 e7e5 g1f3 b8c6")!=std::string::npos)
+                    std::cout<<"info string received "<<line<<"\nbestmove f1b5\n"<<std::flush;
+                else if(positionCommand.find(" moves e2e4 e7e5")!=std::string::npos)
+                    std::cout<<"info string received "<<line<<"\nbestmove g1f3\n"<<std::flush;
+                else std::cout<<"info string waiting for move now\n"<<std::flush;
+            }
             else if(mode=="multipv")
                 std::cout<<"info depth 4 multipv 1 score cp 23 nodes 100 pv e2e4 e7e5\n"
                          <<"info depth 4 multipv 2 score cp -15 nodes 80 pv d2d4 d7d5\n"

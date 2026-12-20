@@ -1,4 +1,5 @@
 #include "ui/training/training_dialog.h"
+#include "ui/widgets/dialog_window.h"
 
 #include "ui/board/board.h"
 
@@ -75,6 +76,7 @@ TrainingDialog::TrainingDialog(QVector<engine::EngineProfile> engines, std::opti
     : QDialog(parent), profilePath_(profilePath.isEmpty() ?
           QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/training/profile.json")
           : std::move(profilePath)), engines_(std::move(engines)), currentMove_(std::move(currentMove)) {
+    enableDialogMaximizing(*this);
     setObjectName("trainingStudio");
     setWindowTitle(tr("Training studio"));
     resize(960, 680);

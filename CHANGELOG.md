@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.7] - 2026-12-21
+
+- Rechte Analyseleiste in speicherbare Register für Stellung, Partie und Engines aufgeteilt; lange Engine-Metriken umbrechen ohne horizontales Scrollen.
+- Engine-Menü in Spielen/Turniere, Analyse, Engine-Verwaltung und Eröffnung/Endspiel geordnet. Alle Aktionen haben eindeutige Tastenkürzel. „Ziehe jetzt“ fordert den aktuellen legalen Bestzug der Engine an und lässt sie bei ihren nächsten Zügen sofort antworten. Die Einstellung gilt für die Farbe der Engine in der laufenden Partie und lässt sich erneut ausschalten.
+- UCI-Zeitkontrolle meldet die echten Restzeiten und Inkremente; Schwierigkeitsbegrenzungen verfälschen nicht länger die Engine-Uhr. Flagfall beendet die Partie oder lässt sie nach Wahl ohne Uhr weiterlaufen.
+- Abgeschlossene Partien werden in „Eigene Partien“ gespeichert; geteilte PGNs können aus dem Dialog direkt als neue Partie geöffnet werden.
+- Große Funktionsdialoge wie Trainingsstudio, Eröffnungsberater, Endspielberater und Engine-Labor lassen sich über die native Fensterschaltfläche maximieren und über den Größenänderungsgriff anpassen.
+
 ## [0.9.6] - 2026-12-20
 
 - Polyglot-Buchverwaltung, lokaler Eröffnungsberater mit optionaler Lichess-Abfrage und erweiterte Syzygy-Fortsetzungen.

@@ -1,4 +1,5 @@
 #include "ui/tablebase/endgame_dialog.h"
+#include "ui/widgets/dialog_window.h"
 
 #include "core/notation/san.h"
 
@@ -40,6 +41,7 @@ QString problem(tablebase::ProbeStatus status) {
 } // namespace
 
 EndgameDialog::EndgameDialog(QWidget* parent) : QDialog(parent) {
+    enableDialogMaximizing(*this);
     setObjectName("endgameExplorer");
     setWindowTitle(tr("Endgame explorer"));
     resize(680, 480);

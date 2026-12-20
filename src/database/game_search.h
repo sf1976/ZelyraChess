@@ -47,6 +47,11 @@ struct GameSearchReport {
     std::optional<DatabaseError> error;
 };
 
+struct GamePgnReport {
+    std::string pgn;
+    std::optional<DatabaseError> error;
+};
+
 struct SavedGameFilter {
     std::int64_t id = 0;
     std::string name;

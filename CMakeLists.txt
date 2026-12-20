@@ -521,6 +521,8 @@ if(BUILD_TESTING)
     set_tests_properties(board_tests PROPERTIES
       ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ZELYRACHESS_FAKE_UCI_ENGINE=$<TARGET_FILE:fake_uci_engine>;XDG_DATA_HOME=${CMAKE_CURRENT_BINARY_DIR}/board-test-data;XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/board-test-config"
       TIMEOUT 120)
+    # Both GUI suites acquire the per-user engine laboratory runtime lock.
+    set_tests_properties(board_tests engine_lab_tests PROPERTIES RESOURCE_LOCK zelyrachess_engine_lab)
     add_test(NAME install_smoke COMMAND ${CMAKE_COMMAND}
       -DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}
       -DINSTALL_BINDIR=${CMAKE_INSTALL_BINDIR}

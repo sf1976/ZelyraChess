@@ -6,13 +6,13 @@ Quellcode, veröffentlichte Versionen und Installationshinweise findest du im [G
 
 ## Herunterladen und installieren
 
-**ZelyraChess 1.3.5** ergänzt Spielsignale, den fortsetzbaren PGN-Import und die Suche nach Stellungen, Material und Zugfolgen. Der Syzygy-Installer lädt den Fünf-Figuren-Satz von zelyra.eu. [Release 1.3.5](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.5) · [Datenbibliothek](https://zelyra.eu/downloads/zelyrachess-library/index.html)
+**ZelyraChess 1.3.6** behebt PGN-Importe mit ausgeschriebenen Startfeldern und lädt große Lichess-Archive fortsetzbar. Spielsignale stehen unter **Datei → Einstellungen…**. Das Trainingsstudio enthält 500 zusätzliche Offline-Aufgaben. [Release 1.3.6](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.6) · [Datenbibliothek](https://zelyra.eu/downloads/zelyrachess-library/index.html)
 
 ### Linux-Pakete (x86-64)
 
-- **DEB für Debian 13.** Installiere die heruntergeladene Datei aus ihrem Ordner mit `sudo apt install ./zelyrachess_1.3.5_amd64.deb`. [DEB herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.5/zelyrachess_1.3.5_amd64.deb)
-- **AppImage.** Mache die Datei ausführbar und starte sie direkt. Der Build setzt eine zu Debian 13 kompatible glibc voraus. [AppImage herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.5/ZelyraChess-1.3.5-x86_64.AppImage)
-- [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.5/SHA256SUMS-v1.3.5.txt)
+- **DEB für Debian 13.** Installiere die heruntergeladene Datei aus ihrem Ordner mit `sudo apt install ./zelyrachess_1.3.6_amd64.deb`. [DEB herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.6/zelyrachess_1.3.6_amd64.deb)
+- **AppImage.** Mache die Datei ausführbar und starte sie direkt. Der Build setzt eine zu Debian 13 kompatible glibc voraus. [AppImage herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.6/ZelyraChess-1.3.6-x86_64.AppImage)
+- [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.6/SHA256SUMS-v1.3.6.txt)
 
 Unter **Datenbank → Lokale Datenbibliothek…** lassen sich lokale Bücher, Tablebases und Partiensammlungen öffnen. [Bedienung der lokalen Bibliothek](docs/local-data-library.md)
 

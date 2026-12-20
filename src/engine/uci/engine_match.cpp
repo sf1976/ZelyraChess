@@ -26,6 +26,10 @@ bool EngineMatch::ready() const {
     return white_.state() == UciProcess::State::Ready && black_.state() == UciProcess::State::Ready;
 }
 
+bool EngineMatch::canSearch() const {
+    return ready() && !active_ && !white_.isSearching() && !black_.isSearching();
+}
+
 bool EngineMatch::start(const QString& whiteProgram, const QStringList& whiteArguments,
                         const QString& blackProgram, const QStringList& blackArguments) {
     if (whiteProgram.isEmpty() || blackProgram.isEmpty())
@@ -58,9 +62,8 @@ UciProcess& EngineMatch::process(char side) { return side == 'w' ? white_ : blac
 
 bool EngineMatch::search(char side, const chess::Position& position, const QStringList& moves,
                          const SearchLimits& limits) {
-    if (!ready() || active_ || (side != 'w' && side != 'b') ||
-        position.sideToMove() != side || limits.depth < 1 ||
-        white_.isSearching() || black_.isSearching()) return false;
+    if (!canSearch() || (side != 'w' && side != 'b') ||
+        position.sideToMove() != side || limits.depth < 1) return false;
 
     auto& engine = process(side);
     const QString chess960Option = QStringLiteral("UCI_Chess960");
@@ -93,6 +96,7 @@ bool EngineMatch::search(char side, const chess::Position& position, const QStri
 void EngineMatch::handleSearchFinished(char side, quint64 generation, const QString& move) {
     if (!active_ || side != searchedSide_ || generation != searchGeneration_ || !searchedPosition_) {
         emit output(QStringLiteral("Discarded a stale engine match result."));
+        if (canSearch()) emit searchDrained();
         return;
     }
     const auto checked = notation::parseUci(*searchedPosition_, move.toStdString());

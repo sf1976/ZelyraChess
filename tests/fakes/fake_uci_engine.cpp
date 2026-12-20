@@ -129,7 +129,7 @@ int main(int argc,char** argv) {
         } else if(line=="go infinite") {
             std::cout<<"info depth 3 score cp 15 nodes 30 nps 900 pv e2e4 e7e5\n"<<std::flush;
         } else if(line=="stop") {
-            std::cout<<"bestmove e2e4 ponder e7e5\n"<<std::flush;
+            if(mode!="delay-clock") std::cout<<"bestmove e2e4 ponder e7e5\n"<<std::flush;
         } else if(line=="quit" && mode!="ignore-quit") return 0;
     }
     return 0;

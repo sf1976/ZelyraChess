@@ -360,6 +360,55 @@ private slots:
         window.gameTabs()->setCurrentIndex(0);
         QCOMPARE(whiteClock->text().right(4), QStringLiteral("2:50"));
     }
+    void manualPauseSurvivesTabSwitchAndTakeback() {
+        using namespace std::chrono_literals;
+        auto now = 0ms;
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("paused-tabs.ini"), QSettings::IniFormat);
+        settings.setValue("game/time_control_preset_v1", 1);
+        GameWindow window(&settings, {}, nullptr, [&now] { return now; });
+        auto* pause = window.findChild<QAction*>("actionPauseGame");
+        auto* white = window.findChild<QLabel*>("whiteClock");
+        auto* black = window.findChild<QLabel*>("blackClock");
+        QVERIFY(pause && white && black);
+        now = 5s;
+        QVERIFY(window.board()->playMove({12, 28}));
+        now = 9s;
+        pause->trigger();
+        QCOMPARE(pause->text(), QStringLiteral("Resume game"));
+        QCOMPARE(black->text(), QStringLiteral("Black: 02:56"));
+        window.findChild<QAction*>("actionNewGameTab")->trigger();
+        QCOMPARE(pause->text(), QStringLiteral("Pause game"));
+        now = 100s;
+        window.gameTabs()->setCurrentIndex(0);
+        QCOMPARE(pause->text(), QStringLiteral("Resume game"));
+        QCOMPARE(black->text(), QStringLiteral("Black: 02:56"));
+        QVERIFY(!window.board()->isEnabled());
+        QVERIFY(!window.board()->playMove({52, 36}));
+        window.findChild<QAction*>("actionUndo")->trigger();
+        QCOMPARE(white->text(), QStringLiteral("White: 03:00"));
+        window.findChild<QAction*>("actionRedo")->trigger();
+        QCOMPARE(white->text(), QStringLiteral("White: 02:57"));
+        QCOMPARE(black->text(), QStringLiteral("Black: 03:00"));
+        QVERIFY(!window.board()->isEnabled());
+        pause->trigger();
+        now = 106s;
+        QVERIFY(window.board()->playMove({52, 36}));
+        QCOMPARE(black->text(), QStringLiteral("Black: 02:56"));
+        window.findChild<QAction*>("actionUndo")->trigger();
+        now = 115s;
+        QVERIFY(window.board()->playMove({52, 36}));
+        QCOMPARE(black->text(), QStringLiteral("Black: 02:53"));
+    }
+    void untimedGameCanPauseAndResume() {
+        GameWindow window(nullptr, {});
+        auto* pause = window.findChild<QAction*>("actionPauseGame"); QVERIFY(pause);
+        QVERIFY(window.findChild<QLabel*>("whiteClock")->isHidden());
+        pause->trigger();
+        QVERIFY(!window.board()->playMove({12, 28}));
+        pause->trigger();
+        QVERIFY(window.board()->playMove({12, 28}));
+    }
     void fenClipboardAndPositionEditor() {
         QTemporaryDir directory; QVERIFY(directory.isValid());
         QSettings settings(directory.filePath("fen.ini"), QSettings::IniFormat);
@@ -1815,6 +1864,60 @@ private slots:
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
         expiryAnswer.stop();
     }
+    void pausesWithEngineSearchInFlight_data() {
+        QTest::addColumn<bool>("match");
+        QTest::newRow("human-engine") << false;
+        QTest::newRow("engine-match") << true;
+    }
+    void pausesWithEngineSearchInFlight() {
+        using namespace std::chrono_literals;
+        QFETCH(bool, match);
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        auto now = 0ms;
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("paused-engine.ini"), QSettings::IniFormat);
+        settings.setValue("game/time_control_preset_v1", 1);
+        const QStringList arguments{QStringLiteral("delay-clock")};
+        zelyrachess::engine::saveProfiles(settings, {{QStringLiteral("Pause fixture"), program, arguments, false}});
+        GameWindow window(&settings, {}, nullptr, [&now] { return now; });
+        window.show();
+        if (match) QVERIFY(window.startEngineMatchProgram(program, program, arguments, arguments));
+        else {
+            QVERIFY(window.startEngineProgram(program, arguments));
+            QTRY_VERIFY(window.findChild<QLabel*>("engineStatus")->text().contains("Ready"));
+            startNewGameAsBlackSoon();
+            window.findChild<QAction*>("actionPlayAgainstEngine")->trigger();
+        }
+        auto* output = window.findChild<QPlainTextEdit*>("engineOutput");
+        auto* pause = window.findChild<QAction*>("actionPauseGame");
+        auto* white = window.findChild<QLabel*>("whiteClock");
+        QVERIFY(output && pause && white);
+        QTRY_VERIFY(output->toPlainText().contains("clock search started"));
+        now = 7s;
+        pause->trigger();
+        QCOMPARE(pause->text(), QStringLiteral("Resume game"));
+        QCOMPARE(white->text(), QStringLiteral("White: 02:53"));
+        now = 240s;
+        if (!match) {
+            QTest::qWait(500);
+            QCOMPARE(window.board()->game().currentIndex(), std::size_t(0));
+            QCOMPARE(white->text(), QStringLiteral("White: 02:53"));
+        }
+        pause->trigger();
+        QTRY_VERIFY(output->toPlainText().count("clock search started") >= 2);
+        QCOMPARE(window.board()->game().currentIndex(), std::size_t(0));
+        QTRY_COMPARE(window.board()->game().currentIndex(), std::size_t(1));
+        QCOMPARE(white->text(), QStringLiteral("White: 02:55"));
+        QTimer answer;
+        QObject::connect(&answer, &QTimer::timeout, &answer, [] {
+            if (auto* dialog = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                if (auto* yes = dialog->button(QMessageBox::Yes)) yes->click();
+        });
+        answer.start(10);
+        window.close();
+        QTRY_VERIFY(!window.isVisible());
+    }
     void illegalEngineMoveRestoresLocalInput() {
         const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
         if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
@@ -1892,7 +1995,9 @@ private slots:
         QTimer expiryAnswer;
         answerClockExpirySoon(expiryAnswer, QStringLiteral("End game"));
         now=180000ms;
-        QTRY_VERIFY_WITH_TIMEOUT(window.statusBar()->currentMessage().contains("loses on time"),1000);
+        QVERIFY(!window.board()->playMove({12, 28}));
+        QVERIFY(window.board()->sanHistory().empty());
+        QVERIFY(window.statusBar()->currentMessage().contains("loses on time"));
         QVERIFY(!window.board()->isEnabled());
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
         expiryAnswer.stop();
@@ -2061,6 +2166,15 @@ private slots:
         QVERIFY2(output->toPlainText().contains(
             "go wtime 300000 btime 300000 winc 3000 binc 3000 depth 7"), qPrintable(output->toPlainText()));
         QTRY_COMPARE_WITH_TIMEOUT(window.board()->sanHistory().size(), std::size_t(1), 3000);
+        QTimer::singleShot(0, [] {
+            auto* dialog = qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+            auto* combo = dialog->findChild<QComboBox*>(); QVERIFY(combo);
+            QCOMPARE(combo->itemText(6), QStringLiteral("Rapid — 15 min + 10 sec Fischer"));
+            combo->setCurrentIndex(6);
+            dialog->accept();
+        });
+        window.findChild<QAction*>("actionTimeControl")->trigger();
+        QCOMPARE(settings.value("game/time_control_preset_v1").toInt(), 6);
         now = 10000ms;
         QVERIFY(window.board()->playMove({52, 36})); // Black spends ten seconds on ...e5.
         QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains(
@@ -2655,6 +2769,11 @@ private slots:
             QCOMPARE(window.findChild<QMenu*>("engineOpeningMenu")->title(), QString::fromUtf8("Eröffnung und Endspiel"));
             QCOMPARE(window.findChild<QAction*>("actionManageEngines")->text(), QString::fromUtf8("Engines verwalten…"));
             QCOMPARE(window.findChild<QAction*>("actionMoveEngineNow")->text(), QString::fromUtf8("Ziehe jetzt"));
+            auto* pauseGame = window.findChild<QAction*>("actionPauseGame"); QVERIFY(pauseGame);
+            QCOMPARE(pauseGame->text(), QStringLiteral("Partie unterbrechen"));
+            pauseGame->trigger();
+            QCOMPARE(pauseGame->text(), QStringLiteral("Partie fortsetzen"));
+            pauseGame->trigger();
             QCOMPARE(QObject::tr("Primary engine"), QString::fromUtf8("Haupt-Engine"));
             QCOMPARE(QObject::tr("Continue without clock"), QString::fromUtf8("Ohne Zeit fortsetzen"));
             QCOMPARE(QObject::tr("End game"), QString::fromUtf8("Partie beenden"));

@@ -313,9 +313,9 @@ public:
             if (candidate->property("zelyraRecoveryLoading").toBool()) return;
             if (!candidate->confirmDiscard()) return;
             clearRecoveryFor(candidate);
-            tabClocks_.erase(candidate);
             auto* removed = tabs_->widget(index);
             tabs_->removeTab(index);
+            tabClocks_.erase(candidate);
             removed->deleteLater();
         });
         recoveryStatus_ = new zelyrachess::ui::RecoveryStatus(this);
@@ -350,13 +350,16 @@ public:
                 if (!nodeData.isValid()) nodeData = current.siblingAtColumn(0).data(Qt::UserRole);
             }
             const auto nodeId = nodeData.toULongLong();
-            QTimer::singleShot(0, this, [this, nodeId] {
-                if (!rebuildingMoves_ && board_) (void)board_->selectGameNode(static_cast<std::size_t>(nodeId));
+            const QPointer<Board> target(board_);
+            const auto generation = board_->sessionGeneration();
+            QTimer::singleShot(0, this, [this, nodeId, target, generation] {
+                if (!rebuildingMoves_ && target && target == board_ && target->sessionGeneration() == generation &&
+                    canNavigateGame()) (void)target->selectGameNode(static_cast<std::size_t>(nodeId));
             });
         });
         moves_->setReorderHandler([this] { applyVariationOrder(); });
         moves_->setNavigationHandler([this](int direction) {
-            if (!board_ || mode_ == Mode::EngineMatch || (mode_ == Mode::Engine && engine_.isSearching())) return;
+            if (!canNavigateGame()) return;
             const auto node = board_->game().currentNodeId();
             if (direction < 0) {
                 if (const auto parent = board_->game().parentOf(node)) (void)board_->selectGameNode(*parent);
@@ -398,7 +401,7 @@ public:
         tablebaseStatus_->setMinimumWidth(0);
         evaluationGraph_ = new zelyrachess::ui::EvaluationGraph(enginePanel);
         evaluationGraph_->setNodeSelectionHandler([this](std::size_t nodeId) {
-            if (board_) (void)board_->selectGameNode(nodeId);
+            if (canNavigateGame()) (void)board_->selectGameNode(nodeId);
         });
         analysisTree_ = new QTreeWidget(enginePanel);
         analysisTree_->setObjectName("multiEngineAnalysis");
@@ -881,10 +884,7 @@ public:
             updateActions();
             if(state==zelyrachess::engine::UciProcess::State::Failed) engineOutput_->appendPlainText(engine_.errorString());
             if(state==zelyrachess::engine::UciProcess::State::Failed && mode_==Mode::Engine) {
-                clearPendingPremove();
-                mode_=Mode::Local;
-                board_->setEnabled(true);
-                updateModeLabel();
+                abortEngineGame();
                 QMessageBox::warning(this,tr("Engine unavailable"),tr("The engine stopped responding. The game has been switched to local play."));
             }
             if(state==zelyrachess::engine::UciProcess::State::Ready && !engineConfigurationInitialized_) applySavedEngineOptions();
@@ -998,7 +998,7 @@ public:
             stopEngine_->setEnabled(false); stopEngineAction_->setEnabled(false);
             updatePonderAvailability();
             updateActions();
-            if (!clockResult_.isEmpty()) { clearPendingPremove(); return; }
+            if (gamePaused_ || !clockResult_.isEmpty()) { clearPendingPremove(); return; }
             if(generation!=activeAnalysisGeneration_) {
                 if (mode_ == Mode::Engine) QTimer::singleShot(0, this, [this] { startEngineTurn(); });
                 return;
@@ -1033,13 +1033,7 @@ public:
                     expireClock(*flagged);
                     return;
                 }
-                if (!board_->playMove(*checkedMove)) {
-                    clearPendingPremove();
-                    engineOutput_->appendPlainText(tr("The engine move could not be applied to the current game."));
-                    mode_ = Mode::Local;
-                    board_->setEnabled(true);
-                    updateModeLabel();
-                } else {
+                if (board_->playMove(*checkedMove)) {
                     const auto requestedPremove = pendingPremove_;
                     clearPendingPremove();
                     if (requestedPremove) {
@@ -1058,20 +1052,20 @@ public:
         });
         QObject::connect(&engineMatch_, &zelyrachess::engine::EngineMatch::moveReady, this,
                          [this](char side, const QString& move) {
-            if (mode_ != Mode::EngineMatch || !clockResult_.isEmpty() ||
+            if (mode_ != Mode::EngineMatch || gamePaused_ || !clockResult_.isEmpty() ||
                 side != board_->game().position().sideToMove()) return;
             if (const auto flagged = clock_.flaggedSide(clockNow())) {
                 expireClock(*flagged);
                 return;
             }
             const auto checked = zelyrachess::notation::parseUci(board_->game().position(), move.toStdString());
-            if (!checked || !board_->playMove(*checked)) {
+            if (!checked) {
                 engineMatch_.stop();
                 mode_ = Mode::Local;
                 board_->setEnabled(true);
                 statusBar()->showMessage(tr("Engine match stopped because the returned move could not be applied."), 8000);
                 updateModeLabel(); updateActions();
-            }
+            } else (void)board_->playMove(*checked);
         });
         QObject::connect(&engineMatch_, &zelyrachess::engine::EngineMatch::failed, this, [this](const QString& error) {
             engineOutput_->appendPlainText(error);
@@ -1080,14 +1074,15 @@ public:
             if (mode_ == Mode::EngineMatch || wasStarting) {
                 const bool matchWasRunning = mode_ == Mode::EngineMatch;
                 engineMatch_.shutdown();
-                if (matchWasRunning && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing &&
+                if (matchWasRunning && !gamePaused_ && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing &&
                     clockResult_.isEmpty() && clock_.control().enabled() && !clock_.snapshot().running &&
                     !clock_.snapshot().flagged) {
                     clock_.resume(clockNow());
                     clockTimer_.start();
                 }
                 mode_ = Mode::Local;
-                board_->setEnabled(true);
+                board_->setEnabled(!gamePaused_ && clockResult_.isEmpty() &&
+                    board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
                 updateModeLabel(); updateActions();
             }
             QMessageBox::warning(this, tr("Engine match stopped"), error);
@@ -1098,6 +1093,8 @@ public:
             if (pendingEngineMatchStart_ && !closeApproved_) startPendingEngineMatchProcesses();
             else if (closeApproved_) QTimer::singleShot(0, this, [this] { close(); });
         });
+        QObject::connect(&engineMatch_, &zelyrachess::engine::EngineMatch::searchDrained, this,
+                         [this] { QTimer::singleShot(0, this, [this] { startEngineMatchTurn(); }); });
         engineMatchTurnTimer_.setSingleShot(true);
         QObject::connect(&engineMatchTurnTimer_, &QTimer::timeout, this, [this] { startEngineMatchTurn(); });
 
@@ -1148,10 +1145,14 @@ public:
         QObject::connect(pasteFen_, &QAction::triggered, this, [this] { loadFen(QApplication::clipboard()->text()); });
         undo_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_ArrowBack), QObject::tr("Undo"));
         undo_->setObjectName("actionUndo"); undo_->setShortcut(QKeySequence::Undo);
-        QObject::connect(undo_, &QAction::triggered, this, [this] { clearPendingPremove(); if (board_) board_->undo(); });
+        QObject::connect(undo_, &QAction::triggered, this, [this] {
+            if (canNavigateGame()) { clearPendingPremove(); board_->undo(); }
+        });
         redo_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_ArrowForward), QObject::tr("Redo"));
         redo_->setObjectName("actionRedo"); redo_->setShortcut(QKeySequence::Redo);
-        QObject::connect(redo_, &QAction::triggered, this, [this] { clearPendingPremove(); if (board_) board_->redo(); });
+        QObject::connect(redo_, &QAction::triggered, this, [this] {
+            if (canNavigateGame()) { clearPendingPremove(); board_->redo(); }
+        });
         claimDraw_ = gameMenu_->addAction(QObject::tr("Claim draw"));
         claimDraw_->setObjectName("actionClaimDraw");
         QObject::connect(claimDraw_, &QAction::triggered, this, [this] { if (board_) board_->claimDraw(); });
@@ -1161,6 +1162,8 @@ public:
         resign_->setObjectName("actionResign");
         timeControlAction_ = gameMenu_->addAction(QObject::tr("Time control…"), this, [this] { chooseTimeControl(); });
         timeControlAction_->setObjectName("actionTimeControl");
+        pauseGameAction_ = gameMenu_->addAction(QWidget::tr("Pause game"), this, [this] { toggleGamePause(); });
+        pauseGameAction_->setObjectName("actionPauseGame");
         retryRecovery_ = gameMenu_->addAction(QObject::tr("Retry recovery"));
         retryRecovery_->setObjectName("actionRetryRecovery");
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
@@ -1335,8 +1338,8 @@ public:
         statusBar()->addPermanentWidget(openingLabel_, 1);
         updateModeLabel();
         updateOpeningLabel();
-        whiteClockLabel_ = new QLabel(this); whiteClockLabel_->setObjectName("whiteClock"); whiteClockLabel_->setAccessibleName(QObject::tr("White clock"));
-        blackClockLabel_ = new QLabel(this); blackClockLabel_->setObjectName("blackClock"); blackClockLabel_->setAccessibleName(QObject::tr("Black clock"));
+        whiteClockLabel_ = new QLabel(this); whiteClockLabel_->setObjectName("whiteClock"); whiteClockLabel_->setAccessibleName(QWidget::tr("White clock"));
+        blackClockLabel_ = new QLabel(this); blackClockLabel_->setObjectName("blackClock"); blackClockLabel_->setAccessibleName(QWidget::tr("Black clock"));
         for (auto* clockLabel : {whiteClockLabel_, blackClockLabel_}) {
             clockLabel->setAlignment(Qt::AlignCenter);
             clockLabel->setMinimumWidth(118);
@@ -1425,13 +1428,13 @@ public:
         if (wasStarting) engineMatch_.shutdown();
         else engineMatch_.stop();
         if (mode_ == Mode::EngineMatch) mode_ = Mode::Local;
-        if (board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing &&
+        if (!gamePaused_ && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing &&
             clockResult_.isEmpty() && clock_.control().enabled() && !clock_.snapshot().running &&
             !clock_.snapshot().flagged) {
             clock_.resume(clockNow());
             clockTimer_.start();
         }
-        board_->setEnabled(board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty());
+        board_->setEnabled(!gamePaused_ && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty());
         updateModeLabel(); updateActions();
     }
 
@@ -1788,6 +1791,7 @@ public:
         offerDraw_->setText(QObject::tr("Offer draw"));
         resign_->setText(QObject::tr("Resign"));
         timeControlAction_->setText(QObject::tr("Time control…"));
+        pauseGameAction_->setText(gamePaused_ ? QWidget::tr("Resume game") : QWidget::tr("Pause game"));
         retryRecovery_->setText(QObject::tr("Retry recovery"));
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
         viewMenu_->setTitle(QObject::tr("View"));
@@ -1882,6 +1886,10 @@ public:
             tabs_->setTabText(i, QWidget::tr("Game %1").arg(
                 static_cast<Board*>(tabs_->widget(i))->property("zelyraRecoveryId").toULongLong()));
         updateMoves();
+        updateModeLabel();
+        whiteClockLabel_->setAccessibleName(QWidget::tr("White clock"));
+        blackClockLabel_->setAccessibleName(QWidget::tr("Black clock"));
+        updateClockDisplay();
         board_->refresh();
     }
 
@@ -2002,7 +2010,7 @@ private:
         std::optional<zelyrachess::analysis::WdlScore> wdl;
     };
     bool requestDualViewMove(char side, zelyrachess::chess::Move move) {
-        if (!dualViewActive_ || mode_ != Mode::Local || !board_ ||
+        if (!dualViewActive_ || mode_ != Mode::Local || !board_ || gamePaused_ ||
             board_->game().position().sideToMove() != side ||
             board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing)
             return false;
@@ -2015,7 +2023,7 @@ private:
         board_->setFlipped(false);
         dualViewBoard_->setFlipped(true);
         const char side = board_->game().position().sideToMove();
-        const bool ongoing = board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing;
+        const bool ongoing = !gamePaused_ && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing;
         board_->setHumanInputAllowed(ongoing && clockResult_.isEmpty() && side == 'w');
         dualViewBoard_->setHumanInputAllowed(ongoing && clockResult_.isEmpty() && side == 'b');
         whiteViewStatus_->setText(side == 'w' ? tr("Your move") : tr("Waiting for White"));
@@ -2369,7 +2377,6 @@ private:
         }
         if (!board_->confirmDiscard()) return;
         board_->loadPosition(*position);
-        resetClock(position->sideToMove());
     }
     void startChess960Game() {
         bool accepted = false;
@@ -2383,7 +2390,6 @@ private:
         engineMatch_.stop();
         (void)engine_.stopSearch();
         board_->loadPosition(*initial);
-        resetClock('w');
         updateModeLabel();
     }
     bool confirmAllTabs() {
@@ -2394,10 +2400,21 @@ private:
         return true;
     }
     void installBoardHandler(Board* target) {
-        target->setGameChangedHandler([this, target] {
+        target->setMoveGuard([this, target] {
+            if (target != board_ || gamePaused_ || !clockResult_.isEmpty()) return false;
+            movePlayedAt_ = clockNow();
+            if (const auto flagged = clock_.flaggedSide(movePlayedAt_)) {
+                expireClock(*flagged);
+                return false;
+            }
+            return !clock_.control().enabled() || clock_.snapshot().running;
+        });
+        target->setGameChangedHandler([this, target](bool movePlayed) {
             syncRecovery(target);
             if (target != board_) return;
             if (target->sessionGeneration() != graphSessionGeneration_) {
+                resetClock(target->game().position().sideToMove());
+                updateModeLabel();
                 clearPendingPremove();
                 analysisManager_.stop();
                 activeAnalysisRequest_ = 0;
@@ -2407,7 +2424,10 @@ private:
                 engineAnalyzedPosition_.reset();
                 resetEvaluationGraphForBoard(target);
                 analysisTree_->clear();
-            } else saveCompletedGame(target);
+            } else {
+                syncClockToGame(movePlayed);
+                saveCompletedGame(target);
+            }
             syncDualViewFromActiveBoard();
             if (activeAnalysisRequest_ && activeAnalysisPositionFen_ != QString::fromStdString(board_->game().position().toFen())) {
                 stopMultiEngineAnalysis();
@@ -2415,7 +2435,7 @@ private:
                 activeAnalysisPosition_.reset();
                 activeAnalysisPositionFen_.clear();
             }
-            syncClockToGame(); updateMoves(); updateActions(); updateOpeningLabel();
+            updateMoves(); updateActions(); updateOpeningLabel();
             probeCurrentPosition();
             if (engine_.isPondering() && engineAnalyzedPosition_ &&
                 engineAnalyzedPosition_->toFen() == board_->game().position().toFen()) {
@@ -2427,25 +2447,26 @@ private:
             }
             if (mode_ == Mode::Engine) {
                 const bool engineTurn = board_->game().position().sideToMove() != humanSide_;
-                const bool ongoing = board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing;
+                const bool ongoing = !gamePaused_ && clockResult_.isEmpty() &&
+                    board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing;
                 if (!ongoing) clearPendingPremove();
                 board_->setPremoveInputEnabled(engineTurn && ongoing, humanSide_);
                 board_->setEnabled(ongoing);
-                if (engineTurn && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing)
+                if (engineTurn && ongoing)
                     QTimer::singleShot(0, this, [this] { startEngineTurn(); });
             } else if (mode_ == Mode::EngineMatch) {
                 clearPendingPremove();
                 board_->setEnabled(false);
-                if (board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty())
+                if (!gamePaused_ && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty())
                     scheduleEngineMatchTurn();
                 else { engineMatchTurnTimer_.stop(); engineMatch_.stop(); }
             } else {
                 clearPendingPremove();
-                board_->setEnabled(board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty());
+                board_->setEnabled(!gamePaused_ && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty());
             }
         });
         target->setPremoveIntentHandler([this, target](std::optional<zelyrachess::game::PremoveIntent> intent) {
-            if (target != board_ || mode_ != Mode::Engine ||
+            if (target != board_ || mode_ != Mode::Engine || gamePaused_ ||
                 board_->game().position().sideToMove() == humanSide_ ||
                 board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing) {
                 clearPendingPremove();
@@ -2701,9 +2722,9 @@ private:
         return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch());
     }
     QStringList timeControlChoices() const {
-        return {tr("No clock"), tr("Bullet — 3 min + 2 sec Fischer"), tr("Blitz — 5 min + 3 sec Fischer"),
-                tr("Rapid — 10 min Fischer"), tr("Classical — 90 min / 40 moves, then 30 min"),
-                tr("Bronstein — 5 min + 2 sec delay")};
+        return {QWidget::tr("No clock"), QWidget::tr("Blitz — 3 min + 2 sec Fischer"), QWidget::tr("Blitz — 5 min + 3 sec Fischer"),
+                QWidget::tr("Blitz — 10 min"), QWidget::tr("Tournament — 90 min + 30 min every 40 moves"),
+                QWidget::tr("Bronstein — 5 min + 2 sec delay"), QWidget::tr("Rapid — 15 min + 10 sec Fischer")};
     }
     QVector<zelyrachess::engine::EngineProfile> availableEngineProfiles() const {
         using zelyrachess::engine::EngineProfile;
@@ -2862,41 +2883,81 @@ private:
     }
     void applyTimeControlPreset(int index) {
         using namespace std::chrono_literals;
-        selectedTimeControlPreset_ = std::clamp(index, 0, 5);
+        selectedTimeControlPreset_ = std::clamp(index, 0, 6);
         switch (selectedTimeControlPreset_) {
         case 1: selectedTimeControl_ = {zelyrachess::game::ClockRule::Fischer, 3min, 2s}; break;
         case 2: selectedTimeControl_ = {zelyrachess::game::ClockRule::Fischer, 5min, 3s}; break;
         case 3: selectedTimeControl_ = {zelyrachess::game::ClockRule::Fischer, 10min}; break;
         case 4: selectedTimeControl_ = {zelyrachess::game::ClockRule::Classical, 90min, 0ms, 0ms, 40, 30min}; break;
         case 5: selectedTimeControl_ = {zelyrachess::game::ClockRule::Bronstein, 5min, 0ms, 2s}; break;
+        case 6: selectedTimeControl_ = {zelyrachess::game::ClockRule::Fischer, 15min, 10s}; break;
         default: selectedTimeControl_ = {}; break;
         }
     }
     void chooseTimeControl() {
         const auto choices = timeControlChoices();
         bool accepted = false;
-        const auto choice = QInputDialog::getItem(this, tr("Time control"), tr("Choose a time control for the next game:"), choices, 0, false, &accepted);
+        const auto choice = QInputDialog::getItem(this, QWidget::tr("Time control"), QWidget::tr("Choose a time control for the next game:"),
+            choices, selectedTimeControlPreset_, false, &accepted);
         if (!accepted) return;
         const auto index = choices.indexOf(choice);
         applyTimeControlPreset(index);
         if (settings_) settings_->setValue("game/time_control_preset_v1", index);
         if (selectedTimeControl_.enabled())
-            statusBar()->showMessage(tr("Time control selected for the next game."), 5000);
-        else statusBar()->showMessage(tr("Clock disabled for the next game."), 5000);
+            statusBar()->showMessage(QWidget::tr("Time control selected for the next game."), 5000);
+        else statusBar()->showMessage(QWidget::tr("Clock disabled for the next game."), 5000);
     }
     void resetClock(char firstSide) {
+        gamePaused_ = false;
         clock_ = zelyrachess::game::GameClock(selectedTimeControl_);
-        clock_.reset(firstSide, clockNow());
+        const auto now = clockNow();
+        clock_.reset(firstSide, now);
+        if (board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing) clock_.stop(now);
         clockNodeId_ = board_->game().currentNodeId();
         clockHistory_.clear();
         clockHistory_.emplace(clockNodeId_, clock_.snapshot());
         clockResult_.clear();
         clockPgnOutcome_.reset();
         clockPgnOutcomeNodeId_.reset();
-        clockTimer_.stop();
-        if (selectedTimeControl_.enabled()) clockTimer_.start();
+        updateClockTimer();
         updateClockDisplay();
-        rememberClockForTab(board_, false);
+    }
+    void updateClockTimer() {
+        if (!clock_.snapshot().running) clockTimer_.stop();
+        else if (!clockTimer_.isActive()) clockTimer_.start();
+    }
+    void toggleGamePause() {
+        if (!clockResult_.isEmpty() || pendingEngineMatchStart_ || pendingNewGameSetup_ ||
+            board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing) return;
+        const auto now = clockNow();
+        if (const auto flagged = clock_.flaggedSide(now)) {
+            expireClock(*flagged);
+            return;
+        }
+        gamePaused_ = !gamePaused_;
+        if (gamePaused_) {
+            clearPendingPremove();
+            board_->setPremoveInputEnabled(false, humanSide_);
+            clock_.stop(now);
+            engineMatchTurnTimer_.stop();
+            if (mode_ == Mode::Engine) {
+                activeAnalysisGeneration_ = 0;
+                if (engine_.isSearching()) (void)engine_.stopSearch();
+            } else if (mode_ == Mode::EngineMatch) engineMatch_.stop();
+            statusBar()->showMessage(QWidget::tr("Game paused."));
+        } else {
+            statusBar()->showMessage(board_->statusText());
+            if (mode_ == Mode::EngineMatch) startEngineMatchTurn();
+            else if (mode_ == Mode::Engine && board_->game().position().sideToMove() != humanSide_) {
+                board_->setPremoveInputEnabled(true, humanSide_);
+                startEngineTurn();
+            } else clock_.resume(now);
+        }
+        board_->setEnabled(!gamePaused_ && mode_ != Mode::EngineMatch);
+        syncDualViewFromActiveBoard();
+        updateModeLabel();
+        updateClockTimer();
+        updateClockDisplay();
         updateActions();
     }
     struct TabClockState {
@@ -2908,11 +2969,12 @@ private:
         bool resumeOnActivation = false;
         std::optional<zelyrachess::game::Outcome> pgnOutcome;
         std::optional<std::size_t> pgnOutcomeNodeId;
+        bool paused = false;
     };
     void rememberClockForTab(Board* tab, bool resumeOnActivation) {
         if (!tab) return;
-        tabClocks_[tab] = {clock_.control(), clock_.snapshot(), clockHistory_, clockNodeId_, clockResult_, resumeOnActivation,
-                           clockPgnOutcome_, clockPgnOutcomeNodeId_};
+        tabClocks_[tab] = {clock_.control(), clock_.snapshot(), std::move(clockHistory_), clockNodeId_, clockResult_,
+                           resumeOnActivation, clockPgnOutcome_, clockPgnOutcomeNodeId_, gamePaused_};
     }
     void pauseClockForTabSwitch(Board* tab) {
         if (const auto flagged = clock_.flaggedSide(clockNow())) expireClock(*flagged);
@@ -2925,48 +2987,69 @@ private:
         const auto it = tabClocks_.find(tab);
         if (it == tabClocks_.end()) {
             resetClock(board_->game().position().sideToMove());
+            board_->setEnabled(board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
             return;
         }
         clock_ = zelyrachess::game::GameClock(it->second.control);
         clock_.restore(it->second.snapshot, clockNow());
-        if (it->second.resumeOnActivation && it->second.result.isEmpty()) clock_.resume(clockNow());
-        clockHistory_ = it->second.history;
+        gamePaused_ = it->second.paused;
+        if (!gamePaused_ && it->second.resumeOnActivation && it->second.result.isEmpty()) clock_.resume(clockNow());
+        clockHistory_ = std::move(it->second.history);
         clockNodeId_ = it->second.nodeId;
         clockResult_ = it->second.result;
         clockPgnOutcome_ = it->second.pgnOutcome;
         clockPgnOutcomeNodeId_ = it->second.pgnOutcomeNodeId;
-        if (clock_.snapshot().running) clockTimer_.start();
-        updateClockDisplay(); updateActions();
-        rememberClockForTab(tab, it->second.resumeOnActivation);
+        tabClocks_.erase(it);
+        board_->setEnabled(!gamePaused_ && clockResult_.isEmpty() &&
+            board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
+        updateClockTimer();
+        updateClockDisplay();
     }
-    void syncClockToGame() {
+    void syncClockToGame(bool movePlayed) {
         if (!clock_.control().enabled()) return;
         const auto nodeId = board_->game().currentNodeId();
         const auto now = clockNow();
-        if (nodeId == clockNodeId_) {
-            // Same position node: this may be an annotation-free view update.
-        } else if (const auto snapshot = clockHistory_.find(nodeId); snapshot != clockHistory_.end()) {
-            clock_.restore(snapshot->second, now);
-        } else if (board_->game().parentOf(nodeId) == clockNodeId_) {
+        const bool ongoing = board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing;
+        if (movePlayed) {
             const char mover = board_->game().position().sideToMove() == 'w' ? 'b' : 'w';
-            if (!clock_.completeMove(mover, now)) {
-                expireClock(mover);
-                return;
+            (void)clock_.completeMove(mover, movePlayedAt_);
+            if (clockHistory_.contains(nodeId)) {
+                // Replaying a move changes the times inherited by its descendants.
+                auto descendants = board_->game().childrenOf(nodeId);
+                while (!descendants.empty()) {
+                    const auto child = descendants.back();
+                    descendants.pop_back();
+                    clockHistory_.erase(child);
+                    const auto children = board_->game().childrenOf(child);
+                    descendants.insert(descendants.end(), children.begin(), children.end());
+                }
             }
             clockHistory_[nodeId] = clock_.snapshot();
-        } else {
-            // A recovered session has no historical elapsed-time data; start its clock afresh.
-            clock_.reset(board_->game().position().sideToMove(), now);
-            clockHistory_[nodeId] = clock_.snapshot();
-            statusBar()->showMessage(tr("Recovered game clock starts from the selected time control."), 7000);
+        } else if (nodeId != clockNodeId_) {
+            auto snapshot = clockHistory_.find(nodeId);
+            for (auto parent = board_->game().parentOf(nodeId); snapshot == clockHistory_.end() && parent;
+                 parent = board_->game().parentOf(*parent)) {
+                snapshot = clockHistory_.find(*parent);
+            }
+            const char side = board_->game().position().sideToMove();
+            if (snapshot == clockHistory_.end()) clock_.reset(side, now);
+            else {
+                auto state = snapshot->second;
+                if (snapshot->first != nodeId) {
+                    state.activeSide = side;
+                    state.delayLeft = clock_.control().delay;
+                }
+                state.running = ongoing && !gamePaused_;
+                clock_.restore(state, now);
+            }
+        } else if (ongoing && !gamePaused_ && !clock_.snapshot().running && mode_ != Mode::EngineMatch) {
+            // Undoing a draw claim can reopen the same node.
+            clock_.resume(now);
         }
         clockNodeId_ = nodeId;
-        if (board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing && clock_.snapshot().running) {
-            clock_.stop(now);
-            clockTimer_.stop();
-        }
+        if (gamePaused_ || !ongoing) clock_.stop(now);
+        updateClockTimer();
         updateClockDisplay();
-        rememberClockForTab(board_, clock_.snapshot().running);
     }
     static QString formatClock(std::chrono::milliseconds remaining) {
         const auto milliseconds = std::max<std::int64_t>(0, remaining.count());
@@ -2984,31 +3067,31 @@ private:
         clockTimer_.stop();
         const auto outcome = board_->game().status().outcome;
         clockResult_ = outcome == zelyrachess::game::Outcome::InsufficientMaterial || outcome == zelyrachess::game::Outcome::DeadPosition
-            ? tr("Draw on time: the opponent cannot mate")
-            : tr("%1 loses on time").arg(flaggedSide == 'w' ? tr("White") : tr("Black"));
+            ? QWidget::tr("Draw on time: the opponent cannot mate")
+            : QWidget::tr("%1 loses on time").arg(flaggedSide == 'w' ? QWidget::tr("White") : QWidget::tr("Black"));
         clockPgnOutcome_ = outcome == zelyrachess::game::Outcome::InsufficientMaterial || outcome == zelyrachess::game::Outcome::DeadPosition
             ? zelyrachess::game::Outcome::DrawAgreed
             : flaggedSide == 'w' ? zelyrachess::game::Outcome::WhiteResigned : zelyrachess::game::Outcome::BlackResigned;
         clockPgnOutcomeNodeId_ = board_->game().currentNodeId();
         const auto finalResult = clockResult_;
-        QMessageBox dialog(QMessageBox::Information, tr("Time expired"), finalResult,
+        QMessageBox dialog(QMessageBox::Information, QObject::tr("Time expired"), finalResult,
                            QMessageBox::NoButton, this);
-        auto* endGame = dialog.addButton(tr("End game"), QMessageBox::AcceptRole);
-        auto* continueWithoutClock = dialog.addButton(tr("Continue without clock"), QMessageBox::ActionRole);
+        auto* endGame = dialog.addButton(QObject::tr("End game"), QMessageBox::AcceptRole);
+        auto* continueWithoutClock = dialog.addButton(QObject::tr("Continue without clock"), QMessageBox::ActionRole);
         dialog.setDefaultButton(endGame);
         dialog.exec();
         if (dialog.clickedButton() == continueWithoutClock) {
-            selectedTimeControl_ = {};
-            clock_ = zelyrachess::game::GameClock(selectedTimeControl_);
+            clock_ = zelyrachess::game::GameClock({});
             clock_.reset(board_->game().position().sideToMove(), clockNow());
+            clockHistory_.clear();
             clockResult_.clear();
             clockPgnOutcome_.reset();
             clockPgnOutcomeNodeId_.reset();
             updateClockDisplay();
-            rememberClockForTab(board_, false);
             board_->setEnabled(mode_ != Mode::EngineMatch &&
                 board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
-            statusBar()->showMessage(tr("Continuing without a clock."), 6000);
+            syncDualViewFromActiveBoard();
+            statusBar()->showMessage(QObject::tr("Continuing without a clock."), 6000);
             updateActions();
             if (mode_ == Mode::Engine && board_->game().position().sideToMove() != humanSide_ && !engine_.isSearching())
                 QTimer::singleShot(0, this, [this] { startEngineTurn(); });
@@ -3018,10 +3101,10 @@ private:
         }
 
         board_->setEnabled(false);
+        syncDualViewFromActiveBoard();
         if (engine_.isSearching()) (void)engine_.stopSearch();
         if (mode_ == Mode::EngineMatch) engineMatch_.stop();
         statusBar()->showMessage(finalResult);
-        rememberClockForTab(board_, false);
         saveCompletedGame(board_);
         updateActions();
         updateClockDisplay();
@@ -3098,15 +3181,15 @@ private:
         if (clock_.control().enabled()) {
             const auto now=clockNow();
             auto white=clock_.remaining('w',now).count(), black=clock_.remaining('b',now).count();
-            const auto increment=selectedTimeControl_.rule==zelyrachess::game::ClockRule::Fischer?selectedTimeControl_.increment.count():0;
+            const auto increment=clock_.control().rule==zelyrachess::game::ClockRule::Fischer?clock_.control().increment.count():0;
             int movesToGo=0;
-            if (selectedTimeControl_.rule==zelyrachess::game::ClockRule::Bronstein) {
-                if (future->sideToMove()=='w') white+=selectedTimeControl_.delay.count(); else black+=selectedTimeControl_.delay.count();
+            if (clock_.control().rule==zelyrachess::game::ClockRule::Bronstein) {
+                if (future->sideToMove()=='w') white+=clock_.control().delay.count(); else black+=clock_.control().delay.count();
             }
-            if (selectedTimeControl_.rule==zelyrachess::game::ClockRule::Classical && selectedTimeControl_.movesPerPeriod>0) {
+            if (clock_.control().rule==zelyrachess::game::ClockRule::Classical && clock_.control().movesPerPeriod>0) {
                 const auto snapshot=clock_.snapshot();
                 const auto count=future->sideToMove()=='w'?snapshot.whiteMovesInPeriod:snapshot.blackMovesInPeriod;
-                movesToGo=static_cast<int>(selectedTimeControl_.movesPerPeriod-count);
+                movesToGo=static_cast<int>(clock_.control().movesPerPeriod-count);
             }
             started=engine_.goPonderClock(static_cast<int>(white),static_cast<int>(black),static_cast<int>(increment),static_cast<int>(increment),movesToGo);
         } else started=engine_.goPonderDepth(depth_->value());
@@ -3179,8 +3262,8 @@ private:
         if (!visible) return;
         const auto now = clockNow();
         const auto snapshot = clock_.snapshot();
-        whiteClockLabel_->setText(tr("White: %1").arg(formatClock(clock_.remaining('w', now))));
-        blackClockLabel_->setText(tr("Black: %1").arg(formatClock(clock_.remaining('b', now))));
+        whiteClockLabel_->setText(QWidget::tr("White: %1").arg(formatClock(clock_.remaining('w', now))));
+        blackClockLabel_->setText(QWidget::tr("Black: %1").arg(formatClock(clock_.remaining('b', now))));
         const auto setActive = [snapshot](QLabel* label, char side) {
             const bool active = snapshot.running && snapshot.activeSide == side;
             if (label->property("clockActive").toBool() == active) return;
@@ -3201,10 +3284,11 @@ private:
         if (engineMatchPaceLabel_) engineMatchPaceLabel_->setVisible(showingMatchPace);
         if (engineMatchPace_) engineMatchPace_->setVisible(showingMatchPace);
         if (mode_ == Mode::Engine)
-            modeLabel_->setText(tr("vs. %1 — %2").arg(QFileInfo(engineProgram_).fileName(), humanSide_ == 'w' ? tr("You are White") : tr("You are Black")));
+            modeLabel_->setText(QObject::tr("vs. %1 — %2").arg(QFileInfo(engineProgram_).fileName(), humanSide_ == 'w' ? QObject::tr("You are White") : QObject::tr("You are Black")));
         else if (mode_ == Mode::EngineMatch)
-            modeLabel_->setText(tr("%1 vs. %2").arg(QFileInfo(engineMatchWhiteProgram_).fileName(), QFileInfo(engineMatchBlackProgram_).fileName()));
-        else modeLabel_->setText(tr("Local game"));
+            modeLabel_->setText(QObject::tr("%1 vs. %2").arg(QFileInfo(engineMatchWhiteProgram_).fileName(), QFileInfo(engineMatchBlackProgram_).fileName()));
+        else modeLabel_->setText(QObject::tr("Local game"));
+        if (gamePaused_) modeLabel_->setText(QWidget::tr("%1 — paused").arg(modeLabel_->text()));
     }
     static std::vector<zelyrachess::chess::Move> mainLineMoves(const zelyrachess::game::Game& game) {
         std::vector<zelyrachess::chess::Move> moves;
@@ -3655,7 +3739,6 @@ private:
                 settings_->setValue(QStringLiteral("game/player_name_black_v1"), blackPlayerName);
                 settings_->setValue(QStringLiteral("game/dual_view_v1"), dualViewChoice->isChecked());
             }
-            resetClock('w');
             updateModeLabel();
             setDualViewEnabled(dualViewChoice->isChecked());
             return;
@@ -3739,7 +3822,6 @@ private:
         board_->setEnabled(true);
         board_->loadPosition(std::move(setup.position));
         (void)board_->setPlayerNames(std::move(setup.whitePlayer), std::move(setup.blackPlayer));
-        resetClock('w');
         updateModeLabel();
         updateActions();
         startEngineTurn();
@@ -3759,7 +3841,13 @@ private:
     void abortEngineGame() {
         clearPendingPremove();
         mode_ = Mode::Local;
-        board_->setEnabled(true);
+        board_->setPremoveInputEnabled(false, humanSide_);
+        const bool ongoing = !gamePaused_ && clockResult_.isEmpty() &&
+            board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing;
+        if (ongoing) clock_.resume(clockNow());
+        updateClockTimer();
+        updateClockDisplay();
+        board_->setEnabled(ongoing && clockResult_.isEmpty());
         updateModeLabel();
         updateActions();
     }
@@ -3783,9 +3871,16 @@ private:
         showNewGameDialog(SetupMode::HumanVsEngine);
     }
     void startEngineTurn() {
-        if (mode_ != Mode::Engine || engine_.state() != zelyrachess::engine::UciProcess::State::Ready ||
+        if (mode_ != Mode::Engine || gamePaused_ || closing_ || engine_.state() != zelyrachess::engine::UciProcess::State::Ready ||
             engine_.isSearching() || board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing ||
             board_->game().position().sideToMove() == humanSide_ || !clockResult_.isEmpty()) return;
+        const auto now = clockNow();
+        if (const auto flagged = clock_.flaggedSide(now)) {
+            expireClock(*flagged);
+            return;
+        }
+        clock_.resume(now);
+        updateClockTimer();
         auto position = board_->game().initialPosition();
         QStringList moves;
         const auto history = board_->game().allMoves();
@@ -3802,20 +3897,19 @@ private:
         bool searchStarted = sendEnginePosition(QString::fromStdString(board_->game().initialPosition().toFen()), moves,
                                                 board_->game().position().isChess960());
         if (searchStarted && clock_.control().enabled()) {
-            const auto now = clockNow();
             auto white = clock_.remaining('w', now).count();
             auto black = clock_.remaining('b', now).count();
-            auto winc = selectedTimeControl_.rule == zelyrachess::game::ClockRule::Fischer ? selectedTimeControl_.increment.count() : 0;
+            auto winc = clock_.control().rule == zelyrachess::game::ClockRule::Fischer ? clock_.control().increment.count() : 0;
             auto binc = winc;
             int movesToGo = 0;
-            if (selectedTimeControl_.rule == zelyrachess::game::ClockRule::Bronstein) {
-                if (position.sideToMove() == 'w') white += selectedTimeControl_.delay.count();
-                else black += selectedTimeControl_.delay.count();
+            if (clock_.control().rule == zelyrachess::game::ClockRule::Bronstein) {
+                if (position.sideToMove() == 'w') white += clock_.remainingDelay(now).count();
+                else black += clock_.remainingDelay(now).count();
             }
-            if (selectedTimeControl_.rule == zelyrachess::game::ClockRule::Classical && selectedTimeControl_.movesPerPeriod > 0) {
+            if (clock_.control().rule == zelyrachess::game::ClockRule::Classical && clock_.control().movesPerPeriod > 0) {
                 const auto snapshot = clock_.snapshot();
                 const auto engineMoves = position.sideToMove() == 'w' ? snapshot.whiteMovesInPeriod : snapshot.blackMovesInPeriod;
-                movesToGo = static_cast<int>(selectedTimeControl_.movesPerPeriod - engineMoves);
+                movesToGo = static_cast<int>(clock_.control().movesPerPeriod - engineMoves);
             }
             // Report the real remaining clocks to UCI. Difficulty limits must not
             // masquerade as a nearly expired clock: engines use these values to
@@ -3866,7 +3960,6 @@ private:
         pendingEngineMatchStart_ = false;
         mode_ = Mode::EngineMatch;
         engineMatchTurnTimer_.stop();
-        resetClock('w');
         board_->setEnabled(false);
         board_->reset();
         (void)board_->setPlayerNames(pendingEngineMatchWhiteName_, pendingEngineMatchBlackName_);
@@ -3875,7 +3968,7 @@ private:
         QTimer::singleShot(0, this, [this] { startEngineMatchTurn(); });
     }
     void scheduleEngineMatchTurn() {
-        if (mode_ != Mode::EngineMatch || !engineMatch_.ready() || engineMatch_.active() ||
+        if (mode_ != Mode::EngineMatch || gamePaused_ || closing_ || !engineMatch_.canSearch() ||
             board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing || !clockResult_.isEmpty()) return;
         engineMatchTurnTimer_.stop();
         if (engineMatchDelayMs_ <= 0) {
@@ -3885,18 +3978,16 @@ private:
         if (clock_.control().enabled() && clock_.snapshot().running) {
             clock_.stop(clockNow());
             clockTimer_.stop();
-            rememberClockForTab(board_, false);
             updateClockDisplay();
         }
         engineMatchTurnTimer_.start(engineMatchDelayMs_);
     }
     void startEngineMatchTurn() {
-        if (mode_ != Mode::EngineMatch || !engineMatch_.ready() || engineMatch_.active() ||
+        if (mode_ != Mode::EngineMatch || gamePaused_ || closing_ || !engineMatch_.canSearch() ||
             board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing || !clockResult_.isEmpty()) return;
         if (clock_.control().enabled() && !clock_.snapshot().running) {
             clock_.resume(clockNow());
             clockTimer_.start();
-            rememberClockForTab(board_, true);
         }
         auto position = board_->game().initialPosition();
         QStringList moves;
@@ -3919,17 +4010,17 @@ private:
             const auto now = clockNow();
             limits.whiteTimeMs = static_cast<int>(clock_.remaining('w', now).count());
             limits.blackTimeMs = static_cast<int>(clock_.remaining('b', now).count());
-            const auto increment = selectedTimeControl_.rule == zelyrachess::game::ClockRule::Fischer
-                ? static_cast<int>(selectedTimeControl_.increment.count()) : 0;
+            const auto increment = clock_.control().rule == zelyrachess::game::ClockRule::Fischer
+                ? static_cast<int>(clock_.control().increment.count()) : 0;
             limits.whiteIncrementMs = increment; limits.blackIncrementMs = increment;
-            if (selectedTimeControl_.rule == zelyrachess::game::ClockRule::Bronstein) {
-                if (position.sideToMove() == 'w') limits.whiteTimeMs += static_cast<int>(selectedTimeControl_.delay.count());
-                else limits.blackTimeMs += static_cast<int>(selectedTimeControl_.delay.count());
+            if (clock_.control().rule == zelyrachess::game::ClockRule::Bronstein) {
+                if (position.sideToMove() == 'w') limits.whiteTimeMs += static_cast<int>(clock_.remainingDelay(now).count());
+                else limits.blackTimeMs += static_cast<int>(clock_.remainingDelay(now).count());
             }
-            if (selectedTimeControl_.rule == zelyrachess::game::ClockRule::Classical && selectedTimeControl_.movesPerPeriod > 0) {
+            if (clock_.control().rule == zelyrachess::game::ClockRule::Classical && clock_.control().movesPerPeriod > 0) {
                 const auto snapshot = clock_.snapshot();
                 const auto completed = position.sideToMove() == 'w' ? snapshot.whiteMovesInPeriod : snapshot.blackMovesInPeriod;
-                limits.movesToGo = static_cast<int>(selectedTimeControl_.movesPerPeriod - completed);
+                limits.movesToGo = static_cast<int>(clock_.control().movesPerPeriod - completed);
             }
             static constexpr std::array<int, 5> thinkingCapsMs{300, 800, 2000, 5000, 0};
             const int cap = thinkingCapsMs[static_cast<std::size_t>(std::clamp(gameDifficultyLevel_, 0, 4))];
@@ -3950,21 +4041,25 @@ private:
         const auto names=QStringList{tr("Stopped"),tr("Starting"),tr("UCI handshake"),tr("Checking engine"),tr("Ready"),tr("Stopping"),tr("Failed")};
         engineStatus_->setText(engineProgram_.isEmpty() ? QObject::tr("No engine selected") : QFileInfo(engineProgram_).fileName()+QStringLiteral(": ")+names.value(static_cast<int>(state),tr("Unknown")));
     }
+    bool canNavigateGame() const {
+        return board_ && !recoveryLoading_ && !closing_ && clockResult_.isEmpty() && mode_ != Mode::EngineMatch &&
+            (mode_ != Mode::Engine || !engine_.isSearching());
+    }
     void updateActions() {
         const bool enabled = !recoveryLoading_ && !closing_;
+        const bool ongoing = clockResult_.isEmpty() && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing;
         if (dualViewAction_) dualViewAction_->setEnabled(enabled && mode_ == Mode::Local);
         if (flip_) flip_->setEnabled(enabled && !dualViewActive_);
         newTab_->setEnabled(enabled && mode_ == Mode::Local && tabs_->count() < 32);
         tabs_->tabBar()->setEnabled(mode_ == Mode::Local && !closing_);
         newGame_->setEnabled(enabled);
         newChess960Game_->setEnabled(enabled && mode_ == Mode::Local);
-        claimDraw_->setEnabled(enabled && clockResult_.isEmpty() && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
-        offerDraw_->setEnabled(enabled && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && mode_ != Mode::Engine);
-        resign_->setEnabled(enabled && mode_ != Mode::EngineMatch && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
+        claimDraw_->setEnabled(enabled && ongoing && !gamePaused_);
+        offerDraw_->setEnabled(enabled && ongoing && !gamePaused_ && mode_ == Mode::Local);
+        resign_->setEnabled(enabled && ongoing && !gamePaused_ && mode_ != Mode::EngineMatch);
         if (moveEngineNowAction_) {
-            const bool canPlayQuickly = enabled && mode_ == Mode::Engine &&
-                engine_.state() == zelyrachess::engine::UciProcess::State::Ready &&
-                board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty();
+            const bool canPlayQuickly = enabled && ongoing && !gamePaused_ && mode_ == Mode::Engine &&
+                engine_.state() == zelyrachess::engine::UciProcess::State::Ready;
             const bool engineTurn = engine_.isSearching() && !engine_.isPondering() &&
                 board_->game().position().sideToMove() != humanSide_;
             moveEngineNowAction_->setChecked(canPlayQuickly && quickEngineMoves_);
@@ -3977,8 +4072,10 @@ private:
             stopEngineMatchAction_->setEnabled(enabled && canStopMatch);
         }
         timeControlAction_->setEnabled(enabled);
+        pauseGameAction_->setText(gamePaused_ ? QWidget::tr("Resume game") : QWidget::tr("Pause game"));
+        pauseGameAction_->setEnabled(enabled && ongoing && !pendingEngineMatchStart_ && !pendingNewGameSetup_);
         retryRecovery_->setEnabled(enabled && recoveryLockFailed_ && !board_->game().hasUnsavedChanges());
-        const bool canNavigate = clockResult_.isEmpty() && mode_ != Mode::EngineMatch && (mode_ != Mode::Engine || !engine_.isSearching());
+        const bool canNavigate = canNavigateGame();
         undo_->setEnabled(enabled && canNavigate && board_->canUndo());
         redo_->setEnabled(enabled && canNavigate && board_->canRedo());
         syncAnalysisMenuActions();
@@ -6238,6 +6335,7 @@ private:
     QAction* offerDraw_;
     QAction* resign_;
     QAction* timeControlAction_;
+    QAction* pauseGameAction_;
     QAction* retryRecovery_;
     QAction* flip_;
     QAction* darkBoard_;
@@ -6279,6 +6377,8 @@ private:
     std::unordered_map<std::size_t, zelyrachess::game::ClockSnapshot> clockHistory_;
     std::unordered_map<Board*, TabClockState> tabClocks_;
     std::size_t clockNodeId_ = 0;
+    std::chrono::milliseconds movePlayedAt_{0};
+    bool gamePaused_ = false;
     QString clockResult_;
     std::optional<zelyrachess::game::Outcome> clockPgnOutcome_;
     std::optional<std::size_t> clockPgnOutcomeNodeId_;

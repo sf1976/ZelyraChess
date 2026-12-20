@@ -168,7 +168,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 1.0.1 DEB, AppImage, Flatpak, Desktop-Integration, reproduzierbare Build-Anleitung
 - [ ] 1.0.2 Benutzerhandbuch DE/EN, Barrierearmut, HiDPI, Wayland/X11
 - [ ] 1.0.3 Release Candidate, externe Testphase, Sicherheits- und Lizenzprüfung
-- [ ] 1.0.4 Spielablauf-Restpunkte aus dem Funktionsaudit: zeitloses Spiel, Blitz-/Schnell-/Turnierpresets, explizites Unterbrechen/Fortsetzen und robuste Uhr-/Zugrücknahme-Konsistenz
+- [x] 1.0.4 Spielablauf-Restpunkte aus dem Funktionsaudit: zeitloses Spiel, Blitz-/Schnell-/Turnierpresets, explizites Unterbrechen/Fortsetzen und robuste Uhr-/Zugrücknahme-Konsistenz ([Arbeitspaket und lokale Verifikation](docs/development/issues/1.0.4.md), [Bedienung DE/EN](docs/user-guide/game-clock.md))
 - [ ] 1.0.5 Vorgabepartien und Figuren-/Zugvorgaben; Zugvorschläge und Spieltrainer-Hilfen bleiben konfigurierbar
 - [ ] 1.0.6 EPD-Import/-Export und CSV-Export von Stellungstests
 

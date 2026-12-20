@@ -723,13 +723,18 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Choose a time control for the next game:</source><translation>Wähle die Bedenkzeit für die nächste Partie:</translation></message>
     <message><source>Time control</source><translation>Bedenkzeit</translation></message>
     <message><source>No clock</source><translation>Ohne Uhr</translation></message>
-    <message><source>Bullet — 3 min + 2 sec Fischer</source><translation>Bullet — 3 Minuten + 2 Sekunden Fischer</translation></message>
+    <message><source>Blitz — 3 min + 2 sec Fischer</source><translation>Blitz — 3 Minuten + 2 Sekunden Fischer</translation></message>
     <message><source>Blitz — 5 min + 3 sec Fischer</source><translation>Blitz — 5 Minuten + 3 Sekunden Fischer</translation></message>
-    <message><source>Rapid — 10 min Fischer</source><translation>Schnellschach — 10 Minuten Fischer</translation></message>
-    <message><source>Classical — 90 min / 40 moves, then 30 min</source><translation>Klassisch — 90 Minuten / 40 Züge, danach 30 Minuten</translation></message>
+    <message><source>Blitz — 10 min</source><translation>Blitz — 10 Minuten</translation></message>
+    <message><source>Tournament — 90 min + 30 min every 40 moves</source><translation>Turnier — 90 Minuten + 30 Minuten je 40 Züge</translation></message>
+    <message><source>Rapid — 15 min + 10 sec Fischer</source><translation>Schnellschach — 15 Minuten + 10 Sekunden Fischer</translation></message>
     <message><source>Bronstein — 5 min + 2 sec delay</source><translation>Bronstein — 5 Minuten + 2 Sekunden Verzögerung</translation></message>
     <message><source>Time control selected for the next game.</source><translation>Bedenkzeit für die nächste Partie ausgewählt.</translation></message>
     <message><source>Clock disabled for the next game.</source><translation>Für die nächste Partie ist die Uhr deaktiviert.</translation></message>
+    <message><source>Pause game</source><translation>Partie unterbrechen</translation></message>
+    <message><source>Resume game</source><translation>Partie fortsetzen</translation></message>
+    <message><source>Game paused.</source><translation>Partie unterbrochen.</translation></message>
+    <message><source>%1 — paused</source><translation>%1 — unterbrochen</translation></message>
     <message><source>Recovered game clock starts from the selected time control.</source><translation>Die Uhr der wiederhergestellten Partie startet mit der ausgewählten Bedenkzeit.</translation></message>
     <message><source>White clock</source><translation>Uhr von Weiß</translation></message>
     <message><source>Black clock</source><translation>Uhr von Schwarz</translation></message>

@@ -2,6 +2,12 @@
 
 Stand: 2026-12-20. **Aktueller veröffentlichter Release: [v0.9.7](https://github.com/sf1976/ZelyraChess/releases/tag/v0.9.7).** Pull Request [#31](https://github.com/sf1976/ZelyraChess/pull/31) ist in `main` gemergt (Merge-Commit `4bd27218e0acaa803be1a4c8d92791850d9fe1ce`). GitHub Actions Release-Run [50572058138](https://github.com/sf1976/ZelyraChess/actions/runs/50572058138) und PR-Run [50573038393](https://github.com/sf1976/ZelyraChess/actions/runs/50573038393) bestanden; der Release-Run veröffentlichte v0.9.7. Die kumulierte Version integriert die vorbereiteten Arbeitszweige 0.7.10–0.7.12 und 0.8.0–0.9.6. Diese Zwischenstände wurden nicht separat veröffentlicht.
 
+## Lokaler Entwicklungsstand – 1.0.4
+
+- Auf Basis von v0.9.7 unterstützen Partien im Hauptfenster eine tabbezogene Pause. Zeitlose Partien können ebenfalls unterbrochen werden. Ein Zug nach Flagfall wird vor einer Stellungsänderung abgefangen.
+- Die Bedenkzeit bei Rücknahme und Wiederholung folgt dem Variantenbaum. Die Bronstein-Verzögerung bleibt nach einer Pause anteilig erhalten. Die bestehenden Zeitvorgaben behalten ihre gespeicherten Werte, Schnellschach 15+10 ergänzt die Auswahl.
+- Die [Prüfergebnisse](issues/1.0.4.md) und die [Bedienung DE/EN](../user-guide/game-clock.md) sind dokumentiert. Die Wiederherstellung von Restzeiten und Spielpausen nach einem Neustart ist in 1.4.1 vorgesehen.
+
 ## Verifizierter Stand – Release v0.9.7
 
 - Umgesetzt: Analyse-Dock mit persistenten Registern Stellung/Partie/Engines; Engine-Menü in vier Gruppen; alle Engine-Aktionen besitzen eindeutige Tastenkürzel. Eine GUI-Regression prüft Menüebenen, Gruppierung und Kürzel.

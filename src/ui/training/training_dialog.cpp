@@ -92,7 +92,7 @@ TrainingDialog::TrainingDialog(QVector<engine::EngineProfile> engines, std::opti
     board_ = new Board(this);
     board_->setObjectName("trainingBoard");
     board_->dark(dark);
-    board_->setGameChangedHandler([this] { boardChanged(); });
+    board_->setGameChangedHandler([this](bool) { boardChanged(); });
     auto* controls = new QWidget(this);
     auto* controlsLayout = new QVBoxLayout(controls);
     controlsLayout->setContentsMargins(0, 0, 0, 0);

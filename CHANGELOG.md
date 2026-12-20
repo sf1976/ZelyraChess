@@ -1,5 +1,10 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Partien mit und ohne Uhr lassen sich unterbrechen und fortsetzen. Die Pause gilt pro Tab und verspätete Züge aus einer abgebrochenen Engine-Suche werden verworfen.
+- Blitz-, Schnellschach- und Turniervorgaben sind im Partiedialog benannt. Eine neue Vorgabe wirkt erst ab der nächsten Partie. Rücknahme und Wiederholung verwenden den Uhrenstand des gewählten Zugs und Bronstein-Verzögerungen werden bei einer Pause anteilig erhalten.
+
 ## [0.9.7] - 2026-12-21
 
 - Rechte Analyseleiste in speicherbare Register für Stellung, Partie und Engines aufgeteilt; lange Engine-Metriken umbrechen ohne horizontales Scrollen.

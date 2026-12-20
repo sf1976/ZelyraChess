@@ -24,7 +24,7 @@ GameClock::GameClock(TimeControl control) : control_(control) {
 }
 
 void GameClock::reset(char firstSide, std::chrono::milliseconds now) {
-    state_ = {control_.initial, control_.initial, 0, 0, firstSide == 'b' ? 'b' : 'w', control_.enabled(), false};
+    state_ = {control_.initial, control_.initial, 0, 0, firstSide == 'b' ? 'b' : 'w', control_.enabled(), false, control_.delay};
     turnStartedAt_ = now;
 }
 
@@ -32,6 +32,7 @@ void GameClock::restore(ClockSnapshot snapshot, std::chrono::milliseconds now) {
     state_ = snapshot;
     state_.white = std::max(state_.white, std::chrono::milliseconds{0});
     state_.black = std::max(state_.black, std::chrono::milliseconds{0});
+    state_.delayLeft = std::clamp(state_.delayLeft, std::chrono::milliseconds{0}, control_.delay);
     if (state_.activeSide != 'w' && state_.activeSide != 'b') state_.activeSide = 'w';
     if (state_.flagged) state_.running = false;
     turnStartedAt_ = now;
@@ -44,7 +45,7 @@ std::chrono::milliseconds GameClock::elapsed(std::chrono::milliseconds now) cons
 
 std::chrono::milliseconds GameClock::settled(char side, std::chrono::milliseconds duration) const {
     auto value = side == 'w' ? state_.white : state_.black;
-    if (control_.rule == ClockRule::Bronstein) value -= std::max(std::chrono::milliseconds{0}, duration - control_.delay);
+    if (control_.rule == ClockRule::Bronstein) value -= std::max(std::chrono::milliseconds{0}, duration - state_.delayLeft);
     else value -= duration;
     if (control_.rule == ClockRule::Fischer) value += control_.increment;
     auto& moves = side == 'w' ? state_.whiteMovesInPeriod : state_.blackMovesInPeriod;
@@ -59,15 +60,18 @@ std::chrono::milliseconds GameClock::remaining(char side, std::chrono::milliseco
     if (!state_.running || state_.activeSide != side) return base;
     const auto duration = elapsed(now);
     if (control_.rule == ClockRule::Bronstein)
-        return std::max(std::chrono::milliseconds{0}, base - std::max(std::chrono::milliseconds{0}, duration - control_.delay));
+        return std::max(std::chrono::milliseconds{0}, base - std::max(std::chrono::milliseconds{0}, duration - state_.delayLeft));
     return std::max(std::chrono::milliseconds{0}, base - duration);
+}
+
+std::chrono::milliseconds GameClock::remainingDelay(std::chrono::milliseconds now) const {
+    return std::max(std::chrono::milliseconds{0}, state_.delayLeft - elapsed(now));
 }
 
 std::optional<char> GameClock::flaggedSide(std::chrono::milliseconds now) const {
     if (!state_.running || state_.flagged) return state_.flagged ? std::optional<char>(state_.activeSide) : std::nullopt;
     const auto duration = elapsed(now);
-    const auto limit = (state_.activeSide == 'w' ? state_.white : state_.black) +
-        (control_.rule == ClockRule::Bronstein ? control_.delay : std::chrono::milliseconds{0});
+    const auto limit = (state_.activeSide == 'w' ? state_.white : state_.black) + state_.delayLeft;
     if (duration >= limit) return state_.activeSide;
     return std::nullopt;
 }
@@ -88,6 +92,7 @@ bool GameClock::completeMove(char mover, std::chrono::milliseconds now) {
         }
     }
     state_.activeSide = mover == 'w' ? 'b' : 'w';
+    state_.delayLeft = control_.delay;
     turnStartedAt_ = now;
     return true;
 }
@@ -98,6 +103,7 @@ void GameClock::stop(std::chrono::milliseconds now) {
     if (flaggedSide(now)) state_.flagged = true;
     if (side == 'w') state_.white = remaining('w', now);
     else state_.black = remaining('b', now);
+    state_.delayLeft = remainingDelay(now);
     state_.running = false;
 }
 

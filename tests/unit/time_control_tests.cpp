@@ -31,6 +31,18 @@ int main() {
     if (delay.flaggedSide(19s) != std::optional<char>('b')) return 9;
     delay.stop(19s);
     if (!delay.snapshot().flagged || delay.snapshot().running) return 10;
+    delay.reset('w', 0ms);
+    delay.stop(1500ms);
+    if (delay.remainingDelay(200s) != 500ms) return 20;
+    delay.restore(delay.snapshot(), 200s);
+    delay.resume(210s);
+    if (delay.remaining('w', 211s) != 9500ms) return 21;
+    delay.stop(211s);
+    delay.resume(300s);
+    if (delay.remainingDelay(300s) != 0ms || delay.flaggedSide(309499ms) ||
+        delay.flaggedSide(309500ms) != std::optional<char>('w')) return 22;
+    if (!delay.completeMove('w', 301s) || delay.snapshot().white != 8500ms ||
+        delay.remainingDelay(301s) != 2s) return 23;
 
     TimeControl classical{ClockRule::Classical, 60s, 0ms, 0ms, 2, 30s};
     if (!classical.valid()) return 11;

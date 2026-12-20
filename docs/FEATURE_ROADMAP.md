@@ -28,7 +28,7 @@ Der erweiterte Zielkatalog – einschließlich KI-Assistent, Varianten, Wissensc
 
 - Schachregeln: legale Züge, Schach/ Matt/ Patt, Wiederholung, Remisregeln, Umwandlung, Rochade und en passant einschließlich Standardschach und Chess960. Anspruchsremis und automatisch eintretende Remisfälle bleiben unterscheidbar.
 - Spielarten: Mensch gegen Mensch, Mensch gegen Engine und Engine gegen Engine; Farb-/Seitenwahl, Neustart, Aufgabe und Remisangebot. Grundlegende Modi sind in 0.3 verankert.
-- Zeit: zeitloses Spiel, feste Zugzeit, klassische Gesamtbedenkzeit, Fischer-Inkrement und Bronstein-Verzögerung; Blitz-, Schnell- und Turnierkontrollen als benannte Presets. Mehrstufige Kontrollen und Zeitverbrauch werden spätestens bis 1.0 vollständig abgenommen.
+- Zeit: zeitloses Spiel, klassische Gesamtbedenkzeit, Fischer-Inkrement und Bronstein-Verzögerung mit benannten Blitz-, Schnell- und Turniervorgaben in [1.0.4](development/issues/1.0.4.md). Feste Zugzeit bleibt Teil des Zielkatalogs. Mehrstufige Kontrollen und Anzeige des Zeitverbrauchs folgen in 1.4.1.
 - Partiefluss: Züge aufzeichnen, Partie speichern/laden, Unterbrechung und Fortsetzung, Wiederherstellung nach Absturz; Zugrücknahme und -wiederholung müssen mit Variantenbaum, Partieergebnis und Uhrzustand konsistent bleiben.
 - Brett und Notation: Brett drehen, Zugnavigation, ausgewählte Stellung anzeigen, Haupt- und Nebenvarianten, Kommentare, NAGs, Zwischenablage für Notation und FEN. Bedienung per Maus und Tastatur.
 - Stellungseingabe: Figuren setzen/entfernen, Brett leeren/Grundstellung herstellen, Zugrecht, Rochaderechte und en-passant-Feld prüfen; FEN importieren/exportieren und aus einer legalisierten Stellung eine Partie starten.

@@ -27,6 +27,7 @@ struct ClockSnapshot {
     char activeSide = 'w';
     bool running = false;
     bool flagged = false;
+    std::chrono::milliseconds delayLeft{0};
 };
 
 // Deterministic chess clock. Callers provide monotonic milliseconds so time behavior
@@ -39,6 +40,7 @@ public:
     void reset(char firstSide, std::chrono::milliseconds now);
     void restore(ClockSnapshot snapshot, std::chrono::milliseconds now);
     [[nodiscard]] std::chrono::milliseconds remaining(char side, std::chrono::milliseconds now) const;
+    [[nodiscard]] std::chrono::milliseconds remainingDelay(std::chrono::milliseconds now) const;
     [[nodiscard]] std::optional<char> flaggedSide(std::chrono::milliseconds now) const;
     bool completeMove(char mover, std::chrono::milliseconds now);
     void resume(std::chrono::milliseconds now);

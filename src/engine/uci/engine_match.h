@@ -26,6 +26,7 @@ public:
     [[nodiscard]] UciProcess::State blackState() const { return black_.state(); }
     [[nodiscard]] bool ready() const;
     [[nodiscard]] bool active() const { return active_; }
+    [[nodiscard]] bool canSearch() const;
     bool start(const QString& whiteProgram, const QStringList& whiteArguments,
                const QString& blackProgram, const QStringList& blackArguments);
     bool search(char side, const chess::Position& position, const QStringList& moves,
@@ -36,6 +37,7 @@ public:
 signals:
     void readyChanged(bool ready);
     void stopped();
+    void searchDrained();
     void moveReady(char side, const QString& uciMove);
     void failed(const QString& message);
     void output(const QString& message);

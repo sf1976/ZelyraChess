@@ -10,6 +10,7 @@
 #include <QPushButton>
 #include <QFile>
 #include <QImage>
+#include <QKeySequenceEdit>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QScrollBar>
@@ -297,6 +298,166 @@ private slots:
             auto* dock=window.findChild<QDockWidget*>("moveHistoryDock"); QVERIFY(dock);
             QCOMPARE(window.dockWidgetArea(dock),Qt::LeftDockWidgetArea);
         }
+    }
+    void monitorPlacementKeepsWindowsInsideAvailableArea() {
+        using zelyrachess::ui::fitWindowToScreen;
+        const QRect screen(-1920, 40, 1920, 1040);
+        QCOMPARE(fitWindowToScreen(QRect(200, 200, 800, 600), screen), QRect(-800, 200, 800, 600));
+        QCOMPARE(fitWindowToScreen(QRect(-2300, -200, 2800, 1600), screen), screen);
+        const QRect visible(-1500, 75, 640, 480);
+        QCOMPARE(fitWindowToScreen(visible, screen), visible);
+        QCOMPARE(fitWindowToScreen(visible, QRect{}), visible);
+
+        GameWindow window(nullptr, {});
+        window.show();
+        auto* workspaces = window.findChild<QMenu*>("workspaceMenu"); QVERIFY(workspaces);
+        QMenu* displays = nullptr;
+        for (auto* action : workspaces->actions())
+            if (action->text() == QStringLiteral("Show analysis on display")) displays = action->menu();
+        QVERIFY(displays);
+        QVERIFY(QMetaObject::invokeMethod(displays, "aboutToShow"));
+        QVERIFY(!displays->actions().isEmpty());
+        displays->actions().back()->trigger();
+        auto* analysis = window.findChild<QDockWidget*>("engineAnalysisDock");
+        QVERIFY(analysis && analysis->isFloating());
+        if (QGuiApplication::platformName() == QStringLiteral("xcb"))
+            QTRY_COMPARE(analysis->screen(), QGuiApplication::screens().back());
+        window.findChild<QAction*>("actionWorkspaceStudio")->trigger();
+        QVERIFY(!analysis->isFloating());
+    }
+
+    void specialistTabsShowCurrentGameAndRememberSelection() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto path = directory.filePath("specialist.ini");
+        {
+            QSettings settings(path, QSettings::IniFormat);
+            GameWindow window(&settings, {});
+            auto* tabs = window.findChild<QTabWidget*>("analysisWorkspace"); QVERIFY(tabs);
+            QCOMPARE(tabs->count(), 6);
+            QCOMPARE(tabs->tabText(3), QStringLiteral("Opening"));
+            QCOMPARE(tabs->tabText(4), QStringLiteral("Endgame"));
+            QCOMPARE(tabs->tabText(5), QStringLiteral("Training"));
+            auto* opening = tabs->widget(3)->findChild<QLabel*>("analysisOpeningContext"); QVERIFY(opening);
+            auto* context = tabs->widget(5)->findChild<QLabel*>("analysisTrainingContext"); QVERIFY(context);
+            QVERIFY(tabs->widget(4)->findChild<QLabel*>("tablebaseStatus"));
+            const auto priorOpening = opening->text();
+            QVERIFY(window.board()->playMove({12, 28}));
+            QCOMPARE(opening->text(), window.findChild<QLabel*>("openingStatus")->text());
+            QVERIFY(opening->text() != priorOpening);
+            QVERIFY(context->text().contains(QStringLiteral("e4")));
+            auto* advisor = tabs->widget(3)->findChild<QToolButton*>("analysisOpenOpeningAdvisor"); QVERIFY(advisor);
+            QCOMPARE(advisor->defaultAction(), window.findChild<QAction*>("actionOpeningAdvisor"));
+            auto* explorer = tabs->widget(4)->findChild<QToolButton*>("analysisOpenEndgameExplorer"); QVERIFY(explorer);
+            QCOMPARE(explorer->defaultAction(), window.findChild<QAction*>("actionEndgameExplorer"));
+            auto* trainer = tabs->widget(5)->findChild<QToolButton*>("analysisOpenTrainingStudio"); QVERIFY(trainer);
+            QCOMPARE(trainer->defaultAction(), window.findChild<QAction*>("actionTrainingStudio"));
+            tabs->setCurrentIndex(5);
+            settings.sync();
+        }
+        QSettings settings(path, QSettings::IniFormat);
+        GameWindow reopened(&settings, {});
+        QCOMPARE(reopened.findChild<QTabWidget*>("analysisWorkspace")->currentIndex(), 5);
+    }
+
+    void workspaceProfilesRetainLayoutAndShortcutOverrides() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto path = directory.filePath("workspace.ini");
+        {
+            QSettings settings(path, QSettings::IniFormat);
+            GameWindow window(&settings, {});
+            window.resize(980, 720);
+            window.show();
+            auto* tabs = window.findChild<QTabWidget*>("analysisWorkspace"); QVERIFY(tabs);
+            auto* moveDock = window.findChild<QDockWidget*>("moveHistoryDock"); QVERIFY(moveDock);
+            auto* pause = window.findChild<QAction*>("actionPauseGame"); QVERIFY(pause);
+            auto* dark = window.findChild<QAction*>("actionDarkBoard"); QVERIFY(dark);
+            auto* keys = window.findChild<QAction*>("actionKeyboardShortcuts"); QVERIFY(keys);
+            auto* statusBar = window.findChild<QAction*>("actionToggleStatusBar"); QVERIFY(statusBar);
+            auto* focus = window.findChild<QAction*>("actionWorkspaceFocus"); QVERIFY(focus);
+            auto* analysis = window.findChild<QAction*>("actionWorkspaceAnalysis"); QVERIFY(analysis);
+
+            QTimer::singleShot(0, [] {
+                auto* dialog = QApplication::activeModalWidget(); QVERIFY(dialog);
+                auto* actions = dialog->findChild<QListWidget*>("shortcutActions"); QVERIFY(actions);
+                for (int i = 0; i < actions->count(); ++i)
+                    if (actions->item(i)->data(Qt::UserRole).toString() == QStringLiteral("actionPauseGame"))
+                        actions->setCurrentRow(i);
+                auto* shortcut = dialog->findChild<QKeySequenceEdit*>("shortcutSequence"); QVERIFY(shortcut);
+                auto* apply = dialog->findChild<QPushButton*>("shortcutApply"); QVERIFY(apply);
+                shortcut->setKeySequence(QKeySequence(QStringLiteral("Ctrl+E")));
+                apply->click();
+                QVERIFY(dialog->isVisible());
+                QVERIFY(dialog->findChild<QLabel*>("shortcutStatus")->text().contains(QStringLiteral("conflict")));
+                shortcut->setKeySequence(QKeySequence(QStringLiteral("F8")));
+                apply->click();
+            });
+            keys->trigger();
+            QCOMPARE(pause->shortcut(), QKeySequence(QStringLiteral("F8")));
+
+            dark->setChecked(true);
+            statusBar->setChecked(false);
+            window.addDockWidget(Qt::TopDockWidgetArea, moveDock);
+            tabs->setCurrentIndex(4);
+            QTimer::singleShot(0, [] {
+                auto* dialog = qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+                dialog->setTextValue(QStringLiteral("Endgames"));
+                dialog->accept();
+            });
+            window.findChild<QAction*>("actionSaveSessionProfile")->trigger();
+            auto profiles = settings.value("ui/sessionProfiles_v1").toMap();
+            QVERIFY(profiles.contains("Endgames"));
+
+            focus->trigger();
+            QVERIFY(moveDock->isHidden());
+            analysis->trigger();
+            QVERIFY(!moveDock->isHidden());
+            QCOMPARE(tabs->currentIndex(), 1);
+            statusBar->setChecked(true);
+            dark->setChecked(false);
+            QTimer::singleShot(0, [] {
+                auto* dialog = QApplication::activeModalWidget(); QVERIFY(dialog);
+                auto* actions = dialog->findChild<QListWidget*>("shortcutActions"); QVERIFY(actions);
+                for (int i = 0; i < actions->count(); ++i)
+                    if (actions->item(i)->data(Qt::UserRole).toString() == QStringLiteral("actionPauseGame"))
+                        actions->setCurrentRow(i);
+                dialog->findChild<QPushButton*>("shortcutDefault")->click();
+                dialog->findChild<QPushButton*>("shortcutApply")->click();
+            });
+            keys->trigger();
+            QVERIFY(pause->shortcut().isEmpty());
+
+            const auto selectProfile = [&window](const QString& name) {
+                auto* menu = window.findChild<QMenu*>("sessionProfilesMenu"); QVERIFY(menu);
+                QVERIFY(QMetaObject::invokeMethod(menu, "aboutToShow"));
+                for (auto* action : menu->actions()) {
+                    if (action->text() == name) { action->trigger(); return; }
+                }
+                QFAIL("Session profile action missing");
+            };
+            const auto original = profiles.value("Endgames").toMap();
+            auto broken = original;
+            broken.insert("docks", QByteArray("invalid"));
+            profiles.insert("Broken", broken);
+            settings.setValue("ui/sessionProfiles_v1", profiles);
+            selectProfile(QStringLiteral("Broken"));
+            QCOMPARE(tabs->currentIndex(), 1);
+            QVERIFY(!dark->isChecked());
+            QVERIFY(statusBar->isChecked());
+
+            selectProfile(QStringLiteral("Endgames"));
+            QCOMPARE(tabs->currentIndex(), 4);
+            QCOMPARE(window.dockWidgetArea(moveDock), Qt::TopDockWidgetArea);
+            QVERIFY(dark->isChecked());
+            QVERIFY(!statusBar->isChecked());
+            QCOMPARE(pause->shortcut(), QKeySequence(QStringLiteral("F8")));
+            window.close();
+            QTRY_VERIFY(!window.isVisible());
+        }
+        QSettings settings(path, QSettings::IniFormat);
+        GameWindow reopened(&settings, {});
+        QCOMPARE(reopened.findChild<QAction*>("actionPauseGame")->shortcut(), QKeySequence(QStringLiteral("F8")));
+        QCOMPARE(reopened.findChild<QTabWidget*>("analysisWorkspace")->currentIndex(), 4);
+        QVERIFY(!reopened.findChild<QAction*>("actionToggleStatusBar")->isChecked());
     }
     void defaultStudioLayoutRatios() {
         QTemporaryDir directory; QVERIFY(directory.isValid());
@@ -2929,6 +3090,10 @@ private slots:
             QCOMPARE(workspace->tabText(0), QStringLiteral("Stellung"));
             QCOMPARE(workspace->tabText(1), QStringLiteral("Partie"));
             QCOMPARE(workspace->tabText(2), QStringLiteral("Engines"));
+            QCOMPARE(workspace->tabText(3), QStringLiteral("Eröffnung"));
+            QCOMPARE(workspace->tabText(4), QStringLiteral("Endspiel"));
+            QCOMPARE(workspace->tabText(5), QStringLiteral("Training"));
+            QCOMPARE(window.findChild<QAction*>("actionKeyboardShortcuts")->text(), QStringLiteral("Tastaturbelegung…"));
             QCOMPARE(window.findChild<QAction*>("actionToggleMoveHistoryDock")->text(), QString::fromUtf8("Zugliste"));
             QCOMPARE(window.findChild<QAction*>("actionToggleEngineDock")->text(), QString::fromUtf8("Engine-Analyse"));
             QCOMPARE(window.findChild<QAction*>("actionToggleEngineLogDock")->text(), QString::fromUtf8("Engine-Protokoll"));
@@ -3043,6 +3208,9 @@ private slots:
             QCOMPARE(workspace->tabText(0), QStringLiteral("Position"));
             QCOMPARE(workspace->tabText(1), QStringLiteral("Game"));
             QCOMPARE(workspace->tabText(2), QStringLiteral("Engines"));
+            QCOMPARE(workspace->tabText(3), QStringLiteral("Opening"));
+            QCOMPARE(workspace->tabText(4), QStringLiteral("Endgame"));
+            QCOMPARE(workspace->tabText(5), QStringLiteral("Training"));
             QCOMPARE(window.findChild<QToolButton*>("analyzeFullGameButton")->text(), QStringLiteral("Analyze full game"));
             QCOMPARE(compactAnalysis->accessibleName(), QStringLiteral("Analyze with engines"));
             QCOMPARE(window.findChild<QAction*>("actionAbout")->text(), QStringLiteral("About ZelyraChess"));

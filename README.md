@@ -40,6 +40,7 @@ Die Zugliste zeigt Weiß und Schwarz pro Zugnummer nebeneinander. Der [grafische
 - [Schachuhr und Spielpausen (DE/EN)](docs/user-guide/game-clock.md) beschreibt Blitz-, Schnellschach- und Turniervorgaben, Partien ohne Uhr und die Uhrenstände bei Rücknahme und Wiederholung.
 - [Partievorgaben (DE/EN)](docs/user-guide/game-presets.md) erklärt Materialvorgaben, eigene Startstellungen und gespeicherte Zugfolgen.
 - [Stellungstests (DE/EN)](docs/user-guide/position-tests.md) beschreibt EPD und CSV.
+- [Arbeitsbereiche (DE/EN)](docs/user-guide/workspaces.md) beschreibt Sitzungsprofile, Tastaturbelegung und die neuen Fachregister.
 - Engine-Spielstärkeprofile verwenden dynamisch angekündigte `Skill Level`, `UCI_Elo` und `UCI_LimitStrength`-Optionen. Profilstufen sind relativ zum Wertebereich der konkreten Engine und stellen keine FIDE-Elo-Angabe dar. Profile werden pro Engine lokal gespeichert.
 - Optionales Pondering nutzt eine legale Engine-Vorhersage, sofern die Engine die UCI-Option `Ponder` anbietet. Bei passender menschlicher Antwort verwendet ZelyraChess `ponderhit`; bei abweichendem Zug wird die Spekulation gestoppt und auf der aktuellen Stellung neu gesucht.
 - Der Qt-freie Polyglot-Kern prüft Buchdateien, berechnet kompatible Stellungsschlüssel und gibt ausschließlich legale Buchzüge aus. PGN-Hauptlinien lassen sich zu Eröffnungszug- und Ergebnisstatistiken aus Sicht der ziehenden Seite zusammenfassen. Der Entwicklungszweig 0.7.10–0.7.12 ergänzt [Buchverwaltung, Eröffnungsberater und die erweiterte Syzygy-Anzeige](docs/opening-and-endgame.md).

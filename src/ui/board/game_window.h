@@ -6,6 +6,7 @@
 #include "ui/board/position_tests_dialog.h"
 #include "ui/board/session_store.h"
 #include "ui/board/update_prompt.h"
+#include "ui/board/workspace_controller.h"
 #include "ui/widgets/dialog_window.h"
 #include "ui/donations/support_dialog.h"
 #include "ui/board/recovery_queue.h"
@@ -548,7 +549,6 @@ public:
         summaryLayout->addWidget(engineScore_);
         summaryLayout->addWidget(engineMetrics_);
         summaryLayout->addWidget(enginePv_);
-        summaryLayout->addWidget(tablebaseStatus_);
         positionLayout->addWidget(engineSummary);
         positionLayout->addWidget(engineControls);
         positionLayout->addStretch(1);
@@ -579,7 +579,6 @@ public:
         analysisWorkspace_->addTab(positionPage, QWidget::tr("Position"));
         analysisWorkspace_->addTab(gamePage, QWidget::tr("Game"));
         analysisWorkspace_->addTab(enginesPage, QWidget::tr("Engines"));
-        if (settings_) analysisWorkspace_->setCurrentIndex(qBound(0, settings_->value(QStringLiteral("ui/analysisWorkspaceTab_v1"), 0).toInt(), 2));
         QObject::connect(analysisWorkspace_, &QTabWidget::currentChanged, this, [this](int index) {
             if (settings_ && index >= 0) settings_->setValue(QStringLiteral("ui/analysisWorkspaceTab_v1"), index);
         });
@@ -1315,6 +1314,7 @@ public:
         statusBarVisibilityAction_->setCheckable(true);
         statusBarVisibilityAction_->setChecked(true);
         QObject::connect(statusBarVisibilityAction_, &QAction::toggled, statusBar(), &QStatusBar::setVisible);
+        if (settings_) statusBarVisibilityAction_->setChecked(settings_->value("window/statusBarVisible_v1", true).toBool());
         toolbar_->addSeparator();
         engineMatchPaceLabel_ = new QLabel(QObject::tr("Move pace"), toolbar_);
         engineMatchPaceLabel_->setObjectName(QStringLiteral("engineMatchPaceLabel"));
@@ -1333,6 +1333,13 @@ public:
             if (engineMatchTurnTimer_.isActive()) scheduleEngineMatchTurn();
         });
 
+        setupSpecialistTabs();
+        if (settings_) {
+            const auto tab = settings_->value(QStringLiteral("ui/analysisWorkspaceTab_v1"), 0).toInt();
+            analysisWorkspace_->setCurrentIndex(std::clamp(tab, 0, analysisWorkspace_->count() - 1));
+        }
+        workspaceController_ = new zelyrachess::ui::WorkspaceController(*this, *viewMenu_, *engineDock_,
+            *dock_, *analysisWorkspace_, *darkBoard_, *statusBarVisibilityAction_, *dualViewAction_, settings_);
         installBoardHandler(board_);
         tablebasePaths_ = settings_ ? settings_->value(QStringLiteral("tablebase/syzygyPaths")).toStringList() : QStringList{};
         tablebaseWatcher_ = new QFutureWatcher<std::pair<quint64, zelyrachess::tablebase::Probe>>(this);
@@ -1376,11 +1383,8 @@ public:
             restoredDockLayout_ = !dockState.isEmpty() && restoreState(dockState, 2);
         }
         if (!restoredDockLayout_) {
-            QFile defaultLayout(QStringLiteral(":/zelyrachess/config/default-docks-v2.bin"));
-            if (defaultLayout.open(QIODevice::ReadOnly) && defaultLayout.size() <= 65536) {
-                const auto state = defaultLayout.readAll();
-                restoredDockLayout_ = !state.isEmpty() && restoreState(state, 2);
-            }
+            const auto state = zelyrachess::ui::studioDockState();
+            restoredDockLayout_ = !state.isEmpty() && restoreState(state, 2);
         }
         if (!restoredDockLayout_) QTimer::singleShot(0, this, [this] {
             if (width() <= 0 || height() <= 0) return;
@@ -1851,7 +1855,11 @@ public:
             analysisWorkspace_->setTabText(0, QWidget::tr("Position"));
             analysisWorkspace_->setTabText(1, QWidget::tr("Game"));
             analysisWorkspace_->setTabText(2, QWidget::tr("Engines"));
+            analysisWorkspace_->setTabText(3, QObject::tr("Opening"));
+            analysisWorkspace_->setTabText(4, QObject::tr("Endgame"));
+            analysisWorkspace_->setTabText(5, QObject::tr("Training"));
         }
+        if (workspaceController_) workspaceController_->retranslate();
         if (analysisEnginesHint_)
             analysisEnginesHint_->setText(QWidget::tr("The selected engine appears here while analyzing. Add engines to compare evaluations and principal variations."));
         chooseEngine_->setText(QObject::tr("Choose engine…"));
@@ -1901,6 +1909,7 @@ public:
                 static_cast<Board*>(tabs_->widget(i))->property("zelyraRecoveryId").toULongLong()));
         updateMoves();
         updateModeLabel();
+        updateOpeningLabel();
         whiteClockLabel_->setAccessibleName(QWidget::tr("White clock"));
         blackClockLabel_->setAccessibleName(QWidget::tr("Black clock"));
         updateClockDisplay();
@@ -1965,6 +1974,7 @@ protected:
             if (settings_) {
                 settings_->setValue("window/geometry_v1",saveGeometry());
                 settings_->setValue("window/docks_v2",saveState(2));
+                settings_->setValue("window/statusBarVisible_v1", statusBarVisibilityAction_->isChecked());
             }
             event->accept(); return;
         }
@@ -2497,6 +2507,49 @@ private:
         if (!board_) return;
         board_->setPremoveIntent(std::nullopt);
         board_->setPremoveInputEnabled(false, humanSide_);
+    }
+    void setupSpecialistTabs() {
+        const auto addPage = [this](const char* name, const QString& label) {
+            auto* page = new QWidget(analysisWorkspace_);
+            page->setObjectName(QString::fromLatin1(name));
+            auto* layout = new QVBoxLayout(page);
+            layout->setContentsMargins(8, 9, 8, 8);
+            layout->setSpacing(8);
+            analysisWorkspace_->addTab(page, label);
+            return layout;
+        };
+        const auto addTool = [](QVBoxLayout* page, QAction* action, const char* name) {
+            auto* button = new QToolButton(page->parentWidget());
+            button->setObjectName(QString::fromLatin1(name));
+            button->setDefaultAction(action);
+            button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+            page->addWidget(button, 0, Qt::AlignLeft);
+        };
+        const auto contextLabel = [](QVBoxLayout* page, const char* name) {
+            auto* label = new QLabel(page->parentWidget());
+            label->setObjectName(QString::fromLatin1(name));
+            label->setTextFormat(Qt::PlainText);
+            label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+            label->setWordWrap(true);
+            page->addWidget(label);
+            return label;
+        };
+        auto* openingPage = addPage("openingAnalysisTab", QObject::tr("Opening"));
+        openingContext_ = contextLabel(openingPage, "analysisOpeningContext");
+        addTool(openingPage, openingAdvisorAction_, "analysisOpenOpeningAdvisor");
+        addTool(openingPage, openingBookAction_, "analysisOpenOpeningBook");
+        openingPage->addStretch();
+
+        auto* endgamePage = addPage("endgameAnalysisTab", QObject::tr("Endgame"));
+        endgamePage->addWidget(tablebaseStatus_);
+        addTool(endgamePage, endgameAction_, "analysisOpenEndgameExplorer");
+        addTool(endgamePage, manageTablebasesAction_, "analysisManageTablebases");
+        endgamePage->addStretch();
+
+        auto* trainingPage = addPage("trainingAnalysisTab", QObject::tr("Training"));
+        trainingContext_ = contextLabel(trainingPage, "analysisTrainingContext");
+        addTool(trainingPage, trainingStudioAction_, "analysisOpenTrainingStudio");
+        trainingPage->addStretch();
     }
     void showOpeningWorkspace(bool advisor) {
         if (!board_) return;
@@ -3350,6 +3403,10 @@ private:
     void updateOpeningLabel() {
         if (!openingLabel_ || !board_) return;
         if (openingWorkspace_) openingWorkspace_->updatePosition(board_->currentPosition());
+        const auto san = board_->game().sanAt(board_->game().currentNodeId());
+        trainingContext_->setText(san
+            ? QObject::tr("Selected half-move %1 · %2").arg(board_->game().currentIndex()).arg(QString::fromStdString(*san))
+            : QObject::tr("Select a move from the game to review it in Training Studio."));
         std::vector<zelyrachess::chess::Move> moves;
         auto node = board_->game().currentNodeId();
         while (node != 0) {
@@ -3362,12 +3419,14 @@ private:
         std::reverse(moves.begin(), moves.end());
         const auto match = classifyOpening(board_->game().initialPosition(), moves);
         if (!match) {
-            openingLabel_->setText(tr("Opening: not classified"));
-            openingLabel_->setToolTip(tr("The current move sequence has no matching opening in the built-in catalog."));
-            return;
+            openingLabel_->setText(QObject::tr("Opening: not classified"));
+            openingLabel_->setToolTip(QObject::tr("The current move sequence has no matching opening in the built-in catalog."));
+        } else {
+            openingLabel_->setText(QStringLiteral("%1 · %2").arg(QString::fromStdString(match->eco), QString::fromStdString(match->name)));
+            openingLabel_->setToolTip(QObject::tr("Opening and variation: %1 · ECO %2").arg(QString::fromStdString(match->name), QString::fromStdString(match->eco)));
         }
-        openingLabel_->setText(QStringLiteral("%1 · %2").arg(QString::fromStdString(match->eco), QString::fromStdString(match->name)));
-        openingLabel_->setToolTip(tr("Opening and variation: %1 · ECO %2").arg(QString::fromStdString(match->name), QString::fromStdString(match->eco)));
+        openingContext_->setText(openingLabel_->text());
+        openingContext_->setToolTip(openingLabel_->toolTip());
     }
     static QStringList gameDifficultyNames() {
         return {QObject::tr("Beginner"), QObject::tr("Casual"), QObject::tr("Club"),
@@ -6297,6 +6356,9 @@ private:
     QGroupBox* engineSelectionGroup_ = nullptr;
     QGroupBox* gameAnalysisGroup_ = nullptr;
     QTabWidget* analysisWorkspace_ = nullptr;
+    QLabel* openingContext_ = nullptr;
+    QLabel* trainingContext_ = nullptr;
+    zelyrachess::ui::WorkspaceController* workspaceController_ = nullptr;
     QGridLayout* engineActionsLayout_ = nullptr;
     QGridLayout* analysisEngineActionsLayout_ = nullptr;
     QGridLayout* analysisActionsLayout_ = nullptr;

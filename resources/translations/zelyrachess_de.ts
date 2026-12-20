@@ -2,6 +2,47 @@
 <TS version="2.1" language="de_DE" sourcelanguage="en">
   <context>
     <name>QObject</name>
+    <message><source>Board focus</source><translation>Brettfokus</translation></message>
+    <message><source>Clear shortcut</source><translation>Tastenkürzel löschen</translation></message>
+    <message><source>Commands</source><translation>Befehle</translation></message>
+    <message><source>Delete session profile</source><translation>Sitzungsprofil löschen</translation></message>
+    <message><source>Delete session profile…</source><translation>Sitzungsprofil löschen…</translation></message>
+    <message><source>Display %1</source><translation>Bildschirm %1</translation></message>
+    <message><source>Game analysis layout</source><translation>Partieanalyse-Layout</translation></message>
+    <message><source>Keyboard shortcuts</source><translation>Tastaturbelegung</translation></message>
+    <message><source>Keyboard shortcuts…</source><translation>Tastaturbelegung…</translation></message>
+    <message><source>Move main window to display</source><translation>Hauptfenster auf Bildschirm verschieben</translation></message>
+    <message><source>No saved session profiles</source><translation>Keine gespeicherten Sitzungsprofile</translation></message>
+    <message><source>Replace session profile?</source><translation>Sitzungsprofil ersetzen?</translation></message>
+    <message><source>Replace the session profile “%1”?</source><translation>Das Sitzungsprofil „%1“ ersetzen?</translation></message>
+    <message><source>Restore default</source><translation>Standard wiederherstellen</translation></message>
+    <message><source>Save session profile</source><translation>Sitzungsprofil speichern</translation></message>
+    <message><source>Save session profile…</source><translation>Sitzungsprofil speichern…</translation></message>
+    <message><source>Session profile deleted.</source><translation>Sitzungsprofil gelöscht.</translation></message>
+    <message><source>Session profile loaded.</source><translation>Sitzungsprofil geladen.</translation></message>
+    <message><source>Session profile name:</source><translation>Name des Sitzungsprofils:</translation></message>
+    <message><source>Session profile saved.</source><translation>Sitzungsprofil gespeichert.</translation></message>
+    <message><source>Session profile:</source><translation>Sitzungsprofil:</translation></message>
+    <message><source>Session profiles</source><translation>Sitzungsprofile</translation></message>
+    <message><source>Session settings could not be saved.</source><translation>Die Sitzungseinstellungen konnten nicht gespeichert werden.</translation></message>
+    <message><source>Shortcut</source><translation>Tastenkürzel</translation></message>
+    <message><source>Shortcut conflict between “%1” and “%2”.</source><translation>„%1“ und „%2“ verwenden dasselbe oder ein überlappendes Tastenkürzel.</translation></message>
+    <message><source>Show analysis on display</source><translation>Analyse auf Bildschirm anzeigen</translation></message>
+    <message><source>Studio layout</source><translation>Studio-Layout</translation></message>
+    <message><source>The session profile could not be loaded.</source><translation>Das Sitzungsprofil konnte nicht geladen werden.</translation></message>
+    <message><source>The studio layout could not be restored.</source><translation>Das Studio-Layout konnte nicht wiederhergestellt werden.</translation></message>
+    <message><source>The workspace already contains %1 session profiles.</source><translation>Es sind bereits %1 Sitzungsprofile gespeichert.</translation></message>
+    <message><source>Use a function key or combine the key with Ctrl, Alt or Meta.</source><translation>Verwende eine Funktionstaste oder kombiniere die Taste mit Strg, Alt oder Meta.</translation></message>
+    <message><source>Use a profile name between 1 and 80 characters.</source><translation>Verwende einen Profilnamen mit 1 bis 80 Zeichen.</translation></message>
+    <message><source>Workspaces</source><translation>Arbeitsbereiche</translation></message>
+    <message><source>Endgame</source><translation>Endspiel</translation></message>
+    <message><source>Opening</source><translation>Eröffnung</translation></message>
+    <message><source>Opening and variation: %1 · ECO %2</source><translation>Eröffnung und Variante: %1 · ECO %2</translation></message>
+    <message><source>Opening: not classified</source><translation>Eröffnung nicht klassifiziert</translation></message>
+    <message><source>Select a move from the game to review it in Training Studio.</source><translation>Wähle einen Partiezug für die Besprechung im Trainingsstudio aus.</translation></message>
+    <message><source>Selected half-move %1 · %2</source><translation>Ausgewählter Halbzug %1 · %2</translation></message>
+    <message><source>The current move sequence has no matching opening in the built-in catalog.</source><translation>Für die aktuelle Zugfolge gibt es keinen Treffer im integrierten Eröffnungskatalog.</translation></message>
+    <message><source>Training</source><translation>Training</translation></message>
     <message><source>A preset can contain at most %1 half-moves.</source><translation>Eine Vorgabe darf höchstens %1 Halbzüge enthalten.</translation></message>
     <message><source>Add board position</source><translation>Brettstellung hinzufügen</translation></message>
     <message><source>An EPD operation occurs more than once.</source><translation>Eine EPD-Operation kommt mehrfach vor.</translation></message>

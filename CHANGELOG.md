@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Arbeitsbereiche und benannte Sitzungsprofile ergänzen die Ansicht. Tastenkürzel lassen sich ändern, auf Konflikte prüfen und in Profilen speichern. Hauptfenster und Analyse-Dock können für getrennte Bildschirme angeordnet werden.
+- Die Analyseleiste zeigt Eröffnung, Endspiel und Training in eigenen Registern.
 - Im Dialog „Neue Partie“ lassen sich Materialvorgaben, eigene FEN-Startstellungen und legale Vorgabezüge kombinieren. Benannte Vorgaben werden lokal gespeichert.
 - Stellungstest-Sätze lassen sich als EPD öffnen, prüfen und exportieren. Der CSV-Export enthält Positionen, erwartete und zu vermeidende Züge sowie Metadaten.
 - Partien mit und ohne Uhr lassen sich unterbrechen und fortsetzen. Die Pause gilt pro Tab und verspätete Züge aus einer abgebrochenen Engine-Suche werden verworfen.

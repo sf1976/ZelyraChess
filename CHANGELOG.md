@@ -2,6 +2,7 @@
 
 ## [1.3.2.1] – Patchrelease (lokal verifiziert, CI ausstehend)
 
+- Übernimmt die auf `main` zusammengeführten Bibliotheks- und optionalen Syzygy-Paketänderungen; der Download bleibt ausdrücklich und hashgeprüft.
 - Engine-Profile lösen ab zwei Teilnehmern automatisch eine Paarungsvorschau aus. Der Engine-Prozess startet weiterhin erst nach Startklick und Bestätigung.
 - Setzreihenfolge kann über die Tabellenzeilen geändert werden. Das Protokoll-Auswahlfeld ist verbreitert; Dateiprüfung und Engine-Start zeigen getrennte Statusmeldungen.
 - Die Wiedergabe gespeicherter PGN-Partien ist integriert. Auswahländerungen aktualisieren den Knopf zuverlässig; ausstehende oder zuglose Ergebnisse zeigen den Grund für die Deaktivierung.

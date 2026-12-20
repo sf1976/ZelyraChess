@@ -801,6 +801,29 @@ private slots:
         QVERIFY(status->text().contains(QStringLiteral("3 pieces")));
         QCOMPARE(settings.value(QStringLiteral("tablebase/syzygyPaths")).toStringList(), QStringList{fixture});
     }
+    void optionalSyzygyPackageControlsAppearInManager() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("settings.ini"), QSettings::IniFormat);
+        GameWindow window(&settings);
+        auto* action = window.findChild<QAction*>("actionManageSyzygyTablebases"); QVERIFY(action);
+        bool installFound = false;
+        bool removeFound = false;
+        bool manifestLoaded = false;
+        QTimer::singleShot(0, [&] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            if (dialog) {
+                installFound = dialog->findChild<QPushButton*>("installOptionalSyzygyPackage") != nullptr;
+                removeFound = dialog->findChild<QPushButton*>("removeOptionalSyzygyPackage") != nullptr;
+                auto* description = dialog->findChild<QLabel*>("optionalSyzygyPackageDescription");
+                manifestLoaded = description && !description->text().contains(QStringLiteral("unavailable"), Qt::CaseInsensitive);
+                dialog->reject();
+            }
+        });
+        action->trigger();
+        QVERIFY(installFound);
+        QVERIFY(removeFound);
+        QVERIFY(manifestLoaded);
+    }
     void bundledSyzygyTablesAreSelectedWhenNoOverrideExists() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -821,6 +844,8 @@ private slots:
         QCOMPARE(QObject::tr(" (variation)"), QString::fromUtf8(" (Variante)"));
         QCOMPARE(QObject::tr("Set up your next game"), QString::fromUtf8("Richte deine nächste Partie ein"));
         QCOMPARE(QObject::tr("Manage Syzygy tablebases…"), QString::fromUtf8("Syzygy-Tabellenbasen verwalten…"));
+        QCOMPARE(QObject::tr("Install five-piece data…"), QString::fromUtf8("Daten bis fünf Figuren installieren…"));
+        QCOMPARE(QObject::tr("Package download canceled; it can be resumed later."), QString::fromUtf8("Paketdownload pausiert. Er kann später fortgesetzt werden."));
         QCOMPARE(QObject::tr("Syzygy · White: %1").arg(QObject::tr("Win")), QString::fromUtf8("Syzygy · Weiß: Gewinn"));
         QCOMPARE(QObject::tr("Depth %1").arg(16), QString::fromUtf8("Tiefe 16"));
         QCOMPARE(QObject::tr("Selective depth %1").arg(24), QString::fromUtf8("Selektive Tiefe 24"));

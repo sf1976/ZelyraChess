@@ -1,0 +1,14 @@
+{
+  "format": "zelyrachess-tablebase-package-v1",
+  "id": "syzygy-standard-five-piece",
+  "version": "1.2.1",
+  "title": "Syzygy tablebases (up to five pieces)",
+  "license": "Public domain statement by Syzygy generator author; see DATA_LICENSES.md",
+  "archiveUrl": "https://github.com/sf1976/ZelyraChess/releases/download/v1.2.1/zelyrachess-syzygy-5piece.zip",
+  "archiveBytes": 979637822,
+  "archiveSha256": "6b2df8c5f1c243f44151b0f79206436697e147f65dfa851623b86e98e79f36c7",
+  "fileCount": 220,
+  "uncompressedBytes": 979611840,
+  "sourceManifest": "source-manifest.json",
+  "sourceManifestSha256": "3d609d43436e3a344d221bf702565442c87a1c9ade30062dc3cf9a3766ca55ce"
+}

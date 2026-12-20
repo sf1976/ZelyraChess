@@ -150,9 +150,11 @@ if(ZELYRACHESS_BUILD_GUI)
     src/packages/package_install.cpp src/packages/package_install.h
     src/packages/package_store.cpp src/packages/package_store.h
     src/packages/package_download.cpp src/packages/package_download.h
-    src/packages/library_catalog.cpp src/packages/library_catalog.h)
+    src/packages/library_catalog.cpp src/packages/library_catalog.h
+    src/tablebase/optional_package.cpp src/tablebase/optional_package.h)
   target_include_directories(zelyrachess_package_install PUBLIC src)
-  target_link_libraries(zelyrachess_package_install PUBLIC zelyrachess_packages zelyrachess_database Qt6::Core Qt6::Network)
+  target_link_libraries(zelyrachess_package_install PUBLIC zelyrachess_packages zelyrachess_database Qt6::Core Qt6::Network
+    PRIVATE PkgConfig::LIBZIP)
   target_compile_options(zelyrachess_package_install PRIVATE -Wall -Wextra -Wpedantic)
   add_library(zelyrachess_engine
     src/analysis/analysis_cache.cpp src/analysis/analysis_cache.h
@@ -250,6 +252,11 @@ if(ZELYRACHESS_BUILD_GUI)
   zelyrachess_add_opening_resources(zelyrachess)
   zelyrachess_add_default_layout_resource(zelyrachess)
   zelyrachess_add_package_config_resource(zelyrachess)
+  qt_add_resources(zelyrachess zelyrachess_syzygy_package PREFIX "/zelyrachess/tablebases/syzygy-5"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/tablebases/syzygy-5"
+    FILES
+      "${CMAKE_CURRENT_SOURCE_DIR}/resources/tablebases/syzygy-5/package-descriptor.json"
+      "${CMAKE_CURRENT_SOURCE_DIR}/resources/tablebases/syzygy-5/source-manifest.json")
   add_dependencies(zelyrachess zelyrachess_translations)
   target_include_directories(zelyrachess PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
   target_compile_definitions(zelyrachess PRIVATE ZELYRACHESS_UPDATE_SCRIPT_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/scripts/update-from-github.sh")
@@ -411,6 +418,12 @@ if(BUILD_TESTING)
     target_compile_options(package_download_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME package_download_tests COMMAND package_download_tests)
     set_tests_properties(package_download_tests PROPERTIES TIMEOUT 90)
+    add_executable(tablebase_package_tests tests/unit/tablebase_package_tests.cpp)
+    target_compile_definitions(tablebase_package_tests PRIVATE ZELYRACHESS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(tablebase_package_tests PRIVATE zelyrachess_package_install PkgConfig::LIBZIP)
+    target_compile_options(tablebase_package_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME tablebase_package_tests COMMAND tablebase_package_tests)
+    set_tests_properties(tablebase_package_tests PROPERTIES TIMEOUT 30)
     add_executable(uci_info_tests tests/unit/uci_info_tests.cpp)
     target_link_libraries(uci_info_tests PRIVATE zelyrachess_engine)
     target_compile_options(uci_info_tests PRIVATE -Wall -Wextra -Wpedantic)
@@ -487,6 +500,11 @@ if(BUILD_TESTING)
     zelyrachess_add_opening_resources(board_tests)
     zelyrachess_add_default_layout_resource(board_tests)
     zelyrachess_add_package_config_resource(board_tests)
+    qt_add_resources(board_tests zelyrachess_test_syzygy_package PREFIX "/zelyrachess/tablebases/syzygy-5"
+      BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/tablebases/syzygy-5"
+      FILES
+        "${CMAKE_CURRENT_SOURCE_DIR}/resources/tablebases/syzygy-5/package-descriptor.json"
+        "${CMAKE_CURRENT_SOURCE_DIR}/resources/tablebases/syzygy-5/source-manifest.json")
     set_target_properties(board_tests PROPERTIES AUTOMOC ON)
     add_dependencies(board_tests zelyrachess_translations)
     target_include_directories(board_tests PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")

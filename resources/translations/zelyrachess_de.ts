@@ -1453,6 +1453,8 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Rounds and standings</source><translation>Runden und Tabelle</translation></message>
     <message><source>Engine comparison</source><translation>Engine-Vergleich</translation></message>
     <message><source>Pausing after saving confirmed games…</source><translation>Bestätigte Partien werden gespeichert. Danach pausiert das Turnier…</translation></message>
+    <message><source>Checking engine files and preparing the tournament…</source><translation>Engine-Dateien werden geprüft und das Turnier wird vorbereitet…</translation></message>
+    <message><source>Starting engines for %1 game(s)…</source><translation>Engines für %1 Partie(n) werden gestartet…</translation></message>
     <message><source>Pairings</source><translation>Paarungen</translation></message>
     <message><source>Engine tournament</source><translation>Engine-Turnier</translation></message>
     <message><source>Round robin</source><translation>Rundenturnier</translation></message>

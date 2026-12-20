@@ -126,8 +126,15 @@ int main(int argc, char** argv) {
     require(jobs.size() == 2 && jobs[0].white == jobs[1].black && preview->opening(jobs[0]) == preview->opening(jobs[1]),
             QStringLiteral("return games use the same opening"));
     unsigned peak = 0;
-    const auto parallel = runLab(path, config, stop, [&](const LabProgress& state) { peak = std::max(peak, state.active); });
+    std::set<QString> progressStages;
+    const auto parallel = runLab(path, config, stop, [&](const LabProgress& state) {
+        peak = std::max(peak, state.active);
+        progressStages.insert(state.current);
+    });
     require(parallel.has_value(), parallel ? QString{} : parallel.error());
+    require(progressStages.contains(QStringLiteral("verify-engines"))
+                && progressStages.contains(QStringLiteral("start-engines")),
+            QStringLiteral("progress reports engine verification and startup"));
     require(peak == config.parallelGames && parallel->records().size() == 2 && parallel->plan().finished(),
             QStringLiteral("two simultaneous games produce two completed records"));
     const auto unchanged = runLab(path, std::nullopt, stop);

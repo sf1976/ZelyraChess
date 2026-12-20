@@ -261,8 +261,8 @@ QWidget* LabDialog::setupPage() {
     engines_->setColumnWidth(0, 180);
     engines_->setColumnWidth(1, 260);
     engines_->setColumnWidth(2, 360);
-    engines_->setColumnWidth(3, 140);
-    engines_->horizontalHeader()->setMinimumSectionSize(120);
+    engines_->setColumnWidth(3, 260);
+    engines_->horizontalHeader()->setMinimumSectionSize(160);
     engineLayout->addWidget(engines_);
     engineLayout->addWidget(text(engineBox, tr("Rows are the seed order. Add at least two profiles to preview automatically; engines remain stopped until you start the tournament. Arguments are split into process parameters and are never passed through a shell.")));
     auto* engineActions = new QHBoxLayout;
@@ -399,6 +399,8 @@ QWidget* LabDialog::resultsPage() {
     connect(fixtures_, &QTableWidget::cellDoubleClicked, this, [this](int, int) { replaySelectedGame(); });
     connect(fixtures_->selectionModel(), &QItemSelectionModel::selectionChanged,
             this, &LabDialog::updateReplayAction);
+    connect(fixtures_->selectionModel(), &QItemSelectionModel::currentChanged,
+            this, &LabDialog::updateReplayAction);
     connect(replayButton_, &QPushButton::clicked, this, &LabDialog::replaySelectedGame);
     connect(pgnButton_, &QPushButton::clicked, this, [this] { writeReport(false); });
     connect(csvButton_, &QPushButton::clicked, this, [this] { writeReport(true); });
@@ -443,7 +445,8 @@ void LabDialog::addEngine(const engine::EngineProfile& profile) {
     item(engines_, row, 2, argumentsText(profile.arguments));
     auto* protocol = new QComboBox(engines_);
     protocol->addItems({QStringLiteral("UCI"), QStringLiteral("CECP v2")});
-    protocol->setMinimumWidth(120);
+    protocol->setMinimumWidth(240);
+    protocol->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     engines_->setCellWidget(row, 3, protocol);
     connect(protocol, &QComboBox::currentIndexChanged, this, &LabDialog::invalidatePreview);
     status_->setText(row == 0 ? tr("Profile added. Add another profile to preview pairings automatically.")
@@ -700,7 +703,11 @@ void LabDialog::refreshProgress() {
         const std::lock_guard lock(job_->mutex);
         p = job_->progress;
     }
-    if (p.scheduled)
+    if (p.current == QStringLiteral("verify-engines")) {
+        status_->setText(tr("Checking engine files and preparing the tournament…"));
+    } else if (p.current == QStringLiteral("start-engines")) {
+        status_->setText(tr("Starting engines for %1 game(s)…").arg(p.active));
+    } else if (p.scheduled)
         status_->setText(tr("%1 of %2 scheduled games saved · %3 running").arg(p.completed).arg(p.scheduled).arg(p.active));
     if (p.completed != shownResults_ && !p.standings.empty()) {
         shownResults_ = p.completed;

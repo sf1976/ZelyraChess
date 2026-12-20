@@ -524,6 +524,10 @@ private slots:
         add->click();
         QCOMPARE(engines->rowCount(), 2);
         QVERIFY(engines->columnWidth(2) >= 360);
+        QVERIFY(engines->columnWidth(3) >= 240);
+        auto* protocol = qobject_cast<QComboBox*>(engines->cellWidget(0, 3));
+        QVERIFY(protocol);
+        QVERIFY(protocol->minimumWidth() >= 240);
         engines->item(1, 0)->setText(QStringLiteral("Laboratory version B"));
         QTRY_COMPARE_WITH_TIMEOUT(fixtures->rowCount(), 2, 4000);
         QVERIFY(start->isEnabled());

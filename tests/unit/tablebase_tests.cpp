@@ -42,6 +42,19 @@ int main() {
     expect(config.ready, "bundled three-piece Syzygy fixture initializes");
     expect(config.largestSupported >= 3, "Fathom reports at least three supported pieces");
 
+    const auto bundledTables = std::filesystem::path(ZELYRACHESS_SOURCE_DIR) / "resources/tablebases/syzygy-3-4";
+    const auto bundledConfiguration = tablebase::configureSyzygy({bundledTables.string()});
+    expect(bundledConfiguration.ready, "complete bundled Syzygy directory initializes");
+    expect(bundledConfiguration.largestSupported >= 4, "bundled Syzygy files cover four-piece positions");
+    const auto fourPiecePosition = parse("7k/8/5KQ1/8/8/8/P7/8 w - - 0 1");
+    expect(fourPiecePosition.has_value(), "four-piece bundled tablebase position is valid");
+    if (fourPiecePosition) {
+        const auto result = tablebase::probeSyzygy({bundledTables.string()}, *fourPiecePosition);
+        expect(result.status == tablebase::ProbeStatus::Success, "bundled four-piece WDL and DTZ tables are usable");
+        expect(result.whiteWdl.has_value() && result.distanceToZero.has_value() && result.bestMove.has_value(),
+               "bundled four-piece probe supplies WDL, DTZ, and a legal best move");
+    }
+
     const auto whiteWinPosition = parse("7k/8/5KQ1/8/8/8/8/8 w - - 0 1");
     expect(whiteWinPosition.has_value(), "reference KQvK position is structurally valid");
     if (whiteWinPosition) {

@@ -1341,7 +1341,26 @@ public:
         workspaceController_ = new zelyrachess::ui::WorkspaceController(*this, *viewMenu_, *engineDock_,
             *dock_, *analysisWorkspace_, *darkBoard_, *statusBarVisibilityAction_, *dualViewAction_, settings_);
         installBoardHandler(board_);
-        tablebasePaths_ = settings_ ? settings_->value(QStringLiteral("tablebase/syzygyPaths")).toStringList() : QStringList{};
+        const auto syzygySetting = QStringLiteral("tablebase/syzygyPaths");
+        if (settings_ && settings_->contains(syzygySetting)) {
+            tablebasePaths_ = settings_->value(syzygySetting).toStringList();
+        } else {
+            const auto appendIfUsable = [this](const QString& path) {
+                const QDir directory(path);
+                if (!directory.exists()) return;
+                const auto files = directory.entryList({QStringLiteral("*.rtbw"), QStringLiteral("*.rtbz")}, QDir::Files);
+                if (files.isEmpty()) return;
+                const auto normalized = QDir::cleanPath(directory.absolutePath());
+                if (!tablebasePaths_.contains(normalized)) tablebasePaths_.push_back(normalized);
+            };
+#if defined(ZELYRACHESS_BUILTIN_SYZYGY_SOURCE_DIR)
+            appendIfUsable(QStringLiteral(ZELYRACHESS_BUILTIN_SYZYGY_SOURCE_DIR));
+#endif
+            const auto installed = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation,
+                QStringLiteral("zelyrachess/tablebases/syzygy-3-4"), QStandardPaths::LocateDirectory);
+            for (const auto& directory : installed) appendIfUsable(directory);
+            if (settings_ && !tablebasePaths_.isEmpty()) settings_->setValue(syzygySetting, tablebasePaths_);
+        }
         tablebaseWatcher_ = new QFutureWatcher<std::pair<quint64, zelyrachess::tablebase::Probe>>(this);
         QObject::connect(tablebaseWatcher_, &QFutureWatcher<std::pair<quint64, zelyrachess::tablebase::Probe>>::finished,
                          this, [this] { finishTablebaseProbe(); });
@@ -2584,7 +2603,7 @@ private:
         dialog.setWindowTitle(QObject::tr("Syzygy tablebases"));
         dialog.setMinimumWidth(520);
         auto* layout = new QVBoxLayout(&dialog);
-        auto* description = new QLabel(QObject::tr("Add local directories containing Syzygy .rtbw and .rtbz files. Tablebases are optional and are never downloaded automatically."), &dialog);
+        auto* description = new QLabel(QObject::tr("ZelyraChess includes standard-chess Syzygy data for positions with three or four pieces. Add more local .rtbw/.rtbz directories here."), &dialog);
         description->setWordWrap(true);
         layout->addWidget(description);
         auto* paths = new QListWidget(&dialog);
@@ -4949,12 +4968,19 @@ private:
     void updateDatabaseMenu() {
         if (!databaseMenu_) return;
         databaseMenu_->clear();
-        auto* ownGames = databaseMenu_->addAction(QObject::tr("Own games…"), this, [this] { showOwnGames(); });
-        ownGames->setObjectName(QStringLiteral("actionOwnGames"));
+        if (!ownGamesAction_) {
+            ownGamesAction_ = new QAction(this);
+            ownGamesAction_->setObjectName(QStringLiteral("actionOwnGames"));
+            QObject::connect(ownGamesAction_, &QAction::triggered, this, [this] { showOwnGames(); });
+            prepareOpponentAction_ = new QAction(this);
+            prepareOpponentAction_->setObjectName(QStringLiteral("actionPrepareAgainstOpponent"));
+            QObject::connect(prepareOpponentAction_, &QAction::triggered, this, [this] { prepareAgainstOpponent(); });
+        }
+        ownGamesAction_->setText(QObject::tr("Own games…"));
+        databaseMenu_->addAction(ownGamesAction_);
         databaseMenu_->addSeparator();
-        auto* prepareOpponent = databaseMenu_->addAction(QWidget::tr("Prepare against an opponent…"), this,
-            [this] { prepareAgainstOpponent(); });
-        prepareOpponent->setObjectName(QStringLiteral("actionPrepareAgainstOpponent"));
+        prepareOpponentAction_->setText(QWidget::tr("Prepare against an opponent…"));
+        databaseMenu_->addAction(prepareOpponentAction_);
         databaseMenu_->addAction(QObject::tr("Add database to library…"), this, [this] {
             const auto path = QFileDialog::getOpenFileName(this, tr("Add database to library"),
                 selectedDatabasePath_, tr("ZelyraChess databases (*.sqlite *.db);;All files (*)"));
@@ -6305,6 +6331,8 @@ private:
     QAction* engineMatchAction_ = nullptr;
     QAction* tournamentLabAction_ = nullptr;
     QAction* trainingStudioAction_ = nullptr;
+    QAction* ownGamesAction_ = nullptr;
+    QAction* prepareOpponentAction_ = nullptr;
     QAction* stopEngineMatchAction_ = nullptr;
     QLabel* engineMatchPaceLabel_ = nullptr;
     QComboBox* engineMatchPace_ = nullptr;

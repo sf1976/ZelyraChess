@@ -108,6 +108,29 @@ private slots:
         QTRY_VERIFY(summary->text().contains("DTZ"));
         dialog->close();
     }
+    void builtInOpeningBookLoadsWithoutManualSelection() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto previousDataHome = qgetenv("XDG_DATA_HOME");
+        qputenv("XDG_DATA_HOME", directory.filePath("data").toLocal8Bit());
+        const auto restoreDataHome = qScopeGuard([previousDataHome] {
+            if (previousDataHome.isNull()) qunsetenv("XDG_DATA_HOME");
+            else qputenv("XDG_DATA_HOME", previousDataHome);
+        });
+        QSettings settings(directory.filePath("settings.ini"), QSettings::IniFormat);
+        const auto initial = zelyrachess::chess::Position::fromFen(
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        QVERIFY(initial);
+        zelyrachess::game::Game game(*initial);
+        zelyrachess::ui::OpeningDialog dialog(&settings,
+            [&game]() -> const zelyrachess::game::Game& { return game; }, [] { return QString(); });
+        auto* summary = dialog.findChild<QLabel*>(QStringLiteral("openingBookSummary"));
+        QVERIFY(summary);
+        QTRY_VERIFY_WITH_TIMEOUT(summary->text().contains(QStringLiteral("entries")), 3000);
+        QVERIFY(summary->text().contains(QStringLiteral("ZelyraChess standard opening book")));
+        QVERIFY(settings.value(QStringLiteral("opening/selectedPolyglotBook_v1")).toString()
+                    .endsWith(QStringLiteral("/openings/default-v1.bin")));
+    }
     void trainingStudioOpensFromGermanMenu() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -236,6 +259,15 @@ private slots:
         QVERIFY(status->text().contains(QStringLiteral("3 pieces")));
         QCOMPARE(settings.value(QStringLiteral("tablebase/syzygyPaths")).toStringList(), QStringList{fixture});
     }
+    void bundledSyzygyTablesAreSelectedWhenNoOverrideExists() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("settings.ini"), QSettings::IniFormat);
+        GameWindow window(&settings);
+        const auto expected = QDir(QStringLiteral(ZELYRACHESS_BUILTIN_SYZYGY_SOURCE_DIR)).absolutePath();
+        const auto paths = settings.value(QStringLiteral("tablebase/syzygyPaths")).toStringList();
+        QVERIFY(paths.contains(expected));
+    }
     void germanTranslation() {
         QTranslator translator;
         QVERIFY(translator.load(QCoreApplication::applicationDirPath()+"/translations/zelyrachess_de.qm"));
@@ -307,6 +339,8 @@ private slots:
         const QRect visible(-1500, 75, 640, 480);
         QCOMPARE(fitWindowToScreen(visible, screen), visible);
         QCOMPARE(fitWindowToScreen(visible, QRect{}), visible);
+        if (qEnvironmentVariableIsSet("ZELYRACHESS_TEST_MULTIMONITOR"))
+            QVERIFY(QGuiApplication::screens().size() > 1);
 
         GameWindow window(nullptr, {});
         window.show();
@@ -393,6 +427,10 @@ private slots:
             });
             keys->trigger();
             QCOMPARE(pause->shortcut(), QKeySequence(QStringLiteral("F8")));
+            const QPointer<QAction> ownGames(window.findChild<QAction*>("actionOwnGames"));
+            QVERIFY(ownGames);
+            window.retranslateUi();
+            QCOMPARE(window.findChild<QAction*>("actionOwnGames"), ownGames.data());
 
             dark->setChecked(true);
             statusBar->setChecked(false);
@@ -1838,7 +1876,7 @@ private slots:
         auto* analyzePosition = window.findChild<QToolButton*>(QStringLiteral("analyzeEngineButton"));
         auto* analyzeGame = window.findChild<QToolButton*>(QStringLiteral("analyzeFullGameButton"));
         QVERIFY(workspace && analyzePosition && analyzeGame);
-        QCOMPARE(workspace->count(), 3);
+        QCOMPARE(workspace->count(), 6);
         QCOMPARE(workspace->currentIndex(), 0);
         QVERIFY(analyzePosition->isVisible());
         QVERIFY(!analyzeGame->isVisible());

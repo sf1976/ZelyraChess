@@ -157,8 +157,12 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [x] 0.9.5 Spieltrainer: Fehlerwarnung und bessere Züge optional anzeigen, automatische Engine-Stärkenanpassung und explizite Elo-Zielstufe ([Arbeitspaket](docs/development/issues/0.9.5.md))
 - [x] 0.9.6 Vorgabetraining und simulierte menschliche Profile, nur mit dokumentierten Engine-Optionen und ohne zugesicherte Spielstärkegenauigkeit ([Arbeitspaket](docs/development/issues/0.9.6.md))
 - [x] 0.9.7 Analyse-Seitenleiste als Register für Stellung/Partie/Engines; Engine-Menü in passende Untermenüs mit eindeutigen Tastenkürzeln; „Ziehe jetzt“ gilt bis zum Ausschalten für alle Folgezüge derselben Engine-Farbe; echte UCI-Restzeit statt vorgetäuschter Schwierigkeitsuhr; Flagfall mit Ende oder optionaler Fortsetzung ohne Uhr; automatische „Eigene Partien“-Datenbank; geteilte PGNs direkt laden; große Funktionsdialoge maximierbar machen ([Arbeitspaket](docs/development/issues/0.9.7.md); Debug CTest 52/52, Release CTest 53/53 und GitHub Actions Run [50572058138](https://github.com/sf1976/ZelyraChess/actions/runs/50572058138) bestanden; veröffentlicht als [v0.9.7](https://github.com/sf1976/ZelyraChess/releases/tag/v0.9.7); PR [#31](https://github.com/sf1976/ZelyraChess/pull/31) in `main` gemergt)
+- [ ] 0.9.8 mitgeliefertes Polyglot-Standardbuch aus gepinnten CC0-Eröffnungsreferenzen; automatische Buchauswahl; gebündelte Syzygy-WDL/DTZ-Dateien für drei und vier Figuren; eindeutige Datenlizenzen und Datei-Hashes ([Arbeitspaket](docs/development/issues/0.9.8.md); lokal Debug 53/53 und Release 54/54 bestanden; GitHub-Release-Gate ausstehend)
+- [ ] 0.9.9 optionale größere Eröffnungs-/Syzygy-Datenpakete über einen projektkontrollierten GitHub-Release-Asset oder Webserver direkt aus der GUI herunterladen, Hashes prüfen, sicher installieren, pausieren/fortsetzen und entfernen; Release-Hosting erst nach vollständiger Datei- und Größenprüfung
 
 **Release-Gate 0.9 (lokal erfüllt):** Aufgabenlösungen sind legal und enginegeprüft; alternative Lösungen und gespeicherter Fortschritt sind getestet; interne Stärkestufen werden nicht als FIDE-Elo ausgegeben. Debug und Release geprüft; [GitHub Actions Run 50559526829](https://github.com/sf1976/ZelyraChess/actions/runs/50559526829) bestanden. Reale Desktop-Abnahme steht aus. [Bedienung](docs/training-studio.md)
+
+**Datenpaket-Gate 0.9.9:** Optionale Bestände werden getrennt von Git und der Standardinstallation gehostet. Downloads verwenden ausschließlich Projekt-kontrollierte HTTPS-Assets mit festem Größenlimit und geprüften SHA-256-Werten; Download und Installation sind abbrechbar, atomar und aus der Oberfläche bedienbar. Keine Installation allein anhand eines veränderlichen Verzeichnislistings.
 
 ### 1.0 – Professional Release
 
@@ -178,7 +182,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 
 **Abhängigkeiten:** 1.0.
 
-- [ ] 1.1 Arbeitsbereiche, Tastaturbelegung, Mehrmonitor und Sitzungsprofile; weitere Fachregister für Eröffnung, Endspiel und Training (Stellung/Partie/Engine-Register der Analyseleiste in 0.9.7)
+- [x] 1.1 Arbeitsbereiche, Tastaturbelegung, Mehrmonitor und Sitzungsprofile; Fachregister für Eröffnung, Endspiel und Training ([Arbeitspaket und lokale Verifikation](docs/development/issues/1.1.md), [Bedienung DE/EN](docs/user-guide/workspaces.md))
 - [ ] 1.2 Datenbank- und Importoptimierung, inkrementelle Indizes
 - [ ] 1.3 optionale Lichess/Chess.com-Importe mit API-Limits
 - [ ] 1.4 erweiterte Repertoire- und Gegnerberichte, Regressionen und UX-Verbesserungen

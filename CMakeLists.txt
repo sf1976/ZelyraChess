@@ -61,6 +61,19 @@ add_library(zelyrachess_opening src/opening/opening_catalog.cpp src/opening/open
 target_include_directories(zelyrachess_opening PUBLIC src)
 target_link_libraries(zelyrachess_opening PUBLIC zelyrachess_core)
 target_compile_options(zelyrachess_opening PRIVATE -Wall -Wextra -Wpedantic)
+add_executable(zelyrachess_generate_default_opening_book EXCLUDE_FROM_ALL tools/generate-default-opening-book.cpp)
+target_link_libraries(zelyrachess_generate_default_opening_book PRIVATE zelyrachess_opening)
+target_compile_options(zelyrachess_generate_default_opening_book PRIVATE -Wall -Wextra -Wpedantic)
+add_custom_target(regenerate_default_opening_book
+  COMMAND $<TARGET_FILE:zelyrachess_generate_default_opening_book>
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/openings/default.bin"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/openings/lichess/a.tsv"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/openings/lichess/b.tsv"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/openings/lichess/c.tsv"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/openings/lichess/d.tsv"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/openings/lichess/e.tsv"
+  DEPENDS zelyrachess_generate_default_opening_book
+  VERBATIM)
 add_library(zelyrachess_tournament
   src/tournament/tournament_plan.cpp src/tournament/tournament_plan.h
   src/tournament/statistics.cpp src/tournament/statistics.h)
@@ -197,6 +210,10 @@ if(ZELYRACHESS_BUILD_GUI)
   function(zelyrachess_add_opening_resources target)
     qt_add_resources(${target} zelyrachess_openings PREFIX "/zelyrachess/openings"
       BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/openings/lichess" FILES ${ZELYRACHESS_OPENING_DATA})
+    qt_add_resources(${target} zelyrachess_default_opening_book PREFIX "/zelyrachess/openings"
+      BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/openings"
+      FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/openings/default.bin"
+            "${CMAKE_CURRENT_SOURCE_DIR}/resources/openings/default-book-manifest.json")
   endfunction()
   function(zelyrachess_add_default_layout_resource target)
     qt_add_resources(${target} zelyrachess_default_layout PREFIX "/zelyrachess/config"
@@ -213,6 +230,7 @@ if(ZELYRACHESS_BUILD_GUI)
   add_dependencies(zelyrachess zelyrachess_translations)
   target_include_directories(zelyrachess PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
   target_compile_definitions(zelyrachess PRIVATE ZELYRACHESS_UPDATE_SCRIPT_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/scripts/update-from-github.sh")
+  target_compile_definitions(zelyrachess PRIVATE ZELYRACHESS_BUILTIN_SYZYGY_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/resources/tablebases/syzygy-3-4")
 
   target_link_libraries(zelyrachess PRIVATE zelyrachess_advisors zelyrachess_core zelyrachess_tablebase zelyrachess_opening zelyrachess_opening_analysis zelyrachess_engine zelyrachess_packages zelyrachess_package_install zelyrachess_database Qt6::Widgets Qt6::Svg Qt6::Concurrent Qt6::Network)
   target_sources(zelyrachess PRIVATE src/ui/board/position_tests_dialog.cpp src/ui/board/workspace_controller.cpp)
@@ -231,6 +249,11 @@ if(ZELYRACHESS_BUILD_GUI)
     DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/zelyrachess")
   install(FILES resources/openings/lichess/manifest.json
     DESTINATION "${CMAKE_INSTALL_DATADIR}/zelyrachess/openings/lichess")
+  install(FILES resources/openings/default.bin resources/openings/default-book-manifest.json
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/zelyrachess/openings")
+  install(DIRECTORY resources/tablebases/syzygy-3-4/
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/zelyrachess/tablebases/syzygy-3-4"
+    FILES_MATCHING PATTERN "*.rtbw" PATTERN "*.rtbz" PATTERN "manifest.json" PATTERN "README.md")
   install(PROGRAMS scripts/update-from-github.sh
     DESTINATION "${CMAKE_INSTALL_DATADIR}/zelyrachess/scripts")
   install(FILES config/data-sources.json config/package-manifest-v1.schema.json
@@ -402,6 +425,7 @@ if(BUILD_TESTING)
     add_executable(board_tests tests/integration/board_tests.cpp)
     target_sources(board_tests PRIVATE src/ui/board/position_tests_dialog.cpp src/ui/board/workspace_controller.cpp)
     target_compile_definitions(board_tests PRIVATE ZELYRACHESS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    target_compile_definitions(board_tests PRIVATE ZELYRACHESS_BUILTIN_SYZYGY_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/resources/tablebases/syzygy-3-4")
     add_dependencies(board_tests fake_uci_engine)
     zelyrachess_add_piece_resources(board_tests)
     zelyrachess_add_opening_resources(board_tests)
@@ -458,6 +482,7 @@ if(BUILD_TESTING)
   set_tests_properties(opening_catalog_tests PROPERTIES TIMEOUT 180)
   add_executable(polyglot_book_tests tests/unit/polyglot_book_tests.cpp)
   target_link_libraries(polyglot_book_tests PRIVATE zelyrachess_opening)
+  target_compile_definitions(polyglot_book_tests PRIVATE ZELYRACHESS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
   target_compile_options(polyglot_book_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME polyglot_book_tests COMMAND polyglot_book_tests)
   set_tests_properties(polyglot_book_tests PROPERTIES TIMEOUT 20)
@@ -542,6 +567,8 @@ if(BUILD_TESTING)
   if(Python3_Interpreter_FOUND)
     add_test(NAME opening_source_integrity COMMAND ${Python3_EXECUTABLE}
       "${CMAKE_CURRENT_SOURCE_DIR}/scripts/validate-opening-data.py")
+    add_test(NAME bundled_chess_data_integrity COMMAND ${Python3_EXECUTABLE}
+      "${CMAKE_CURRENT_SOURCE_DIR}/scripts/validate-bundled-chess-data.py")
   endif()
   find_program(STOCKFISH_EXECUTABLE NAMES stockfish PATHS /usr/games)
   set(ZELYRACHESS_PYTHON_CHESS_PATH "" CACHE PATH "Optional directory containing the chess Python package for SAN differential tests")

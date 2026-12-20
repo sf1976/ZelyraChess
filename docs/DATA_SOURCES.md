@@ -1,12 +1,13 @@
 # Datenquellenregister
 
-Prüfdatum dieses Registers: **2026-12-19**. Eintrag im Register ist keine automatische Freigabe beliebiger daraus abgeleiteter Sammlungen. Für jedes Paket werden URL, Abrufdatum, Version/Zeitraum, Filter, Datei-Hash, Datenlizenz und Lizenztext gespeichert.
+Prüfdatum dieses Registers: **2026-12-20**. Eintrag im Register ist keine automatische Freigabe beliebiger daraus abgeleiteter Sammlungen. Für jedes Paket werden URL, Abrufdatum, Version/Zeitraum, Filter, Datei-Hash, Datenlizenz und Lizenztext gespeichert.
 
 | Quelle | Inhalt | Offiziell dokumentierte Lizenz | Verwendungsstatus |
 |---|---|---|---|
 | [Lichess Open Database](https://database.lichess.org/) | Rated Games, Varianten, Puzzles, Evaluierungen | Offizielle Seite erklärt ihre Datenbankexporte als CC0 und erlaubt Download, Änderung und Weiterverteilung | CC0-Weiterverteilung auf offizieller Lichess-Datenbankseite erneut geprüft (2026-12-19); noch kein konkreter Export mit gepinnter Version/Hash als Paket freigegeben |
 | [Lichess Broadcasts](https://database.lichess.org/) | übertragene Turnierpartien | CC BY-SA 4.0, ausdrücklich für Broadcast-Daten genannt | Nur in getrennten Paketen mit Attribution, Lizenzhinweis und ShareAlike-Bedingungen |
 | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) | ECO-Eröffnungsnamen und Zugfolgen | Repository erklärt Faktensammlung gemeinfrei; soweit Schutz besteht, CC0 | CC0-1.0 geprüft und Upstream auf Commit `48a8c0e733facfdc9a3723fe882e51ec28014074` gepinnt (Abruf 2026-12-19); die fünf TSV-Dateien und der CC0-Text liegen mit SHA-256-Werten in `resources/openings/lichess/manifest.json` |
+| [Syzygy tablebase generator](https://github.com/syzygy1/tb) und [Lichess tablebase mirror](https://tablebase.lichess.ovh/tables/standard/) | WDL/DTZ-Dateien für Endspielstellungen | Generatorautor erklärt die von seinem Generator erzeugten Tablebase-Dateien für frei weiterverteilbar und unter anderem nach US-/EU-Recht gemeinfrei | 3–4-Figuren-Dateien aus den WDL-/DTZ-Verzeichnissen geladen (2026-12-20); 35 WDL und 35 DTZ Dateien, 4,346,080 Bytes insgesamt; URL, Dateigröße und SHA-256 pro Datei in `resources/tablebases/syzygy-3-4/manifest.json`. Die konkrete Datenfreigabe wird getrennt von GPL-Code geführt. |
 | Eigenes ZelyraChess-Paket | neu erzeugte/kuratierte eigene Daten | Ziel: CC0 1.0 | Noch zu erstellen; Herkunft jeder enthaltenen Komponente dokumentieren |
 
 Quellcode-Repository und darin enthaltene Daten können verschiedene Lizenzen haben. Die Lizenz eines Exportprogramms wird nie als Lizenz seiner Ausgabedatei übernommen. Nicht verifizierte Meister-, Buch-, Turnier- oder Fernschachdaten bleiben ausgeschlossen.
@@ -25,6 +26,6 @@ Das Register ersetzt keine erneute offizielle Lizenzprüfung eines konkreten Dow
 4. Vor öffentlicher Veröffentlichung die konkreten Daten, Filter und abgeleiteten Dateien prüfen.
 5. Manifest signieren und den Prüfbericht versionieren.
 
-Quellen: [Lichess Open Database](https://database.lichess.org/), [Lichess Openings README](https://github.com/lichess-org/chess-openings/blob/master/README.md).
+Quellen: [Lichess Open Database](https://database.lichess.org/), [Lichess Openings README](https://github.com/lichess-org/chess-openings/blob/master/README.md), [Syzygy generator terms](https://github.com/syzygy1/tb/blob/master/README.md#terms-of-use), [Lichess tablebase mirror](https://tablebase.lichess.ovh/tables/standard/).
 
-Die Quellenangaben wurden am 2026-12-19 auf den offiziellen Seiten geprüft. Die Lichess-Datenbankseite weist für ihre Datenbankexporte allgemein CC0 aus, benennt Broadcasts jedoch gesondert mit CC BY-SA 4.0; dieser Unterschied muss im Paketmanifest erhalten bleiben. Die vendorte Öffnungsdaten sind unverändert und auf Commit `48a8c0e733facfdc9a3723fe882e51ec28014074` festgelegt. Vor jedem Datenpaket-Release sind konkreter Download, Upstream-Version/Commit und SHA-256 erneut zu erfassen.
+Die Lichess-Datenbank- und Öffnungsquellen wurden am 2026-12-19 auf den offiziellen Seiten geprüft; die Syzygy-Weiterverteilungserklärung am 2026-12-20. Die Lichess-Datenbankseite weist für ihre Datenbankexporte allgemein CC0 aus, benennt Broadcasts jedoch gesondert mit CC BY-SA 4.0; dieser Unterschied muss im Paketmanifest erhalten bleiben. Die vendorten Öffnungsdaten sind unverändert und auf Commit `48a8c0e733facfdc9a3723fe882e51ec28014074` festgelegt. Vor jedem Datenpaket-Release sind konkreter Download, Upstream-Version/Commit und SHA-256 erneut zu erfassen.

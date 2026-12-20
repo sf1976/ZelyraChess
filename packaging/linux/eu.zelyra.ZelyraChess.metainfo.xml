@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>eu.zelyra.ZelyraChess</id>
+  <name>ZelyraChess</name>
+  <summary>Play, analyze and study chess offline</summary>
+  <summary xml:lang="de">Schach offline spielen, analysieren und trainieren</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="eu.zelyra">
+    <name>ZelyraChess</name>
+  </developer>
+  <launchable type="desktop-id">zelyrachess.desktop</launchable>
+  <description>
+    <p>Play local chess games, analyze positions with a UCI engine, and organize PGN collections in a local database.</p>
+    <p xml:lang="de">Spiele lokale Schachpartien, analysiere Stellungen mit einer UCI-Engine und verwalte PGN-Sammlungen in einer lokalen Datenbank.</p>
+  </description>
+  <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
+  <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
+  <content_rating type="oars-1.1"/>
+</component>

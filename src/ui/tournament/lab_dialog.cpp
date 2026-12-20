@@ -3,6 +3,7 @@
 
 #include <QAbstractItemModel>
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDir>
@@ -12,11 +13,13 @@
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHeaderView>
+#include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
 #include <QMessageBox>
 #include <QProcess>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSignalBlocker>
@@ -36,8 +39,15 @@ using namespace zelyrachess::tournament;
 namespace {
 constexpr int gamesPerPage = 100;
 
+unsigned scheduledGameCount(const LabSession& session) {
+    unsigned count = 0;
+    for (const auto& round : session.plan().rounds()) count += static_cast<unsigned>(round.games.size());
+    return count;
+}
+
 QSpinBox* integer(QWidget* parent, int from, int to, int value) {
     auto* box = new QSpinBox(parent);
+    box->setMinimumWidth(112);
     box->setRange(from, to);
     box->setValue(value);
     return box;
@@ -94,18 +104,40 @@ QString score(Result result) {
     if (result == Result::BlackWin) return QStringLiteral("0–1");
     return QStringLiteral("½–½");
 }
+
+QString formatLabel(Format format) {
+    switch (format) {
+    case Format::RoundRobin: return QCoreApplication::translate("zelyrachess::ui::LabDialog", "Round robin");
+    case Format::Gauntlet: return QCoreApplication::translate("zelyrachess::ui::LabDialog", "Gauntlet");
+    case Format::Knockout: return QCoreApplication::translate("zelyrachess::ui::LabDialog", "Knockout");
+    case Format::Swiss: return QCoreApplication::translate("zelyrachess::ui::LabDialog", "Swiss");
+    }
+    return QCoreApplication::translate("zelyrachess::ui::LabDialog", "Unknown");
+}
+
+QString failureLabel(FailurePolicy policy) {
+    switch (policy) {
+    case FailurePolicy::Pause: return QCoreApplication::translate("zelyrachess::ui::LabDialog", "pause");
+    case FailurePolicy::RetryOnce: return QCoreApplication::translate("zelyrachess::ui::LabDialog", "retry once, then pause");
+    case FailurePolicy::Forfeit: return QCoreApplication::translate("zelyrachess::ui::LabDialog", "forfeit failing engine");
+    }
+    return QCoreApplication::translate("zelyrachess::ui::LabDialog", "unknown");
+}
 } // namespace
 
-LabDialog::LabDialog(QVector<engine::EngineProfile> profiles, QWidget* parent)
-    : QDialog(parent), profiles_(std::move(profiles)) {
+LabDialog::LabDialog(QVector<engine::EngineProfile> profiles, QWidget* parent, ReplayHandler replay)
+    : QDialog(parent), profiles_(std::move(profiles)), replay_(std::move(replay)) {
     enableDialogMaximizing(*this);
     setObjectName(QStringLiteral("engineLaboratory"));
     setWindowTitle(tr("Engine laboratory"));
-    resize(960, 730);
+    resize(1120, 800);
+    setMinimumSize(820, 620);
     auto* layout = new QVBoxLayout(this);
     auto* actions = new QHBoxLayout;
     openButton_ = new QPushButton(tr("Open tournament…"), this);
+    openButton_->setObjectName(QStringLiteral("openTournament"));
     startButton_ = new QPushButton(tr("Start or resume…"), this);
+    startButton_->setObjectName(QStringLiteral("startTournament"));
     pauseButton_ = new QPushButton(tr("Pause"), this);
     actions->addWidget(openButton_);
     actions->addWidget(startButton_);
@@ -114,11 +146,20 @@ LabDialog::LabDialog(QVector<engine::EngineProfile> profiles, QWidget* parent)
     layout->addLayout(actions);
     status_ = text(this, tr("Create a plan or open a saved tournament."));
     status_->setObjectName(QStringLiteral("tournamentStatus"));
-    layout->addWidget(status_);
+    auto* statusRow = new QHBoxLayout;
+    statusRow->addWidget(status_, 1);
+    activity_ = new QProgressBar(this);
+    activity_->setObjectName(QStringLiteral("tournamentActivity"));
+    activity_->setRange(0, 0);
+    activity_->setTextVisible(false);
+    activity_->setMaximumWidth(180);
+    activity_->hide();
+    statusRow->addWidget(activity_);
+    layout->addLayout(statusRow);
     tabs_ = new QTabWidget(this);
-    tabs_->addTab(setupPage(), tr("Setup"));
-    tabs_->addTab(resultsPage(), tr("Rounds and standings"));
-    tabs_->addTab(statisticsPage(), tr("Engine comparison"));
+    tabs_->addTab(setupPage(), tr("1. Setup"));
+    tabs_->addTab(resultsPage(), tr("2. Games and standings"));
+    tabs_->addTab(statisticsPage(), tr("3. Engine comparison"));
     layout->addWidget(tabs_, 1);
 
     connect(openButton_, &QPushButton::clicked, this, &LabDialog::open);
@@ -162,11 +203,13 @@ QWidget* LabDialog::setupPage() {
     auto* content = new QWidget(scroll);
     scroll->setWidget(content);
     auto* layout = new QVBoxLayout(content);
+    layout->addWidget(text(content, tr("Set the tournament rules and participants, preview the schedule, then start. A preview never starts an engine. Saved tournaments can be opened and resumed.")));
     auto* settings = new QGroupBox(tr("Pairings"), content);
     auto* form = new QFormLayout(settings);
     title_ = new QLineEdit(tr("Engine tournament"), settings);
     title_->setMaxLength(120);
     format_ = new QComboBox(settings);
+    format_->setMinimumWidth(220);
     format_->addItems({tr("Round robin"), tr("Gauntlet"), tr("Knockout"), tr("Swiss")});
     cycles_ = integer(settings, 1, 4, 1);
     returnGames_ = new QCheckBox(tr("Play return games with reversed colors"), settings);
@@ -179,6 +222,7 @@ QWidget* LabDialog::setupPage() {
     form->addRow(QString(), returnGames_);
     form->addRow(tr("Swiss rounds"), swissRounds_);
     form->addRow(tr("Gauntlet reference row"), anchor_);
+    form->addRow(text(settings, tr("Round robin and gauntlet schedules are fixed in advance. Knockout and Swiss rounds are added after the previous round is complete.")));
     auto syncFormat = [this] {
         const auto format = static_cast<Format>(format_->currentIndex());
         const bool fixed = format == Format::RoundRobin || format == Format::Gauntlet;
@@ -213,22 +257,34 @@ QWidget* LabDialog::setupPage() {
     engines_ = table(engineBox, {tr("Label"), tr("Executable"), tr("Arguments"), tr("Protocol")}, true);
     engines_->setObjectName(QStringLiteral("labEngineTable"));
     engines_->setMinimumHeight(155);
+    engines_->setMinimumWidth(920);
     engines_->setColumnWidth(0, 180);
     engines_->setColumnWidth(1, 260);
+    engines_->setColumnWidth(2, 360);
+    engines_->setColumnWidth(3, 260);
+    engines_->horizontalHeader()->setMinimumSectionSize(160);
     engineLayout->addWidget(engines_);
+    engineLayout->addWidget(text(engineBox, tr("Rows are the seed order. Add at least two profiles to preview automatically; engines remain stopped until you start the tournament. Arguments are split into process parameters and are never passed through a shell.")));
     auto* engineActions = new QHBoxLayout;
     installed_ = new QComboBox(engineBox);
     installed_->setObjectName(QStringLiteral("labEngineProfiles"));
+    installed_->setMinimumWidth(240);
     for (const auto& entry : profiles_) installed_->addItem(entry.name);
     auto* addProfile = new QPushButton(tr("Add profile"), engineBox);
     addProfile->setObjectName(QStringLiteral("labAddProfile"));
     addProfile->setEnabled(!profiles_.isEmpty());
     auto* addBinary = new QPushButton(tr("Add executable…"), engineBox);
     auto* remove = new QPushButton(tr("Remove selected"), engineBox);
+    auto* moveUp = new QPushButton(tr("Move up"), engineBox);
+    moveUp->setObjectName(QStringLiteral("labMoveEngineUp"));
+    auto* moveDown = new QPushButton(tr("Move down"), engineBox);
+    moveDown->setObjectName(QStringLiteral("labMoveEngineDown"));
     engineActions->addWidget(installed_);
     engineActions->addWidget(addProfile);
     engineActions->addWidget(addBinary);
     engineActions->addWidget(remove);
+    engineActions->addWidget(moveUp);
+    engineActions->addWidget(moveDown);
     engineLayout->addLayout(engineActions);
     connect(addProfile, &QPushButton::clicked, this, [this] {
         if (installed_->currentIndex() >= 0) addEngine(profiles_.at(installed_->currentIndex()));
@@ -240,6 +296,20 @@ QWidget* LabDialog::setupPage() {
     connect(remove, &QPushButton::clicked, this, [this] {
         if (engines_->currentRow() >= 0) engines_->removeRow(engines_->currentRow());
     });
+    connect(moveUp, &QPushButton::clicked, this, [this] { moveSelectedEngine(-1); });
+    connect(moveDown, &QPushButton::clicked, this, [this] { moveSelectedEngine(1); });
+    const auto updateOrderActions = [this, moveUp, moveDown] {
+        const auto row = engines_->currentRow();
+        moveUp->setEnabled(row > 0);
+        moveDown->setEnabled(row >= 0 && row + 1 < engines_->rowCount());
+    };
+    connect(engines_->selectionModel(), &QItemSelectionModel::currentRowChanged, this,
+            [updateOrderActions] { updateOrderActions(); });
+    connect(engines_->model(), &QAbstractItemModel::rowsInserted, this,
+            [updateOrderActions] { updateOrderActions(); });
+    connect(engines_->model(), &QAbstractItemModel::rowsRemoved, this,
+            [updateOrderActions] { updateOrderActions(); });
+    updateOrderActions();
     layout->addWidget(engineBox);
 
     auto* limits = new QGroupBox(tr("Resources and adjudication"), content);
@@ -253,11 +323,13 @@ QWidget* LabDialog::setupPage() {
     incrementSeconds_ = integer(limits, 0, 60, 0);
     timeout_ = integer(limits, 250, 300000, 10000);
     maxPlies_ = integer(limits, 2, 1500, 500);
+    maxPlies_->setObjectName(QStringLiteral("labMaximumPlies"));
     drawWindow_ = integer(limits, 0, 80, 0);
     drawCp_ = integer(limits, 0, 500, 20);
     winWindow_ = integer(limits, 0, 80, 0);
     winCp_ = integer(limits, 100, 5000, 650);
     failure_ = new QComboBox(limits);
+    failure_->setMinimumWidth(240);
     failure_->addItems({tr("Pause tournament"), tr("Retry once, then pause"), tr("Forfeit failing engine")});
     limitForm->addRow(tr("Parallel games"), parallel_);
     limitForm->addRow(tr("CPU budget (one core per engine)"), cpu_);
@@ -281,7 +353,10 @@ QWidget* LabDialog::setupPage() {
     for (auto* field : content->findChildren<QSpinBox*>())
         connect(field, &QSpinBox::valueChanged, this, &LabDialog::invalidatePreview);
     for (auto* field : content->findChildren<QComboBox*>())
-        if (field != installed_) connect(field, &QComboBox::currentIndexChanged, this, &LabDialog::invalidatePreview);
+        if (field != installed_) {
+            field->setMinimumWidth(std::max(field->minimumWidth(), 140));
+            connect(field, &QComboBox::currentIndexChanged, this, &LabDialog::invalidatePreview);
+        }
     connect(returnGames_, &QCheckBox::toggled, this, &LabDialog::invalidatePreview);
     connect(title_, &QLineEdit::textChanged, this, &LabDialog::invalidatePreview);
     connect(openingFile_, &QLineEdit::textChanged, this, &LabDialog::invalidatePreview);
@@ -296,6 +371,7 @@ QWidget* LabDialog::resultsPage() {
     auto* layout = new QVBoxLayout(content);
     overview_ = text(content);
     layout->addWidget(overview_);
+    layout->addWidget(text(content, tr("Select a completed game and choose Replay, or double-click its row. Games without recorded moves (for example an engine startup forfeit) cannot be replayed.")));
     standings_ = table(content, {tr("Engine"), tr("Points"), tr("Played"), tr("Byes")});
     standings_->setMaximumHeight(210);
     layout->addWidget(standings_, 1);
@@ -312,10 +388,20 @@ QWidget* LabDialog::resultsPage() {
     actions->addStretch();
     pgnButton_ = new QPushButton(tr("Export PGN…"), content);
     csvButton_ = new QPushButton(tr("Export CSV…"), content);
+    replayButton_ = new QPushButton(tr("Replay selected game"), content);
+    replayButton_->setObjectName(QStringLiteral("replayTournamentGame"));
+    replayButton_->setEnabled(false);
+    actions->addWidget(replayButton_);
     actions->addWidget(pgnButton_);
     actions->addWidget(csvButton_);
     layout->addLayout(actions);
     connect(page_, &QSpinBox::valueChanged, this, &LabDialog::refreshResults);
+    connect(fixtures_, &QTableWidget::cellDoubleClicked, this, [this](int, int) { replaySelectedGame(); });
+    connect(fixtures_->selectionModel(), &QItemSelectionModel::selectionChanged,
+            this, &LabDialog::updateReplayAction);
+    connect(fixtures_->selectionModel(), &QItemSelectionModel::currentChanged,
+            this, &LabDialog::updateReplayAction);
+    connect(replayButton_, &QPushButton::clicked, this, &LabDialog::replaySelectedGame);
     connect(pgnButton_, &QPushButton::clicked, this, [this] { writeReport(false); });
     connect(csvButton_, &QPushButton::clicked, this, [this] { writeReport(true); });
     return content;
@@ -359,11 +445,49 @@ void LabDialog::addEngine(const engine::EngineProfile& profile) {
     item(engines_, row, 2, argumentsText(profile.arguments));
     auto* protocol = new QComboBox(engines_);
     protocol->addItems({QStringLiteral("UCI"), QStringLiteral("CECP v2")});
+    protocol->setMinimumWidth(240);
+    protocol->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     engines_->setCellWidget(row, 3, protocol);
     connect(protocol, &QComboBox::currentIndexChanged, this, &LabDialog::invalidatePreview);
+    status_->setText(row == 0 ? tr("Profile added. Add another profile to preview pairings automatically.")
+                              : tr("Profile added. Pairings are being previewed; engines remain stopped until you start the tournament."));
+    scheduleAutomaticPreview();
+}
+
+void LabDialog::moveSelectedEngine(int delta) {
+    const auto from = engines_->currentRow();
+    const auto to = from + delta;
+    if (from < 0 || to < 0 || to >= engines_->rowCount()) return;
+    auto* firstProtocol = qobject_cast<QComboBox*>(engines_->cellWidget(from, 3));
+    auto* secondProtocol = qobject_cast<QComboBox*>(engines_->cellWidget(to, 3));
+    if (!firstProtocol || !secondProtocol) return;
+
+    const QSignalBlocker tableSignals(engines_);
+    const QSignalBlocker firstProtocolSignals(firstProtocol);
+    const QSignalBlocker secondProtocolSignals(secondProtocol);
+    for (int column = 0; column < 3; ++column) {
+        const auto first = engines_->item(from, column)->text();
+        engines_->item(from, column)->setText(engines_->item(to, column)->text());
+        engines_->item(to, column)->setText(first);
+    }
+    const auto firstProtocolIndex = firstProtocol->currentIndex();
+    firstProtocol->setCurrentIndex(secondProtocol->currentIndex());
+    secondProtocol->setCurrentIndex(firstProtocolIndex);
+    engines_->setCurrentCell(to, 0);
+    invalidatePreview();
+    scheduleAutomaticPreview();
+}
+
+void LabDialog::scheduleAutomaticPreview() {
+    if (engines_->rowCount() < 2) return;
+    QTimer::singleShot(0, this, [this] {
+        if (watcher_.isRunning() || !path_.isEmpty() || engines_->rowCount() < 2) return;
+        plan();
+    });
 }
 
 void LabDialog::invalidatePreview() {
+    if (anchor_) anchor_->setMaximum(std::max(1, engines_->rowCount()));
     if (!session_ || !path_.isEmpty() || watcher_.isRunning()) return;
     session_.reset();
     fixtures_->setRowCount(0);
@@ -386,6 +510,10 @@ void LabDialog::plan() {
     config.plan.swissRounds = config.plan.format == Format::Swiss ? swissRounds_->value() : 0;
     for (int row = 0; row < engines_->rowCount(); ++row) {
         const auto* protocol = qobject_cast<QComboBox*>(engines_->cellWidget(row, 3));
+        if (!protocol || !engines_->item(row, 0) || !engines_->item(row, 1) || !engines_->item(row, 2)) {
+            status_->setText(tr("Complete every engine row before previewing the schedule."));
+            return;
+        }
         config.engines.push_back({engines_->item(row, 0)->text().trimmed(), engines_->item(row, 1)->text().trimmed(),
                                   QProcess::splitCommand(engines_->item(row, 2)->text()),
                                   static_cast<Protocol>(protocol->currentIndex())});
@@ -415,7 +543,7 @@ void LabDialog::plan() {
         auto session = LabSession::create(std::move(config));
         if (!session) return {{}, {}, session.error(), true};
         return {std::make_shared<LabSession>(std::move(*session)), {}, tr("Plan ready. Start the tournament to create its autosave file."), false};
-    }, tr("Planning…"));
+    }, tr("Creating pairings… engines remain stopped until you start the tournament."));
 }
 
 void LabDialog::open() {
@@ -443,15 +571,28 @@ void LabDialog::run() {
         }
     }
 
-    QMessageBox confirm(QMessageBox::Question, tr("Start local engines"),
-                        tr("Start the following local executables? Only run engines you trust."),
+    const auto& config = session_->config();
+    QStringList details{
+        tr("Tournament: %1").arg(config.title),
+        tr("Format: %1").arg(formatLabel(config.plan.format)),
+        tr("Games currently scheduled: %1").arg(scheduledGameCount(*session_)),
+        config.initialMs == 0 ? tr("Time control: fixed depth %1").arg(config.depth)
+                             : tr("Time control: %1 s + %2 s per move").arg(config.initialMs / 1000).arg(config.incrementMs / 1000),
+        tr("Parallel games: %1 · CPU budget: %2 cores · memory budget: %3 MiB")
+            .arg(config.parallelGames).arg(config.cpuBudget).arg(config.memoryBudgetMiB),
+        tr("Opening positions: %1 · engine failure: %2")
+            .arg(config.openings.size()).arg(failureLabel(config.failures)),
+        tr("Only run local engines you trust. The tournament file is saved after every confirmed game."),
+        QString{}
+    };
+    for (const auto& engine : config.engines)
+        details.push_back(engine.label + QStringLiteral(": ") + engine.program + QChar(' ') + argumentsText(engine.arguments));
+    QMessageBox confirm(QMessageBox::Question, tr("Review and start tournament"),
+                        tr("Review the tournament and local executables before starting."),
                         QMessageBox::Ok | QMessageBox::Cancel, this);
     confirm.setDefaultButton(QMessageBox::Cancel);
-    QStringList programs;
-    for (const auto& engine : session_->config().engines)
-        programs.push_back(engine.label + QStringLiteral(": ") + engine.program + QChar(' ') + argumentsText(engine.arguments));
     confirm.setTextFormat(Qt::PlainText);
-    confirm.setDetailedText(programs.join(QChar('\n')));
+    confirm.setDetailedText(details.join(QChar('\n')));
     if (confirm.exec() != QMessageBox::Ok) return;
 
     job_ = std::make_shared<JobState>();
@@ -499,6 +640,7 @@ void LabDialog::execute(std::function<JobResult()> task, const QString& status) 
 void LabDialog::completed() {
     progressTimer_.stop();
     job_.reset();
+    QString failure;
     try {
         auto result = watcher_.result();
         if (result.session) {
@@ -519,21 +661,39 @@ void LabDialog::completed() {
             refreshComparisons();
             tabs_->setCurrentIndex(1);
         }
-        status_->setText(result.error ? tr("Tournament message: %1").arg(result.message) : result.message);
+        if (result.error) {
+            failure = result.message;
+            status_->setText(tr("Tournament needs attention: %1").arg(result.message));
+        } else {
+            status_->setText(result.message);
+        }
     } catch (const std::exception& error) {
-        status_->setText(tr("Tournament job failed: %1").arg(QString::fromUtf8(error.what())));
+        failure = QString::fromUtf8(error.what());
+        status_->setText(tr("Tournament job failed: %1").arg(failure));
     }
     setBusy(false);
+    if (!failure.isEmpty()) {
+        QMessageBox warning(QMessageBox::Warning, tr("Tournament action failed"),
+            tr("The operation did not complete. Previously confirmed results are preserved; unfinished games remain pending.\n\n%1")
+                .arg(failure), QMessageBox::Ok, this);
+        warning.setObjectName(QStringLiteral("tournamentFailureMessage"));
+        warning.exec();
+    }
 }
 
 void LabDialog::setBusy(bool busy) {
-    tabs_->setTabEnabled(0, !busy);
+    activity_->setVisible(busy);
+    tabs_->setTabEnabled(0, !busy && path_.isEmpty());
     openButton_->setEnabled(!busy);
     startButton_->setEnabled(!busy && session_ && !session_->plan().finished());
+    startButton_->setText(path_.isEmpty() ? tr("Start tournament…")
+                                          : session_ && session_->plan().finished()
+                                                ? tr("Tournament complete") : tr("Resume tournament…"));
     pauseButton_->setEnabled(busy && job_);
     const bool canExport = !busy && session_ && !session_->records().empty();
     pgnButton_->setEnabled(canExport);
     csvButton_->setEnabled(canExport);
+    updateReplayAction();
 }
 
 void LabDialog::refreshProgress() {
@@ -543,7 +703,11 @@ void LabDialog::refreshProgress() {
         const std::lock_guard lock(job_->mutex);
         p = job_->progress;
     }
-    if (p.scheduled)
+    if (p.current == QStringLiteral("verify-engines")) {
+        status_->setText(tr("Checking engine files and preparing the tournament…"));
+    } else if (p.current == QStringLiteral("start-engines")) {
+        status_->setText(tr("Starting engines for %1 game(s)…").arg(p.active));
+    } else if (p.scheduled)
         status_->setText(tr("%1 of %2 scheduled games saved · %3 running").arg(p.completed).arg(p.scheduled).arg(p.active));
     if (p.completed != shownResults_ && !p.standings.empty()) {
         shownResults_ = p.completed;
@@ -566,8 +730,7 @@ void LabDialog::showStandings(const std::vector<Standing>& rows) {
 void LabDialog::refreshResults() {
     if (!session_) return;
     showStandings(session_->plan().standings());
-    unsigned count = 0;
-    for (const auto& round : session_->plan().rounds()) count += round.games.size();
+    const auto count = scheduledGameCount(*session_);
     const QSignalBlocker blocked(page_);
     page_->setMaximum(std::max(1u, (count + gamesPerPage - 1) / gamesPerPage));
     const auto start = static_cast<unsigned>((page_->value() - 1) * gamesPerPage);
@@ -599,11 +762,69 @@ void LabDialog::refreshResults() {
             }
         }
     }
-    auto overview = tr("%1 saved · %2 scheduled games").arg(session_->records().size()).arg(count);
+    QString overview;
+    if (path_.isEmpty()) {
+        overview = tr("Preview ready · %1 engines · %2 scheduled games · no engines have started")
+            .arg(session_->config().engines.size()).arg(count);
+    } else if (session_->plan().finished()) {
+        overview = tr("Tournament complete · %1 of %2 games saved")
+            .arg(session_->records().size()).arg(count);
+    } else {
+        const auto remaining = session_->pending(count).size();
+        overview = tr("Saved tournament · %1 games complete · %2 remaining")
+            .arg(session_->records().size()).arg(remaining);
+    }
+    overview.prepend(session_->config().title + QStringLiteral("\n"));
     if (const auto winner = session_->plan().knockoutWinner())
         overview += tr(" · Winner: %1").arg(session_->engine(*winner).label);
     if (!path_.isEmpty()) overview += QChar('\n') + path_;
     overview_->setText(overview);
+    updateReplayAction();
+}
+
+void LabDialog::updateReplayAction() {
+    if (!replayButton_) return;
+    const auto row = fixtures_ ? fixtures_->currentRow() : -1;
+    if (!session_ || row < 0 || !fixtures_->item(row, 0)) {
+        replayButton_->setEnabled(false);
+        replayButton_->setToolTip(tr("Select a completed game with recorded moves."));
+        return;
+    }
+    bool ok = false;
+    const auto id = fixtures_->item(row, 0)->text().toUInt(&ok);
+    const auto record = ok ? std::ranges::find(session_->records(), GameId{id}, &LabRecord::id)
+                           : session_->records().end();
+    if (!replay_) {
+        replayButton_->setEnabled(false);
+        replayButton_->setToolTip(tr("Replay is unavailable in this window."));
+        return;
+    }
+    if (record == session_->records().end()) {
+        replayButton_->setEnabled(false);
+        replayButton_->setToolTip(tr("This game is still pending. Replay will be available after moves are saved."));
+        return;
+    }
+    const bool replayable = !record->pgn.isEmpty();
+    replayButton_->setEnabled(replayable);
+    replayButton_->setToolTip(replayable ? tr("Open this recorded game in a new game tab.")
+        : tr("This result has no recorded moves, so it cannot be replayed."));
+}
+
+void LabDialog::replaySelectedGame() {
+    updateReplayAction();
+    if (!replayButton_->isEnabled() || !session_) return;
+    bool ok = false;
+    const auto id = fixtures_->item(fixtures_->currentRow(), 0)->text().toUInt(&ok);
+    if (!ok) return;
+    const auto record = std::ranges::find(session_->records(), GameId{id}, &LabRecord::id);
+    if (record == session_->records().end() || record->pgn.isEmpty()) return;
+    QString error;
+    if (!replay_(record->pgn, &error)) {
+        QMessageBox::warning(this, tr("Could not replay game"), error.isEmpty()
+            ? tr("The recorded game could not be opened.") : error);
+        return;
+    }
+    status_->setText(tr("Game %1 opened in a new game tab for replay.").arg(id));
 }
 
 void LabDialog::refreshComparisons() {

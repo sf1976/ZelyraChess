@@ -64,3 +64,14 @@ Die Turnierplanung liegt als separates Qt-unabhängiges Target `zelyrachess_tour
 Das Engine-Labor ergänzt den Planer um einen getrennten Qt-Core-Dienst für atomare Turnierdateien, CPU-/Adressraumlimits und legal validierte UCI-/CECP-Partien. Ergebnisübernahme und Autosave laufen in einem Hintergrundauftrag; die GUI zeigt Vorschau, bestätigte Daten und Status. Die Qt-freie Statistik kennt keine Engine-Prozesse oder Dateien. Siehe [Engine-Labor](docs/tournament-lab.md).
 
 Das Trainingsstudio trennt regelbasierte Lösungen und Wiederholungsplanung im Qt-freien Modul von Profil-I/O, UCI-Worker und Qt-Widgets. Profil und Lernhistorie haben ein atomar gespeichertes, versioniertes lokales Format. Das Trainingsbrett hat eine eigene Partiestellung. Siehe [ADR 0041](docs/architecture/decisions/0041-local-training-studio.md).
+
+## Database Studio 1.3–3.0 – Architekturleitplanken
+
+Die geplante professionelle Datenbankplattform erweitert das bestehende `database`-Modul. Sie führt keine ORM-Schicht und keine alternative Primärdatenbank ein. SQLite und versionierte SQL-Dateien bleiben maßgeblich. Konkretisierte Reihenfolge, Messplan und offene Formatprüfungen stehen in [`docs/DATABASE_ROADMAP.md`](docs/DATABASE_ROADMAP.md).
+
+- Ein gemeinsamer fachlicher Partie-/Variantenkern wird von Editor, Suche, Analyse, Eröffnung und Training verwendet. UI-Widgets greifen nicht direkt auf Tabellen zu.
+- Query-Eingaben werden in typisierte Bedingungen übersetzt und als gebundene Parameter ausgeführt. Hash-/Signaturindizes reduzieren Suchkandidaten, sie ersetzen keine exakte Stellungsprüfung.
+- Lesezugriffe und Schreibtransaktionen bleiben getrennt. Lange Importe, Indexläufe und Batchanalysen sind Jobs mit Fortschritt, Abbruch, Resume-Identität und begrenztem Speicher. GUI wartet nicht synchron auf DB oder Engine.
+- Ursprungs-PGN, Nutzernotizen, automatisch erzeugte Kommentare und Enginebefunde sind getrennte Daten. Analyseprovenienz umfasst mindestens Enginekennung/-version, relevante Dateien/Netze soweit verfügbar, Optionen, Budget, Position und Zeit.
+- DB-Vereinigung, Namensnormalisierung und Reparatur werden zunächst als Vorschlag mit Konflikten/Backup ausgewiesen. Massenänderungen sind transaktional und protokolliert oder schreiben in ein neues Ziel.
+- Große Datenbanken werden erst nach Benchmark auf festgelegter Hardware zugesagt. SQLite FTS5, R-Tree, DuckDB, Parquet und proprietäre/weitere DB-Formate bleiben Evaluationspunkte mit explizitem Fallback und Lizenzprüfung.

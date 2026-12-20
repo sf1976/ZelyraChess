@@ -1,10 +1,11 @@
 #include "runtime_paths.h"
 #include "ui/board/game_window.h"
 #include "ui/i18n/language_controller.h"
-#include "ui/themes/theme_controller.h"
+#include "ui/themes/appearance_dialog.h"
 #include <QActionGroup>
 #include <QSettings>
 #include <iostream>
+#include <memory>
 #include <string_view>
 
 int main(int argc, char** argv) {
@@ -22,20 +23,33 @@ int main(int argc, char** argv) {
     GameWindow window(&settings, zelyrachess::ui::SessionStore::defaultRecoveryPath());
     window.setWindowTitle(QObject::tr("ZelyraChess"));
 
-    auto* view = window.viewMenu();
-    auto* themeMenu = view->addMenu(QObject::tr("Application theme"));
-    auto* themes = new QActionGroup(&window); themes->setExclusive(true);
-    auto addTheme = [&](const QString& name, ThemeController::Theme choice) {
-        auto* action = themeMenu->addAction(name);
-        action->setCheckable(true);
-        themes->addAction(action);
-        action->setChecked(theme.theme() == choice);
-        QObject::connect(action, &QAction::triggered, &window, [&theme, choice] { theme.apply(choice); });
-        return action;
+#ifdef ZELYRACHESS_GAME_AUDIO
+    constexpr bool gameAudioAvailable = true;
+    std::unique_ptr<zelyrachess::ui::GameSounds> sounds;
+    const auto applySounds = [&] {
+        const bool enabled = settings.value(QStringLiteral("game/sounds_v1"), false).toBool();
+        if (enabled && !sounds) {
+            sounds = std::make_unique<zelyrachess::ui::GameSounds>();
+            window.setGameSoundHandler([&sounds](auto sound) { sounds->play(sound); });
+        } else if (!enabled) {
+            window.setGameSoundHandler({});
+            sounds.reset();
+        }
     };
-    auto* themeSystem = addTheme(QObject::tr("System"), ThemeController::Theme::System);
-    auto* themeLight = addTheme(QObject::tr("Light"), ThemeController::Theme::Light);
-    auto* themeDark = addTheme(QObject::tr("Dark"), ThemeController::Theme::Dark);
+    applySounds();
+#else
+    constexpr bool gameAudioAvailable = false;
+    const auto applySounds = [] {};
+#endif
+    auto* view = window.viewMenu();
+    auto* appearance = view->addAction(QObject::tr("Settings…"), &window, [&] {
+        zelyrachess::ui::AppearanceDialog dialog(settings, theme, &window, gameAudioAvailable);
+        if (dialog.exec() == QDialog::Accepted) {
+            window.reloadBoardAppearance();
+            applySounds();
+        }
+    });
+    appearance->setObjectName(QStringLiteral("actionAppearanceSettings"));
 
     auto* languageMenu = view->addMenu(QObject::tr("Language"));
     auto* languages = new QActionGroup(&window); languages->setExclusive(true);
@@ -53,10 +67,7 @@ int main(int argc, char** argv) {
 
     language.setChangedHandler([&] {
         window.retranslateUi();
-        themeMenu->setTitle(QObject::tr("Application theme"));
-        themeSystem->setText(QObject::tr("System"));
-        themeLight->setText(QObject::tr("Light"));
-        themeDark->setText(QObject::tr("Dark"));
+        appearance->setText(QObject::tr("Settings…"));
         languageMenu->setTitle(QObject::tr("Language"));
         langSystem->setText(QObject::tr("System"));
     });

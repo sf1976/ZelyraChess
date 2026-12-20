@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a ZelyraChess problem that can be reproduced.
+body:
+  - type: input
+    id: version
+    attributes:
+      label: ZelyraChess version and package
+      description: Include the output of zelyrachess --version and the package format.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Linux environment
+      description: Include distribution, version, X11 or Wayland, and display scaling if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Observed and expected behavior
+    validations:
+      required: true

@@ -4,6 +4,8 @@
 #include <QString>
 #include <QUrl>
 
+#include "packages/package_manifest.h"
+
 #include <optional>
 #include <vector>
 
@@ -21,6 +23,11 @@ struct CatalogPackage final {
     quint64 archiveSize = 0;
     QString licenseSpdx;
     quint64 gameCount = 0;
+    QUrl sourceUrl;
+    QByteArray manifestSignature;
+    QString minimumApplicationVersion;
+    QString contentType;
+    quint64 uncompressedSize = 0;
 };
 
 struct PackageCatalog final {
@@ -44,6 +51,10 @@ struct CatalogLimits final {
 // Catalogs are untrusted discovery metadata. Every URL is HTTPS and every
 // downloaded archive must still pass package signature, source/license, hash,
 // ZIP, and PGN validation before it can enter the local package store.
+[[nodiscard]] QUrl officialPackageCatalogUrl();
+[[nodiscard]] bool matchesCatalogManifest(const CatalogPackage& package, const PackageManifest& manifest);
+[[nodiscard]] CatalogParseResult parseOfficialPackageCatalog(
+    const QByteArray& json, const QByteArray& signature, const CatalogLimits& limits = {});
 [[nodiscard]] CatalogParseResult parsePackageCatalog(
     const QByteArray& json, const CatalogLimits& limits = {});
 

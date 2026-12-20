@@ -17,11 +17,22 @@ jobs:
         preset: [debug, release, sanitizers]
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ pkg-config libsqlite3-dev libssl-dev libzip-dev qt6-base-dev qt6-svg-dev qt6-l10n-tools libxkbcommon-dev python3 python3-pip stockfish desktop-file-utils
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ pkg-config libsqlite3-dev libssl-dev libzip-dev qt6-base-dev qt6-svg-dev qt6-multimedia-dev qt6-l10n-tools libxkbcommon-dev python3 python3-pip stockfish desktop-file-utils
       - run: python3 -m pip install --target "$RUNNER_TEMP/zelyra-oracle" 'chess==1.11.2'
       - run: cmake --preset ${{ matrix.preset }} -DZELYRACHESS_PYTHON_CHESS_PATH="$RUNNER_TEMP/zelyra-oracle"
       - run: cmake --build --preset ${{ matrix.preset }}
       - run: ctest --preset ${{ matrix.preset }}
+      - name: Capture backtrace after a debug GUI test failure
+        if: failure() && matrix.preset == 'debug'
+        run: |
+          sudo apt-get install -y --no-install-recommends gdb
+          QT_QPA_PLATFORM=offscreen gdb --batch \
+            --ex 'set pagination off' --ex run --ex 'thread apply all bt' \
+            --args build/zelyra-debug/board_tests
+      - if: matrix.preset == 'debug'
+        run: |
+          sudo apt-get install -y --no-install-recommends python3-jsonschema
+          /usr/bin/python3 -c 'import json, jsonschema; from pathlib import Path; jsonschema.validate(json.loads(Path("tests/fixtures/packages/official-catalog.json").read_text()), json.loads(Path("config/package-catalog-v1.schema.json").read_text()))'
       - if: matrix.preset == 'debug'
         run: cmake -S . -B build/gui-sanitizers -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DZELYRACHESS_BUILD_GUI=ON -DZELYRACHESS_SANITIZERS=ON
       - if: matrix.preset == 'debug'
@@ -42,6 +53,14 @@ jobs:
       - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-fen.sh
       - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-session.sh
       - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-pgn.sh
+      - run: sudo apt-get install -y --no-install-recommends pkg-config libsqlite3-dev libssl-dev libzip-dev qt6-base-dev qt6-svg-dev qt6-l10n-tools libxkbcommon-dev
+      - name: Fuzz the package catalog parser
+        run: |
+          cmake -S . -B build/fuzz-packages -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=OFF -DZELYRACHESS_BUILD_FUZZERS=ON
+          cmake --build build/fuzz-packages --target package_catalog_fuzzer
+          mkdir -p build/fuzz-packages/corpus
+          cp tests/fixtures/packages/official-catalog.json build/fuzz-packages/corpus/
+          build/fuzz-packages/package_catalog_fuzzer -seed=20560 -runs=50000 -max_total_time=30 -timeout=2 -max_len=16384 build/fuzz-packages/corpus
   publish:
     if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/v'))
     needs: [linux, fuzz]

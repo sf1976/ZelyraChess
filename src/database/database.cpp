@@ -109,6 +109,15 @@ std::optional<DatabaseError> checkSchema(sqlite3* db, int version) {
     if (tables != (version >= 4 ? 7 : version >= 3 ? 5 : 4) ||
         indexes != (version >= 4 ? 12 : version >= 3 ? 11 : version >= 2 ? 9 : 7))
         return error(ErrorCode::CorruptDatabase, "Database is missing required schema objects.");
+    if (version >= 5) {
+        std::int64_t queueObjects = 0;
+        result = scalar(db, "SELECT count(*) FROM sqlite_master WHERE "
+            "(type='table' AND name='pending_position_index') OR (type='trigger' AND name IN "
+            "('games_enqueue_position_index','games_invalidate_position_index','game_positions_requeue_on_delete'))",
+            queueObjects);
+        if (result) return result;
+        if (queueObjects != 4) return error(ErrorCode::CorruptDatabase, "The position-index queue is incomplete.");
+    }
     return std::nullopt;
 }
 
@@ -126,6 +135,8 @@ std::optional<DatabaseError> migrate(sqlite3* db, int& version) {
             failure = execute(db, migrations::kMigration0003);
         } else if (nextVersion == 4) {
             failure = execute(db, migrations::kMigration0004);
+        } else if (nextVersion == 5) {
+            failure = execute(db, migrations::kMigration0005);
         } else {
             failure = error(ErrorCode::UnsupportedSchema, "No migration is available for the requested schema version.");
         }

@@ -27,10 +27,17 @@
 #include "database/database.h"
 #include "database/game_search.h"
 #include "database/pgn_import.h"
+#include "database/position_search.h"
+#include "ui/board/game_sounds.h"
+#include "ui/library/database_file_operations.h"
+#include "ui/library/database_registry_dialog.h"
+#include "ui/library/local_library_dialog.h"
+#include "ui/library/online_library_dialog.h"
 #include "core/game/time_control.h"
 #include "packages/package_store.h"
 #include "packages/package_trust_store.h"
 #include "packages/package_download.h"
+#include "packages/library_catalog.h"
 #include "opening/opening_catalog.h"
 #include "opening/repertoire.h"
 #include "tablebase/syzygy.h"
@@ -300,6 +307,7 @@ public:
             board_ = static_cast<Board*>(tabs_->widget(index));
             if (!board_) return;
             if (dualViewActive_) board_->setFlipped(false);
+            applyGameBoardAppearance();
             analysisManager_.stop();
             activeAnalysisRequest_ = 0;
             activeAnalysisPosition_.reset();
@@ -642,32 +650,21 @@ public:
                 existing->activateWindow();
                 return;
             }
-            auto* dialog = new zelyrachess::ui::LabDialog(availableEngineProfiles(), this);
+            auto* dialog = new zelyrachess::ui::LabDialog(availableEngineProfiles(), this,
+                [this](const QByteArray& pgn, QString* error) {
+                    auto loaded = buildGameFromPgn({pgn.constData(), static_cast<std::size_t>(pgn.size())});
+                    if (!loaded.game) {
+                        if (error) *error = loaded.error;
+                        return false;
+                    }
+                    return openGameInNewTab(std::move(*loaded.game), error);
+                });
             dialog->setAttribute(Qt::WA_DeleteOnClose);
             dialog->show();
         });
         tournamentLabAction_->setObjectName("actionEngineLaboratory");
         trainingStudioAction_ = enginePlayMenu_->addAction(QObject::tr("Training studio…"), this, [this] {
-            using zelyrachess::ui::TrainingDialog;
-            const auto& game = board_->game();
-            std::optional<TrainingDialog::PlayedMove> selectedMove;
-            if (const auto parent = game.parentNodeId()) {
-                const auto before = game.positionAt(*parent);
-                const auto move = game.lastMove();
-                if (before && move && !before->isChess960())
-                    selectedMove = TrainingDialog::PlayedMove{*before, *move,
-                        static_cast<unsigned>(game.currentIndex() - 1)};
-            }
-            if (auto* existing = findChild<TrainingDialog*>()) {
-                existing->setCurrentMove(selectedMove);
-                existing->showNormal();
-                existing->raise();
-                existing->activateWindow();
-                return;
-            }
-            auto* dialog = new TrainingDialog(availableEngineProfiles(), selectedMove, board_->isDark(), this);
-            dialog->setAttribute(Qt::WA_DeleteOnClose);
-            dialog->show();
+            showTrainingStudio();
         });
         trainingStudioAction_->setObjectName("actionTrainingStudio");
         stopEngineMatchAction_ = enginePlayMenu_->addAction(QObject::tr("Stop engine match"), this, [this] { stopEngineMatch(); });
@@ -1207,9 +1204,10 @@ public:
         darkBoard_->setObjectName("actionDarkBoard");
         darkBoard_->setCheckable(true);
         QObject::connect(darkBoard_, &QAction::toggled, this, [this](bool enabled) {
-            for (int i=0;i<tabs_->count();++i) static_cast<Board*>(tabs_->widget(i))->dark(enabled);
-            if (dualViewBoard_) dualViewBoard_->dark(enabled);
-            if (settings_) settings_->setValue("appearance/dark_board_v1", enabled);
+            gameBoardAppearance_.shaded = enabled;
+            if (settings_)
+                zelyrachess::ui::writeBoardAppearance(*settings_, zelyrachess::ui::BoardProfile::Game, gameBoardAppearance_);
+            applyGameBoardAppearance();
         });
         updateNetwork_ = new QNetworkAccessManager(this);
         helpMenu_ = menuBar()->addMenu(QObject::tr("Help"));
@@ -1219,7 +1217,7 @@ public:
         onlineAction_ = helpMenu_->addAction(QObject::tr("ZelyraChess Online"));
         onlineAction_->setObjectName(QStringLiteral("actionZelyraOnline"));
         onlineAction_->setData(QUrl(QStringLiteral("https://zelyra.eu/software/zelyrachess")));
-        QObject::connect(onlineAction_, &QAction::triggered, this, [this] {
+        QObject::connect(onlineAction_, &QAction::triggered, this, [] {
             (void)QDesktopServices::openUrl(QUrl(QStringLiteral("https://zelyra.eu/software/zelyrachess")));
         });
         if (zelyrachess::ui::SupportDialog::isConfiguredPayPalMeUrl(QString::fromLatin1(ZELYRACHESS_PAYPAL_ME_URL))) {
@@ -1395,9 +1393,8 @@ public:
         resetClock('w');
         updateActions();
 
+        reloadBoardAppearance();
         if (settings_) {
-            const bool savedDark = settings_->value("appearance/dark_board_v1", false).toBool();
-            darkBoard_->setChecked(savedDark);
             restoredGeometry_ = restoreGeometry(settings_->value("window/geometry_v1").toByteArray());
             const auto dockState = settings_->value("window/docks_v2").toByteArray();
             restoredDockLayout_ = !dockState.isEmpty() && restoreState(dockState, 2);
@@ -1417,6 +1414,22 @@ public:
     [[nodiscard]] Board* board() const { return board_; }
     [[nodiscard]] QTabWidget* gameTabs() const { return tabs_; }
     [[nodiscard]] QMenu* viewMenu() const { return viewMenu_; }
+    void setGameSoundHandler(std::function<void(zelyrachess::ui::GameSound)> handler) {
+        gameSoundHandler_ = std::move(handler);
+    }
+    void reloadBoardAppearance() {
+        using namespace zelyrachess::ui;
+        gameBoardAppearance_ = readBoardAppearance(settings_, BoardProfile::Game);
+        dualBoardAppearance_ = readBoardAppearance(settings_, BoardProfile::Dual);
+        {
+            const QSignalBlocker blocker(darkBoard_);
+            darkBoard_->setChecked(gameBoardAppearance_.shaded);
+        }
+        applyGameBoardAppearance();
+        if (auto* training = findChild<TrainingDialog*>())
+            training->setBoardAppearance(readBoardAppearance(settings_, BoardProfile::Training));
+        if (openingWorkspace_) openingWorkspace_->reloadBoardAppearance();
+    }
     [[nodiscard]] bool restoredGeometry() const { return restoredGeometry_; }
     [[nodiscard]] bool restoredDockLayout() const { return restoredDockLayout_; }
     bool startEngineProgram(const QString& program, const QStringList& arguments = {}, const QString& argumentsText = {}) {
@@ -2062,10 +2075,16 @@ private:
             return false;
         return board_->playMove(move);
     }
+    void applyGameBoardAppearance() {
+        for (int index = 0; index < tabs_->count(); ++index) {
+            auto* tab = static_cast<Board*>(tabs_->widget(index));
+            tab->setBoardAppearance(dualViewActive_ && tab == board_ ? dualBoardAppearance_ : gameBoardAppearance_);
+        }
+        dualViewBoard_->setBoardAppearance(dualBoardAppearance_);
+    }
     void syncDualViewFromActiveBoard() {
         if (!dualViewActive_ || !board_ || !dualViewBoard_) return;
         dualViewBoard_->loadGame(board_->game());
-        dualViewBoard_->dark(board_->isDark());
         board_->setFlipped(false);
         dualViewBoard_->setFlipped(true);
         const char side = board_->game().position().sideToMove();
@@ -2128,6 +2147,7 @@ private:
                 dualViewAction_->setChecked(false);
             }
         }
+        applyGameBoardAppearance();
         if (flip_) flip_->setEnabled(!dualViewActive_);
         if (moveHistoryVisibilityAction_) moveHistoryVisibilityAction_->setEnabled(!dualViewActive_);
         if (engineVisibilityAction_) engineVisibilityAction_->setEnabled(!dualViewActive_);
@@ -2280,7 +2300,7 @@ private:
     void addGameTab() {
         if (mode_ != Mode::Local || engine_.isSearching() || engineMatch_.ready() || tabs_->count() >= 32) return;
         auto* next = new Board(tabs_);
-        next->dark(darkBoard_->isChecked());
+        next->setBoardAppearance(gameBoardAppearance_);
         int id = 2;
         for (; id <= 32; ++id) {
             bool used = false;
@@ -2399,8 +2419,9 @@ private:
         }
     }
     void editPosition() {
+        const auto appearance = zelyrachess::ui::readBoardAppearance(settings_, zelyrachess::ui::BoardProfile::Editor);
         PositionEditorDialog dialog(QString::fromStdString(board_->game().position().toFen()),
-                                    board_->game().position().isChess960(), this);
+                                    board_->game().position().isChess960(), this, appearance);
         if (dialog.exec() == QDialog::Accepted) loadFen(dialog.fen());
     }
     void loadFen(const QString& text) {
@@ -2458,6 +2479,14 @@ private:
         target->setGameChangedHandler([this, target](bool movePlayed) {
             syncRecovery(target);
             if (target != board_) return;
+            if (movePlayed && gameSoundHandler_) {
+                using zelyrachess::ui::GameSound;
+                const auto san = target->game().sanAt(target->game().currentNodeId());
+                auto sound = GameSound::Move;
+                if (san && san->ends_with('#')) sound = GameSound::Checkmate;
+                else if (san && san->ends_with('+')) sound = GameSound::Check;
+                gameSoundHandler_(sound);
+            }
             if (target->sessionGeneration() != graphSessionGeneration_) {
                 resetClock(target->game().position().sideToMove());
                 updateModeLabel();
@@ -2573,13 +2602,38 @@ private:
         addTool(trainingPage, trainingStudioAction_, "analysisOpenTrainingStudio");
         trainingPage->addStretch();
     }
-    void showOpeningWorkspace(bool advisor) {
+    void showTrainingStudio(const QString& positions = {}) {
+        using zelyrachess::ui::TrainingDialog;
+        const auto& game = board_->game();
+        std::optional<TrainingDialog::PlayedMove> selectedMove;
+        if (const auto parent = game.parentNodeId()) {
+            const auto before = game.positionAt(*parent);
+            const auto move = game.lastMove();
+            if (before && move && !before->isChess960())
+                selectedMove = TrainingDialog::PlayedMove{*before, *move,
+                    static_cast<unsigned>(game.currentIndex() - 1)};
+        }
+        if (auto* existing = findChild<TrainingDialog*>()) {
+            existing->setCurrentMove(selectedMove);
+            if (!positions.isEmpty()) existing->importEpd(positions);
+            zelyrachess::ui::showAndRaiseDialog(*existing);
+            return;
+        }
+        auto* dialog = new TrainingDialog(availableEngineProfiles(), selectedMove, false, this);
+        dialog->setBoardAppearance(zelyrachess::ui::readBoardAppearance(settings_, zelyrachess::ui::BoardProfile::Training));
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        if (!positions.isEmpty()) dialog->importEpd(positions);
+        dialog->show();
+    }
+    void showOpeningWorkspace(bool advisor, const QString& bookPath = {}) {
         if (!board_) return;
         if (!openingWorkspace_) {
             openingWorkspace_ = new zelyrachess::ui::OpeningDialog(settings_,
                 [this]() -> const zelyrachess::game::Game& { return board_->game(); },
-                [this] { return selectedDatabasePath_; }, this);
+                [this] { return selectedDatabasePath_; }, this, bookPath);
             openingWorkspace_->setAttribute(Qt::WA_DeleteOnClose);
+        } else if (!bookPath.isEmpty()) {
+            openingWorkspace_->chooseBook(bookPath);
         }
         openingWorkspace_->updatePosition(board_->currentPosition());
         openingWorkspace_->showAdvisor(advisor);
@@ -2680,8 +2734,12 @@ private:
         QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
         QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
         if (dialog.exec() != QDialog::Accepted) return;
-        tablebasePaths_.clear();
-        for (int i = 0; i < paths->count(); ++i) tablebasePaths_.push_back(paths->item(i)->text());
+        QStringList selected;
+        for (int i = 0; i < paths->count(); ++i) selected.push_back(paths->item(i)->text());
+        applyTablebasePaths(std::move(selected));
+    }
+    void applyTablebasePaths(QStringList paths) {
+        tablebasePaths_ = std::move(paths);
         if (settings_) settings_->setValue(QStringLiteral("tablebase/syzygyPaths"), tablebasePaths_);
         updateTablebaseStatus();
         probeCurrentPosition();
@@ -4439,16 +4497,16 @@ private:
         return directory.isEmpty() ? QString{} : directory + QStringLiteral("/trusted-package-keys.json");
     }
     void trustPackagePublisherKey() {
-        const auto path = QFileDialog::getOpenFileName(this, tr("Trust package publisher key"), {},
-            tr("ZelyraChess publisher keys (*.zkey *.json);;All files (*)"));
+        const auto path = QFileDialog::getOpenFileName(this, QObject::tr("Trust package publisher key"), {},
+            QObject::tr("ZelyraChess publisher keys (*.zkey *.json);;All files (*)"));
         if (path.isEmpty()) return;
         if (packageTrustStorePath().isEmpty()) {
-            QMessageBox::warning(this, tr("Publisher key storage unavailable"), tr("A writable application data directory is not available."));
+            QMessageBox::warning(this, QObject::tr("Publisher key storage unavailable"), QObject::tr("A writable application data directory is not available."));
             return;
         }
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly) || file.size() > 16 * 1024) {
-            QMessageBox::warning(this, tr("Invalid publisher key"), tr("The publisher key file could not be read or is too large."));
+            QMessageBox::warning(this, QObject::tr("Invalid publisher key"), QObject::tr("The publisher key file could not be read or is too large."));
             return;
         }
         QJsonParseError parseError;
@@ -4459,58 +4517,62 @@ private:
         const auto publicKey = QByteArray::fromBase64(encoded, QByteArray::AbortOnBase64DecodingErrors);
         if (parseError.error != QJsonParseError::NoError || !document.isObject() || keyId.isEmpty() ||
             publicKey.size() != 32 || publicKey.toBase64() != encoded) {
-            QMessageBox::warning(this, tr("Invalid publisher key"), tr("The file must contain a keyId and a raw 32-byte Ed25519 publicKey in Base64."));
+            QMessageBox::warning(this, QObject::tr("Invalid publisher key"), QObject::tr("The file must contain a keyId and a raw 32-byte Ed25519 publicKey in Base64."));
+            return;
+        }
+        if (zelyrachess::packages::officialPackageKeys().contains(keyId)) {
+            QMessageBox::information(this, QObject::tr("Publisher key"), QObject::tr("The ZelyraChess publisher key is included in the application."));
             return;
         }
         const auto fingerprint = zelyrachess::packages::packageKeyFingerprint(publicKey);
         bool fingerprintAccepted = false;
-        const auto confirmation = QInputDialog::getText(this, tr("Confirm publisher fingerprint"),
-            tr("Compare the fingerprint with the publisher's independent value. Key %1: %2. Enter the exact fingerprint to continue:").arg(keyId, fingerprint),
+        const auto confirmation = QInputDialog::getText(this, QObject::tr("Confirm publisher fingerprint"),
+            QObject::tr("Compare the fingerprint with the publisher's independent value. Key %1: %2. Enter the exact fingerprint to continue:").arg(keyId, fingerprint),
             QLineEdit::Normal, {}, &fingerprintAccepted);
         if (!fingerprintAccepted) return;
         const auto trusted = zelyrachess::packages::trustPackageKey(packageTrustStorePath(), keyId, publicKey, confirmation);
         if (!trusted) {
-            QMessageBox::warning(this, tr("Publisher key not trusted"), trusted.error);
+            QMessageBox::warning(this, QObject::tr("Publisher key not trusted"), trusted.error);
             return;
         }
-        statusBar()->showMessage(tr("Trusted package publisher key %1").arg(keyId), 5000);
+        statusBar()->showMessage(QObject::tr("Trusted package publisher key %1").arg(keyId), 5000);
     }
     void revokePackagePublisherKey() {
         if (packageTrustStorePath().isEmpty()) {
-            QMessageBox::warning(this, tr("Publisher key storage unavailable"), tr("A writable application data directory is not available."));
+            QMessageBox::warning(this, QObject::tr("Publisher key storage unavailable"), QObject::tr("A writable application data directory is not available."));
             return;
         }
         const auto trusted = zelyrachess::packages::loadTrustedPackageKeys(packageTrustStorePath());
         if (!trusted) {
-            QMessageBox::warning(this, tr("Package publisher keys"), trusted.error);
+            QMessageBox::warning(this, QObject::tr("Package publisher keys"), trusted.error);
             return;
         }
         if (trusted.keys.isEmpty()) {
-            QMessageBox::information(this, tr("Package publisher keys"), tr("No publisher keys are trusted."));
+            QMessageBox::information(this, QObject::tr("Package publisher keys"), QObject::tr("No publisher keys are trusted."));
             return;
         }
         QStringList ids = trusted.keys.keys();
         ids.sort();
         bool accepted = false;
-        const auto keyId = QInputDialog::getItem(this, tr("Revoke publisher key"),
-            tr("Choose a trusted publisher key to revoke:"), ids, 0, false, &accepted);
+        const auto keyId = QInputDialog::getItem(this, QObject::tr("Revoke publisher key"),
+            QObject::tr("Choose a trusted publisher key to revoke:"), ids, 0, false, &accepted);
         if (!accepted) return;
-        if (QMessageBox::question(this, tr("Revoke publisher key"),
-                tr("Packages signed with %1 will no longer be accepted. Continue?").arg(keyId),
+        if (QMessageBox::question(this, QObject::tr("Revoke publisher key"),
+                QObject::tr("Packages signed with %1 will no longer be accepted. Continue?").arg(keyId),
                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
         const auto result = zelyrachess::packages::revokePackageKey(packageTrustStorePath(), keyId);
-        if (!result) QMessageBox::warning(this, tr("Could not revoke publisher key"), result.error);
-        else statusBar()->showMessage(tr("Revoked package publisher key %1").arg(keyId), 5000);
+        if (!result) QMessageBox::warning(this, QObject::tr("Could not revoke publisher key"), result.error);
+        else statusBar()->showMessage(QObject::tr("Revoked package publisher key %1").arg(keyId), 5000);
     }
     void manageInstalledPackages() {
         if (packageInstallWatcher_ && packageInstallWatcher_->isRunning()) return;
         const auto appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
         if (appData.isEmpty()) {
-            QMessageBox::warning(this, tr("Package storage unavailable"), tr("A writable application data directory is not available."));
+            QMessageBox::warning(this, QObject::tr("Package storage unavailable"), QObject::tr("A writable application data directory is not available."));
             return;
         }
         const auto dataDirectory = std::filesystem::path((appData + QStringLiteral("/package-store")).toStdString());
-        auto* progress = new QProgressDialog(tr("Reading installed packages…"), QString(), 0, 0, this);
+        auto* progress = new QProgressDialog(QObject::tr("Reading installed packages…"), QString(), 0, 0, this);
         progress->setWindowModality(Qt::WindowModal);
         progress->setMinimumDuration(0);
         progress->setCancelButton(nullptr);
@@ -4528,40 +4590,40 @@ private:
                 QTimer::singleShot(0, this, [this] { close(); });
                 return;
             }
-            if (!report) { QMessageBox::warning(this, tr("Could not read installed packages"), report.error); return; }
-            if (report.packages.empty()) { QMessageBox::information(this, tr("Installed packages"), tr("No data packages are installed.")); return; }
+            if (!report) { QMessageBox::warning(this, QObject::tr("Could not read installed packages"), report.error); return; }
+            if (report.packages.empty()) { QMessageBox::information(this, QObject::tr("Installed packages"), QObject::tr("No data packages are installed.")); return; }
             QStringList choices;
             for (const auto& package : report.packages) {
                 choices.push_back(QStringLiteral("%1 — %2 (%3)%4")
-                    .arg(package.title, package.version, package.id, package.active ? tr(" [active]") : QString()));
+                    .arg(package.title, package.version, package.id, package.active ? QObject::tr(" [active]") : QString()));
             }
             bool selected = false;
-            const auto selectedText = QInputDialog::getItem(this, tr("Installed packages"),
-                tr("Select a package version:"), choices, 0, false, &selected);
+            const auto selectedText = QInputDialog::getItem(this, QObject::tr("Installed packages"),
+                QObject::tr("Select a package version:"), choices, 0, false, &selected);
             if (!selected) return;
             const auto index = choices.indexOf(selectedText);
             if (index < 0 || static_cast<std::size_t>(index) >= report.packages.size()) return;
             const auto package = report.packages[static_cast<std::size_t>(index)];
-            QStringList operations{tr("Activate selected version")};
-            if (!package.active) operations.push_back(tr("Remove selected version"));
+            QStringList operations{QObject::tr("Activate selected version")};
+            if (!package.active) operations.push_back(QObject::tr("Remove selected version"));
             bool operationSelected = false;
-            const auto operation = QInputDialog::getItem(this, tr("Package version"),
-                tr("Choose an action:"), operations, 0, false, &operationSelected);
+            const auto operation = QInputDialog::getItem(this, QObject::tr("Package version"),
+                QObject::tr("Choose an action:"), operations, 0, false, &operationSelected);
             if (!operationSelected) return;
-            const bool remove = operation == tr("Remove selected version");
+            const bool remove = operation == QObject::tr("Remove selected version");
             if (remove && databaseBatchAnalyzer_ && databaseBatchAnalyzer_->busy()) {
-                QMessageBox::information(this, tr("Database analysis running"), tr("Wait for database analysis to finish before removing this package."));
+                QMessageBox::information(this, QObject::tr("Database analysis running"), QObject::tr("Wait for database analysis to finish before removing this package."));
                 return;
             }
             if (remove && QFileInfo(selectedDatabasePath_).absoluteFilePath() == QFileInfo(
                     QString::fromStdString(package.databasePath.string())).absoluteFilePath()) {
-                QMessageBox::information(this, tr("Package database is selected"), tr("Select another database before removing this package version."));
+                QMessageBox::information(this, QObject::tr("Package database is selected"), QObject::tr("Select another database before removing this package version."));
                 return;
             }
-            if (remove && QMessageBox::question(this, tr("Remove package version?"),
-                    tr("Remove %1 version %2 from this computer?").arg(package.title, package.version),
+            if (remove && QMessageBox::question(this, QObject::tr("Remove package version?"),
+                    QObject::tr("Remove %1 version %2 from this computer?").arg(package.title, package.version),
                     QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes) return;
-            auto* operationProgress = new QProgressDialog(remove ? tr("Removing package version…") : tr("Checking package database…"),
+            auto* operationProgress = new QProgressDialog(remove ? QObject::tr("Removing package version…") : QObject::tr("Checking package database…"),
                 QString(), 0, 0, this);
             operationProgress->setWindowModality(Qt::WindowModal);
             operationProgress->setMinimumDuration(0);
@@ -4582,7 +4644,7 @@ private:
                     QTimer::singleShot(0, this, [this] { close(); });
                     return;
                 }
-                if (!result) { QMessageBox::warning(this, tr("Package operation failed"), result.error); return; }
+                if (!result) { QMessageBox::warning(this, QObject::tr("Package operation failed"), result.error); return; }
                 if (remove) {
                     const auto path = QFileInfo(QString::fromStdString(package.databasePath.string())).absoluteFilePath();
                     databaseCatalog_.removeAll(path);
@@ -4592,12 +4654,12 @@ private:
                         if (settings_) settings_->setValue(QStringLiteral("database/selectedPath"), selectedDatabasePath_);
                     }
                     updateDatabaseMenu();
-                    statusBar()->showMessage(tr("Package version removed."), 5000);
+                    statusBar()->showMessage(QObject::tr("Package version removed."), 5000);
                 } else {
                     addDatabaseToCatalog(QString::fromStdString(package.databasePath.string()));
-                    statusBar()->showMessage(tr("Package version activated."), 5000);
+                    statusBar()->showMessage(QObject::tr("Package version activated."), 5000);
                 }
-                if (!result.warning.isEmpty()) QMessageBox::warning(this, tr("Package operation warning"), result.warning);
+                if (!result.warning.isEmpty()) QMessageBox::warning(this, QObject::tr("Package operation warning"), result.warning);
             });
             operationWatcher->setFuture(QtConcurrent::run([dataDirectory, id, version, remove] {
                 return remove ? zelyrachess::packages::removePackageVersion(dataDirectory, id, version)
@@ -4611,24 +4673,30 @@ private:
         progress->show();
     }
 
-    void browsePackageCatalog() {
+    void browsePackageCatalog(bool useOfficialCatalog = false) {
+        using namespace zelyrachess::packages;
         if ((packageCatalogWatcher_ && packageCatalogWatcher_->isRunning()) ||
             (packageDownloadWatcher_ && packageDownloadWatcher_->isRunning()) ||
             (optionalTablebaseWatcher_ && optionalTablebaseWatcher_->isRunning()) ||
             (optionalTablebaseRemovalWatcher_ && optionalTablebaseRemovalWatcher_->isRunning())) return;
-        const auto previous = settings_->value(QStringLiteral("packages/catalogUrl")).toString();
-        bool accepted = false;
-        const auto text = QInputDialog::getText(this, tr("Open package catalog"),
-            tr("Catalog HTTPS address:"), QLineEdit::Normal, previous, &accepted).trimmed();
-        if (!accepted || text.isEmpty()) return;
-        const QUrl url(text, QUrl::StrictMode);
-        if (!url.isValid() || url.scheme() != QStringLiteral("https") || url.host().isEmpty() ||
-            !url.userInfo().isEmpty() || url.hasFragment()) {
-            QMessageBox::warning(this, tr("Invalid catalog address"), tr("Catalog URL must use HTTPS and may not include credentials or a fragment."));
-            return;
+        QUrl url = officialPackageCatalogUrl();
+        if (!useOfficialCatalog) {
+            const auto previous = settings_ ? settings_->value(QStringLiteral("packages/catalogUrl"), url.toString()).toString()
+                                            : url.toString();
+            bool accepted = false;
+            const auto text = QInputDialog::getText(this, QObject::tr("Open package catalog"),
+                QObject::tr("Catalog HTTPS address:"), QLineEdit::Normal, previous, &accepted).trimmed();
+            if (!accepted || text.isEmpty()) return;
+            url = QUrl(text, QUrl::StrictMode);
+            if (!url.isValid() || url.scheme() != QStringLiteral("https") || url.host().isEmpty() ||
+                !url.userInfo().isEmpty() || url.hasFragment()) {
+                QMessageBox::warning(this, QObject::tr("Invalid catalog address"), QObject::tr("Catalog URL must use HTTPS and may not include credentials or a fragment."));
+                return;
+            }
+            if (settings_) settings_->setValue(QStringLiteral("packages/catalogUrl"), url.toString());
         }
-        settings_->setValue(QStringLiteral("packages/catalogUrl"), url.toString());
-        auto* progress = new QProgressDialog(tr("Loading package catalog…"), tr("Cancel"), 0, 0, this);
+        const bool official = url == officialPackageCatalogUrl();
+        auto* progress = new QProgressDialog(QObject::tr("Loading package catalog…"), QObject::tr("Cancel"), 0, 0, this);
         progress->setWindowModality(Qt::WindowModal);
         progress->setMinimumDuration(0);
         progress->setAutoClose(false);
@@ -4643,7 +4711,7 @@ private:
             progress->setCancelButton(nullptr);
         });
         QObject::connect(watcher, &QFutureWatcher<zelyrachess::packages::CatalogFetchResult>::finished,
-                         this, [this, watcher, progress] {
+                         this, [this, watcher, progress, official] {
             zelyrachess::packages::CatalogFetchResult result;
             try { result = watcher->result(); }
             catch (const std::exception& error) { result.error = QString::fromUtf8(error.what()); }
@@ -4656,11 +4724,11 @@ private:
             }
             if (!result) {
                 if (!result.error.contains(QStringLiteral("canceled"), Qt::CaseInsensitive))
-                    QMessageBox::warning(this, tr("Could not load package catalog"), result.error);
+                    QMessageBox::warning(this, QObject::tr("Could not load package catalog"), result.error);
                 return;
             }
             if (result.catalog->packages.empty()) {
-                QMessageBox::information(this, tr("Package catalog"), tr("This catalog contains no packages."));
+                QMessageBox::information(this, QObject::tr("Package catalog"), QObject::tr("This catalog contains no packages."));
                 return;
             }
             QStringList choices;
@@ -4668,34 +4736,47 @@ private:
                 choices.push_back(QStringLiteral("%1 — %2 (%3)").arg(package.title, package.version, package.id));
             bool selected = false;
             const auto choice = QInputDialog::getItem(this, result.catalog->name,
-                tr("Select a package to download:"), choices, 0, false, &selected);
+                QObject::tr("Select a package to download:"), choices, 0, false, &selected);
             if (!selected) return;
             const auto index = choices.indexOf(choice);
             if (index < 0 || static_cast<std::size_t>(index) >= result.catalog->packages.size()) return;
             const auto package = result.catalog->packages[static_cast<std::size_t>(index)];
-            const auto archiveMiB = static_cast<double>(package.archiveSize) / (1024.0 * 1024.0);
-            const auto details = tr("Publisher: %1\nLicense: %2\nGames: %3\nDownload size: %4 MiB\n\nThe downloaded archive is still untrusted until its publisher signature and source license are verified.")
-                .arg(package.publisher, package.licenseSpdx).arg(package.gameCount)
-                .arg(QLocale().toString(archiveMiB, 'f', 1));
-            if (QMessageBox::question(this, tr("Download package?"), details,
+            if (!package.minimumApplicationVersion.isEmpty() &&
+                QVersionNumber::fromString(QCoreApplication::applicationVersion()) <
+                    QVersionNumber::fromString(package.minimumApplicationVersion)) {
+                QMessageBox::information(this, QObject::tr("Package catalog"),
+                    QObject::tr("This package requires ZelyraChess %1 or later.").arg(package.minimumApplicationVersion));
+                return;
+            }
+            const auto downloadSize = QLocale().formattedDataSize(static_cast<qint64>(package.archiveSize));
+            auto details = QObject::tr("Publisher: %1\nLicense: %2\nGames: %3\nDownload size: %4\n\nThe package signature and source license will be checked before installation.")
+                .arg(package.publisher, package.licenseSpdx).arg(package.gameCount).arg(downloadSize);
+            if (package.uncompressedSize > 0) {
+                const auto extractedSize = QLocale().formattedDataSize(static_cast<qint64>(package.uncompressedSize));
+                details += QObject::tr("\n\nInstallation needs %1 for extracted files and additional space for the game database.")
+                    .arg(extractedSize);
+            }
+            if (!package.sourceUrl.isEmpty()) details += QObject::tr("\n\nSource: %1").arg(package.sourceUrl.toDisplayString());
+            if (QMessageBox::question(this, QObject::tr("Download package?"), details,
                     QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes) return;
-            startCatalogPackageDownload(package);
+            startCatalogPackageDownload(package, official);
         });
         progress->show();
-        watcher->setFuture(QtConcurrent::run([url, cancelled] {
+        watcher->setFuture(QtConcurrent::run([url, cancelled, official] {
             return zelyrachess::packages::fetchPackageCatalog(url, {},
-                [cancelled] { return cancelled->load(std::memory_order_relaxed); });
+                [cancelled] { return cancelled->load(std::memory_order_relaxed); }, !official);
         }));
     }
 
-    void startCatalogPackageDownload(const zelyrachess::packages::CatalogPackage& package) {
-        const auto cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/package-downloads");
-        if (cache.isEmpty() || !QDir().mkpath(cache)) {
-            QMessageBox::warning(this, tr("Package download unavailable"), tr("Could not create the package download cache."));
+    void startCatalogPackageDownload(const zelyrachess::packages::CatalogPackage& package, bool official) {
+        const auto cacheRoot = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+        const auto cache = QDir(cacheRoot).filePath(QStringLiteral("package-downloads"));
+        if (cacheRoot.isEmpty() || !QDir().mkpath(cache)) {
+            QMessageBox::warning(this, QObject::tr("Package download unavailable"), QObject::tr("Could not create the package download cache."));
             return;
         }
         const auto path = QDir(cache).filePath(package.id + QLatin1Char('-') + package.version + QStringLiteral(".zcp"));
-        auto* progress = new QProgressDialog(tr("Downloading %1…").arg(package.title), tr("Cancel"), 0, 100, this);
+        auto* progress = new QProgressDialog(QObject::tr("Downloading %1…").arg(package.title), QObject::tr("Cancel"), 0, 100, this);
         progress->setWindowModality(Qt::WindowModal);
         progress->setMinimumDuration(0);
         progress->setAutoClose(false);
@@ -4710,7 +4791,7 @@ private:
             progress->setCancelButton(nullptr);
         });
         QObject::connect(watcher, &QFutureWatcher<zelyrachess::packages::PackageDownloadResult>::finished,
-                         this, [this, watcher, progress, package] {
+                         this, [this, watcher, progress, package, official] {
             zelyrachess::packages::PackageDownloadResult result;
             try { result = watcher->result(); }
             catch (const std::exception& error) { result.error = QString::fromUtf8(error.what()); }
@@ -4723,18 +4804,18 @@ private:
             }
             if (!result) {
                 if (!result.error.contains(QStringLiteral("canceled"), Qt::CaseInsensitive))
-                    QMessageBox::warning(this, tr("Package download failed"), result.error);
+                    QMessageBox::warning(this, QObject::tr("Package download failed"), result.error);
                 return;
             }
             const auto verifiedSize = QFileInfo(result.savedPath).size();
             if (verifiedSize < 0 || static_cast<quint64>(verifiedSize) != package.archiveSize) {
-                QMessageBox::warning(this, tr("Package download failed"), tr("Downloaded package size changed before installation."));
+                QMessageBox::warning(this, QObject::tr("Package download failed"), QObject::tr("Downloaded package size changed before installation."));
                 return;
             }
-            installDataPackage(result.savedPath);
+            installDataPackage(result.savedPath, package, official);
         });
         progress->show();
-        watcher->setFuture(QtConcurrent::run([package, path, cancelled, progress] {
+        watcher->setFuture(QtConcurrent::run([package, path, cancelled, progress, official] {
             return zelyrachess::packages::downloadCatalogPackage(package, path,
                 [cancelled] { return cancelled->load(std::memory_order_relaxed); },
                 [progress, cancelled](const zelyrachess::packages::PackageDownloadProgress& event) {
@@ -4747,44 +4828,46 @@ private:
                             .arg(static_cast<double>(event.total) / (1024.0 * 1024.0), 0, 'f', 1));
                         progress->setValue(percent);
                     }, Qt::QueuedConnection);
-                });
+                }, {.allowRedirects = !official, .resume = true});
         }));
     }
 
-    void installDataPackage(const QString& selectedArchive = {}) {
+    void installDataPackage(const QString& selectedArchive = {},
+                            std::optional<zelyrachess::packages::CatalogPackage> catalogEntry = std::nullopt,
+                            bool official = false) {
         if (packageInstallWatcher_ && packageInstallWatcher_->isRunning()) return;
         const auto archive = selectedArchive.isEmpty()
-            ? QFileDialog::getOpenFileName(this, tr("Install data package"), {},
-                tr("ZelyraChess data packages (*.zcp);;All files (*)"))
+            ? QFileDialog::getOpenFileName(this, QObject::tr("Install data package"), {},
+                QObject::tr("ZelyraChess data packages (*.zcp);;All files (*)"))
             : selectedArchive;
         if (archive.isEmpty()) return;
-        const auto trusted = zelyrachess::packages::loadTrustedPackageKeys(packageTrustStorePath());
-        if (!trusted) {
-            QMessageBox::warning(this, tr("Could not load trusted publisher keys"), trusted.error);
-            return;
-        }
-        if (trusted.keys.isEmpty()) {
-            QMessageBox::information(this, tr("No trusted publisher keys"),
-                tr("First use Trust package publisher key… and verify its fingerprint through the publisher's independent channel."));
-            return;
+        auto trustedKeys = zelyrachess::packages::officialPackageKeys();
+        if (!official) {
+            const auto additional = zelyrachess::packages::loadTrustedPackageKeys(packageTrustStorePath());
+            if (!additional) {
+                QMessageBox::warning(this, QObject::tr("Could not load trusted publisher keys"), additional.error);
+                return;
+            }
+            for (auto it = additional.keys.cbegin(); it != additional.keys.cend(); ++it)
+                if (!trustedKeys.contains(it.key())) trustedKeys.insert(it.key(), it.value());
         }
         QFile sourceRegistryFile(QStringLiteral(":/zelyrachess/packages/data-sources.json"));
         if (!sourceRegistryFile.open(QIODevice::ReadOnly)) {
-            QMessageBox::warning(this, tr("Data source registry unavailable"), tr("The reviewed data source registry could not be loaded."));
+            QMessageBox::warning(this, QObject::tr("Data source registry unavailable"), QObject::tr("The reviewed data source registry could not be loaded."));
             return;
         }
         const auto sourceRegistry = zelyrachess::packages::parseDataSourceRegistry(sourceRegistryFile.readAll());
         if (!sourceRegistry) {
-            QMessageBox::warning(this, tr("Data source registry invalid"), sourceRegistry.error);
+            QMessageBox::warning(this, QObject::tr("Data source registry invalid"), sourceRegistry.error);
             return;
         }
         const auto dataDirectory = std::filesystem::path(
             (QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/package-store")).toStdString());
         if (QStandardPaths::writableLocation(QStandardPaths::AppDataLocation).isEmpty()) {
-            QMessageBox::warning(this, tr("Package storage unavailable"), tr("A writable application data directory is not available."));
+            QMessageBox::warning(this, QObject::tr("Package storage unavailable"), QObject::tr("A writable application data directory is not available."));
             return;
         }
-        auto* progress = new QProgressDialog(tr("Verifying and installing package…"), tr("Cancel"), 0, 0, this);
+        auto* progress = new QProgressDialog(QObject::tr("Verifying and installing package…"), QObject::tr("Cancel"), 0, 0, this);
         progress->setWindowModality(Qt::WindowModal);
         progress->setMinimumDuration(0);
         progress->setAutoClose(false);
@@ -4810,10 +4893,10 @@ private:
             if (result) {
                 if (!result.packages.empty() && result.packages.back().active)
                     addDatabaseToCatalog(QString::fromStdString(result.packages.back().databasePath.string()));
-                statusBar()->showMessage(tr("Data package installed."), 7000);
-                if (!result.warning.isEmpty()) QMessageBox::warning(this, tr("Package installed with a warning"), result.warning);
+                statusBar()->showMessage(QObject::tr("Data package installed."), 7000);
+                if (!result.warning.isEmpty()) QMessageBox::warning(this, QObject::tr("Package installed with a warning"), result.warning);
             } else if (!result.error.contains(QStringLiteral("cancel"), Qt::CaseInsensitive)) {
-                QMessageBox::warning(this, tr("Package installation failed"), result.error);
+                QMessageBox::warning(this, QObject::tr("Package installation failed"), result.error);
             }
             watcher->deleteLater();
             if (closeAfterPackageInstall_) {
@@ -4823,9 +4906,8 @@ private:
         });
         progress->show();
         const auto archivePath = std::filesystem::path(archive.toStdString());
-        const auto trustedKeys = trusted.keys;
         packageInstallWatcher_->setFuture(QtConcurrent::run([archivePath, trustedKeys, sourceRegistry,
-                dataDirectory, cancelled, progress] {
+                dataDirectory, cancelled, progress, catalogEntry = std::move(catalogEntry)] {
             try {
                 const auto reportProgress = [progress, cancelled](const zelyrachess::packages::PackageInstallProgress& event) {
                     QMetaObject::invokeMethod(progress, [progress, cancelled, event] {
@@ -4861,6 +4943,7 @@ private:
                     }, Qt::QueuedConnection);
                 };
                 zelyrachess::packages::PackageInstallOptions installOptions;
+                installOptions.catalogEntry = catalogEntry;
                 installOptions.pgnImport.classifyEco = builtinEcoClassifier();
                 return zelyrachess::packages::installPgnPackage(archivePath, trustedKeys, sourceRegistry,
                     dataDirectory, installOptions,
@@ -4928,36 +5011,46 @@ private:
         }
         updateDatabaseMenu();
     }
-    void saveCompletedGame(Board* target) {
+    void saveCompletedGame(Board* target, bool manual = false) {
         if (!target) return;
         const auto resultOverride = target == board_ ? clockPgnOutcome_ : std::nullopt;
         const auto resultNodeId = target == board_ ? clockPgnOutcomeNodeId_ : std::nullopt;
-        if (target->game().status().outcome == zelyrachess::game::Outcome::Ongoing && !resultOverride) return;
+        const bool completed = target->game().status().outcome != zelyrachess::game::Outcome::Ongoing || resultOverride.has_value();
+        if (!manual && !completed) return;
         const auto generation = target->sessionGeneration();
         const auto savedGeneration = target->property("zelyraOwnGameSavedGeneration");
-        if (savedGeneration.isValid() && savedGeneration.toULongLong() == generation) return;
-        target->setProperty("zelyraOwnGameSavedGeneration", QVariant::fromValue<qulonglong>(generation));
+        if (completed && savedGeneration.isValid() && savedGeneration.toULongLong() == generation) {
+            if (manual) statusBar()->showMessage(tr("This game is already stored in Own Games."), 6000);
+            return;
+        }
+        const auto savingGeneration = target->property("zelyraOwnGameSavingGeneration");
+        if (completed && savingGeneration.isValid() && savingGeneration.toULongLong() == generation) return;
+        if (completed) target->setProperty("zelyraOwnGameSavingGeneration", QVariant::fromValue<qulonglong>(generation));
         const auto databasePath = ownGamesDatabasePath();
         QPointer<Board> guardedTarget(target);
         auto* watcher = new QFutureWatcher<OwnGameSaveResult>(this);
-        QObject::connect(watcher, &QFutureWatcher<OwnGameSaveResult>::finished, this, [this, watcher, guardedTarget, generation] {
+        QObject::connect(watcher, &QFutureWatcher<OwnGameSaveResult>::finished, this, [this, watcher, guardedTarget, generation, manual, completed] {
             const auto result = watcher->result();
             watcher->deleteLater();
+            if (completed && guardedTarget && guardedTarget->sessionGeneration() == generation) {
+                guardedTarget->setProperty("zelyraOwnGameSavingGeneration", QVariant{});
+                if (result.error.isEmpty())
+                    guardedTarget->setProperty("zelyraOwnGameSavedGeneration", QVariant::fromValue<qulonglong>(generation));
+            }
             if (!result.error.isEmpty()) {
-                if (guardedTarget && guardedTarget->sessionGeneration() == generation)
-                    guardedTarget->setProperty("zelyraOwnGameSavedGeneration", QVariant{});
-                const auto message = tr("The completed game could not be saved to your local Own Games database.");
+                const auto message = manual ? QWidget::tr("The current game could not be saved to Own Games.")
+                    : tr("The completed game could not be saved to your local Own Games database.");
                 statusBar()->showMessage(clockResult_.isEmpty() ? message
                     : clockResult_ + QStringLiteral(" · ") + message, clockResult_.isEmpty() ? 12000 : 0);
                 return;
             }
             ensureOwnGamesDatabaseInCatalog(result.databasePath);
-            if (clockResult_.isEmpty())
+            if (manual || clockResult_.isEmpty())
                 statusBar()->showMessage(result.duplicates > 0
                     ? tr("This game is already stored in Own Games.")
-                    : tr("Completed game saved to Own Games."), 6000);
+                    : manual ? QWidget::tr("Current game saved to Own Games.") : tr("Completed game saved to Own Games."), 6000);
         });
-        watcher->setFuture(QtConcurrent::run([databasePath, game = target->game(), resultOverride, resultNodeId]() mutable {
+        watcher->setFuture(QtConcurrent::run([databasePath, game = target->game(), resultOverride, resultNodeId, completed]() mutable {
             OwnGameSaveResult result;
             result.databasePath = databasePath;
             if (databasePath.isEmpty()) {
@@ -4988,7 +5081,7 @@ private:
             updateTag("Event", "ZelyraChess local game");
             updateTag("Site", "Local");
             updateTag("Date", QDate::currentDate().toString(QStringLiteral("yyyy.MM.dd")).toStdString());
-            parsed.game->tags.push_back({"ZelyraGameId", QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString()});
+            if (completed) parsed.game->tags.push_back({"ZelyraGameId", QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString()});
             pgn = zelyrachess::notation::formatPgn(*parsed.game, &pgnError);
             if (!pgn) {
                 result.error = QStringLiteral("Could not prepare the game PGN for storage.");
@@ -5115,7 +5208,7 @@ private:
         });
         auto* listWatcher = new QFutureWatcher<OwnGameListResult>(dialog);
         QObject::connect(listWatcher, &QFutureWatcher<OwnGameListResult>::finished, dialog,
-            [this, dialog, table, summary, load, listWatcher] {
+            [table, summary, load, listWatcher] {
                 auto result = listWatcher->result();
                 listWatcher->deleteLater();
                 if (!result.error.isEmpty() || result.report.error) {
@@ -5177,9 +5270,24 @@ private:
             prepareOpponentAction_ = new QAction(this);
             prepareOpponentAction_->setObjectName(QStringLiteral("actionPrepareAgainstOpponent"));
             QObject::connect(prepareOpponentAction_, &QAction::triggered, this, [this] { prepareAgainstOpponent(); });
+            localLibraryAction_ = new QAction(this);
+            localLibraryAction_->setObjectName(QStringLiteral("actionLocalDataLibrary"));
+            QObject::connect(localLibraryAction_, &QAction::triggered, this, [this] { showLocalDataLibrary(); });
+            positionIndexAction_ = new QAction(this);
+            positionIndexAction_->setObjectName(QStringLiteral("actionUpdatePositionIndex"));
+            QObject::connect(positionIndexAction_, &QAction::triggered, this, [this] { updateSelectedPositionIndex(); });
         }
         ownGamesAction_->setText(QObject::tr("Own games…"));
         databaseMenu_->addAction(ownGamesAction_);
+        localLibraryAction_->setText(QObject::tr("Local data library…"));
+        databaseMenu_->addAction(localLibraryAction_);
+        auto* registry = databaseMenu_->addAction(QObject::tr("Database registry…"), this, [this] {
+            zelyrachess::ui::DatabaseRegistryDialog dialog(databaseCatalog_, selectedDatabasePath_,
+                ownGamesDatabasePath(), settings_, this);
+            if (dialog.exec() != QDialog::Accepted || dialog.selectedDatabase().isEmpty()) return;
+            selectDatabase(dialog.selectedDatabase());
+        });
+        registry->setObjectName(QStringLiteral("actionDatabaseRegistry"));
         databaseMenu_->addSeparator();
         prepareOpponentAction_->setText(QWidget::tr("Prepare against an opponent…"));
         databaseMenu_->addAction(prepareOpponentAction_);
@@ -5188,19 +5296,30 @@ private:
                 selectedDatabasePath_, tr("ZelyraChess databases (*.sqlite *.db);;All files (*)"));
             if (!path.isEmpty()) addDatabaseToCatalog(path);
         });
+        using FileOperation = zelyrachess::ui::DatabaseFileOperation;
+        auto* files = databaseMenu_->addMenu(QObject::tr("Database files"));
+        files->addAction(QObject::tr("New database…"), this, [this] { manageDatabaseFile(FileOperation::Create); });
+        auto* copy = files->addAction(QObject::tr("Copy selected database…"), this, [this] {
+            manageDatabaseFile(FileOperation::Copy);
+        });
+        auto* backup = files->addAction(QObject::tr("Back up selected database…"), this, [this] {
+            manageDatabaseFile(FileOperation::Backup);
+        });
+        files->addAction(QObject::tr("Restore backup to a new file…"), this, [this] {
+            manageDatabaseFile(FileOperation::Restore);
+        });
+        copy->setEnabled(!selectedDatabasePath_.isEmpty());
+        backup->setEnabled(!selectedDatabasePath_.isEmpty());
+        positionIndexAction_->setText(QObject::tr("Update position index…"));
+        positionIndexAction_->setEnabled(!databaseCatalog_.isEmpty() && !positionIndexRunning_);
+        databaseMenu_->addAction(positionIndexAction_);
         databaseMenu_->addSeparator();
         for (const auto& path : databaseCatalog_) {
             auto* action = databaseMenu_->addAction(QFileInfo(path).fileName().isEmpty() ? path : QFileInfo(path).fileName());
             action->setCheckable(true);
             action->setChecked(path == selectedDatabasePath_);
             action->setToolTip(path);
-            QObject::connect(action, &QAction::triggered, this, [this, path] {
-                selectedDatabasePath_ = path;
-                if (settings_) settings_->setValue(QStringLiteral("database/selectedPath"), path);
-                for (auto* item : databaseMenu_->actions())
-                    if (item->isCheckable()) item->setChecked(item->toolTip() == selectedDatabasePath_);
-                statusBar()->showMessage(tr("Selected database: %1").arg(path), 5000);
-            });
+            QObject::connect(action, &QAction::triggered, this, [this, path] { selectDatabase(path); });
         }
         if (!databaseCatalog_.isEmpty()) {
             databaseMenu_->addSeparator();
@@ -5215,6 +5334,317 @@ private:
                 QTimer::singleShot(0, this, [this] { updateDatabaseMenu(); });
             });
         }
+    }
+    void selectDatabase(const QString& path) {
+        selectedDatabasePath_ = path;
+        if (settings_) settings_->setValue(QStringLiteral("database/selectedPath"), path);
+        for (auto* item : databaseMenu_->actions())
+            if (item->isCheckable()) item->setChecked(item->toolTip() == selectedDatabasePath_);
+        statusBar()->showMessage(QObject::tr("Selected database: %1").arg(path), 5000);
+    }
+
+    void manageDatabaseFile(zelyrachess::ui::DatabaseFileOperation operation) {
+        using FileOperation = zelyrachess::ui::DatabaseFileOperation;
+        if (databaseFileRunning_) return;
+        const auto filter = QObject::tr("ZelyraChess databases (*.sqlite *.db);;All files (*)");
+        QString source;
+        if (operation == FileOperation::Restore)
+            source = QFileDialog::getOpenFileName(this, QObject::tr("Choose a database backup"), {}, filter);
+        else if (operation != FileOperation::Create)
+            source = selectedDatabasePath_;
+        if (operation != FileOperation::Create && source.isEmpty()) return;
+        const auto directory = source.isEmpty() ? QString{} : QFileInfo(source).absolutePath();
+        const auto destination = QFileDialog::getSaveFileName(this, QObject::tr("Choose a new database file"),
+            directory, filter, nullptr, QFileDialog::DontConfirmOverwrite);
+        if (destination.isEmpty()) return;
+        if (QFileInfo::exists(destination) || QFileInfo(destination).isSymLink()) {
+            QMessageBox::information(this, QObject::tr("Database files"),
+                QObject::tr("The destination must be a new database file."));
+            return;
+        }
+        QMessageBox confirm(QMessageBox::Question, QObject::tr("Create database file?"), {},
+                            QMessageBox::Yes | QMessageBox::Cancel, this);
+        confirm.setTextFormat(Qt::PlainText);
+        confirm.setText(source.isEmpty()
+            ? QObject::tr("Create an empty database at %1?").arg(destination)
+            : QObject::tr("Read the database at %1 and write a verified copy to %2?").arg(source, destination));
+        confirm.setDefaultButton(QMessageBox::Cancel);
+        if (confirm.exec() != QMessageBox::Yes) return;
+
+        databaseFileRunning_ = true;
+        auto* progress = new QProgressDialog(QObject::tr("Preparing database file…"), {}, 0, 0, this);
+        progress->setWindowModality(Qt::WindowModal);
+        progress->setMinimumDuration(0);
+        progress->setCancelButton(nullptr);
+        auto* watcher = new QFutureWatcher<QString>(this);
+        QObject::connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, progress, destination, operation] {
+            databaseFileRunning_ = false;
+            progress->close();
+            progress->deleteLater();
+            watcher->deleteLater();
+            QString error;
+            try { error = watcher->result(); }
+            catch (const std::exception& failure) { error = QString::fromUtf8(failure.what()); }
+            if (!error.isEmpty()) {
+                QMessageBox::warning(this, QObject::tr("Database file could not be created"), error);
+                return;
+            }
+            if (operation != FileOperation::Backup) addDatabaseToCatalog(destination);
+            statusBar()->showMessage(QObject::tr("Database file created."), 5000);
+        });
+        watcher->setFuture(QtConcurrent::run([operation, source, destination] {
+            return zelyrachess::ui::writeNewDatabaseFile(operation, source, destination);
+        }));
+        progress->show();
+    }
+
+    void showLocalDataLibrary() {
+        const auto dataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        if (dataPath.isEmpty()) return;
+        const QDir root(QDir(dataPath).filePath("library"));
+        if (!root.mkpath("openings") || !root.mkpath("tablebases") || !root.mkpath("games") || !root.mkpath("positions")) {
+            QMessageBox::warning(this, QWidget::tr("Local data library"), QWidget::tr("Could not create the local library folders."));
+            return;
+        }
+        using Library = zelyrachess::ui::LocalLibraryDialog;
+        Library dialog(root, this);
+        if (dialog.exec() != QDialog::Accepted) return;
+        switch (dialog.action()) {
+        case Library::Action::Online: browseOnlineDataLibrary(root); return;
+        case Library::Action::SignedPackages: browsePackageCatalog(true); return;
+        case Library::Action::SaveCurrent: saveCompletedGame(board_, true); return;
+        case Library::Action::ViewOwn: showOwnGames(); return;
+        case Library::Action::ImportOwn: {
+            const auto source = QFileDialog::getOpenFileName(this, QWidget::tr("Import own PGN…"), {},
+                QWidget::tr("PGN files (*.pgn);;All files (*)"));
+            const auto destination = ownGamesDatabasePath();
+            if (!source.isEmpty() && !destination.isEmpty()) importLibraryPgn(source, destination);
+            return;
+        }
+        case Library::Action::Use:
+            if (const auto item = dialog.selectedEntry()) useLibraryEntry(*item);
+            return;
+        }
+    }
+    void useLibraryEntry(const zelyrachess::ui::LocalLibraryDialog::Entry& item) {
+        using Library = zelyrachess::ui::LocalLibraryDialog;
+        switch (item.kind) {
+        case Library::Kind::Book:
+            showOpeningWorkspace(false, item.path);
+            break;
+        case Library::Kind::Tablebase: {
+            auto paths = tablebasePaths_;
+            paths.removeAll(item.path);
+            paths.prepend(item.path);
+            applyTablebasePaths(std::move(paths));
+            statusBar()->showMessage(QWidget::tr("Syzygy tablebases added from the library."), 7000);
+            break;
+        }
+        case Library::Kind::Database:
+            addDatabaseToCatalog(item.path);
+            statusBar()->showMessage(tr("Selected database: %1").arg(item.path), 5000);
+            break;
+        case Library::Kind::Pgn:
+            importLibraryPgn(item.path);
+            break;
+        case Library::Kind::Epd:
+            showTrainingStudio(item.path);
+            break;
+        }
+    }
+    struct OnlineLibraryProgress {
+        std::atomic_bool cancelled{false};
+        std::atomic<quint64> received{0};
+        std::atomic<quint64> total{0};
+    };
+    template<class Work, class Complete>
+    void runOnlineLibraryJob(const QString& label, Work work, Complete complete) {
+        if (onlineLibraryRunning_) return;
+        onlineLibraryRunning_ = true;
+        auto* progress = new QProgressDialog(label, tr("Cancel"), 0, 0, this);
+        zelyrachess::ui::enableDialogMaximizing(*progress);
+        progress->setWindowModality(Qt::WindowModal);
+        progress->setMinimumDuration(0);
+        progress->setAutoClose(false);
+        progress->setAutoReset(false);
+        const auto state = std::make_shared<OnlineLibraryProgress>();
+        const auto stop = [state] { state->cancelled.store(true); };
+        QObject::connect(progress, &QProgressDialog::canceled, this, stop);
+        QObject::connect(progress, &QObject::destroyed, stop);
+        auto* timer = new QTimer(progress);
+        QObject::connect(timer, &QTimer::timeout, progress, [state, progress] {
+            const auto total = state->total.load();
+            if (total == 0) return;
+            progress->setRange(0, 1000);
+            progress->setValue(static_cast<int>(std::min(total, state->received.load()) * 1000 / total));
+        });
+        timer->start(100);
+        using Result = std::invoke_result_t<Work, OnlineLibraryProgress&>;
+        auto* watcher = new QFutureWatcher<Result>(this);
+        QObject::connect(watcher, &QFutureWatcher<Result>::finished, this, [this, watcher, timer, progress, state, complete] {
+            onlineLibraryRunning_ = false;
+            const bool cancelled = state->cancelled.load();
+            timer->stop();
+            progress->hide();
+            progress->deleteLater();
+            watcher->deleteLater();
+            if (cancelled) return;
+            try {
+                const auto result = watcher->result();
+                if (!result) QMessageBox::warning(this, QWidget::tr("Online catalog"), result.error());
+                else complete(*result);
+            } catch (const std::exception& error) {
+                QMessageBox::warning(this, QWidget::tr("Online catalog"), QString::fromUtf8(error.what()));
+            }
+        });
+        watcher->setFuture(QtConcurrent::run([work, state] { return work(*state); }));
+        progress->show();
+    }
+    void browseOnlineDataLibrary(const QDir& root) {
+        using namespace zelyrachess::packages;
+        runOnlineLibraryJob(QWidget::tr("Loading the ZelyraChess catalog…"), [](OnlineLibraryProgress& state) {
+            return fetchLibraryCatalog([&state] { return state.cancelled.load(); });
+        }, [this, root](const std::vector<LibraryDataset>& datasets) {
+            zelyrachess::ui::OnlineLibraryDialog dialog(datasets, this);
+            if (dialog.exec() != QDialog::Accepted || !dialog.selectedDataset()) return;
+            const auto dataset = *dialog.selectedDataset();
+            runOnlineLibraryJob(QWidget::tr("Downloading and verifying the dataset…"), [root, dataset](OnlineLibraryProgress& state) {
+                return installLibraryDataset(root, dataset, [&state] { return state.cancelled.load(); },
+                    [&state](const auto& progress) {
+                        state.total.store(progress.total);
+                        state.received.store(progress.received);
+                    });
+            }, [this, kind = dataset.kind](const QString& path) {
+                using LocalKind = zelyrachess::ui::LocalLibraryDialog::Kind;
+                switch (kind) {
+                case LibraryKind::Book: useLibraryEntry({LocalKind::Book, path}); break;
+                case LibraryKind::Tablebase: useLibraryEntry({LocalKind::Tablebase, path}); break;
+                case LibraryKind::Pgn: useLibraryEntry({LocalKind::Pgn, path}); break;
+                case LibraryKind::Epd: useLibraryEntry({LocalKind::Epd, path}); break;
+                }
+            });
+        });
+    }
+    void importLibraryPgn(const QString& source, const QString& ownDestination = {}) {
+        if (libraryImportRunning_) return;
+        int maximum = 0;
+        if (ownDestination.isEmpty()) {
+            bool accepted = false;
+            maximum = QInputDialog::getInt(this, QWidget::tr("Import PGN from library"),
+                QWidget::tr("Maximum source games to read. Enter 0 to import the whole file."), 25000, 0, 1000000000, 1000, &accepted);
+            if (!accepted) return;
+        }
+        const QFileInfo input(source);
+        const auto suffix = maximum == 0 ? QString{} : QStringLiteral("-first-%1").arg(maximum);
+        const auto destination = ownDestination.isEmpty()
+            ? input.dir().filePath(input.completeBaseName().left(60) + suffix + QStringLiteral(".sqlite")) : ownDestination;
+        if (QFileInfo(destination).isSymLink()) {
+            QMessageBox::warning(this, QWidget::tr("Import PGN from library"), QWidget::tr("The target database is a symbolic link."));
+            return;
+        }
+        auto* progress = new QProgressDialog(QWidget::tr("Importing %1 into the library…").arg(input.fileName()),
+                                              tr("Cancel"), 0, 0, this);
+        zelyrachess::ui::enableDialogMaximizing(*progress);
+        progress->setWindowModality(Qt::WindowModal);
+        progress->setMinimumDuration(0);
+        auto cancelled = std::make_shared<std::atomic_bool>(false);
+        const auto stop = [cancelled] { cancelled->store(true, std::memory_order_relaxed); };
+        QObject::connect(progress, &QProgressDialog::canceled, this, stop);
+        QObject::connect(progress, &QObject::destroyed, stop);
+        using Report = zelyrachess::database::PgnImportReport;
+        auto* watcher = new QFutureWatcher<Report>(this);
+        libraryImportRunning_ = true;
+        QObject::connect(watcher, &QFutureWatcher<Report>::finished, this, [this, watcher, progress, destination] {
+            libraryImportRunning_ = false;
+            progress->close();
+            progress->deleteLater();
+            watcher->deleteLater();
+            try {
+                const auto report = watcher->result();
+                if (report.fatalError) {
+                    QMessageBox::warning(this, QWidget::tr("Import PGN from library"), QString::fromStdString(report.fatalError->message));
+                    return;
+                }
+                if (report.gamesImported || report.duplicates) addDatabaseToCatalog(destination);
+                const auto message = report.cancelled
+                    ? QWidget::tr("Import cancelled. %1 imported, %2 duplicates, %3 rejected.")
+                    : QWidget::tr("Import finished. %1 imported, %2 duplicates, %3 rejected.");
+                statusBar()->showMessage(message.arg(report.gamesImported).arg(report.duplicates).arg(report.gamesRejected), 10000);
+            } catch (const std::exception& error) {
+                QMessageBox::warning(this, QWidget::tr("Import PGN from library"), QString::fromUtf8(error.what()));
+            }
+        });
+        watcher->setFuture(QtConcurrent::run([source = QFile::encodeName(source).toStdString(),
+                                              target = QFile::encodeName(destination).toStdString(), maximum, cancelled] {
+            zelyrachess::database::Database database;
+            const std::filesystem::path targetPath(target);
+            std::error_code directoryError;
+            std::filesystem::create_directories(targetPath.parent_path(), directoryError);
+            if (directoryError) {
+                Report report;
+                report.fatalError = zelyrachess::database::DatabaseError{zelyrachess::database::ErrorCode::InvalidPath,
+                    directoryError.value(), directoryError.message()};
+                return report;
+            }
+            if (const auto error = database.open(target)) { Report report; report.fatalError = error; return report; }
+            zelyrachess::database::PgnImportOptions options;
+            options.maximumGames = static_cast<std::size_t>(maximum);
+            options.shouldCancel = [cancelled](std::size_t) { return cancelled->load(std::memory_order_relaxed); };
+            return database.importPgnFile(source, options);
+        }));
+        progress->show();
+    }
+    void updateSelectedPositionIndex() {
+        if (positionIndexRunning_) return;
+        const auto databasePath = selectedDatabasePath_;
+        if (!QFileInfo(databasePath).isFile()) {
+            statusBar()->showMessage(QWidget::tr("Select a local chess database first."), 5000);
+            return;
+        }
+        auto* progress = new QProgressDialog(QWidget::tr("Indexing positions in %1…").arg(QFileInfo(databasePath).fileName()),
+                                              tr("Cancel"), 0, 0, this);
+        zelyrachess::ui::enableDialogMaximizing(*progress);
+        progress->setWindowTitle(QWidget::tr("Position index"));
+        progress->setWindowModality(Qt::WindowModal);
+        progress->setMinimumDuration(0);
+        auto cancelled = std::make_shared<std::atomic_bool>(false);
+        const auto stop = [cancelled] { cancelled->store(true, std::memory_order_relaxed); };
+        QObject::connect(progress, &QProgressDialog::canceled, this, stop);
+        QObject::connect(progress, &QObject::destroyed, stop);
+
+        using Report = zelyrachess::database::PositionIndexReport;
+        auto* watcher = new QFutureWatcher<Report>(this);
+        positionIndexRunning_ = true;
+        positionIndexAction_->setEnabled(false);
+        QObject::connect(watcher, &QFutureWatcher<Report>::finished, this, [this, watcher, progress] {
+            positionIndexRunning_ = false;
+            positionIndexAction_->setEnabled(!databaseCatalog_.isEmpty());
+            progress->close();
+            progress->deleteLater();
+            watcher->deleteLater();
+            try {
+                const auto report = watcher->result();
+                if (report.error) {
+                    QMessageBox::warning(this, QWidget::tr("Position index"), QString::fromStdString(report.error->message));
+                } else {
+                    const auto message = report.cancelled
+                        ? QWidget::tr("Position indexing cancelled. %1 games indexed and %2 invalid PGNs skipped.")
+                        : QWidget::tr("Position index updated. %1 games indexed and %2 invalid PGNs skipped.");
+                    statusBar()->showMessage(message.arg(report.gamesIndexed).arg(report.gamesRejected), 8000);
+                }
+            } catch (const std::exception& error) {
+                QMessageBox::warning(this, QWidget::tr("Position index"), QString::fromUtf8(error.what()));
+            }
+        });
+        const auto encoded = QFile::encodeName(databasePath);
+        watcher->setFuture(QtConcurrent::run([path = std::filesystem::path(encoded.constData()), cancelled] {
+            zelyrachess::database::Database database;
+            if (const auto error = database.open(path)) { Report report; report.error = error; return report; }
+            zelyrachess::database::PositionIndexOptions options;
+            options.shouldCancel = [cancelled](std::size_t) { return cancelled->load(std::memory_order_relaxed); };
+            return database.rebuildPositionIndex(options);
+        }));
+        progress->show();
     }
     void addDatabaseToCatalog(const QString& path) {
         const auto normalized = QFileInfo(path).canonicalFilePath().isEmpty()
@@ -6524,7 +6954,14 @@ private:
     QAction* endgameAction_ = nullptr;
     QPointer<zelyrachess::ui::OpeningDialog> openingWorkspace_;
     QPointer<zelyrachess::ui::EndgameDialog> endgameExplorer_;
+    std::function<void(zelyrachess::ui::GameSound)> gameSoundHandler_;
     QMenu* databaseMenu_ = nullptr;
+    bool databaseFileRunning_ = false;
+    QAction* localLibraryAction_ = nullptr;
+    QAction* positionIndexAction_ = nullptr;
+    bool positionIndexRunning_ = false;
+    bool libraryImportRunning_ = false;
+    bool onlineLibraryRunning_ = false;
     QStringList databaseCatalog_;
     QString selectedDatabasePath_;
     QAction* playEngineAction_;
@@ -6660,6 +7097,7 @@ private:
     QAction* pauseGameAction_;
     QAction* retryRecovery_;
     QAction* flip_;
+    zelyrachess::ui::BoardAppearance gameBoardAppearance_, dualBoardAppearance_;
     QAction* darkBoard_;
     QAction* chooseEngineAction_;
     QAction* analyzeEngineAction_;

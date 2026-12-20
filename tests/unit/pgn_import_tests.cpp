@@ -127,6 +127,18 @@ int main() {
           " elos=" + std::to_string(elos));
     check("imported records pass SQLite integrity checking", !db.verifyIntegrity());
 
+    const auto encodedPath = temporary.path() / "encoding.pgn";
+    const std::string withBom = "\xEF\xBB\xBF" + std::string(kFirstGame) + "\n" + invalid;
+    check("UTF-8 BOM fixture is written", writeFile(encodedPath, withBom));
+    const auto utf8 = db.importPgnFile(encodedPath, {});
+    check("UTF-8 BOM is skipped with physical file offsets preserved", !utf8.fatalError &&
+          utf8.gamesSeen == 2 && utf8.duplicates == 1 && utf8.gamesRejected == 1 && utf8.errors.size() == 1 &&
+          utf8.errors.front().byteOffset == withBom.find("NotAMove"));
+    check("UTF-16 BOM fixture is written", writeFile(encodedPath, std::string_view("\xFF\xFE[\0", 4)));
+    const auto utf16 = db.importPgnFile(encodedPath, {});
+    check("unsupported UTF-16 is rejected before any batch is written",
+          utf16.fatalError && utf16.fatalError->message.find("UTF-16") != std::string::npos && utf16.gamesSeen == 0);
+
     const auto annotatedPath = temporary.path() / "annotated.pgn";
     const auto annotatedDbPath = temporary.path() / "annotated.sqlite";
     const std::string annotated = "[Event \"Annotated\"]\n[Result \"*\"]\n\n1. e4 {King pawn} (1. d4 d5) e5 *\n";
@@ -228,6 +240,34 @@ int main() {
         ? longLineDb.importPgnFile(longLinePath, longLineOptions) : zelyrachess::database::PgnImportReport{};
     check("cancellation is polled while draining an oversized single line",
           !longLineOpen && longLineWritten && longLineReport.cancelled && cancellationPolls >= 3);
+
+    const auto bufferedPath = temporary.path() / "buffered.pgn";
+    std::string firstGame = "[Event \"Crosses a read block\"]\r\n\r\n1. e4 {";
+    firstGame.append(64U * 1024U, 'x');
+    firstGame += "} *\r\n";
+    const std::string invalidGame = "[Event \"Invalid\"]\r\n\r\n1. invalid *\r\n";
+    const std::string lastGame = "[Event \"No newline\"]\r\n\r\n1. d4 *";
+    const auto invalidOffset = zelyrachess::notation::parsePgn(invalidGame).error;
+    const bool bufferedWritten = writeFile(bufferedPath, firstGame + invalidGame + lastGame);
+    Database bufferedDb;
+    const auto bufferedOpen = bufferedDb.open(temporary.path() / "buffered.sqlite");
+    const auto bufferedReport = !bufferedOpen && bufferedWritten
+        ? bufferedDb.importPgnFile(bufferedPath, {}) : zelyrachess::database::PgnImportReport{};
+    std::int64_t pendingIndex = -1;
+    check("block reader preserves CRLF, error byte offsets and a final line without a newline",
+          !bufferedOpen && bufferedWritten && invalidOffset && !bufferedReport.fatalError &&
+          bufferedReport.gamesSeen == 3 && bufferedReport.gamesImported == 2 && bufferedReport.errors.size() == 1 &&
+          bufferedReport.errors.front().byteOffset == firstGame.size() + invalidOffset->byteOffset &&
+          query(bufferedDb, "SELECT count(*) FROM pending_position_index", pendingIndex) && pendingIndex == 0);
+
+    Database sampleDb;
+    const auto sampleOpen = sampleDb.open(temporary.path() / "sample.sqlite");
+    PgnImportOptions sampleOptions;
+    sampleOptions.maximumGames = 2;
+    const auto sample = !sampleOpen && bufferedWritten ? sampleDb.importPgnFile(bufferedPath, sampleOptions)
+                                                      : zelyrachess::database::PgnImportReport{};
+    check("a bounded sample commits only the requested source records", !sampleOpen && bufferedWritten &&
+          !sample.fatalError && !sample.cancelled && sample.gamesSeen == 2 && sample.gamesImported == 1 && sample.gamesRejected == 1);
 
     const auto oversizedPath = temporary.path() / "oversized.pgn";
     const auto oversizedDbPath = temporary.path() / "oversized.sqlite";

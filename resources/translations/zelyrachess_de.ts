@@ -2,6 +2,28 @@
 <TS version="2.1" language="de_DE" sourcelanguage="en">
   <context>
     <name>QObject</name>
+    <message><source>Database registry…</source><translation>Datenbankregister…</translation></message>
+    <message><source>Database files</source><translation>Datenbankdateien</translation></message>
+    <message><source>New database…</source><translation>Neue Datenbank…</translation></message>
+    <message><source>Copy selected database…</source><translation>Ausgewählte Datenbank kopieren…</translation></message>
+    <message><source>Back up selected database…</source><translation>Ausgewählte Datenbank sichern…</translation></message>
+    <message><source>Restore backup to a new file…</source><translation>Sicherung in neuer Datei wiederherstellen…</translation></message>
+    <message><source>Choose a database backup</source><translation>Datenbanksicherung auswählen</translation></message>
+    <message><source>Choose a new database file</source><translation>Neue Datenbankdatei auswählen</translation></message>
+    <message><source>The destination must be a new database file.</source><translation>Das Ziel muss eine neue Datenbankdatei sein.</translation></message>
+    <message><source>Create database file?</source><translation>Datenbankdatei erstellen?</translation></message>
+    <message><source>Create an empty database at %1?</source><translation>Leere Datenbank unter %1 erstellen?</translation></message>
+    <message><source>Read the database at %1 and write a verified copy to %2?</source><translation>Datenbank unter %1 lesen und eine geprüfte Kopie unter %2 speichern?</translation></message>
+    <message><source>Preparing database file…</source><translation>Datenbankdatei wird vorbereitet…</translation></message>
+    <message><source>Database file could not be created</source><translation>Datenbankdatei konnte nicht erstellt werden</translation></message>
+    <message><source>Database file created.</source><translation>Datenbankdatei erstellt.</translation></message>
+    <message><source>Settings…</source><translation>Einstellungen…</translation></message>
+    <message><source>Online catalog…</source><translation>Online-Katalog…</translation></message>
+    <message><source>Own games</source><translation>Eigene Partien</translation></message>
+    <message><source>View own games…</source><translation>Eigene Partien ansehen…</translation></message>
+    <message><source>Import own PGN…</source><translation>Eigene PGN importieren…</translation></message>
+    <message><source>Save current game</source><translation>Aktuelle Partie speichern</translation></message>
+    <message><source>Training positions</source><translation>Trainingsstellungen</translation></message>
     <message><source>Board focus</source><translation>Brettfokus</translation></message>
     <message><source>Clear shortcut</source><translation>Tastenkürzel löschen</translation></message>
     <message><source>Commands</source><translation>Befehle</translation></message>
@@ -146,14 +168,25 @@
     <message><source>Publisher: %1
 License: %2
 Games: %3
-Download size: %4 MiB
+Download size: %4
 
-The downloaded archive is still untrusted until its publisher signature and source license are verified.</source><translation>Anbieter: %1
+The package signature and source license will be checked before installation.</source><translation>Anbieter: %1
 Lizenz: %2
 Partien: %3
-Downloadgröße: %4 MiB
+Downloadgröße: %4
 
-Das heruntergeladene Archiv bleibt nicht vertrauenswürdig, bis Anbietersignatur und Datenquellenlizenz geprüft wurden.</translation></message>
+Paketsignatur und Quellenlizenz werden vor der Installation geprüft.</translation></message>
+    <message><source>
+
+Installation needs %1 for extracted files and additional space for the game database.</source><translation>
+
+Die Installation benötigt %1 für entpackte Dateien und zusätzlichen Platz für die Partiedatenbank.</translation></message>
+    <message><source>
+
+Source: %1</source><translation>
+
+Quelle: %1</translation></message>
+    <message><source>This package requires ZelyraChess %1 or later.</source><translation>Dieses Datenpaket benötigt ZelyraChess %1 oder neuer.</translation></message>
     <message><source>Download package?</source><translation>Datenpaket herunterladen?</translation></message>
     <message><source>Package download unavailable</source><translation>Datenpaketdownload nicht verfügbar</translation></message>
     <message><source>Could not create the package download cache.</source><translation>Der Download-Zwischenspeicher konnte nicht erstellt werden.</translation></message>
@@ -201,6 +234,14 @@ Das heruntergeladene Archiv bleibt nicht vertrauenswürdig, bis Anbietersignatur
     <message><source>Package installed with a warning</source><translation>Datenpaket mit Warnung installiert</translation></message>
     <message><source>Package installation failed</source><translation>Datenpaketinstallation fehlgeschlagen</translation></message>
     <message><source>Add database to library…</source><translation>Datenbank zur Sammlung hinzufügen…</translation></message>
+    <message><source>Update position index…</source><translation>Stellungsindex aktualisieren…</translation></message>
+    <message><source>Local data library…</source><translation>Lokale Datenbibliothek…</translation></message>
+    <message><source>Local data library</source><translation>Lokale Datenbibliothek</translation></message>
+    <message><source>File size</source><translation>Dateigröße</translation></message>
+    <message><source>Game database</source><translation>Partiedatenbank</translation></message>
+    <message><source>PGN collection</source><translation>PGN-Sammlung</translation></message>
+    <message><source>Open library folder</source><translation>Bibliotheksordner öffnen</translation></message>
+    <message><source>Use selected</source><translation>Auswahl verwenden</translation></message>
     <message><source>Add database to library</source><translation>Datenbank zur Sammlung hinzufügen</translation></message>
     <message><source>Remove selected database from library</source><translation>Ausgewählte Datenbank aus der Sammlung entfernen</translation></message>
     <message><source>Selected database: %1</source><translation>Ausgewählte Datenbank: %1</translation></message>
@@ -839,8 +880,38 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Could not activate the verified tablebase package.</source><translation>Das geprüfte Endspieldatenpaket konnte nicht aktiviert werden.</translation></message>
     <message><source>Could not remove the optional Syzygy package directory.</source><translation>Der Ordner des optionalen Syzygy-Pakets konnte nicht entfernt werden.</translation></message>
   </context>
+<context>
+    <name>DatabaseRegistryDialog</name>
+    <message><source>Database registry</source><translation>Datenbankregister</translation></message>
+    <message><source>Database path</source><translation>Datenbankpfad</translation></message>
+    <message><source>Format</source><translation>Format</translation></message>
+    <message><source>Size</source><translation>Größe</translation></message>
+    <message><source>Games</source><translation>Partien</translation></message>
+    <message><source>Modified</source><translation>Geändert</translation></message>
+    <message><source>Access</source><translation>Zugriff</translation></message>
+    <message><source>Role</source><translation>Rolle</translation></message>
+    <message><source>Tags</source><translation>Schlagwörter</translation></message>
+    <message><source>Favorite</source><translation>Favorit</translation></message>
+    <message><source>Reading…</source><translation>Wird gelesen…</translation></message>
+    <message><source>Personal</source><translation>Persönlich</translation></message>
+    <message><source>Reference</source><translation>Referenz</translation></message>
+    <message><source>Training</source><translation>Training</translation></message>
+    <message><source>Tags for %1</source><translation>Schlagwörter für %1</translation></message>
+    <message><source>Favorite database %1</source><translation>Favoritendatenbank %1</translation></message>
+    <message><source>Save and use selected</source><translation>Speichern und Auswahl verwenden</translation></message>
+    <message><source>ZelyraChess SQLite v%1</source><translation>ZelyraChess SQLite v%1</translation></message>
+    <message><source>Unavailable</source><translation>Nicht verfügbar</translation></message>
+    <message><source>Read/write</source><translation>Lesen und schreiben</translation></message>
+    <message><source>Read-only</source><translation>Schreibgeschützt</translation></message>
+</context>
   <context>
     <name>QWidget</name>
+    <message><source>Online catalog</source><translation>Online-Katalog</translation></message>
+    <message><source>Import own PGN…</source><translation>Eigene PGN importieren…</translation></message>
+    <message><source>The current game could not be saved to Own Games.</source><translation>Die aktuelle Partie konnte nicht in „Eigene Partien“ gespeichert werden.</translation></message>
+    <message><source>Current game saved to Own Games.</source><translation>Aktuelle Partie in „Eigene Partien“ gespeichert.</translation></message>
+    <message><source>Loading the ZelyraChess catalog…</source><translation>ZelyraChess-Katalog wird geladen…</translation></message>
+    <message><source>Downloading and verifying the dataset…</source><translation>Datensatz wird heruntergeladen und geprüft…</translation></message>
     <message><source>Analysis engines</source><translation>Analyse-Engines</translation></message>
     <message><source>Own games</source><translation>Eigene Partien</translation></message>
     <message><source>Completed games are saved automatically in this private local database.</source><translation>Abgeschlossene Partien werden automatisch in dieser privaten lokalen Datenbank gespeichert.</translation></message>
@@ -1079,6 +1150,20 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>The repertoire file could not be read or exceeds 8 MiB.</source><translation>Die Repertoiredatei konnte nicht gelesen werden oder ist größer als 8 MiB.</translation></message>
     <message><source>Invalid repertoire PGN</source><translation>Ungültige Repertoire-PGN</translation></message>
     <message><source>Reading opponent games and comparing repertoire lines…</source><translation>Gegnerpartien werden gelesen und mit den Repertoirevarianten verglichen…</translation></message>
+    <message><source>Select a local chess database first.</source><translation>Wähle zuerst eine lokale Schachdatenbank.</translation></message>
+    <message><source>Indexing positions in %1…</source><translation>Stellungen in %1 werden indexiert…</translation></message>
+    <message><source>Position index</source><translation>Stellungsindex</translation></message>
+    <message><source>Position indexing cancelled. %1 games indexed and %2 invalid PGNs skipped.</source><translation>Indexierung abgebrochen. Indexierte Partien: %1. Übersprungene ungültige PGNs: %2.</translation></message>
+    <message><source>Position index updated. %1 games indexed and %2 invalid PGNs skipped.</source><translation>Stellungsindex aktualisiert. Indexierte Partien: %1. Übersprungene ungültige PGNs: %2.</translation></message>
+    <message><source>Local data library</source><translation>Lokale Datenbibliothek</translation></message>
+    <message><source>Could not create the local library folders.</source><translation>Die lokalen Bibliotheksordner konnten nicht angelegt werden.</translation></message>
+    <message><source>Syzygy tablebases added from the library.</source><translation>Syzygy-Tablebases aus der Bibliothek hinzugefügt.</translation></message>
+    <message><source>Import PGN from library</source><translation>PGN aus Bibliothek importieren</translation></message>
+    <message><source>The target database is a symbolic link.</source><translation>Die Zieldatenbank ist ein symbolischer Link.</translation></message>
+    <message><source>Maximum source games to read. Enter 0 to import the whole file.</source><translation>Maximale Partienzahl aus der Quelldatei. Gib 0 ein, um die gesamte Datei zu importieren.</translation></message>
+    <message><source>Importing %1 into the library…</source><translation>%1 wird in die Bibliothek importiert…</translation></message>
+    <message><source>Import cancelled. %1 imported, %2 duplicates, %3 rejected.</source><translation>Import abgebrochen. %1 importiert, %2 Duplikate, %3 abgelehnt.</translation></message>
+    <message><source>Import finished. %1 imported, %2 duplicates, %3 rejected.</source><translation>Import beendet. %1 importiert, %2 Duplikate, %3 abgelehnt.</translation></message>
     <message><source>Opponent preparation cancelled.</source><translation>Gegnervorbereitung abgebrochen.</translation></message>
     <message><source>Opponent preparation failed</source><translation>Gegnervorbereitung fehlgeschlagen</translation></message>
     <message><source>Observed replies missing from your repertoire (not engine evaluations):</source><translation>Beobachtete Antworten, die in deinem Repertoire fehlen (keine Enginebewertungen):</translation></message>
@@ -1264,6 +1349,7 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Current game position</source><translation>Aktuelle Partiestellung</translation></message>
     <message><source>Lichess token…</source><translation>Lichess-Token…</translation></message>
     <message><source>Results</source><translation>Ergebnisse</translation></message>
+    <message><source>Wait for the current book operation to finish.</source><translation>Warte auf den Abschluss des laufenden Buchvorgangs.</translation></message>
     <message><source>Personal access token</source><translation>Persönliches Zugriffstoken</translation></message>
     <message><source>Saving a token requires secret-tool and a desktop keyring.</source><translation>Zum Speichern benötigst du secret-tool und einen Desktop-Schlüsselbund.</translation></message>
     <message><source>Use for this session</source><translation>Für diese Sitzung verwenden</translation></message>
@@ -1393,6 +1479,43 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>The PGN contains no usable standard-chess moves.</source><translation>Die PGN enthält keine verwendbaren Standardschachzüge.</translation></message>
     <name>zelyrachess::ui::LabDialog</name>
     <message><source>Engine laboratory</source><translation>Engine-Labor</translation></message>
+    <message><source>1. Setup</source><translation>1. Einrichtung</translation></message>
+    <message><source>2. Games and standings</source><translation>2. Partien und Tabelle</translation></message>
+    <message><source>3. Engine comparison</source><translation>3. Engine-Vergleich</translation></message>
+    <message><source>Start tournament…</source><translation>Turnier starten…</translation></message>
+    <message><source>Resume tournament…</source><translation>Turnier fortsetzen…</translation></message>
+    <message><source>Tournament complete</source><translation>Turnier abgeschlossen</translation></message>
+    <message><source>Set the tournament rules and participants, preview the schedule, then start. A preview never starts an engine. Saved tournaments can be opened and resumed.</source><translation>Lege Turnierregeln und Teilnehmer fest, zeige den Spielplan an und starte anschließend. Die Vorschau startet keine Engine. Gespeicherte Turniere lassen sich öffnen und fortsetzen.</translation></message>
+    <message><source>Round robin and gauntlet schedules are fixed in advance. Knockout and Swiss rounds are added after the previous round is complete.</source><translation>Rundenturnier und Gauntlet werden vorab geplant. K.-o.- und Schweizer Runden kommen nach Abschluss der vorherigen Runde hinzu.</translation></message>
+    <message><source>Rows are the seed order. Add at least two profiles to preview automatically; engines remain stopped until you start the tournament. Arguments are split into process parameters and are never passed through a shell.</source><translation>Die Zeilen geben die Setzreihenfolge an. Füge mindestens zwei Profile hinzu, damit die Paarungen automatisch angezeigt werden. Die Engines bleiben aus, bis du das Turnier startest. Argumente werden einzeln und niemals über eine Shell übergeben.</translation></message>
+    <message><source>Recommended first run: one game at a time, fixed depth, and the default pause-on-error policy. Increase parallel games only when the CPU and memory budgets allow it.</source><translation>Empfehlung für den ersten Lauf: eine Partie gleichzeitig, feste Suchtiefe und bei Fehlern pausieren. Erhöhe die parallele Partienzahl nur, wenn CPU- und Speicherbudget ausreichen.</translation></message>
+    <message><source>Complete every engine row before previewing the schedule.</source><translation>Vervollständige vor der Vorschau jede Engine-Zeile.</translation></message>
+    <message><source>Review and start tournament</source><translation>Turnier prüfen und starten</translation></message>
+    <message><source>Review the tournament and local executables before starting.</source><translation>Prüfe vor dem Start das Turnier und die lokalen Programme.</translation></message>
+    <message><source>Tournament: %1</source><translation>Turnier: %1</translation></message>
+    <message><source>Games currently scheduled: %1</source><translation>Derzeit geplante Partien: %1</translation></message>
+    <message><source>Time control: fixed depth %1</source><translation>Bedenkzeit: feste Suchtiefe %1</translation></message>
+    <message><source>Time control: %1 s + %2 s per move</source><translation>Bedenkzeit: %1 s + %2 s je Zug</translation></message>
+    <message><source>Parallel games: %1 · CPU budget: %2 cores · memory budget: %3 MiB</source><translation>Parallele Partien: %1 · CPU-Budget: %2 Kerne · Speicherbudget: %3 MiB</translation></message>
+    <message><source>Opening positions: %1 · engine failure: %2</source><translation>Eröffnungsstellungen: %1 · Engine-Ausfall: %2</translation></message>
+    <message><source>Only run local engines you trust. The tournament file is saved after every confirmed game.</source><translation>Starte nur lokalen Engines, denen du vertraust. Die Turnierdatei wird nach jeder bestätigten Partie gespeichert.</translation></message>
+    <message><source>pause</source><translation>pausieren</translation></message>
+    <message><source>retry once, then pause</source><translation>einmal wiederholen, dann pausieren</translation></message>
+    <message><source>forfeit failing engine</source><translation>ausgefallene Engine verliert</translation></message>
+    <message><source>unknown</source><translation>unbekannt</translation></message>
+    <message><source>Select a completed game and choose Replay, or double-click its row. Games without recorded moves (for example an engine startup forfeit) cannot be replayed.</source><translation>Wähle eine beendete Partie und klicke auf „Partie nachspielen“ oder doppelklicke auf die Zeile. Partien ohne aufgezeichnete Züge (etwa eine Niederlage beim Engine-Start) lassen sich nicht nachspielen.</translation></message>
+    <message><source>Replay selected game</source><translation>Partie nachspielen</translation></message>
+    <message><source>Open this recorded game in a new game tab.</source><translation>Diese gespeicherte Partie in einem neuen Partie-Tab öffnen.</translation></message>
+    <message><source>Select a completed game with recorded moves.</source><translation>Wähle eine beendete Partie mit aufgezeichneten Zügen.</translation></message>
+    <message><source>Replay is unavailable in this window.</source><translation>In diesem Fenster ist die Wiedergabe nicht verfügbar.</translation></message>
+    <message><source>This game is still pending. Replay will be available after moves are saved.</source><translation>Diese Partie ist noch ausstehend. Die Wiedergabe ist verfügbar, sobald Züge gespeichert wurden.</translation></message>
+    <message><source>This result has no recorded moves, so it cannot be replayed.</source><translation>Für dieses Ergebnis wurden keine Züge aufgezeichnet; es kann nicht nachgespielt werden.</translation></message>
+    <message><source>Could not replay game</source><translation>Partie konnte nicht nachgespielt werden</translation></message>
+    <message><source>The recorded game could not be opened.</source><translation>Die gespeicherte Partie konnte nicht geöffnet werden.</translation></message>
+    <message><source>Game %1 opened in a new game tab for replay.</source><translation>Partie %1 wurde zum Nachspielen in einem neuen Partie-Tab geöffnet.</translation></message>
+    <message><source>Preview ready · %1 engines · %2 scheduled games · no engines have started</source><translation>Vorschau bereit · %1 Engines · %2 Partien geplant · noch keine Engine gestartet</translation></message>
+    <message><source>Tournament complete · %1 of %2 games saved</source><translation>Turnier abgeschlossen · %1 von %2 Partien gespeichert</translation></message>
+    <message><source>Saved tournament · %1 games complete · %2 remaining</source><translation>Gespeichertes Turnier · %1 Partien abgeschlossen · %2 offen</translation></message>
     <message><source>Open tournament…</source><translation>Turnier öffnen…</translation></message>
     <message><source>Start or resume…</source><translation>Starten oder fortsetzen…</translation></message>
     <message><source>Pause</source><translation>Pause</translation></message>
@@ -1401,6 +1524,8 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Rounds and standings</source><translation>Runden und Tabelle</translation></message>
     <message><source>Engine comparison</source><translation>Engine-Vergleich</translation></message>
     <message><source>Pausing after saving confirmed games…</source><translation>Bestätigte Partien werden gespeichert. Danach pausiert das Turnier…</translation></message>
+    <message><source>Checking engine files and preparing the tournament…</source><translation>Engine-Dateien werden geprüft und das Turnier wird vorbereitet…</translation></message>
+    <message><source>Starting engines for %1 game(s)…</source><translation>Engines für %1 Partie(n) werden gestartet…</translation></message>
     <message><source>Pairings</source><translation>Paarungen</translation></message>
     <message><source>Engine tournament</source><translation>Engine-Turnier</translation></message>
     <message><source>Round robin</source><translation>Rundenturnier</translation></message>
@@ -1424,6 +1549,10 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Arguments</source><translation>Argumente</translation></message>
     <message><source>Protocol</source><translation>Protokoll</translation></message>
     <message><source>Add profile</source><translation>Profil hinzufügen</translation></message>
+    <message><source>Move up</source><translation>Nach oben</translation></message>
+    <message><source>Move down</source><translation>Nach unten</translation></message>
+    <message><source>Profile added. Add another profile to preview pairings automatically.</source><translation>Profil hinzugefügt. Füge ein weiteres Profil hinzu, damit die Paarungen automatisch angezeigt werden.</translation></message>
+    <message><source>Profile added. Pairings are being previewed; engines remain stopped until you start the tournament.</source><translation>Profil hinzugefügt. Die Paarungen werden angezeigt; die Engines bleiben aus, bis du das Turnier startest.</translation></message>
     <message><source>Add executable…</source><translation>Programmdatei hinzufügen…</translation></message>
     <message><source>Remove selected</source><translation>Auswahl entfernen</translation></message>
     <message><source>Select a trusted chess engine</source><translation>Vertrauenswürdige Schach-Engine auswählen</translation></message>
@@ -1466,7 +1595,7 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>False-negative risk β</source><translation>Risiko für falsch negative Entscheidung β</translation></message>
     <message><source>The interval and likelihood are approximations. Paired openings can correlate results. The SPRT uses fixed hypotheses and a fixed draw probability and only advises; it does not stop the tournament.</source><translation>Intervall und Wahrscheinlichkeit sind Näherungen. Gepaarte Eröffnungen können die Ergebnisse voneinander abhängig machen. Der SPRT verwendet feste Hypothesen und eine feste Remiswahrscheinlichkeit. Er stoppt das Turnier nicht.</translation></message>
     <message><source>Plan ready. Start the tournament to create its autosave file.</source><translation>Der Spielplan steht. Beim Start wird die Turnierdatei automatisch angelegt.</translation></message>
-    <message><source>Planning…</source><translation>Spielplan wird erstellt…</translation></message>
+    <message><source>Creating pairings… engines remain stopped until you start the tournament.</source><translation>Paarungen werden erstellt… die Engines bleiben aus, bis du das Turnier startest.</translation></message>
     <message><source>Open tournament</source><translation>Turnier öffnen</translation></message>
     <message><source>ZelyraChess tournament (*.zct.json);;JSON (*.json)</source><translation>ZelyraChess-Turnier (*.zct.json);;JSON (*.json)</translation></message>
     <message><source>Tournament opened.</source><translation>Turnier geöffnet.</translation></message>
@@ -1485,8 +1614,14 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Choose a different file for the report.</source><translation>Wähle für den Bericht eine andere Datei.</translation></message>
     <message><source>Report saved.</source><translation>Bericht gespeichert.</translation></message>
     <message><source>Writing report…</source><translation>Bericht wird geschrieben…</translation></message>
-    <message><source>Tournament message: %1</source><translation>Turniermeldung: %1</translation></message>
+    <message><source>Tournament needs attention: %1</source><translation>Das Turnier benötigt Aufmerksamkeit: %1</translation></message>
     <message><source>Tournament job failed: %1</source><translation>Turnierauftrag fehlgeschlagen: %1</translation></message>
+    <message><source>Tournament action failed</source><translation>Turnieraktion fehlgeschlagen</translation></message>
+    <message><source>The operation did not complete. Previously confirmed results are preserved; unfinished games remain pending.
+
+%1</source><translation>Der Vorgang wurde nicht abgeschlossen. Zuvor bestätigte Ergebnisse bleiben erhalten; offene Partien bleiben ausstehend.
+
+%1</translation></message>
     <message><source>%1 of %2 scheduled games saved · %3 running</source><translation>%1 von %2 geplanten Partien gespeichert · %3 laufen</translation></message>
     <message><source>%1 opening plies</source><translation>%1 Eröffnungshalbzüge</translation></message>
     <message><source>Pending</source><translation>Ausstehend</translation></message>
@@ -1509,6 +1644,10 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
   </context>
   <context>
     <name>zelyrachess::ui::TrainingDialog</name>
+    <message><source>Finish the current training operation before importing positions.</source><translation>Schließe den laufenden Trainingsvorgang ab, bevor du Stellungen importierst.</translation></message>
+    <message><source>Reading EPD positions…</source><translation>EPD-Stellungen werden gelesen…</translation></message>
+    <message><source>The EPD file could not be opened.</source><translation>Die EPD-Datei konnte nicht geöffnet werden.</translation></message>
+    <message><source>The EPD file contains an invalid entry (line %1).</source><translation>Die EPD-Datei enthält einen ungültigen Eintrag (Zeile %1).</translation></message>
     <message><source>Half-move number, counting from 1</source><translation>Halbzugnummer, beginnend bei 1</translation></message>
     <message><source>Opening repertoire side</source><translation>Farbe des Eröffnungsrepertoires</translation></message>
     <message><source>%1 played %2.</source><translation>%1 spielte %2.</translation></message>
@@ -1661,5 +1800,34 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Training profile is locked</source><translation>Das Trainingsprofil wird gerade in einem anderen Fenster gespeichert.</translation></message>
     <message><source>Unsupported or damaged training profile</source><translation>Das Trainingsprofil ist beschädigt oder verwendet ein unbekanntes Format.</translation></message>
     <message><source>The requested half-move is not in this PGN</source><translation>Die PGN enthält den angegebenen Halbzug nicht.</translation></message>
+  </context>
+  <context>
+    <name>AppearanceDialog</name>
+    <message><source>Play move, check and checkmate sounds</source><translation>Signaltöne für Zug, Schach und Schachmatt abspielen</translation></message>
+    <message><source>Settings</source><translation>Einstellungen</translation></message>
+    <message><source>System</source><translation>System</translation></message>
+    <message><source>Light</source><translation>Hell</translation></message>
+    <message><source>Dark</source><translation>Dunkel</translation></message>
+    <message><source>Application theme</source><translation>Anwendungsthema</translation></message>
+    <message><source>Board</source><translation>Brett</translation></message>
+    <message><source>Main game</source><translation>Hauptpartie</translation></message>
+    <message><source>Dual view</source><translation>Doppelansicht</translation></message>
+    <message><source>Training studio</source><translation>Trainingsstudio</translation></message>
+    <message><source>Opening advisor</source><translation>Eröffnungsberater</translation></message>
+    <message><source>Position editor</source><translation>Stellungseditor</translation></message>
+    <message><source>Piece set</source><translation>Figurensatz</translation></message>
+    <message><source>Light squares</source><translation>Helle Felder</translation></message>
+    <message><source>Dark squares</source><translation>Dunkle Felder</translation></message>
+    <message><source>Restore board defaults</source><translation>Brettstandard wiederherstellen</translation></message>
+  </context>
+  <context>
+    <name>OnlineLibraryDialog</name>
+    <message><source>Online catalog</source><translation>Online-Katalog</translation></message>
+    <message><source>Dataset</source><translation>Datensatz</translation></message>
+    <message><source>Download size</source><translation>Downloadgröße</translation></message>
+    <message><source>License</source><translation>Lizenz</translation></message>
+    <message><source>Public domain</source><translation>Gemeinfrei</translation></message>
+    <message><source>Download and use</source><translation>Herunterladen und verwenden</translation></message>
+    <message><source>Source</source><translation>Quelle</translation></message>
   </context>
 </TS>

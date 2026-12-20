@@ -57,6 +57,26 @@ private slots:
         QVERIFY(!saveProfile(path, *saved));
     }
 
+    void importsBestMovesFromLibraryPositions() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto path = directory.filePath("profile.json");
+        QFile epd(directory.filePath("test.epd"));
+        QVERIFY(epd.open(QIODevice::WriteOnly));
+        QVERIFY(epd.write("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - bm e4; id \"Opening exercise\";\n") > 0);
+        epd.close();
+        ui::TrainingDialog dialog({}, {}, false, nullptr, path);
+        dialog.importEpd(epd.fileName());
+        dialog.show();
+        QTRY_VERIFY(QFile::exists(path));
+        const auto saved = loadProfile(path);
+        QVERIFY(saved && saved->library.size() == 1);
+        QCOMPARE(saved->library.front().title, std::string("Opening exercise"));
+        QCOMPARE(saved->library.front().answers.size(), 1u);
+        const auto move = notation::parseUci(saved->library.front().position, "e2e4");
+        QVERIFY(move && saved->library.front().answers.front() == *move);
+    }
+
     void startsExerciseAndPersistsAlternative() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());

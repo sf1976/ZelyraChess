@@ -12,9 +12,11 @@
 #include <mutex>
 
 class QCheckBox;
+class QByteArray;
 class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
+class QProgressBar;
 class QLineEdit;
 class QPushButton;
 class QSpinBox;
@@ -26,7 +28,9 @@ namespace zelyrachess::ui {
 class LabDialog final : public QDialog {
     Q_OBJECT
 public:
-    explicit LabDialog(QVector<engine::EngineProfile> profiles, QWidget* parent = nullptr);
+    using ReplayHandler = std::function<bool(const QByteArray&, QString*)>;
+    explicit LabDialog(QVector<engine::EngineProfile> profiles, QWidget* parent = nullptr,
+                       ReplayHandler replay = {});
     ~LabDialog() override;
 
 protected:
@@ -50,6 +54,8 @@ private:
     QWidget* resultsPage();
     QWidget* statisticsPage();
     void addEngine(const engine::EngineProfile& profile);
+    void moveSelectedEngine(int delta);
+    void scheduleAutomaticPreview();
     void invalidatePreview();
     void plan();
     void open();
@@ -59,11 +65,14 @@ private:
     void completed();
     void refreshProgress();
     void refreshResults();
+    void replaySelectedGame();
+    void updateReplayAction();
     void showStandings(const std::vector<tournament::Standing>& rows);
     void refreshComparisons();
     void setBusy(bool busy);
 
     QVector<engine::EngineProfile> profiles_;
+    ReplayHandler replay_;
     std::shared_ptr<const tournament::LabSession> session_;
     std::shared_ptr<JobState> job_;
     QString path_;
@@ -73,11 +82,13 @@ private:
     QTimer progressTimer_;
     QTabWidget* tabs_ = nullptr;
     QLabel* status_ = nullptr;
+    QProgressBar* activity_ = nullptr;
     QPushButton* openButton_ = nullptr;
     QPushButton* startButton_ = nullptr;
     QPushButton* pauseButton_ = nullptr;
     QPushButton* pgnButton_ = nullptr;
     QPushButton* csvButton_ = nullptr;
+    QPushButton* replayButton_ = nullptr;
     QTableWidget* engines_ = nullptr;
     QComboBox* installed_ = nullptr;
     QLineEdit* title_ = nullptr;

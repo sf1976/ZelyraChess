@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" ZELYRACHESS_PROJECT_VERSION LIMIT_COUNT 1)
-if(NOT ZELYRACHESS_PROJECT_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
-  message(FATAL_ERROR "VERSION must contain a stable MAJOR.MINOR.PATCH version")
+if(NOT ZELYRACHESS_PROJECT_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+(\\.[0-9]+)?$")
+  message(FATAL_ERROR "VERSION must contain MAJOR.MINOR.PATCH and an optional fourth patch component")
 endif()
 project(ZelyraChess VERSION "${ZELYRACHESS_PROJECT_VERSION}" LANGUAGES C CXX)
 set(CMAKE_C_STANDARD 99)
@@ -88,13 +88,15 @@ find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
 set(ZELYRACHESS_DB_MIGRATION_FILES
   "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0001_initial.sql"
   "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0002_import_lookup_indexes.sql"
-  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0003_position_index.sql")
-list(APPEND ZELYRACHESS_DB_MIGRATION_FILES "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0004_saved_filters.sql")
+  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0003_position_index.sql"
+  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0004_saved_filters.sql"
+  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0005_pending_position_index.sql")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ZELYRACHESS_DB_MIGRATION_FILES})
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0001_initial.sql" ZELYRACHESS_DB_MIGRATION_0001)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0002_import_lookup_indexes.sql" ZELYRACHESS_DB_MIGRATION_0002)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0003_position_index.sql" ZELYRACHESS_DB_MIGRATION_0003)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0004_saved_filters.sql" ZELYRACHESS_DB_MIGRATION_0004)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0005_pending_position_index.sql" ZELYRACHESS_DB_MIGRATION_0005)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
 configure_file(cmake/database_migrations.h.in
   "${CMAKE_CURRENT_BINARY_DIR}/generated/database_migrations.h" @ONLY)
@@ -117,6 +119,12 @@ if(ZELYRACHESS_BUILD_GUI)
   find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Svg Concurrent Network)
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(LIBZIP REQUIRED IMPORTED_TARGET libzip>=1.7)
+  set(ZELYRACHESS_OFFICIAL_KEY_FILE "${CMAKE_CURRENT_SOURCE_DIR}/config/zelyrachess-official-publisher.zkey")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ZELYRACHESS_OFFICIAL_KEY_FILE}")
+  file(READ "${ZELYRACHESS_OFFICIAL_KEY_FILE}" ZELYRACHESS_OFFICIAL_PACKAGE_KEY)
+  string(JSON ZELYRACHESS_OFFICIAL_PACKAGE_KEY_ID GET "${ZELYRACHESS_OFFICIAL_PACKAGE_KEY}" keyId)
+  string(JSON ZELYRACHESS_OFFICIAL_PACKAGE_PUBLIC_KEY GET "${ZELYRACHESS_OFFICIAL_PACKAGE_KEY}" publicKey)
+  configure_file(cmake/official_publisher_config.h.in generated/official_publisher_config.h @ONLY)
   add_library(zelyrachess_packages
     src/packages/package_manifest.cpp
     src/packages/package_manifest.h
@@ -126,13 +134,23 @@ if(ZELYRACHESS_BUILD_GUI)
     src/packages/package_trust_store.h
     src/packages/package_catalog.cpp
     src/packages/package_catalog.h)
-  target_include_directories(zelyrachess_packages PUBLIC src)
+  target_include_directories(zelyrachess_packages PUBLIC src PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
   target_link_libraries(zelyrachess_packages PUBLIC Qt6::Core PRIVATE OpenSSL::Crypto PkgConfig::LIBZIP)
   target_compile_options(zelyrachess_packages PRIVATE -Wall -Wextra -Wpedantic)
+  if(ZELYRACHESS_BUILD_FUZZERS)
+    add_executable(package_catalog_fuzzer tests/fuzz/package_catalog_fuzzer.cpp
+      src/packages/package_catalog.cpp src/packages/package_manifest.cpp src/packages/package_trust_store.cpp)
+    target_include_directories(package_catalog_fuzzer PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/generated")
+    target_link_libraries(package_catalog_fuzzer PRIVATE Qt6::Core OpenSSL::Crypto)
+    target_compile_options(package_catalog_fuzzer PRIVATE -Wall -Wextra -Wpedantic
+      -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    target_link_options(package_catalog_fuzzer PRIVATE -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all)
+  endif()
   add_library(zelyrachess_package_install
     src/packages/package_install.cpp src/packages/package_install.h
     src/packages/package_store.cpp src/packages/package_store.h
     src/packages/package_download.cpp src/packages/package_download.h
+    src/packages/library_catalog.cpp src/packages/library_catalog.h
     src/tablebase/optional_package.cpp src/tablebase/optional_package.h)
   target_include_directories(zelyrachess_package_install PUBLIC src)
   target_link_libraries(zelyrachess_package_install PUBLIC zelyrachess_packages zelyrachess_database Qt6::Core Qt6::Network
@@ -198,7 +216,9 @@ if(ZELYRACHESS_BUILD_GUI)
   set(ZELYRACHESS_PIECES)
   foreach(color w b)
     foreach(piece K Q R B N P)
-      list(APPEND ZELYRACHESS_PIECES "${CMAKE_CURRENT_SOURCE_DIR}/resources/pieces/${color}${piece}.svg")
+      foreach(directory "" "cburnett/" "merida/")
+        list(APPEND ZELYRACHESS_PIECES "${CMAKE_CURRENT_SOURCE_DIR}/resources/pieces/${directory}${color}${piece}.svg")
+      endforeach()
     endforeach()
   endforeach()
   function(zelyrachess_add_piece_resources target)
@@ -222,13 +242,16 @@ if(ZELYRACHESS_BUILD_GUI)
       BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/config"
       FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/config/default-docks-v2.bin")
   endfunction()
+  function(zelyrachess_add_package_config_resource target)
+    qt_add_resources(${target} zelyrachess_package_config PREFIX "/zelyrachess/packages"
+      BASE "${CMAKE_CURRENT_SOURCE_DIR}/config"
+      FILES "${CMAKE_CURRENT_SOURCE_DIR}/config/data-sources.json")
+  endfunction()
   add_executable(zelyrachess src/app/main.cpp)
   zelyrachess_add_piece_resources(zelyrachess)
   zelyrachess_add_opening_resources(zelyrachess)
   zelyrachess_add_default_layout_resource(zelyrachess)
-  qt_add_resources(zelyrachess zelyrachess_package_config PREFIX "/zelyrachess/packages"
-    BASE "${CMAKE_CURRENT_SOURCE_DIR}/config"
-    FILES "${CMAKE_CURRENT_SOURCE_DIR}/config/data-sources.json")
+  zelyrachess_add_package_config_resource(zelyrachess)
   qt_add_resources(zelyrachess zelyrachess_syzygy_package PREFIX "/zelyrachess/tablebases/syzygy-5"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/tablebases/syzygy-5"
     FILES
@@ -240,6 +263,16 @@ if(ZELYRACHESS_BUILD_GUI)
   target_compile_definitions(zelyrachess PRIVATE ZELYRACHESS_BUILTIN_SYZYGY_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/resources/tablebases/syzygy-3-4")
 
   target_link_libraries(zelyrachess PRIVATE zelyrachess_advisors zelyrachess_core zelyrachess_tablebase zelyrachess_opening zelyrachess_opening_analysis zelyrachess_engine zelyrachess_packages zelyrachess_package_install zelyrachess_database Qt6::Widgets Qt6::Svg Qt6::Concurrent Qt6::Network)
+  find_package(Qt6Multimedia 6.2 QUIET)
+  if(TARGET Qt6::Multimedia)
+    target_compile_definitions(zelyrachess PRIVATE ZELYRACHESS_GAME_AUDIO)
+    target_link_libraries(zelyrachess PRIVATE Qt6::Multimedia)
+    qt_add_resources(zelyrachess zelyrachess_sounds PREFIX "/zelyrachess/sounds"
+      BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/sounds"
+      FILES resources/sounds/move.wav resources/sounds/check.wav resources/sounds/checkmate.wav)
+  else()
+    message(STATUS "Qt Multimedia not found. The build omits game sounds.")
+  endif()
   target_sources(zelyrachess PRIVATE src/ui/board/position_tests_dialog.cpp src/ui/board/workspace_controller.cpp)
   target_link_libraries(zelyrachess PRIVATE zelyrachess_lab_ui zelyrachess_training_ui)
   if(BUILD_TESTING)
@@ -250,9 +283,11 @@ if(ZELYRACHESS_BUILD_GUI)
   install(TARGETS zelyrachess RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
   install(FILES "${ZELYRACHESS_TRANSLATION}" DESTINATION "${CMAKE_INSTALL_DATADIR}/zelyrachess/translations")
   install(FILES packaging/linux/zelyrachess.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+  install(FILES packaging/linux/eu.zelyra.ZelyraChess.metainfo.xml DESTINATION "${CMAKE_INSTALL_DATADIR}/metainfo")
+  install(FILES packaging/linux/copyright DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/zelyrachess")
   install(FILES resources/icons/zelyrachess.svg DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
   install(FILES LICENSE THIRD_PARTY_LICENSES.md
-    resources/openings/lichess/COPYING.txt
+    resources/openings/lichess/COPYING.txt resources/pieces/COPYING-GPL-2.0.txt
     DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/zelyrachess")
   install(FILES resources/openings/lichess/manifest.json
     DESTINATION "${CMAKE_INSTALL_DATADIR}/zelyrachess/openings/lichess")
@@ -264,9 +299,25 @@ if(ZELYRACHESS_BUILD_GUI)
   install(PROGRAMS scripts/update-from-github.sh
     DESTINATION "${CMAKE_INSTALL_DATADIR}/zelyrachess/scripts")
   install(FILES config/data-sources.json config/package-manifest-v1.schema.json
-    config/package-publisher-key-v1.schema.json
+    config/package-publisher-key-v1.schema.json config/zelyrachess-official-publisher.zkey
     config/package-catalog-v1.schema.json
     DESTINATION "${CMAKE_INSTALL_DATADIR}/zelyrachess/packages")
+  set(CPACK_GENERATOR "DEB")
+  set(CPACK_PACKAGE_NAME "zelyrachess")
+  set(CPACK_PACKAGE_VENDOR "ZelyraChess")
+  set(CPACK_PACKAGE_CONTACT "Stefan Siedelmann <stefan@siedelmann.com>")
+  set(CPACK_PACKAGE_HOMEPAGE_URL "https://zelyra.eu/software/zelyrachess")
+  set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Offline chess studio for Linux")
+  set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+  set(CPACK_DEBIAN_PACKAGE_SECTION "games")
+  set(CPACK_DEBIAN_PACKAGE_DEPENDS
+    "libc6 (>= 2.41), libstdc++6 (>= 14), libqt6widgets6 (>= 6.8.2), libqt6concurrent6 (>= 6.8.2), libqt6network6 (>= 6.8.2), libqt6svg6 (>= 6.8.2), qt6-svg-plugins (>= 6.8.2), qt6-qpa-plugins (>= 6.8.2), libssl3t64, libsqlite3-0, libzip5, ca-certificates")
+  if(TARGET Qt6::Multimedia)
+    string(APPEND CPACK_DEBIAN_PACKAGE_DEPENDS ", libqt6multimedia6 (>= 6.8.2)")
+  endif()
+  set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "qt6-wayland, libsecret-tools")
+  set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+  include(CPack)
   target_compile_options(zelyrachess PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 if(BUILD_TESTING)
@@ -354,15 +405,19 @@ if(BUILD_TESTING)
     add_executable(package_catalog_tests tests/unit/package_catalog_tests.cpp)
     set_target_properties(package_catalog_tests PROPERTIES AUTOMOC ON)
     target_link_libraries(package_catalog_tests PRIVATE zelyrachess_packages Qt6::Test)
+    target_compile_definitions(package_catalog_tests PRIVATE
+      ZELYRACHESS_PACKAGE_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/packages")
     target_compile_options(package_catalog_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME package_catalog_tests COMMAND package_catalog_tests)
     set_tests_properties(package_catalog_tests PROPERTIES TIMEOUT 10)
     add_executable(package_download_tests tests/unit/package_download_tests.cpp)
     set_target_properties(package_download_tests PROPERTIES AUTOMOC ON)
     target_link_libraries(package_download_tests PRIVATE zelyrachess_package_install Qt6::Test)
+    target_compile_definitions(package_download_tests PRIVATE
+      ZELYRACHESS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     target_compile_options(package_download_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME package_download_tests COMMAND package_download_tests)
-    set_tests_properties(package_download_tests PROPERTIES TIMEOUT 10)
+    set_tests_properties(package_download_tests PROPERTIES TIMEOUT 90)
     add_executable(tablebase_package_tests tests/unit/tablebase_package_tests.cpp)
     target_compile_definitions(tablebase_package_tests PRIVATE ZELYRACHESS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(tablebase_package_tests PRIVATE zelyrachess_package_install PkgConfig::LIBZIP)
@@ -444,6 +499,7 @@ if(BUILD_TESTING)
     zelyrachess_add_piece_resources(board_tests)
     zelyrachess_add_opening_resources(board_tests)
     zelyrachess_add_default_layout_resource(board_tests)
+    zelyrachess_add_package_config_resource(board_tests)
     qt_add_resources(board_tests zelyrachess_test_syzygy_package PREFIX "/zelyrachess/tablebases/syzygy-5"
       BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/tablebases/syzygy-5"
       FILES

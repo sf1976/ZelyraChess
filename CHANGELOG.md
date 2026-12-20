@@ -1,9 +1,28 @@
 # Changelog
 
-## [Unreleased]
+## [1.3.2.1] – Patchrelease (lokal verifiziert, CI ausstehend)
 
-- Bereitet für v1.2.1 ein separates optionales Syzygy-Paket bis fünf Figuren vor. Der Download ist ausdrücklich, fortsetzbar und prüft Archiv und alle Dateien per SHA-256; Installation und Entfernung laufen mit Staging und Rollback.
-- GitHub-Releases werden ausschließlich durch einen manuellen Workflow-Aufruf mit `publish_release=true` erstellt oder ergänzt. Merge und Push veröffentlichen nicht.
+- Übernimmt die auf `main` zusammengeführten Bibliotheks- und optionalen Syzygy-Paketänderungen; der Download bleibt ausdrücklich und hashgeprüft.
+- Engine-Profile lösen ab zwei Teilnehmern automatisch eine Paarungsvorschau aus. Der Engine-Prozess startet weiterhin erst nach Startklick und Bestätigung.
+- Setzreihenfolge kann über die Tabellenzeilen geändert werden. Das Protokoll-Auswahlfeld ist verbreitert; Dateiprüfung und Engine-Start zeigen getrennte Statusmeldungen.
+- Die Wiedergabe gespeicherter PGN-Partien ist integriert. Auswahländerungen aktualisieren den Knopf zuverlässig; ausstehende oder zuglose Ergebnisse zeigen den Grund für die Deaktivierung.
+
+## [1.3.2] – veröffentlicht
+
+- Das Engine-Labor führt mit nummerierten Schritten durch Einrichtung, Vorschau, Start, Fortsetzen und Auswertung. Die Startbestätigung fasst Zeitmodus, Teilnehmer und Ressourcen zusammen.
+- Größere Argument- und Protokollfelder erleichtern die Einrichtung. Gespeicherte Partien lassen sich aus der Turnierauswertung in einem neuen Partie-Tab nachspielen.
+- Der Engine-Katalog ist mit Profilfeldern, Prüfkriterien und offenen Lizenz-/Quellenentscheidungen dokumentiert. Die Spezifikation liefert keine neuen Engines oder Netze aus.
+
+## [1.3.1] – Release-Vorbereitung
+
+- Der Erstanbieter-Katalog bietet ein signiertes CC0-Paket mit 1.000 Lichess-Partien. Abgebrochene Paketdownloads lassen sich fortsetzen. Gespeicherte Paketdateien können offline geprüft und installiert werden.
+- Unter „Ansicht → Einstellungen…“ lassen sich Anwendungsthema, Figurensätze und Brettfarben konfigurieren. Hauptpartie, Doppelansicht, Trainingsstudio, Eröffnungsberater und Stellungseditor speichern eigene Profile.
+- Spielsignale für Zug, Schach und Schachmatt lassen sich in den Einstellungen einschalten.
+- Die Bibliothek lädt freie Datensätze von zelyra.eu, prüft die heruntergeladenen Dateien und übergibt sie an Partiedatenbank, Eröffnungsbuch, Endspielabfrage oder Trainingsstudio. Eigene PGNs und aktuelle Partien lassen sich lokal in „Eigene Partien“ ablegen.
+- Das Datenbankregister zeigt mehrere lokale Sammlungen und speichert ihre Rollen, Schlagwörter und Favoriten. Die Dateiverwaltung erstellt und prüft neue Datenbanken, Kopien und Sicherungen.
+
+- Die lokale Datenbibliothek aktiviert Polyglot-Bücher, Syzygy-Sätze und Partiedatenbanken über ein gemeinsames Fenster. PGN-Sammlungen können vollständig oder als Stichprobe im Hintergrund importiert werden.
+- Der PGN-Import liest in Blöcken. Eine dauerhafte Warteschlange erfasst Partien, deren Stellungsindex fehlt oder nach einer Änderung neu aufgebaut werden muss.
 
 ## [1.2.0] - 2026-12-20
 

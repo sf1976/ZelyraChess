@@ -547,6 +547,20 @@ SourceLicenseCheck validateManifestSourceLicense(const PackageManifest& manifest
     return {false, QStringLiteral("data source ID is not in the reviewed registry")};
 }
 
+bool verifyEd25519Signature(const QByteArray& key, const QByteArray& payload, const QByteArray& signature) {
+    if (key.size() != 32 || signature.size() != 64 || payload.isEmpty()) return false;
+    using PkeyPtr = std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)>;
+    using ContextPtr = std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)>;
+    PkeyPtr publicKey(EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, nullptr,
+        reinterpret_cast<const unsigned char*>(key.constData()), static_cast<size_t>(key.size())), EVP_PKEY_free);
+    ContextPtr context(EVP_MD_CTX_new(), EVP_MD_CTX_free);
+    return publicKey && context && EVP_DigestVerifyInit(context.get(), nullptr, nullptr, nullptr, publicKey.get()) == 1 &&
+        EVP_DigestVerify(context.get(), reinterpret_cast<const unsigned char*>(signature.constData()),
+                         static_cast<size_t>(signature.size()),
+                         reinterpret_cast<const unsigned char*>(payload.constData()),
+                         static_cast<size_t>(payload.size())) == 1;
+}
+
 bool verifyPackageManifestSignature(const PackageManifest& manifest,
                                     const QHash<QString, QByteArray>& trustedKeys,
                                     QString* error) {
@@ -560,16 +574,7 @@ bool verifyPackageManifestSignature(const PackageManifest& manifest,
         return false;
     }
 
-    using PkeyPtr = std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)>;
-    using ContextPtr = std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)>;
-    PkeyPtr publicKey(EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, nullptr,
-        reinterpret_cast<const unsigned char*>(key->constData()), static_cast<size_t>(key->size())), EVP_PKEY_free);
-    ContextPtr context(EVP_MD_CTX_new(), EVP_MD_CTX_free);
-    if (!publicKey || !context || EVP_DigestVerifyInit(context.get(), nullptr, nullptr, nullptr, publicKey.get()) != 1 ||
-        EVP_DigestVerify(context.get(), reinterpret_cast<const unsigned char*>(manifest.signature.constData()),
-                         static_cast<size_t>(manifest.signature.size()),
-                         reinterpret_cast<const unsigned char*>(manifest.signingPayload.constData()),
-                         static_cast<size_t>(manifest.signingPayload.size())) != 1) {
+    if (!verifyEd25519Signature(*key, manifest.signingPayload, manifest.signature)) {
         if (error) *error = QStringLiteral("manifest Ed25519 signature is invalid");
         return false;
     }

@@ -2,6 +2,7 @@
 
 #include "training/coach_engine.h"
 #include "training/training_store.h"
+#include "ui/themes/board_appearance.h"
 
 #include <QDialog>
 #include <QElapsedTimer>
@@ -35,6 +36,8 @@ public:
     TrainingDialog(QVector<engine::EngineProfile> engines, std::optional<PlayedMove> currentMove,
                    bool dark, QWidget* parent = nullptr, QString profilePath = {});
     ~TrainingDialog() override;
+    void importEpd(const QString& path);
+    void setBoardAppearance(const BoardAppearance& appearance);
     void setCurrentMove(std::optional<PlayedMove> move);
 
 public slots:
@@ -78,6 +81,8 @@ private:
     void run(const QString& status, Work work, Receive receive, bool saving = false);
 
     QString profilePath_;
+    QString pendingEpd_;
+    bool loadingProfile_ = true;
     QVector<engine::EngineProfile> engines_;
     std::optional<PlayedMove> currentMove_;
     std::optional<training::Profile> profile_;

@@ -11,6 +11,17 @@
 
 Ziele: Kaltstart <= 2 s ohne Engine-Start, GUI-Reaktionslatenz p95 <= 100 ms, 60 FPS bei Animationen und ressourcenschonender Streaming-Import. Für Datenbanken (ab 0.6) sind reproduzierbare Benchmarks mit 100.000, 1.000.000 und 10.000.000 Partien erforderlich.
 
+## Vergleich des PGN-Imports nach 1.2.0
+
+`pgn_import_benchmark 25000` wurde nach einem Release-Build mit GCC 14.2 auf Debian 13.8 fünfmal gepaart und abwechselnd auf CPU 5 mit v1.2.0 und Schema v5 samt finaler Optimierung ausgeführt. Der v1.2.0-Benchmark wurde aus `git archive v1.2.0` separat gebaut. Jeder Lauf erzeugte eine frische temporäre SQLite-Datenbank und las 2.913.890 Byte synthetischer Zweizugpartien mit Batchgröße 500.
+
+| Stand | Messungen in Sekunden | Median |
+| --- | --- | --- |
+| v1.2.0 | 1,77381 / 1,71437 / 1,76193 / 1,70676 / 1,84587 | 1,76193 s |
+| Schema v5, final optimiert | 1,31168 / 1,36803 / 1,28587 / 1,23700 / 1,25557 | 1,28587 s |
+
+Die Gesamtlaufzeit sank für diese Eingabe um 27,0 %. Der Median stieg von 14.189 auf 19.442 Partien/s. Der maximal gepufferte Partie-Text blieb in allen Läufen 117 Byte. Der Benchmark meldete einen Median des RSS-Zuwachses von 4.976 KiB für v1.2.0 und 5.084 KiB für den aktuellen Stand. Die RSS-Differenz ist nur eine grobe Schätzung und kein isolierter Speicherpeak. Der frühere Lauf vor der abschließenden Optimierung hatte eine Regression; diese Messung dokumentiert den späteren, finalen Stand. Import und Abfragelatenz mit langen Partien und umfangreichen realen Beständen bleiben separat zu messen. Die Rohwerte sind in `build/1.2-final-pinned-benchmark-comparison.log` abgelegt.
+
 ## Aktueller Messstand
 
 Der Import-Benchmark erzeugt eine synthetische PGN-Datei und importiert 10.000 kurze Partien mit Release-Build und Batchgröße 500. Auf der oben genannten Referenzhardware ergaben fünf unmittelbar aufeinanderfolgende Läufe:

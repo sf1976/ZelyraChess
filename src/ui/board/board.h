@@ -14,6 +14,7 @@
 #include <QPainter>
 #include <QStatusBar>
 #include <QSvgRenderer>
+#include "ui/themes/board_appearance.h"
 #include <QWidget>
 #include <algorithm>
 #include <cctype>
@@ -35,12 +36,7 @@ public:
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         setFocusPolicy(Qt::StrongFocus);
         setAccessibleName(tr("Chessboard"));
-        for (char piece : std::string_view("KQRBNPkqrbnp")) {
-            const bool isWhite = piece >= 'A' && piece <= 'Z';
-            const char type = static_cast<char>(std::toupper(static_cast<unsigned char>(piece)));
-            auto path = QString(":/zelyrachess/pieces/%1%2.svg").arg(isWhite ? "w" : "b", QChar::fromLatin1(type));
-            pieces_.emplace(piece, std::make_unique<QSvgRenderer>(path));
-        }
+        loadPieces();
         updateAccessibility();
     }
     [[nodiscard]] const Game& game() const { return game_; }
@@ -54,7 +50,7 @@ public:
     [[nodiscard]] std::vector<std::string> sanHistory() const { return game_.sanHistory(); }
     [[nodiscard]] bool canUndo() const { return game_.canUndo(); }
     [[nodiscard]] bool canRedo() const { return game_.canRedo(); }
-    [[nodiscard]] bool isDark() const { return dark_; }
+    [[nodiscard]] bool isDark() const { return appearance_.shaded; }
     [[nodiscard]] bool hasUnsavedChanges() const {
         return modifiedStartingPosition_ || game_.hasUnsavedChanges() ||
             game_.initialPosition().toFen() != "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -198,7 +194,14 @@ public:
         updateAccessibility(message);
         update();
     }
-    void dark(bool enabled) { dark_ = enabled; update(); }
+    [[nodiscard]] const zelyrachess::ui::BoardAppearance& boardAppearance() const { return appearance_; }
+    void setBoardAppearance(const zelyrachess::ui::BoardAppearance& appearance) {
+        if (appearance_ == appearance) return;
+        const bool changedPieces = appearance_.pieces != appearance.pieces;
+        appearance_ = appearance;
+        if (changedPieces) loadPieces();
+        update();
+    }
 protected:
     void resizeEvent(QResizeEvent* event) override {
         QWidget::resizeEvent(event);
@@ -212,11 +215,11 @@ protected:
         const int ox = square.x(), oy = square.y();
         const QRectF boardRect(ox, oy, cell * 8, cell * 8);
         p.setPen(Qt::NoPen);
-        p.setBrush(QColor(0, 0, 0, dark_ ? 80 : 34));
+        p.setBrush(QColor(0, 0, 0, appearance_.shaded ? 80 : 34));
         p.drawRoundedRect(boardRect.adjusted(-7, -3, 7, 11), 12, 12);
-        p.setBrush(dark_ ? QColor("#17211d") : QColor("#526a58"));
+        p.setBrush(appearance_.shaded ? QColor("#17211d") : QColor("#526a58"));
         p.drawRoundedRect(boardRect.adjusted(-7, -7, 7, 7), 12, 12);
-        p.setPen(QPen(dark_ ? QColor("#334a3e") : QColor("#80927c"), 1));
+        p.setPen(QPen(appearance_.shaded ? QColor("#334a3e") : QColor("#80927c"), 1));
         p.setBrush(Qt::NoBrush);
         p.drawRoundedRect(boardRect.adjusted(-6.5, -6.5, 6.5, 6.5), 10, 10);
         const auto& position = game_.position();
@@ -224,11 +227,11 @@ protected:
         const auto legal = ongoing ? position.legalMoves() : std::vector<Move>{};
         const auto lastMove = game_.lastMove();
         const bool inCheck = position.inCheck(position.sideToMove());
+        const auto light = appearance_.lightSquare();
+        const auto dark = appearance_.darkSquare();
         for (int row = 0; row < 8; ++row) for (int col = 0; col < 8; ++col) {
             const int file = flipped_ ? 7 - col : col, rank = flipped_ ? row : 7 - row, sq = rank * 8 + file;
             const QRect rect(ox + col * cell, oy + row * cell, cell, cell);
-            const QColor light = dark_ ? QColor("#c2cbbf") : QColor("#f3e8d1");
-            const QColor dark = dark_ ? QColor("#456f5e") : QColor("#73947a");
             p.fillRect(rect, (file + rank) % 2 ? light : dark);
             if (premoveIntent_ && (premoveIntent_->from == sq || premoveIntent_->to == sq))
                 p.fillRect(rect, QColor(117, 74, 175, premoveIntent_->from == sq ? 85 : 130));
@@ -407,6 +410,10 @@ protected:
         update();
     }
 private:
+    void loadPieces() {
+        for (char piece : std::string_view("KQRBNPkqrbnp"))
+            pieces_[piece] = std::make_unique<QSvgRenderer>(zelyrachess::ui::pieceResource(appearance_.pieces, piece));
+    }
     static QString squareName(int sq) {
         if (sq < 0 || sq >= 64) return {};
         return QString("%1%2").arg(QChar::fromLatin1(static_cast<char>('a' + sq % 8))).arg(sq / 8 + 1);
@@ -437,5 +444,6 @@ private:
     bool premoveInputEnabled_ = false;
     bool humanInputAllowed_ = true;
     char premoveHumanSide_ = 'w';
-    bool flipped_ = false, dark_ = false;
+    zelyrachess::ui::BoardAppearance appearance_;
+    bool flipped_ = false;
 };

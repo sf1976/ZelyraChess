@@ -614,6 +614,7 @@ std::expected<LabSession, QString> runLab(const QString& path, std::optional<Lab
         if (const auto saved = session->save(path); !saved) return std::unexpected(saved.error());
     }
     if (session->plan().finished() || stop.load()) return session;
+    if (progress) progress(progressFor(*session, 0, QStringLiteral("verify-engines")));
     auto signatures = digestPrograms(config, stop);
     if (!signatures) return std::unexpected(signatures.error());
     for (const auto& record : session->records()) {
@@ -633,7 +634,7 @@ std::expected<LabSession, QString> runLab(const QString& path, std::optional<Lab
             if (const auto next = session->advance(); !next) return std::unexpected(next.error());
             continue;
         }
-        if (progress) progress(progressFor(*session, static_cast<unsigned>(jobs.size()), QStringLiteral("Playing")));
+        if (progress) progress(progressFor(*session, static_cast<unsigned>(jobs.size()), QStringLiteral("start-engines")));
         // Give the workers an immutable snapshot so the coordinator can commit results as they arrive.
         const LabSession snapshot = *session;
         MatchWorkers workers;

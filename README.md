@@ -1,8 +1,10 @@
-# ZelyraChess 1.1.0
+# ZelyraChess 1.2.0
 
 **Native, offline nutzbare Schachsoftware für Linux – mit Eröffnungsdaten, Analyse und Partievorbereitung.**
 
 Quellcode, veröffentlichte Versionen und Installationshinweise findest du im [GitHub-Projekt](https://github.com/sf1976/ZelyraChess). Die fortlaufende Entwicklung folgt der [Roadmap](ROADMAP.md), der [Mindest-Featureliste](docs/FEATURE_ROADMAP.md) und dem [erweiterten Zielkatalog bis 3.0](docs/ADVANCED_FEATURE_ROADMAP.md).
+
+Version 1.2.0 ergänzt ein eigenes Variantenbrett im Eröffnungsberater, grafische Partiestatistiken, die optionale Speicherung des Lichess-Tokens im Desktop-Schlüsselbund und native Fenstersteuerungen für die Anwendungsdialoge. [Release-Hinweise](docs/releases/v1.2.0.md)
 
 Version 1.1.0 ergänzt Arbeitsbereiche, benannte Sitzungsprofile, anpassbare Tastenkürzel und eigene Register für Eröffnung, Endspiel und Training. Partien lassen sich pro Tab pausieren. Gespeicherte Startstellungen und Zugfolgen stehen als Partievorgaben zur Verfügung. Stellungstests lassen sich als EPD importieren und als EPD oder CSV exportieren. [Release-Hinweise](docs/releases/v1.1.0.md)
 

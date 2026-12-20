@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## [1.2.0] - 2026-12-20
 
 - Anwendungsdialoge bieten normale Fenstersteuerung zum Maximieren und Wiederherstellen. Strg+Umschalt+M schaltet die Ansicht auch per Tastatur um.
 - Der Eröffnungsberater bietet ein eigenes Brett für Varianten, Buchgewichte und farbige Balken für Partiestatistiken. Das Lichess-Token lässt sich im Desktop-Schlüsselbund speichern und entfernen.

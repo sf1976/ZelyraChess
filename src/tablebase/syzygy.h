@@ -30,12 +30,20 @@ struct Configuration final {
     std::string message;
 };
 
+struct Continuation {
+    chess::Move move;
+    Wdl whiteWdl;
+    std::optional<unsigned> distanceToZero;
+    bool zeroing = false;
+};
+
 struct Probe final {
     ProbeStatus status = ProbeStatus::NotConfigured;
     unsigned largestSupported = 0;
     std::optional<Wdl> whiteWdl;
     std::optional<unsigned> distanceToZero;
     std::optional<chess::Move> bestMove;
+    std::vector<Continuation> continuations;
     std::string message;
 };
 

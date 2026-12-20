@@ -2,6 +2,7 @@
 
 #include "core/notation/pgn.h"
 #include "opening/polyglot_random.h"
+#include "opening/book_workspace.h"
 
 #include <algorithm>
 #include <array>
@@ -74,11 +75,7 @@ bool writeAll(int fd, const unsigned char* data, std::size_t size) {
 std::optional<std::uint16_t> encodeLegalMove(const chess::Position& position, const chess::Move& move) {
     if (position.isChess960() || !position.played(move)) return std::nullopt;
     int to = move.to;
-    if (move.castle) {
-        const auto rook = position.castlingRookFrom(move);
-        if (!rook) return std::nullopt;
-        to = *rook;
-    }
+    if (const auto rook = position.castlingRookFrom(move)) to = *rook;
     unsigned promotion = 0;
     switch (move.promotion) {
     case 0: break;
@@ -142,12 +139,15 @@ std::optional<std::uint16_t> PolyglotBook::encodeMove(const chess::Position& pos
 }
 
 std::optional<PolyglotBook> PolyglotBook::load(const std::filesystem::path& path,
-                                               PolyglotError* error) {
+                                               PolyglotError* error, std::uint64_t maximumBytes) {
     std::error_code ec;
+    if (!std::filesystem::is_regular_file(path, ec) || ec) {
+        setError(error, "Polyglot book must be a regular file"); return std::nullopt;
+    }
     const auto bytes = std::filesystem::file_size(path, ec);
     if (ec) { setError(error, "cannot read Polyglot book size: " + ec.message()); return std::nullopt; }
     if (bytes % 16 != 0) { setError(error, "Polyglot book length is not a multiple of 16 bytes"); return std::nullopt; }
-    if (bytes > kMaxBytes) { setError(error, "Polyglot book exceeds the 512 MiB safety limit"); return std::nullopt; }
+    if (bytes > std::min(maximumBytes, kMaxBytes)) { setError(error, "Polyglot book exceeds the configured size limit"); return std::nullopt; }
     std::ifstream in(path, std::ios::binary);
     if (!in) { setError(error, "cannot open Polyglot book"); return std::nullopt; }
     PolyglotBook book;
@@ -155,7 +155,10 @@ std::optional<PolyglotBook> PolyglotBook::load(const std::filesystem::path& path
     std::array<unsigned char, 16> raw{};
     std::uint64_t previous = 0;
     bool first = true;
-    while (in.read(reinterpret_cast<char*>(raw.data()), static_cast<std::streamsize>(raw.size()))) {
+    for (std::uint64_t index = 0; index < bytes / raw.size(); ++index) {
+        if (!in.read(reinterpret_cast<char*>(raw.data()), static_cast<std::streamsize>(raw.size()))) {
+            setError(error, "Polyglot book changed or could not be read"); return std::nullopt;
+        }
         PolyglotEntry entry{read64(raw.data()), read16(raw.data() + 8),
             read16(raw.data() + 10), read32(raw.data() + 12)};
         if (!first && entry.key < previous) {
@@ -167,7 +170,9 @@ std::optional<PolyglotBook> PolyglotBook::load(const std::filesystem::path& path
         first = false; previous = entry.key;
         book.entries_.push_back(entry);
     }
-    if (!in.eof()) { setError(error, "I/O error while reading Polyglot book"); return std::nullopt; }
+    if (in.peek() != std::char_traits<char>::eof() || in.bad()) {
+        setError(error, "Polyglot book changed or could not be read"); return std::nullopt;
+    }
     return book;
 }
 
@@ -215,11 +220,7 @@ bool PolyglotBook::write(const std::filesystem::path& path,
 }
 
 std::span<const PolyglotEntry> PolyglotBook::lookup(std::uint64_t key) const {
-    const auto begin = std::lower_bound(entries_.begin(), entries_.end(), key,
-        [](const PolyglotEntry& entry, std::uint64_t value) { return entry.key < value; });
-    const auto end = std::upper_bound(begin, entries_.end(), key,
-        [](std::uint64_t value, const PolyglotEntry& entry) { return value < entry.key; });
-    return {begin, end};
+    return entriesAt(entries_, key);
 }
 
 std::vector<std::pair<chess::Move, PolyglotEntry>> PolyglotBook::legalMoves(
@@ -228,7 +229,11 @@ std::vector<std::pair<chess::Move, PolyglotEntry>> PolyglotBook::legalMoves(
     if (!key) return {};
     std::unordered_map<std::uint16_t, chess::Move> legalByEncoding;
     for (const auto& move : position.legalMoves()) {
-        if (const auto encoded = encodeLegalMove(position, move)) legalByEncoding.emplace(*encoded, move);
+        if (const auto encoded = encodeLegalMove(position, move)) {
+            legalByEncoding.emplace(*encoded, move);
+            // Earlier releases wrote king-to-destination encodings for standard castling.
+            legalByEncoding.emplace(static_cast<std::uint16_t>((*encoded & ~63U) | unsigned(move.to)), move);
+        }
     }
     std::vector<std::pair<chess::Move, PolyglotEntry>> result;
     for (const auto& entry : lookup(*key)) {

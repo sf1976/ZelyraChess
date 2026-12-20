@@ -52,4 +52,11 @@ Das 0.7.0-Target `zelyrachess_opening` bleibt ebenfalls Qt-frei und nutzt den be
 
 Das persönliche Repertoiremodell liegt ebenfalls im Qt-freien `zelyrachess_opening`-Target. Der Datenbankadapter für Gegnervorbereitung liegt getrennt in `zelyrachess_opening_analysis`: er streamt SQLite-PGNs und verbindet sie mit dem Repertoiremodell, ohne den Regelkern oder den Engine-Manager von Datenbank-/Repertoireabläufen abhängig zu machen. GUI-Aufrufe laufen in einem Worker und liefern ausschließlich beobachtete Häufigkeiten, keine Enginebewertungen.
 
-Das persönliche Repertoiremodell liegt ebenfalls im Qt-freien `zelyrachess_opening`-Target. Der Datenbankadapter für Gegnervorbereitung liegt getrennt in `zelyrachess_opening_analysis`: er streamt SQLite-PGNs und verbindet sie mit dem Repertoiremodell, ohne den Regelkern oder den Engine-Manager von Datenbank-/Repertoireabläufen abhängig zu machen. GUI-Aufrufe laufen in einem Worker und liefern ausschließlich beobachtete Häufigkeiten, keine Enginebewertungen.
+
+
+Die Polyglot-Buchverwaltung und die Analyseberater verwenden den vorhandenen Eröffnungs-, SQLite- und Syzygy-Kern. Die Oberfläche bindet statische Buchgewichte und separat beschaffte Partiestatistik an die aktive Brettstellung. Die erweiterte Endspielansicht zeigt legal geprüfte Root-Alternativen. Details in [ADR 0042](docs/architecture/decisions/0042-opening-advisors.md).
+Die Turnierplanung liegt als separates Qt-unabhängiges Target `zelyrachess_tournament` unter `src/tournament`. Feste Spielpläne und ergebnisabhängige Runden verwenden dieselben Teilnehmer- und Partie-IDs; das Modul startet keine Engine-Prozesse. Paarungsregeln, Ressourcenbegrenzung und Grenzen stehen in [ADR 0040](docs/architecture/decisions/0040-tournament-planning.md).
+
+Das Engine-Labor ergänzt den Planer um einen getrennten Qt-Core-Dienst für atomare Turnierdateien, CPU-/Adressraumlimits und legal validierte UCI-/CECP-Partien. Ergebnisübernahme und Autosave laufen in einem Hintergrundauftrag; die GUI zeigt Vorschau, bestätigte Daten und Status. Die Qt-freie Statistik kennt keine Engine-Prozesse oder Dateien. Siehe [Engine-Labor](docs/tournament-lab.md).
+
+Das Trainingsstudio trennt regelbasierte Lösungen und Wiederholungsplanung im Qt-freien Modul von Profil-I/O, UCI-Worker und Qt-Widgets. Profil und Lernhistorie haben ein atomar gespeichertes, versioniertes lokales Format. Das Trainingsbrett hat eine eigene Partiestellung. Siehe [ADR 0041](docs/architecture/decisions/0041-local-training-studio.md).

@@ -30,11 +30,13 @@ public:
     [[nodiscard]] static std::optional<std::uint16_t> encodeMove(
         const chess::Position& position, const chess::Move& move);
     [[nodiscard]] static std::optional<PolyglotBook> load(
-        const std::filesystem::path& path, PolyglotError* error = nullptr);
+        const std::filesystem::path& path, PolyglotError* error = nullptr,
+        std::uint64_t maximumBytes = kMaxBytes);
     [[nodiscard]] static bool write(const std::filesystem::path& path,
         std::span<const PolyglotEntry> entries, PolyglotError* error = nullptr);
 
     [[nodiscard]] std::span<const PolyglotEntry> entries() const { return entries_; }
+    [[nodiscard]] std::vector<PolyglotEntry> takeEntries() && noexcept { return std::move(entries_); }
     [[nodiscard]] std::span<const PolyglotEntry> lookup(std::uint64_t key) const;
     [[nodiscard]] std::vector<std::pair<chess::Move, PolyglotEntry>> legalMoves(
         const chess::Position& position) const;

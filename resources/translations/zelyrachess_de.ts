@@ -1,7 +1,16 @@
+Warning: truncated output (original token count: 36406)
+Total output lines: 1431
+
 <?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="de_DE" sourcelanguage="en">
   <context>
     <name>QObject</name>
+
+    <message><source>Manage opening book…</source><translation>Eröffnungsbuch verwalten…</translation></message>
+    <message><source>Opening advisor…</source><translation>Eröffnungsberater…</translation></message>
+    <message><source>Endgame explorer…</source><translation>Endspielberater…</translation></message>
+    <message><source>Training studio…</source><translation>Trainingsstudio…</translation></message>
+    <message><source>Engine laboratory…</source><translation>Engine-Labor…</translation></message>
     <message><source>Continuous</source><translation>Fortlaufend</translation></message>
     <message><source>Time control…</source><translation>Bedenkzeit…</translation></message>
     <message><source>Database</source><translation>Datenbank</translation></message>
@@ -503,535 +512,345 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>The saved analysis queue does not match this game.</source><translation>Die gespeicherte Analysewarteschlange gehört nicht zu dieser Partie.</translation></message>
     <message><source>The saved analysis queue belongs to a different game.</source><translation>Die gespeicherte Analysewarteschlange gehört zu einer anderen Partie.</translation></message>
     <message><source>Could not save analysis queue progress.</source><translation>Der Fortschritt der Analysewarteschlange konnte nicht gespeichert werden.</translation></message>
-    <message><source>Could not persist the paused analysis queue.</source><translation>Die pausierte Analysewarteschlange konnte nicht dauerhaft gespeichert werden.</translation></message>
-    <message><source>A saved full-game analysis can be resumed.</source><translation>Eine gespeicherte Partieanalyse kann fortgesetzt werden.</translation></message>
-    <message><source>Full-game analysis paused and saved.</source><translation>Partieanalyse pausiert und gespeichert.</translation></message>
-    <message><source>Lines </source><translation>Varianten </translation></message>
-    <message><source>Connecting</source><translation>Verbindung wird hergestellt</translation></message>
-    <message><source>Configuring</source><translation>Wird eingerichtet</translation></message>
-    <message><source>Add analysis engine</source><translation>Analyse-Engine hinzufügen</translation></message>
-    <message><source>Choose an engine profile:</source><translation>Engine-Profil auswählen:</translation></message>
-    <message><source>Analysis engine name</source><translation>Name der Analyse-Engine</translation></message>
-    <message><source>The maximum of eight analysis engines has been reached.</source><translation>Die Höchstzahl von acht Analyse-Engines ist erreicht.</translation></message>
-    <message><source>This engine profile is invalid or already added.</source><translation>Dieses Engine-Profil ist ungültig oder bereits hinzugefügt.</translation></message>
-    <message><source>Could not construct the position for multi-engine analysis.</source><translation>Die Stellung für die Mehr-Engine-Analyse konnte nicht erstellt werden.</translation></message>
-    <message><source>Could not start multi-engine analysis.</source><translation>Die Mehr-Engine-Analyse konnte nicht gestartet werden.</translation></message>
-    <message><source>Wait until every analysis engine is ready.</source><translation>Warte, bis alle Analyse-Engines bereit sind.</translation></message>
-    <message><source>Add an analysis engine before resuming the saved queue.</source><translation>Füge eine Analyse-Engine hinzu, bevor du die gespeicherte Warteschlange fortsetzt.</translation></message>
-    <message><source>Could not read the complete game tree.</source><translation>Der vollständige Variantenbaum konnte nicht gelesen werden.</translation></message>
-    <message><source>The game tree contains an invalid path.</source><translation>Der Variantenbaum enthält einen ungültigen Pfad.</translation></message>
-    <message><source>Could not reconstruct a legal game-tree line.</source><translation>Eine legale Partievariante konnte nicht rekonstruiert werden.</translation></message>
-    <message><source>Analysis stopped because a position was invalid.</source><translation>Die Analyse wurde wegen einer ungültigen Stellung angehalten.</translation></message>
-    <message><source>The analysis engine rejected a full-game analysis request.</source><translation>Die Analyse-Engine hat den Auftrag zur vollständigen Partienanalyse abgelehnt.</translation></message>
-    <message><source>No analysis engines remain available.</source><translation>Es ist keine Analyse-Engine mehr verfügbar.</translation></message>
-    <message><source>The game changed during full-game analysis.</source><translation>Die Partie wurde während der Vollpartieanalyse geändert.</translation></message>
-    <message><source>Analyzing position %1 of %2…</source><translation>Stellung %1 von %2 wird analysiert…</translation></message>
-    <message><source>Best</source><translation>Optimal</translation></message>
-    <message><source>Good</source><translation>Gut</translation></message>
-    <message><source>Inaccuracy</source><translation>Ungenauigkeit</translation></message>
-    <message><source>Mistake</source><translation>Fehler</translation></message>
-    <message><source>Blunder</source><translation>Grober Fehler</translation></message>
-    <message><source>Full-game analysis</source><translation>Partieanalyse</translation></message>
-    <message><source>Move quality uses expected-score loss (centipawns mapped by a logistic curve, or engine WDL when available). Thresholds are heuristic.</source><translation>Die Zugqualität basiert auf dem Verlust der erwarteten Punkte (Centipawns werden über eine logistische Kurve umgerechnet; verfügbare Engine-WDL-Werte werden bevorzugt). Die Grenzwerte sind Näherungen.</translation></message>
-    <message><source>Ply</source><translation>Halbzug</translation></message>
+    <message><source>Could not persist the paused analysis queue.</source><translation>Die pausierte Analysewarteschlange konnte nicht dauerhaft gespeiche…16406 tokens truncated…rce><translation>Bücher werden zusammengeführt…</translation></message>
     <message><source>Move</source><translation>Zug</translation></message>
-    <message><source>Quality / expected-score loss</source><translation>Zugqualität / Verlust erwarteter Punkte</translation></message>
-    <message><source>No score</source><translation>Keine Bewertung</translation></message>
-    <message><source>%1 (%2%)</source><translation>%1 (%2 %)</translation></message>
-    <message><source>Full-game analysis complete.</source><translation>Partieanalyse abgeschlossen.</translation></message>
-    <message><source>Full-game analysis cancelled.</source><translation>Partieanalyse abgebrochen.</translation></message>
-    <message><source>Analysis engine %1: %2</source><translation>Analyse-Engine %1: %2</translation></message>
-    <message><source>PV %1</source><translation>Variante %1</translation></message>
-    <message><source>Double-click to add this line to the game tree.</source><translation>Doppelklicken, um diese Variante in den Partienbaum zu übernehmen.</translation></message>
-    <message><source>Scharnagl position (0–959):</source><translation>Scharnagl-Aufstellung (0–959):</translation></message>
-    <message><source>This engine does not advertise UCI_Chess960.</source><translation>Diese Engine meldet keine UCI_Chess960-Unterstützung.</translation></message>
-    <message><source>The selected engine does not support Chess960.</source><translation>Die ausgewählte Engine unterstützt Chess960 nicht.</translation></message>
-
-    <message><source>The selected engine could not be started.</source><translation>Die ausgewählte Engine konnte nicht gestartet werden.</translation></message>
-    <message><source>Manage engines</source><translation>Engines verwalten</translation></message>
-    <message><source>Your chess engines</source><translation>Deine Schach-Engines</translation></message>
-    <message><source>Engines run locally on your computer. Add a UCI engine or install Fairy-Stockfish from your system package manager.</source><translation>Engines laufen lokal auf deinem Rechner. Füge eine UCI-Engine hinzu oder installiere Fairy-Stockfish über die Systempaketverwaltung.</translation></message>
-    <message><source>Add engine from file…</source><translation>Engine aus Datei hinzufügen…</translation></message>
-    <message><source>Install Fairy-Stockfish</source><translation>Fairy-Stockfish installieren</translation></message>
-    <message><source>No engines found yet. Add a UCI-compatible engine to get started.</source><translation>Noch keine Engines gefunden. Füge eine UCI-kompatible Engine hinzu.</translation></message>
-    <message><source>Fairy-Stockfish is installed and ready to use.</source><translation>Fairy-Stockfish ist installiert und einsatzbereit.</translation></message>
-    <message><source>Automatic installation is available on Debian and Ubuntu systems with PolicyKit. You can still add any local UCI engine manually.</source><translation>Die automatische Installation ist auf Debian- und Ubuntu-Systemen mit PolicyKit verfügbar. Du kannst jede lokale UCI-Engine auch manuell hinzufügen.</translation></message>
-    <message><source>Requesting system authorization and installing Fairy-Stockfish…</source><translation>Systemberechtigung wird angefordert und Fairy-Stockfish installiert…</translation></message>
-    <message><source>Fairy-Stockfish installed. It is now available in new-game and engine-match setup.</source><translation>Fairy-Stockfish wurde installiert und ist jetzt in der Partie- und Engine-Partie-Auswahl verfügbar.</translation></message>
-    <message><source>Engine installation was not completed. %1</source><translation>Die Engine-Installation wurde nicht abgeschlossen. %1</translation></message>
-    <message><source>Could not start the system package installer.</source><translation>Die Systempaketverwaltung konnte nicht gestartet werden.</translation></message>
-    <message><source>ZELYRACHESS  /  GAME STUDIO</source><translation>ZELYRACHESS  /  PARTIESTUDIO</translation></message>
-    <message><source>Set up your next game</source><translation>Richte deine nächste Partie ein</translation></message>
-    <message><source>Choose how you want to play. Your settings are ready as soon as the board opens.</source><translation>Wähle, wie du spielen möchtest. Deine Partie startet direkt mit diesen Einstellungen.</translation></message>
-    <message><source>Two players at this computer.</source><translation>Zwei Personen spielen an diesem Rechner.</translation></message>
-    <message><source>Play an engine</source><translation>Gegen eine Engine</translation></message>
-    <message><source>Choose your color and the engine&#x27;s strength.</source><translation>Wähle deine Farbe und die Spielstärke der Engine.</translation></message>
-    <message><source>Let two installed engines play a complete game.</source><translation>Lass zwei installierte Engines eine vollständige Partie spielen.</translation></message>
-    <message><source>Game settings</source><translation>Partieeinstellungen</translation></message>
-    <message><source>Dual view — show both player perspectives</source><translation>Duale Anzeige – beide Spielerperspektiven zeigen</translation></message>
-    <message><source>Show the same local game on two boards, one from each player's perspective.</source><translation>Dieselbe lokale Partie auf zwei Brettern zeigen, jeweils aus der Sicht eines Spielers.</translation></message>
-    <message><source>Standard chess</source><translation>Standardschach</translation></message>
-    <message><source>Chess960</source><translation>Chess960</translation></message>
-    <message><source>Position</source><translation>Stellung</translation></message>
-    <message><source>Variant</source><translation>Variante</translation></message>
-    <message><source>No UCI engines found</source><translation>Keine UCI-Engines gefunden</translation></message>
-    <message><source>You against an engine</source><translation>Du gegen eine Engine</translation></message>
-    <message><source>Play White</source><translation>Weiß spielen</translation></message>
-    <message><source>Play Black</source><translation>Schwarz spielen</translation></message>
-    <message><source>Random color</source><translation>Zufällige Farbe</translation></message>
-    <message><source>Your color</source><translation>Deine Farbe</translation></message>
-    <message><source>Playing strength</source><translation>Spielstärke</translation></message>
-    <message><source>Engine skill and Elo controls are used when supported. Other engines receive a matching search limit.</source><translation>Wenn verfügbar, werden die Optionen für Spielstärke und Elo der Engine verwendet. Andere Engines erhalten passende Suchlimits.</translation></message>
-    <message><source>Engine against engine</source><translation>Engine gegen Engine</translation></message>
-    <message><source>Engine playing White</source><translation>Engine spielt mit Weiß</translation></message>
-    <message><source>Engine playing Black</source><translation>Engine spielt mit Schwarz</translation></message>
-    <message><source>With no clock, the strength slider limits search depth. Time controls manage both engines&#x27; clocks.</source><translation>Ohne Uhr begrenzt der Regler die Suchtiefe. Mit Bedenkzeit werden die Uhren beider Engines gesteuert.</translation></message>
-    <message><source>Manage or install engines…</source><translation>Engines verwalten oder installieren…</translation></message>
-    <message><source>Start game</source><translation>Partie starten</translation></message>
-    <message><source>Add or install a UCI engine before starting an engine game.</source><translation>Füge eine UCI-Engine hinzu oder installiere sie, bevor du gegen eine Engine spielst.</translation></message>
-    <message><source>Install or add at least one UCI engine before starting an engine match.</source><translation>Installiere oder füge mindestens eine UCI-Engine hinzu, bevor du eine Engine-Partie startest.</translation></message>
-    <message><source>Engine-versus-engine games currently use standard chess. Choose Standard chess to continue.</source><translation>Engine-Partien verwenden derzeit Standardschach. Wähle zum Fortfahren Standardschach.</translation></message>
-    <message><source>Syzygy tablebases are not configured</source><translation>Syzygy-Tabellenbasen sind nicht eingerichtet</translation></message>
-    <message><source>Syzygy tablebases configured (%1 directories)</source><translation>Syzygy-Tabellenbasen eingerichtet (%1 Verzeichnisse)</translation></message>
-    <message><source>Syzygy tablebases</source><translation>Syzygy-Tabellenbasen</translation></message>
-    <message><source>Add local directories containing Syzygy .rtbw and .rtbz files. Tablebases are optional and are never downloaded automatically.</source><translation>Füge lokale Verzeichnisse mit Syzygy-.rtbw- und .rtbz-Dateien hinzu. Tabellenbasen sind optional und werden niemals automatisch heruntergeladen.</translation></message>
-    <message><source>Add directory…</source><translation>Verzeichnis hinzufügen…</translation></message>
+    <message><source>New book</source><translation>Neues Buch</translation></message>
+    <message><source>No matching continuation in the local sample.</source><translation>Keine passende Fortsetzung in der lokalen Stichprobe.</translation></message>
+    <message><source>No matching continuation on Lichess.</source><translation>Keine passende Fortsetzung auf Lichess.</translation></message>
+    <message><source>Open Polyglot book</source><translation>Polyglot-Buch öffnen</translation></message>
+    <message><source>Open book…</source><translation>Buch öffnen…</translation></message>
+    <message><source>Open or create a local Polyglot book.</source><translation>Öffne oder erstelle ein lokales Polyglot-Buch.</translation></message>
+    <message><source>Opening Polyglot book…</source><translation>Polyglot-Buch wird geöffnet…</translation></message>
+    <message><source>Opening advisor</source><translation>Eröffnungsberater</translation></message>
+    <message><source>Opening workspace</source><translation>Eröffnungsanalyse</translation></message>
+    <message><source>Operation cancelled.</source><translation>Vorgang abgebrochen.</translation></message>
+    <message><source>Polyglot book</source><translation>Polyglot-Buch</translation></message>
+    <message><source>Polyglot books (*.bin)</source><translation>Polyglot-Bücher (*.bin)</translation></message>
+    <message><source>Position %1</source><translation>Stellung %1</translation></message>
+    <message><source>Query Lichess</source><translation>Lichess abfragen</translation></message>
+    <message><source>Querying Lichess…</source><translation>Lichess wird abgefragt…</translation></message>
+    <message><source>Reading local game results…</source><translation>Lokale Partieergebnisse werden gelesen…</translation></message>
+    <message><source>Remove move</source><translation>Zug entfernen</translation></message>
+    <message><source>Replace %1?</source><translation>%1 ersetzen?</translation></message>
+    <message><source>Replace book file?</source><translation>Buchdatei ersetzen?</translation></message>
+    <message><source>Save Polyglot book</source><translation>Polyglot-Buch speichern</translation></message>
+    <message><source>Save as / export…</source><translation>Speichern unter / exportieren…</translation></message>
+    <message><source>Save book</source><translation>Buch speichern</translation></message>
+    <message><source>Saving Polyglot book…</source><translation>Polyglot-Buch wird gespeichert…</translation></message>
+    <message><source>Search local database</source><translation>Lokale Datenbank durchsuchen</translation></message>
+    <message><source>Set weight…</source><translation>Gewicht setzen…</translation></message>
+    <message><source>Statistics show wins, draws and losses for the side to move.</source><translation>Siege, Remis und Niederlagen werden aus Sicht der ziehenden Seite gezählt.</translation></message>
+    <message><source>The board position changed.</source><translation>Die Brettstellung hat sich geändert.</translation></message>
+    <message><source>The book changed on disk. Save to a different file to keep both versions.</source><translation>Die Buchdatei wurde geändert. Speichere unter einem anderen Namen, um beide Fassungen zu behalten.</translation></message>
+    <message><source>The book file changed while it was being read.</source><translation>Die Buchdatei hat sich während des Lesens geändert.</translation></message>
+    <message><source>The combined book exceeds 64 MiB.</source><translation>Das zusammengeführte Buch überschreitet 64 MiB.</translation></message>
+    <message><source>The current line has no usable standard-chess moves.</source><translation>Die aktuelle Zugfolge enthält keine verwendbaren Standardschachzüge.</translation></message>
+    <message><source>The opening advisor supports standard chess.</source><translation>Der Eröffnungsberater unterstützt Standardschach.</translation></message>
+    <message><source>Unknown</source><translation>Unbekannt</translation></message>
+    <message><source>Unsaved book changes</source><translation>Ungespeicherte Buchänderungen</translation></message>
+    <message><source>Untitled book</source><translation>Unbenanntes Buch</translation></message>
+    <message><source>Updating book move…</source><translation>Buchzug wird aktualisiert…</translation></message>
+    <message><source>Weight for %1</source><translation>Gewicht für %1</translation></message>
+    <message><source>Weight</source><translation>Gewicht</translation></message>
+    <message><source>Wins</source><translation>Siege</translation></message>
+  </context>
+  <context>
+    <name>zelyrachess::ui::EndgameDialog</name>
+    <message><source>%1 half-moves since the last pawn move or capture.</source><translation>%1 Halbzüge seit dem letzten Bauern- oder Schlagzug.</translation></message>
+    <message><source>Best move</source><translation>Bester Zug</translation></message>
+    <message><source>Close</source><translation>Schließen</translation></message>
+    <message><source>DTZ %1</source><translation>DTZ %1</translation></message>
+    <message><source>DTZ counts half-moves to a pawn move, capture or mate. A cursed win or blessed loss can become a draw under the 50-move rule.</source><translation>DTZ zählt Halbzüge bis zum nächsten Bauernzug, Schlagzug oder Matt. Die 50-Züge-Regel kann einen theoretischen Gewinn oder Verlust in ein Remis verwandeln.</translation></message>
+    <message><source>DTZ</source><translation>DTZ</translation></message>
+    <message><source>Draw by fivefold repetition.</source><translation>Remis durch fünfmalige Stellungswiederholung.</translation></message>
+    <message><source>Endgame explorer</source><translation>Endspielberater</translation></message>
+    <message><source>Files for up to %1 pieces</source><translation>Dateien für bis zu %1 Steine</translation></message>
+    <message><source>Move</source><translation>Zug</translation></message>
+    <message><source>Only WDL files are available for this position. These results do not account for the current half-move clock.</source><translation>Für diese Stellung stehen nur WDL-Dateien zur Verfügung. Die Ergebnisse beziehen sich auf die Stellung ohne Berücksichtigung des aktuellen Halbzugzählers.</translation></message>
+    <message><source>Recommendation</source><translation>Empfehlung</translation></message>
+    <message><source>Resets clock</source><translation>Setzt Zähler zurück</translation></message>
+    <message><source>Result for White</source><translation>Ergebnis für Weiß</translation></message>
+    <message><source>The player to move can claim a draw by the 50-move rule.</source><translation>Die ziehende Seite kann nach der 50-Züge-Regel Remis beanspruchen.</translation></message>
+    <message><source>The player to move can claim a draw by threefold repetition.</source><translation>Die ziehende Seite kann wegen dreimaliger Stellungswiederholung Remis beanspruchen.</translation></message>
+    <message><source>Yes</source><translation>Ja</translation></message>
+  </context>
+  <context>
+    <name>OpeningSources</name>
+    <message><source>Choose a regular PGN file of at most 64 MiB.</source><translation>Wähle eine reguläre PGN-Datei mit höchstens 64 MiB.</translation></message>
+    <message><source>Choose an existing chess database.</source><translation>Wähle eine vorhandene Schachdatenbank.</translation></message>
+    <message><source>Invalid Lichess explorer response.</source><translation>Ungültige Antwort des Lichess-Eröffnungsberaters.</translation></message>
+    <message><source>Operation cancelled.</source><translation>Vorgang abgebrochen.</translation></message>
+    <message><source>PGN import cancelled or over the 10,000-game limit.</source><translation>PGN-Import abgebrochen oder die Grenze von 10.000 Partien wurde überschritten.</translation></message>
+    <message><source>The PGN contains no usable standard-chess moves.</source><translation>Die PGN enthält keine verwendbaren Standardschachzüge.</translation></message>
+    <name>zelyrachess::ui::LabDialog</name>
+    <message><source>Engine laboratory</source><translation>Engine-Labor</translation></message>
+    <message><source>Open tournament…</source><translation>Turnier öffnen…</translation></message>
+    <message><source>Start or resume…</source><translation>Starten oder fortsetzen…</translation></message>
+    <message><source>Pause</source><translation>Pause</translation></message>
+    <message><source>Create a plan or open a saved tournament.</source><translation>Erstelle einen Spielplan oder öffne ein gespeichertes Turnier.</translation></message>
+    <message><source>Setup</source><translation>Einrichtung</translation></message>
+    <message><source>Rounds and standings</source><translation>Runden und Tabelle</translation></message>
+    <message><source>Engine comparison</source><translation>Engine-Vergleich</translation></message>
+    <message><source>Pausing after saving confirmed games…</source><translation>Bestätigte Partien werden gespeichert. Danach pausiert das Turnier…</translation></message>
+    <message><source>Pairings</source><translation>Paarungen</translation></message>
+    <message><source>Engine tournament</source><translation>Engine-Turnier</translation></message>
+    <message><source>Round robin</source><translation>Rundenturnier</translation></message>
+    <message><source>Gauntlet</source><translation>Gauntlet</translation></message>
+    <message><source>Knockout</source><translation>K.-o.</translation></message>
+    <message><source>Swiss</source><translation>Schweizer System</translation></message>
+    <message><source>Play return games with reversed colors</source><translation>Rückspiele mit getauschten Farben</translation></message>
+    <message><source>Tournament name</source><translation>Turniername</translation></message>
+    <message><source>Format</source><translation>Format</translation></message>
+    <message><source>Cycles</source><translation>Durchgänge</translation></message>
+    <message><source>Swiss rounds</source><translation>Schweizer Runden</translation></message>
+    <message><source>Gauntlet reference row</source><translation>Zeile der Referenz-Engine</translation></message>
+    <message><source>Optional PGN or FEN file</source><translation>Optionale PGN- oder FEN-Datei</translation></message>
+    <message><source>Browse…</source><translation>Durchsuchen…</translation></message>
+    <message><source>Open opening file</source><translation>Eröffnungsdatei öffnen</translation></message>
+    <message><source>Opening files (*.pgn *.fen *.txt)</source><translation>Eröffnungsdateien (*.pgn *.fen *.txt)</translation></message>
+    <message><source>Paired openings</source><translation>Gepaarte Eröffnungen</translation></message>
+    <message><source>Engines in seed order</source><translation>Engines in Setzreihenfolge</translation></message>
+    <message><source>Label</source><translation>Name</translation></message>
+    <message><source>Executable</source><translation>Programmdatei</translation></message>
+    <message><source>Arguments</source><translation>Argumente</translation></message>
+    <message><source>Protocol</source><translation>Protokoll</translation></message>
+    <message><source>Add profile</source><translation>Profil hinzufügen</translation></message>
+    <message><source>Add executable…</source><translation>Programmdatei hinzufügen…</translation></message>
     <message><source>Remove selected</source><translation>Auswahl entfernen</translation></message>
-    <message><source>Select Syzygy directory</source><translation>Syzygy-Verzeichnis auswählen</translation></message>
-    <message><source>Manage Syzygy tablebases…</source><translation>Syzygy-Tabellenbasen verwalten…</translation></message>
-    <message><source>Checking local Syzygy tablebases…</source><translation>Lokale Syzygy-Tabellenbasen werden geprüft…</translation></message>
-    <message><source>No Syzygy result for this position</source><translation>Für diese Stellung liegt kein Syzygy-Ergebnis vor</translation></message>
-    <message><source>Win</source><translation>Gewinn</translation></message>
-    <message><source>Cursed win</source><translation>Gewinn nach Theorie, Remis nach 50-Züge-Regel</translation></message>
-    <message><source>Draw</source><translation>Remis</translation></message>
-    <message><source>Blessed loss</source><translation>Verlust nach Theorie, Remis nach 50-Züge-Regel</translation></message>
-    <message><source>Loss</source><translation>Verlust</translation></message>
-    <message><source>Syzygy · White: %1</source><translation>Syzygy · Weiß: %1</translation></message>
-    <message><source> · DTZ %1</source><translation> · DTZ %1</translation></message>
-    <message><source> · Best move: %1</source><translation> · Bester Zug: %1</translation></message>
-    <message><source>No usable Syzygy tablebase files were found in the selected directories.</source><translation>In den ausgewählten Verzeichnissen wurden keine nutzbaren Syzygy-Dateien gefunden.</translation></message>
-    <message><source>This tablebase set does not cover the current position.</source><translation>Diese Tabellenbasis deckt die aktuelle Stellung nicht ab.</translation></message>
-    <message><source>Syzygy cannot be used while castling rights remain.</source><translation>Syzygy kann nicht verwendet werden, solange Rochaderechte bestehen.</translation></message>
-    <message><source>Syzygy probing is currently available for standard chess only.</source><translation>Syzygy-Abfragen sind derzeit nur für Standardschach verfügbar.</translation></message>
-    <message><source>The current position is not valid for Syzygy probing.</source><translation>Die aktuelle Stellung ist für eine Syzygy-Abfrage ungültig.</translation></message>
-    <message><source>Checkmate</source><translation>Schachmatt</translation></message>
-    <message><source>Stalemate</source><translation>Patt</translation></message>
-    <message><source>Draw by the automatic 75-move rule.</source><translation>Remis durch die automatische 75-Züge-Regel.</translation></message>
-    <message><source>The Syzygy position could not be probed.</source><translation>Die Stellung konnte mit Syzygy nicht abgefragt werden.</translation></message>
-    <message><source> · available through %1 pieces</source><translation> · verfügbar bis %1 Figuren</translation></message>
-    <message><source> · up to %1 pieces</source><translation> · bis zu %1 Figuren</translation></message>
-    <message><source>Move pace</source><translation>Zugtempo</translation></message>
-    <message><source>Pause before each engine turn so you can follow the moves.</source><translation>Pause vor jedem Enginezug, damit du der Partie folgen kannst.</translation></message>
-    <message><source>Pause between moves</source><translation>Pause zwischen den Zügen</translation></message>
-    <message><source>Share game…</source><translation>Partie teilen …</translation></message>
-    <message><source>Share game</source><translation>Partie teilen</translation></message>
-    <message><source>The complete current game, including its moves and variations, will be uploaded to the ZelyraChess PGN viewer.</source><translation>Die aktuelle Partie mit Zügen und Varianten wird an den ZelyraChess-PGN-Viewer hochgeladen.</translation></message>
-    <message><source>Anyone who has the generated link will be able to view the PGN. Only the PGN is sent; no account details or other game data are included. Continue?</source><translation>Alle Personen mit dem erzeugten Link können die PGN ansehen. Es wird nur die PGN übertragen; keine Kontodaten oder sonstigen Partiedaten. Fortfahren?</translation></message>
-    <message><source>Upload PGN</source><translation>PGN hochladen</translation></message>
-    <message><source>Could not share game</source><translation>Partie konnte nicht geteilt werden</translation></message>
-    <message><source>The current game could not be exported as PGN: %1</source><translation>Die aktuelle Partie konnte nicht als PGN exportiert werden: %1</translation></message>
-    <message><source>PGN is too large</source><translation>PGN ist zu groß</translation></message>
-    <message><source>The PGN sharing request exceeds the 32 KiB limit. No data was uploaded.</source><translation>Die Anfrage zum Teilen überschreitet die Grenze von 32 KiB. Es wurden keine Daten hochgeladen.</translation></message>
-    <message><source>Game shared</source><translation>Partie geteilt</translation></message>
-    <message><source>Your game is available at this public link:</source><translation>Die Partie ist unter diesem öffentlichen Link verfügbar:</translation></message>
-    <message><source>Copy link</source><translation>Link kopieren</translation></message>
-    <message><source>Open in browser</source><translation>Im Browser öffnen</translation></message>
-    <message><source>Share link copied to clipboard.</source><translation>Teilen-Link wurde in die Zwischenablage kopiert.</translation></message>
-    <message><source>Could not open link</source><translation>Link konnte nicht geöffnet werden</translation></message>
-    <message><source>The link was created, but no browser could be opened.</source><translation>Der Link wurde erstellt, aber es konnte kein Browser geöffnet werden.</translation></message>
-    <message><source>The PGN viewer could not be reached. Check your internet connection and try again.</source><translation>Der PGN-Viewer ist nicht erreichbar. Prüfe die Internetverbindung und versuche es erneut.</translation></message>
-    <message><source>The server response was unexpectedly large. No share link was accepted.</source><translation>Die Serverantwort war unerwartet groß. Es wurde kein Teilen-Link übernommen.</translation></message>
-    <message><source>The PGN viewer rejected this game (HTTP 422). Check that the game can be represented as valid PGN.</source><translation>Der PGN-Viewer hat die Partie abgelehnt (HTTP 422). Prüfe, ob sie als gültige PGN darstellbar ist.</translation></message>
-    <message><source>The PGN viewer is temporarily rate limiting requests (HTTP 429). Please wait and try again.</source><translation>Der PGN-Viewer begrenzt Anfragen vorübergehend (HTTP 429). Warte kurz und versuche es erneut.</translation></message>
-    <message><source>The PGN viewer returned an HTTP error (%1). Please try again later.</source><translation>Der PGN-Viewer meldet einen HTTP-Fehler (%1). Versuche es später erneut.</translation></message>
-    <message><source>The PGN viewer returned an invalid response or an unsafe link. No link was opened.</source><translation>Der PGN-Viewer hat eine ungültige Antwort oder einen unsicheren Link zurückgegeben. Es wurde kein Link geöffnet.</translation></message>
-    <message><source>Support development</source><translation>Entwicklung unterstützen</translation></message>
-    <message><source>Support ZelyraChess development</source><translation>ZelyraChess-Entwicklung unterstützen</translation></message>
-    <message><source>Version %1
-Free and open source under GPL-3.0-or-later.</source><translation>Version %1
-Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
-  </context>
-  <context>
-    <name>QWidget</name>
-    <message><source>Analysis engines</source><translation>Analyse-Engines</translation></message>
-    <message><source>Black</source><translation>Schwarz</translation></message>
-    <message><source>Choose and start a UCI engine first.</source><translation>Wähle zuerst eine UCI-Engine aus und starte sie.</translation></message>
-    <message><source>The engine rejected option %1.</source><translation>Die Engine hat die Option %1 abgelehnt.</translation></message>
-    <message><source>White</source><translation>Weiß</translation></message>
-    <message><source>Premove queued — press Escape to cancel.</source><translation>Vorgemerkter Zug — mit Escape abbrechen.</translation></message>
-    <message><source>Premove cancelled.</source><translation>Vorgemerkter Zug abgebrochen.</translation></message>
-    <message><source>Premove played.</source><translation>Vorgemerkter Zug ausgeführt.</translation></message>
-    <message><source>Premove was not legal and was discarded.</source><translation>Der vorgemerkte Zug war nicht legal und wurde verworfen.</translation></message>
-    <message><source>Choose one of your pieces for the premove.</source><translation>Wähle eine deiner Figuren für den vorgemerkten Zug.</translation></message>
-    <message><source>Premove promotion defaults to queen.</source><translation>Ein vorgemerkter Umwandlungszug wandelt standardmäßig in eine Dame um.</translation></message>
-    <message><source>Offer draw</source><translation>Remis anbieten</translation></message>
-    <message><source>Resign</source><translation>Aufgeben</translation></message>
-    <message><source>Both players agree to end this game as a draw?</source><translation>Stimmen beide Spieler einem Remis zu?</translation></message>
-    <message><source>%1 resigns. End the game?</source><translation>%1 gibt auf. Partie beenden?</translation></message>
-    <message><source>Playing strength</source><translation>Spielstärke</translation></message>
-    <message><source>This engine did not advertise a supported skill or Elo option. Its playing strength cannot be changed here.</source><translation>Diese Engine meldet keine unterstützte Spielstärke- oder Elo-Option. Ihre Spielstärke kann hier nicht angepasst werden.</translation></message>
-    <message><source>Choose an engine-specific playing profile:</source><translation>Wähle ein enginespezifisches Spielstärkeprofil:</translation></message>
-    <message><source>Beginner</source><translation>Anfänger</translation></message>
-    <message><source>Casual</source><translation>Freizeit</translation></message>
-    <message><source>Club</source><translation>Verein</translation></message>
-    <message><source>Strong</source><translation>Stark</translation></message>
-    <message><source>Full strength</source><translation>Volle Spielstärke</translation></message>
-    <message><source>The engine rejected one or more strength settings.</source><translation>Die Engine hat eine oder mehrere Spielstärkeeinstellungen abgelehnt.</translation></message>
-    <message><source>Could not construct a ponder position.</source><translation>Die Vorausberechnungsstellung konnte nicht erstellt werden.</translation></message>
-    <message><source>Choose a time control for the next game:</source><translation>Wähle die Bedenkzeit für die nächste Partie:</translation></message>
-    <message><source>Time control</source><translation>Bedenkzeit</translation></message>
-    <message><source>No clock</source><translation>Ohne Uhr</translation></message>
-    <message><source>Bullet — 3 min + 2 sec Fischer</source><translation>Bullet — 3 Minuten + 2 Sekunden Fischer</translation></message>
-    <message><source>Blitz — 5 min + 3 sec Fischer</source><translation>Blitz — 5 Minuten + 3 Sekunden Fischer</translation></message>
-    <message><source>Rapid — 10 min Fischer</source><translation>Schnellschach — 10 Minuten Fischer</translation></message>
-    <message><source>Classical — 90 min / 40 moves, then 30 min</source><translation>Klassisch — 90 Minuten / 40 Züge, danach 30 Minuten</translation></message>
-    <message><source>Bronstein — 5 min + 2 sec delay</source><translation>Bronstein — 5 Minuten + 2 Sekunden Verzögerung</translation></message>
-    <message><source>Time control selected for the next game.</source><translation>Bedenkzeit für die nächste Partie ausgewählt.</translation></message>
-    <message><source>Clock disabled for the next game.</source><translation>Für die nächste Partie ist die Uhr deaktiviert.</translation></message>
-    <message><source>Recovered game clock starts from the selected time control.</source><translation>Die Uhr der wiederhergestellten Partie startet mit der ausgewählten Bedenkzeit.</translation></message>
-    <message><source>White clock</source><translation>Uhr von Weiß</translation></message>
-    <message><source>Black clock</source><translation>Uhr von Schwarz</translation></message>
-    <message><source>White: %1</source><translation>Weiß: %1</translation></message>
-    <message><source>Black: %1</source><translation>Schwarz: %1</translation></message>
-    <message><source>Draw on time: the opponent cannot mate</source><translation>Remis auf Zeit: Der Gegner kann nicht mattsetzen</translation></message>
-    <message><source>Draw agreed</source><translation>Remis vereinbart</translation></message>
-    <message><source>White resigned</source><translation>Weiß hat aufgegeben</translation></message>
-    <message><source>Black resigned</source><translation>Schwarz hat aufgegeben</translation></message>
-    <message><source>%1 loses on time</source><translation>%1 verliert auf Zeit</translation></message>
-    <message><source>Choose your side:</source><translation>Wähle deine Farbe:</translation></message>
-    <message><source>Local game</source><translation>Lokale Partie</translation></message>
-    <message><source>Engine unavailable</source><translation>Engine nicht verfügbar</translation></message>
-    <message><source>You are White</source><translation>Du spielst Weiß</translation></message>
-    <message><source>You are Black</source><translation>Du spielst Schwarz</translation></message>
-    <message><source>vs. %1 — %2</source><translation>gegen %1 — %2</translation></message>
-    <message><source>Engine is thinking…</source><translation>Engine denkt…</translation></message>
-    <message><source>Could not start the engine move.</source><translation>Der Engine-Zug konnte nicht gestartet werden.</translation></message>
-    <message><source>The engine move could not be applied to the current game.</source><translation>Der Engine-Zug konnte nicht auf die aktuelle Partie angewendet werden.</translation></message>
-    <message><source>The engine stopped responding. The game has been switched to local play.</source><translation>Die Engine antwortet nicht mehr. Die Partie wurde auf lokales Spiel umgestellt.</translation></message>
-    <message>
-      <source> — check</source>
-      <translation> – Schach</translation>
-    </message>
-    <message>
-      <source> — draw may be claimed</source>
-      <translation> – Remis kann beansprucht werden</translation>
-    </message>
-    <message>
-      <source>%1 — intended move %2</source>
-      <translation>%1 – angekündigter Zug %2</translation>
-    </message>
-    <message>
-      <source>50-move rule</source>
-      <translation>50-Züge-Regel</translation>
-    </message>
-    <message>
-      <source>Bishop</source>
-      <translation>Läufer</translation>
-    </message>
-    <message>
-      <source>Black to move</source>
-      <translation>Schwarz am Zug</translation>
-    </message>
-    <message>
-      <source>Checkmate</source>
-      <translation>Schachmatt</translation>
-    </message>
-    <message>
-      <source>Choose the claim:</source>
-      <translation>Anspruch auswählen:</translation>
-    </message>
-    <message>
-      <source>Claim draw</source>
-      <translation>Remis beanspruchen</translation>
-    </message>
-    <message>
-      <source>Draw claimed: 50-move rule</source>
-      <translation>Remis beansprucht: 50-Züge-Regel</translation>
-    </message>
-    <message>
-      <source>Draw claimed: threefold repetition</source>
-      <translation>Remis beansprucht: dreifache Wiederholung</translation>
-    </message>
-    <message>
-      <source>Draw: 75-move rule</source>
-      <translation>Remis: 75-Züge-Regel</translation>
-    </message>
-    <message>
-      <source>Draw: fivefold repetition</source>
-      <translation>Remis: fünffache Wiederholung</translation>
-    </message>
-    <message>
-      <source>Draw: insufficient material</source>
-      <translation>Remis: unzureichendes Material</translation>
-    </message>
-    <message>
-      <source>Draw: dead position</source>
-      <translation>Remis: tote Stellung</translation>
-    </message>
-    <message>
-      <source>Chessboard</source>
-      <translation>Schachbrett</translation>
-    </message>
-    <message>
-      <source>Focus square %1</source>
-      <translation>Fokusfeld %1</translation>
-    </message>
-    <message>
-      <source>Selected square %1</source>
-      <translation>Ausgewähltes Feld %1</translation>
-    </message>
-    <message>
-      <source>Knight</source>
-      <translation>Springer</translation>
-    </message>
-    <message>
-      <source>No valid draw claim is available.</source>
-      <translation>Kein gültiger Remisanspruch verfügbar.</translation>
-    </message>
-    <message>
-      <source>Promote to:</source>
-      <translation>Umwandeln in:</translation>
-    </message>
-    <message>
-      <source>Promotion</source>
-      <translation>Bauernumwandlung</translation>
-    </message>
-    <message>
-      <source>Queen</source>
-      <translation>Dame</translation>
-    </message>
-    <message>
-      <source>Rook</source>
-      <translation>Turm</translation>
-    </message>
-    <message>
-      <source>Stalemate</source>
-      <translation>Patt</translation>
-    </message>
-    <message>
-      <source>Threefold repetition</source>
-      <translation>Dreifache Wiederholung</translation>
-    </message>
-    <message>
-      <source>White to move</source>
-      <translation>Weiß am Zug</translation>
-    </message>
-    <message>
-      <source>Discard game?</source>
-      <translation>Partie verwerfen?</translation>
-    </message>
-    <message>
-      <source>The current game is not saved. Discard it?</source>
-      <translation>Die aktuelle Partie ist nicht gespeichert. Soll sie verworfen werden?</translation>
-    </message>
-    <message><source>New game tab</source><translation>Neuer Partie-Tab</translation></message>
-    <message><source>Position analysis</source><translation>Stellungsanalyse</translation></message>
-    <message><source>Game analysis</source><translation>Partieanalyse</translation></message>
-    <message><source>Game %1</source><translation>Partie %1</translation></message>
-    <message><source>Edit position…</source><translation>Stellung bearbeiten…</translation></message>
-    <message><source>Copy FEN</source><translation>FEN kopieren</translation></message>
-    <message><source>Paste FEN</source><translation>FEN einfügen</translation></message>
-    <message><source>Engine log</source><translation>Engine-Protokoll</translation></message>
-    <message><source>Position FEN</source><translation>Stellungs-FEN</translation></message>
-    <message><source>FEN (piece placement, turn, castling, en passant, and move counters):</source><translation>FEN (Figuren, Zugrecht, Rochade, en passant und Zugzähler):</translation></message>
-    <message><source>Position FEN copied to clipboard.</source><translation>Stellungs-FEN in die Zwischenablage kopiert.</translation></message>
-    <message><source>Invalid FEN</source><translation>Ungültige FEN</translation></message>
-    <message><source>The FEN is malformed or does not describe a valid chess position. The current game was not changed.</source><translation>Die FEN ist fehlerhaft oder beschreibt keine gültige Schachstellung. Die aktuelle Partie wurde nicht verändert.</translation></message>
-    <message><source>Edit position</source><translation>Stellung bearbeiten</translation></message>
-    <message><source>Restore game tab?</source><translation>Partie-Tab wiederherstellen?</translation></message>
-    <message><source>An unsaved game from another tab was found. Restore it?</source><translation>Eine ungespeicherte Partie aus einem anderen Tab wurde gefunden. Wiederherstellen?</translation></message>
-    <message><source>Recovery for game tab %1 could not be read; its file was preserved.</source><translation>Die Wiederherstellung für Partie-Tab %1 konnte nicht gelesen werden; die Datei wurde beibehalten.</translation></message>
-    <message><source>Select a chess database</source><translation>Schachdatenbank auswählen</translation></message>
-    <message><source>Select the original database to resume</source><translation>Ursprüngliche Datenbank zum Fortsetzen auswählen</translation></message>
-    <message><source>ZelyraChess databases (*.sqlite *.db);;All files (*)</source><translation>ZelyraChess-Datenbanken (*.sqlite *.db);;Alle Dateien (*)</translation></message>
-    <message><source>Analyze database</source><translation>Datenbank analysieren</translation></message>
-    <message><source>Leave empty to analyze all games</source><translation>Leer lassen, um alle Partien zu analysieren</translation></message>
-    <message><source>Player (either color)</source><translation>Spieler (beide Farben)</translation></message>
+    <message><source>Select a trusted chess engine</source><translation>Vertrauenswürdige Schach-Engine auswählen</translation></message>
+    <message><source>Resources and adjudication</source><translation>Ressourcen und Ergebnisregeln</translation></message>
+    <message><source>Pause tournament</source><translation>Turnier pausieren</translation></message>
+    <message><source>Retry once, then pause</source><translation>Einmal wiederholen, dann pausieren</translation></message>
+    <message><source>Forfeit failing engine</source><translation>Niederlage für die ausgefallene Engine</translation></message>
+    <message><source>Parallel games</source><translation>Parallele Partien</translation></message>
+    <message><source>CPU budget (one core per engine)</source><translation>CPU-Budget (ein Kern pro Engine)</translation></message>
+    <message><source>Total address space budget (MiB)</source><translation>Gesamter Adressraum (MiB)</translation></message>
+    <message><source>Address space per engine (MiB)</source><translation>Adressraum pro Engine (MiB)</translation></message>
     <message><source>Search depth</source><translation>Suchtiefe</translation></message>
-    <message><source>Principal variations</source><translation>Hauptvarianten</translation></message>
-    <message><source>Database analysis</source><translation>Datenbankanalyse</translation></message>
-    <message><source>Add a ready analysis engine and choose valid analysis settings before starting.</source><translation>Füge eine bereite Analyse-Engine hinzu und wähle gültige Einstellungen.</translation></message>
-    <message><source>Database analysis: %1 of %2 positions</source><translation>Datenbankanalyse: %1 von %2 Stellungen</translation></message>
-    <message><source>The saved queue could not be resumed. Add a ready analysis engine and verify the database.</source><translation>Die gespeicherte Warteschlange konnte nicht fortgesetzt werden. Füge eine bereite Analyse-Engine hinzu und prüfe die Datenbank.</translation></message>
-    <message><source>Pause database analysis</source><translation>Datenbankanalyse pausieren</translation></message>
-    <message><source>Resume database analysis</source><translation>Datenbankanalyse fortsetzen</translation></message>
-    <message><source>Cancel database analysis</source><translation>Datenbankanalyse abbrechen</translation></message>
-    <message><source>Prepare against an opponent…</source><translation>Gegner vorbereiten…</translation></message>
-    <message><source>Opponent preparation</source><translation>Gegnervorbereitung</translation></message>
-    <message><source>Enter the exact player name as it appears in the database:</source><translation>Gib den Spielernamen exakt so ein, wie er in der Datenbank steht:</translation></message>
-    <message><source>Your repertoire color</source><translation>Farbe deines Repertoires</translation></message>
-    <message><source>Which color should your repertoire cover?</source><translation>Für welche Farbe soll dein Repertoire gelten?</translation></message>
-    <message><source>Open a repertoire PGN</source><translation>Repertoire-PGN öffnen</translation></message>
-    <message><source>PGN files (*.pgn *.txt);;All files (*)</source><translation>PGN-Dateien (*.pgn *.txt);;Alle Dateien (*)</translation></message>
-    <message><source>The repertoire file could not be read or exceeds 8 MiB.</source><translation>Die Repertoiredatei konnte nicht gelesen werden oder ist größer als 8 MiB.</translation></message>
-    <message><source>Invalid repertoire PGN</source><translation>Ungültige Repertoire-PGN</translation></message>
-    <message><source>Reading opponent games and comparing repertoire lines…</source><translation>Gegnerpartien werden gelesen und mit den Repertoirevarianten verglichen…</translation></message>
-    <message><source>Opponent preparation cancelled.</source><translation>Gegnervorbereitung abgebrochen.</translation></message>
-    <message><source>Opponent preparation failed</source><translation>Gegnervorbereitung fehlgeschlagen</translation></message>
-    <message><source>Observed replies missing from your repertoire (not engine evaluations):</source><translation>Beobachtete Antworten, die in deinem Repertoire fehlen (keine Enginebewertungen):</translation></message>
-    <message><source>No uncovered replies were found in the matching games.</source><translation>In den passenden Partien wurden keine ungedeckten Antworten gefunden.</translation></message>
-    <message><source>Showing the first %1 gaps.</source><translation>Die ersten %1 Lücken werden angezeigt.</translation></message>
-    <message><source>Analyzed %1 matching games for %2; found %3 repertoire gaps.</source><translation>%1 passende Partien für %2 analysiert; %3 Repertoirelücken gefunden.</translation></message>
-    <message><source>Close</source><translation>Schließen</translation></message>
-    <message><source>Game shared, local save failed</source><translation>Partie geteilt, lokal nicht gespeichert</translation></message>
-    <message><source>Game shared and saved</source><translation>Partie geteilt und gespeichert</translation></message>
-    <message><source>The game was shared, but could not be saved to the local shared-games database.</source><translation>Die Partie wurde geteilt, konnte aber nicht in der lokalen Datenbank geteilter Partien gespeichert werden.</translation></message>
-    <message><source>The game and its public link were saved in your local shared-games database.</source><translation>Die Partie und ihr öffentlicher Link wurden in deiner lokalen Datenbank geteilter Partien gespeichert.</translation></message>
-    <message><source>You can find it later under Game → Shared games…</source><translation>Du findest sie später unter Partie → Geteilte Partien …</translation></message>
-    <message><source>Shared games</source><translation>Geteilte Partien</translation></message>
-    <message><source>Previously shared games are kept in a private local database on this device.</source><translation>Zuvor geteilte Partien werden in einer privaten lokalen Datenbank auf diesem Gerät gespeichert.</translation></message>
-    <message><source>Shared</source><translation>Geteilt</translation></message>
+    <message><source>Move timeout (ms)</source><translation>Suchzeitlimit pro Zug (ms)</translation></message>
+    <message><source>Draw after maximum plies</source><translation>Remis nach Höchstzahl an Halbzügen</translation></message>
+    <message><source>Draw confirmation plies (0 disables)</source><translation>Halbzüge zur Remisbestätigung (0 = aus)</translation></message>
+    <message><source>Draw threshold (centipawns)</source><translation>Remisschwelle (Zentibauer)</translation></message>
+    <message><source>Win confirmation plies (0 disables)</source><translation>Halbzüge zur Sieg­bestätigung (0 = aus)</translation></message>
+    <message><source>Win threshold (centipawns)</source><translation>Siegesschwelle (Zentibauer)</translation></message>
+    <message><source>Engine failure</source><translation>Engine-Ausfall</translation></message>
+    <message><source>Preview pairings</source><translation>Paarungen anzeigen</translation></message>
+    <message><source>Engine</source><translation>Engine</translation></message>
+    <message><source>Points</source><translation>Punkte</translation></message>
+    <message><source>Played</source><translation>Gespielt</translation></message>
+    <message><source>Byes</source><translation>Freilose</translation></message>
+    <message><source>Game</source><translation>Partie</translation></message>
+    <message><source>Round</source><translation>Runde</translation></message>
+    <message><source>White</source><translation>Weiß</translation></message>
+    <message><source>Black</source><translation>Schwarz</translation></message>
     <message><source>Opening</source><translation>Eröffnung</translation></message>
-    <message><source>Public link</source><translation>Öffentlicher Link</translation></message>
-    <message><source>Select a saved share to preview its PGN.</source><translation>Wähle einen gespeicherten Eintrag, um die PGN anzusehen.</translation></message>
-    <message><source>Copy link</source><translation>Link kopieren</translation></message>
-    <message><source>Open in browser</source><translation>Im Browser öffnen</translation></message>
-    <message><source>Export PGN…</source><translation>PGN exportieren …</translation></message>
-    <message><source>Delete</source><translation>Löschen</translation></message>
-    <message><source>Could not load shared games</source><translation>Geteilte Partien konnten nicht geladen werden</translation></message>
-    <message><source>Could not delete shared game</source><translation>Geteilte Partie konnte nicht gelöscht werden</translation></message>
-    <message><source>Export shared game as PGN</source><translation>Geteilte Partie als PGN exportieren</translation></message>
-    <message><source>PGN files (*.pgn);;All files (*)</source><translation>PGN-Dateien (*.pgn);;Alle Dateien (*)</translation></message>
-    <message><source>Could not export PGN</source><translation>PGN konnte nicht exportiert werden</translation></message>
-    <message><source>The PGN could not be written to the selected file.</source><translation>Die PGN konnte nicht in die ausgewählte Datei geschrieben werden.</translation></message>
+    <message><source>Result</source><translation>Ergebnis</translation></message>
+    <message><source>Page</source><translation>Seite</translation></message>
+    <message><source>Export PGN…</source><translation>PGN exportieren…</translation></message>
+    <message><source>Export CSV…</source><translation>CSV exportieren…</translation></message>
+    <message><source>First engine</source><translation>Erste Engine</translation></message>
+    <message><source>Second engine</source><translation>Zweite Engine</translation></message>
+    <message><source>SPRT null hypothesis (Elo)</source><translation>SPRT-Nullhypothese (Elo)</translation></message>
+    <message><source>SPRT alternative (Elo)</source><translation>SPRT-Alternativhypothese (Elo)</translation></message>
+    <message><source>Assumed draw probability</source><translation>Angenommene Remiswahrscheinlichkeit</translation></message>
+    <message><source>False-positive risk α</source><translation>Risiko für falsch positive Entscheidung α</translation></message>
+    <message><source>False-negative risk β</source><translation>Risiko für falsch negative Entscheidung β</translation></message>
+    <message><source>The interval and likelihood are approximations. Paired openings can correlate results. The SPRT uses fixed hypotheses and a fixed draw probability and only advises; it does not stop the tournament.</source><translation>Intervall und Wahrscheinlichkeit sind Näherungen. Gepaarte Eröffnungen können die Ergebnisse voneinander abhängig machen. Der SPRT verwendet feste Hypothesen und eine feste Remiswahrscheinlichkeit. Er stoppt das Turnier nicht.</translation></message>
+    <message><source>Plan ready. Start the tournament to create its autosave file.</source><translation>Der Spielplan steht. Beim Start wird die Turnierdatei automatisch angelegt.</translation></message>
+    <message><source>Planning…</source><translation>Spielplan wird erstellt…</translation></message>
+    <message><source>Open tournament</source><translation>Turnier öffnen</translation></message>
+    <message><source>ZelyraChess tournament (*.zct.json);;JSON (*.json)</source><translation>ZelyraChess-Turnier (*.zct.json);;JSON (*.json)</translation></message>
+    <message><source>Tournament opened.</source><translation>Turnier geöffnet.</translation></message>
+    <message><source>Loading…</source><translation>Wird geladen…</translation></message>
+    <message><source>Save tournament</source><translation>Turnier speichern</translation></message>
+    <message><source>ZelyraChess tournament (*.zct.json)</source><translation>ZelyraChess-Turnier (*.zct.json)</translation></message>
+    <message><source>Choose a new file to avoid replacing an existing tournament.</source><translation>Wähle für ein neues Turnier einen freien Dateinamen.</translation></message>
+    <message><source>Start local engines</source><translation>Lokale Engines starten</translation></message>
+    <message><source>Start the following local executables? Only run engines you trust.</source><translation>Sollen die folgenden lokalen Programme gestartet werden? Starte nur Engines, denen du vertraust.</translation></message>
+    <message><source>Tournament saved.</source><translation>Turnier gespeichert.</translation></message>
+    <message><source>Preparing engines…</source><translation>Engines werden vorbereitet…</translation></message>
+    <message><source>Export CSV</source><translation>CSV exportieren</translation></message>
+    <message><source>Export PGN</source><translation>PGN exportieren</translation></message>
+    <message><source>CSV (*.csv)</source><translation>CSV (*.csv)</translation></message>
+    <message><source>PGN (*.pgn)</source><translation>PGN (*.pgn)</translation></message>
+    <message><source>Choose a different file for the report.</source><translation>Wähle für den Bericht eine andere Datei.</translation></message>
+    <message><source>Report saved.</source><translation>Bericht gespeichert.</translation></message>
+    <message><source>Writing report…</source><translation>Bericht wird geschrieben…</translation></message>
+    <message><source>Tournament message: %1</source><translation>Turniermeldung: %1</translation></message>
+    <message><source>Tournament job failed: %1</source><translation>Turnierauftrag fehlgeschlagen: %1</translation></message>
+    <message><source>%1 of %2 scheduled games saved · %3 running</source><translation>%1 von %2 geplanten Partien gespeichert · %3 laufen</translation></message>
+    <message><source>%1 opening plies</source><translation>%1 Eröffnungshalbzüge</translation></message>
+    <message><source>Pending</source><translation>Ausstehend</translation></message>
+    <message><source>%1 saved · %2 scheduled games</source><translation>%1 gespeichert · %2 Partien geplant</translation></message>
+    <message><source> · Winner: %1</source><translation> · Sieger: %1</translation></message>
+    <message><source>Select two different engines.</source><translation>Wähle zwei verschiedene Engines.</translation></message>
+    <message><source>Wins: %1 · Draws: %2 · Losses: %3</source><translation>Siege: %1 · Remis: %2 · Niederlagen: %3</translation></message>
+    <message><source>Score: %1 · Elo difference: %2 · 95% interval: %3 to %4</source><translation>Punktequote: %1 · Elo-Differenz: %2 · 95%-Intervall: %3 bis %4</translation></message>
+    <message><source>Likelihood of superiority: %1</source><translation>Wahrscheinlichkeit der Überlegenheit: %1</translation></message>
+    <message><source>Null hypothesis accepted</source><translation>Nullhypothese angenommen</translation></message>
+    <message><source>Alternative hypothesis accepted</source><translation>Alternativhypothese angenommen</translation></message>
+    <message><source>Collect more games</source><translation>Weitere Partien nötig</translation></message>
+    <message><source>SPRT: %1 after %2 games · LLR %3 [%4, %5]</source><translation>SPRT: %1 nach %2 Partien · LLR %3 [%4, %5]</translation></message>
+    <message><source>SPRT unavailable for the selected assumptions.</source><translation>Für diese Annahmen ist kein SPRT-Ergebnis verfügbar.</translation></message>
+    <message><source>Plies to use from each PGN</source><translation>Halbzüge pro PGN-Eröffnung</translation></message>
+    <message><source>Search depth without clock</source><translation>Suchtiefe ohne Schachuhr</translation></message>
+    <message><source>Initial time per side (s, 0 for fixed depth)</source><translation>Grundzeit pro Seite (s, 0 für feste Suchtiefe)</translation></message>
+    <message><source>Fischer increment (s)</source><translation>Fischer-Zuschlag (s)</translation></message>
+    <message><source>Settings changed. Preview the pairings again before starting.</source><translation>Die Einstellungen wurden geändert. Zeige vor dem Start die Paarungen erneut an.</translation></message>
   </context>
   <context>
-    <name>DatabaseBatchAnalyzer</name>
-    <message><source>Every analysis engine failed.</source><translation>Alle Analyse-Engines sind ausgefallen.</translation></message>
-    <message><source>Every analysis engine was removed.</source><translation>Alle Analyse-Engines wurden entfernt.</translation></message>
-    <message><source>Batch analysis paused.</source><translation>Stapelanalyse pausiert.</translation></message>
-    <message><source>Batch analysis cancelled.</source><translation>Stapelanalyse abgebrochen.</translation></message>
-    <message><source>Could not save cancellation state.</source><translation>Der Abbruchstatus konnte nicht gespeichert werden.</translation></message>
-    <message><source>Batch analysis cancelled before engine work began.</source><translation>Die Stapelanalyse wurde vor Beginn der Engine-Arbeit abgebrochen.</translation></message>
-    <message><source>Could not persist the database analysis queue.</source><translation>Die Datenbank-Analysewarteschlange konnte nicht gespeichert werden.</translation></message>
-    <message><source>Could not pause the persisted analysis queue.</source><translation>Die gespeicherte Analysewarteschlange konnte nicht pausiert werden.</translation></message>
-    <message><source>No analysis engines are available.</source><translation>Keine Analyse-Engines verfügbar.</translation></message>
-    <message><source>The analysis manager rejected a database position.</source><translation>Der Analysemanager hat eine Datenbankstellung abgelehnt.</translation></message>
-    <message><source>A queued database position is invalid.</source><translation>Eine Stellung in der Warteschlange ist ungültig.</translation></message>
-    <message><source>The engines returned no persistable analysis for this position.</source><translation>Die Engines lieferten für diese Stellung keine speicherbare Analyse.</translation></message>
-    <message><source>Could not persist analysis queue progress.</source><translation>Der Fortschritt der Analysewarteschlange konnte nicht gespeichert werden.</translation></message>
-    <message><source>Batch analysis cancelled after saving the current position.</source><translation>Die Stapelanalyse wurde nach dem Speichern der aktuellen Stellung abgebrochen.</translation></message>
-    <message><source>The saved analysis queue could not be resumed.</source><translation>Die gespeicherte Analysewarteschlange konnte nicht fortgesetzt werden.</translation></message>
-    <message><source>The saved analysis queue could not be resumed for this database.</source><translation>Die gespeicherte Analysewarteschlange kann nicht mit dieser Datenbank fortgesetzt werden.</translation></message>
-    <message><source>Database batch analysis completed.</source><translation>Die Datenbank-Stapelanalyse wurde abgeschlossen.</translation></message>
-    <message><source>Database batch analysis completed; %1 invalid games were skipped.</source><translation>Die Datenbank-Stapelanalyse ist abgeschlossen; %1 ungültige Partien wurden übersprungen.</translation></message>
-    <message><source>Prepare against an opponent…</source><translation>Gegner vorbereiten…</translation></message>
-    <message><source>Opponent preparation</source><translation>Gegnervorbereitung</translation></message>
-    <message><source>Enter the exact player name as it appears in the database:</source><translation>Gib den Spielernamen exakt so ein, wie er in der Datenbank steht:</translation></message>
-    <message><source>Your repertoire color</source><translation>Farbe deines Repertoires</translation></message>
-    <message><source>Which color should your repertoire cover?</source><translation>Für welche Farbe soll dein Repertoire gelten?</translation></message>
-    <message><source>Open a repertoire PGN</source><translation>Repertoire-PGN öffnen</translation></message>
-    <message><source>PGN files (*.pgn *.txt);;All files (*)</source><translation>PGN-Dateien (*.pgn *.txt);;Alle Dateien (*)</translation></message>
-    <message><source>The repertoire file could not be read or exceeds 8 MiB.</source><translation>Die Repertoiredatei konnte nicht gelesen werden oder ist größer als 8 MiB.</translation></message>
-    <message><source>Invalid repertoire PGN</source><translation>Ungültige Repertoire-PGN</translation></message>
-    <message><source>Reading opponent games and comparing repertoire lines…</source><translation>Gegnerpartien werden gelesen und mit den Repertoirevarianten verglichen…</translation></message>
-    <message><source>Opponent preparation cancelled.</source><translation>Gegnervorbereitung abgebrochen.</translation></message>
-    <message><source>Opponent preparation failed</source><translation>Gegnervorbereitung fehlgeschlagen</translation></message>
-    <message><source>Opponent: %1&#10;Games read: %2&#10;Matching color: %3&#10;Skipped games: %4&#10;Invalid PGNs: %5&#10;Repertoire gaps: %6</source><translation>Gegner: %1&#10;Gelesene Partien: %2&#10;Passende Farbe: %3&#10;Übersprungene Partien: %4&#10;Ungültige PGNs: %5&#10;Repertoirelücken: %6</translation></message>
-    <message><source>Observed replies missing from your repertoire (not engine evaluations):</source><translation>Beobachtete Antworten, die in deinem Repertoire fehlen (keine Enginebewertungen):</translation></message>
-    <message><source>No uncovered replies were found in the matching games.</source><translation>In den passenden Partien wurden keine ungedeckten Antworten gefunden.</translation></message>
-    <message><source>Showing the first %1 gaps.</source><translation>Die ersten %1 Lücken werden angezeigt.</translation></message>
-    <message><source>Analyzed %1 matching games for %2; found %3 repertoire gaps.</source><translation>%1 passende Partien für %2 analysiert; %3 Repertoirelücken gefunden.</translation></message>
+    <name>zelyrachess::ui::TrainingDialog</name>
+    <message><source>Half-move number, counting from 1</source><translation>Halbzugnummer, beginnend bei 1</translation></message>
+    <message><source>Opening repertoire side</source><translation>Farbe des Eröffnungsrepertoires</translation></message>
+    <message><source>%1 played %2.</source><translation>%1 spielte %2.</translation></message>
+    <message><source>%1 · %2</source><translation>%1 · %2</translation></message>
+    <message><source>%1 · %2 (plan)</source><translation>%1 · %2 (Tagesplan)</translation></message>
+    <message><source>%1 · %2 · %3 · %4 s</source><translation>%1 · %2 · %3 · %4 s</translation></message>
+    <message><source>%1: %2 correct / %3 attempts · %4 over time · %5 s avg.</source><translation>%1: %2 von %3 richtig · %4 über Zielzeit · Ø %5 s</translation></message>
+    <message><source>Accepted continuations: %1</source><translation>Akzeptierte Fortsetzungen: %1</translation></message>
+    <message><source>Added %1 exercises to the local study plan.</source><translation>%1 Aufgaben zum lokalen Trainingsplan hinzugefügt.</translation></message>
+    <message><source>Adjust target using recent practice</source><translation>Zielstärke an letzte Trainingszüge anpassen</translation></message>
+    <message><source>All topics</source><translation>Alle Themen</translation></message>
+    <message><source>Applied UCI Elo: %1.</source><translation>Gesetzter UCI-Elo-Wert: %1.</translation></message>
+    <message><source>Black</source><translation>Schwarz</translation></message>
+    <message><source>Browse…</source><translation>Durchsuchen…</translation></message>
+    <message><source>Cancel operation</source><translation>Vorgang abbrechen</translation></message>
+    <message><source>Cancelling…</source><translation>Vorgang wird abgebrochen…</translation></message>
+    <message><source>Checking alternatives with the engine…</source><translation>Die Engine prüft Alternativen…</translation></message>
+    <message><source>Checkmate. The engine wins.</source><translation>Schachmatt. Die Engine gewinnt.</translation></message>
+    <message><source>Checkmate. You win.</source><translation>Schachmatt. Du gewinnst.</translation></message>
+    <message><source>Chess games (*.pgn);;All files (*)</source><translation>Schachpartien (*.pgn);;Alle Dateien (*)</translation></message>
+    <message><source>Choose a local PGN file</source><translation>Lokale PGN-Datei auswählen</translation></message>
+    <message><source>Choose a local UCI engine</source><translation>Lokale UCI-Engine auswählen</translation></message>
+    <message><source>Choose an exercise or start an engine practice game.</source><translation>Wähle eine Aufgabe oder beginne eine Übungspartie gegen die Engine.</translation></message>
+    <message><source>Close</source><translation>Schließen</translation></message>
+    <message><source>Close without saving the latest changes?</source><translation>Schließen, ohne die letzten Änderungen zu speichern?</translation></message>
+    <message><source>Consider %1.</source><translation>Prüfe auch %1.</translation></message>
+    <message><source>Correct</source><translation>Richtig</translation></message>
+    <message><source>Could not create an exercise. %1</source><translation>Aufgabe konnte nicht erstellt werden. %1</translation></message>
+    <message><source>Could not import an exercise. %1</source><translation>Aufgabe konnte nicht importiert werden. %1</translation></message>
+    <message><source>Could not load training profile. %1</source><translation>Trainingsprofil konnte nicht geladen werden. %1</translation></message>
+    <message><source>Custom Elo target</source><translation>Eigene Elo-Zielstärke</translation></message>
+    <message><source>Custom FEN</source><translation>Eigene FEN-Stellung</translation></message>
+    <message><source>Daily exercise goal</source><translation>Tägliches Aufgabenziel</translation></message>
+    <message><source>Daily study plan</source><translation>Tagesplan</translation></message>
+    <message><source>Defence played: %1. Finish the mate.</source><translation>Verteidigung: %1. Setze jetzt matt.</translation></message>
+    <message><source>Difficulty %1 / 5</source><translation>Schwierigkeit %1 von 5</translation></message>
+    <message><source>Difficulty %1 / 5 · %2</source><translation>Schwierigkeit %1 von 5 · %2</translation></message>
+    <message><source>Engine hint</source><translation>Engine-Hinweis</translation></message>
+    <message><source>Engine is thinking…</source><translation>Die Engine rechnet…</translation></message>
+    <message><source>Engine strength</source><translation>Spielstärke der Engine</translation></message>
+    <message><source>Engine suggests %1.</source><translation>Die Engine schlägt %1 vor.</translation></message>
+    <message><source>Engine: %1</source><translation>Engine: %1</translation></message>
+    <message><source>Enter a profile name.</source><translation>Gib einen Profilnamen ein.</translation></message>
+    <message><source>Enter a valid, playable standard-chess FEN.</source><translation>Gib eine gültige, spielbare Standardschachstellung als FEN ein.</translation></message>
+    <message><source>Exercise skipped. Scheduled for review.</source><translation>Aufgabe übersprungen und zur Wiederholung vorgemerkt.</translation></message>
+    <message><source>Exercise solved.</source><translation>Aufgabe gelöst.</translation></message>
+    <message><source>Exercises</source><translation>Aufgaben</translation></message>
+    <message><source>Finding a hint…</source><translation>Hinweis wird berechnet…</translation></message>
+    <message><source>Half-move number</source><translation>Halbzugnummer</translation></message>
+    <message><source>Hint</source><translation>Hinweis</translation></message>
+    <message><source>Import opening PGN…</source><translation>Eröffnungs-PGN importieren…</translation></message>
+    <message><source>Loading local training profile…</source><translation>Lokales Trainingsprofil wird geladen…</translation></message>
+    <message><source>Local player</source><translation>Lokaler Spieler</translation></message>
+    <message><source>Local profile name</source><translation>Lokaler Profilname</translation></message>
+    <message><source>Needs review</source><translation>Zur Wiederholung</translation></message>
+    <message><source>No hint is available.</source><translation>Kein Hinweis verfügbar.</translation></message>
+    <message><source>No new exercises to add.</source><translation>Keine neuen Aufgaben verfügbar.</translation></message>
+    <message><source>Operation cancelled.</source><translation>Vorgang abgebrochen.</translation></message>
+    <message><source>Play as</source><translation>Spielen als</translation></message>
+    <message><source>Practice</source><translation>Übungspartie</translation></message>
+    <message><source>Practice game drawn.</source><translation>Die Übungspartie endet remis.</translation></message>
+    <message><source>Profile</source><translation>Profil</translation></message>
+    <message><source>Profile settings saved.</source><translation>Profileinstellungen gespeichert.</translation></message>
+    <message><source>Reading PGN…</source><translation>PGN wird gelesen…</translation></message>
+    <message><source>Recent attempts</source><translation>Letzte Versuche</translation></message>
+    <message><source>Retry engine turn</source><translation>Engine-Zug erneut berechnen</translation></message>
+    <message><source>Retry save</source><translation>Speichern erneut versuchen</translation></message>
+    <message><source>Review PGN move…</source><translation>Zug aus PGN prüfen…</translation></message>
+    <message><source>Review move selected in main game</source><translation>Ausgewählten Zug der Hauptpartie prüfen</translation></message>
+    <message><source>Rook and pawns vs. pawn</source><translation>Turm und Bauern gegen Bauer</translation></message>
+    <message><source>Save profile settings</source><translation>Profileinstellungen speichern</translation></message>
+    <message><source>Saving local training progress…</source><translation>Lokaler Trainingsfortschritt wird gespeichert…</translation></message>
+    <message><source>Select an executable engine file.</source><translation>Wähle eine ausführbare Engine-Datei.</translation></message>
+    <message><source>Show a stronger alternative after my move</source><translation>Nach meinem Zug eine stärkere Alternative zeigen</translation></message>
+    <message><source>Show mistakes after my move</source><translation>Fehler nach meinem Zug anzeigen</translation></message>
+    <message><source>Simulated Elo uses the engine's supported range. It is not a FIDE rating.</source><translation>Simulierte Elo-Stufen nutzen den von der Engine unterstützten Bereich. FIDE-Wertungen werden separat ermittelt.</translation></message>
+    <message><source>Simulated advanced player · 2000</source><translation>Simuliert: fortgeschritten · 2000</translation></message>
+    <message><source>Simulated beginner · 1200</source><translation>Simuliert: Einstieg · 1200</translation></message>
+    <message><source>Simulated club player · 1600</source><translation>Simuliert: Vereinsniveau · 1600</translation></message>
+    <message><source>Skip</source><translation>Überspringen</translation></message>
+    <message><source>Solved after a retry. Scheduled for review.</source><translation>Beim erneuten Versuch gelöst und zur Wiederholung vorgemerkt.</translation></message>
+    <message><source>Standard starting position</source><translation>Standardgrundstellung</translation></message>
+    <message><source>Start exercise</source><translation>Aufgabe starten</translation></message>
+    <message><source>Start practice game</source><translation>Übungspartie starten</translation></message>
+    <message><source>Starting position</source><translation>Startstellung</translation></message>
+    <message><source>Target time per answer (seconds)</source><translation>Zielzeit pro Antwort (Sekunden)</translation></message>
+    <message><source>The engine returned no comparable exact evaluation.</source><translation>Die Engine lieferte keine vergleichbare exakte Bewertung.</translation></message>
+    <message><source>The last move was a blunder.</source><translation>Der letzte Zug war ein grober Fehler.</translation></message>
+    <message><source>The last move was a mistake.</source><translation>Der letzte Zug war ein Fehler.</translation></message>
+    <message><source>The training library is full.</source><translation>Die Trainingsbibliothek ist voll.</translation></message>
+    <message><source>This move does not complete the task. Try again.</source><translation>Dieser Zug löst die Aufgabe nicht. Versuche es erneut.</translation></message>
+    <message><source>Today: %1 / %2 exercises · %3 available</source><translation>Heute %1 von %2 Aufgaben bearbeitet · %3 verfügbar</translation></message>
+    <message><source>Training progress could not be saved. %1</source><translation>Trainingsfortschritt konnte nicht gespeichert werden. %1</translation></message>
+    <message><source>Training saved.</source><translation>Training gespeichert.</translation></message>
+    <message><source>Training status</source><translation>Trainingsstatus</translation></message>
+    <message><source>Training studio</source><translation>Trainingsstudio</translation></message>
+    <message><source>UCI engine</source><translation>UCI-Engine</translation></message>
+    <message><source>Unrestricted engine</source><translation>Engine ohne Stärkebegrenzung</translation></message>
+    <message><source>Unsaved training progress</source><translation>Ungespeicherter Trainingsfortschritt</translation></message>
+    <message><source>White</source><translation>Weiß</translation></message>
+    <message><source>White without queen</source><translation>Weiß ohne Dame</translation></message>
+    <message><source>White without queenside rook</source><translation>Weiß ohne Damenturm</translation></message>
+    <message><source>With hint</source><translation>Mit Hinweis</translation></message>
+    <message><source>Your turn.</source><translation>Du bist am Zug.</translation></message>
+    <message><source>Your turn. The engine strength is checked on its first turn.</source><translation>Du bist am Zug. Die Zielstärke wird beim ersten Engine-Zug geprüft.</translation></message>
   </context>
   <context>
-    <name>QDialog</name>
-    <message><source>Build a position</source><translation>Stellung aufbauen</translation></message>
-    <message><source>Edit position</source><translation>Stellung bearbeiten</translation></message>
-    <message><source>Choose a piece, then place it on the board. Select Erase to remove a piece.</source><translation>Wähle eine Figur und setze sie auf das Brett. Mit Löschen entfernst du eine Figur.</translation></message>
-    <message><source>Position</source><translation>Stellung</translation></message>
-    <message><source>Pieces and position</source><translation>Figuren und Stellung</translation></message>
-    <message><source>Erase</source><translation>Löschen</translation></message>
-    <message><source>Clear board</source><translation>Brett leeren</translation></message>
-    <message><source>Starting position</source><translation>Grundstellung</translation></message>
-    <message><source>White to move</source><translation>Weiß am Zug</translation></message>
-    <message><source>Black to move</source><translation>Schwarz am Zug</translation></message>
-    <message><source>Side to move</source><translation>Zugrecht</translation></message>
-    <message><source>Castling rights</source><translation>Rochaderechte</translation></message>
-    <message><source>En-passant square</source><translation>En-passant-Feld</translation></message>
-    <message><source>Halfmove clock</source><translation>Halbzugzähler</translation></message>
-    <message><source>Fullmove number</source><translation>Zugnummer</translation></message>
-    <message><source>FEN preview (editable):</source><translation>FEN-Vorschau (bearbeitbar):</translation></message>
-    <message><source>Valid position. Apply to use it in the current game.</source><translation>Gültige Stellung. Mit Übernehmen in die Partie einsetzen.</translation></message>
-    <message><source>This position is incomplete or structurally invalid. Check both kings, pawns, castling rights, and FEN fields.</source><translation>Die Stellung ist unvollständig oder strukturell ungültig. Prüfe beide Könige, Bauern, Rochaderechte und FEN-Felder.</translation></message>
-    <message><source>Empty</source><translation>Leer</translation></message>
-    <message><source>Apply</source><translation>Übernehmen</translation></message>
-    <message><source>Cancel</source><translation>Abbrechen</translation></message>
-    <message><source>White king</source><translation>Weißer König</translation></message>
-    <message><source>Black king</source><translation>Schwarzer König</translation></message>
-    <message><source>White queen</source><translation>Weiße Dame</translation></message>
-    <message><source>Black queen</source><translation>Schwarze Dame</translation></message>
-    <message><source>White rook</source><translation>Weißer Turm</translation></message>
-    <message><source>Black rook</source><translation>Schwarzer Turm</translation></message>
-    <message><source>White bishop</source><translation>Weißer Läufer</translation></message>
-    <message><source>Black bishop</source><translation>Schwarzer Läufer</translation></message>
-    <message><source>White knight</source><translation>Weißer Springer</translation></message>
-    <message><source>Black knight</source><translation>Schwarzer Springer</translation></message>
-    <message><source>White pawn</source><translation>Weißer Bauer</translation></message>
-    <message><source>Black pawn</source><translation>Schwarzer Bauer</translation></message>
-    <message><source>Support ZelyraChess development</source><translation>ZelyraChess-Entwicklung unterstützen</translation></message>
-    <message><source>OPTIONAL · NO PAYMENT DATA IN ZELYRACHESS</source><translation>FREIWILLIG · KEINE ZAHLUNGSDATEN IN ZELYRACHESS</translation></message>
-    <message><source>Help keep the project moving</source><translation>Hilf, das Projekt weiterzuentwickeln</translation></message>
-    <message><source>ZelyraChess is free and open source. If the software is useful to you, you can voluntarily support its continued development.</source><translation>ZelyraChess ist kostenlos und quelloffen. Wenn dir die Software nützt, kannst du die weitere Entwicklung freiwillig unterstützen.</translation></message>
-    <message><source>Choose an amount</source><translation>Betrag auswählen</translation></message>
-    <message><source>Custom amount</source><translation>Freier Betrag</translation></message>
-    <message><source>Your amount</source><translation>Dein Betrag</translation></message>
-    <message><source>Currency</source><translation>Währung</translation></message>
-    <message><source>PayPal.Me may limit available currencies by country or region. The payment page will show PayPal's available options.</source><translation>PayPal.Me kann die verfügbaren Währungen je nach Land oder Region einschränken. Auf der Zahlungsseite zeigt PayPal die verfügbaren Optionen.</translation></message>
-    <message><source>Support is voluntary and given without anything in return. ZelyraChess remains completely free and open source. These payments are not tax-deductible charitable donations.</source><translation>Die Unterstützung ist freiwillig und erfolgt ohne Gegenleistung. ZelyraChess bleibt vollständig kostenlos und quelloffen. Diese Zahlungen sind keine steuerlich abzugsfähigen gemeinnützigen Spenden.</translation></message>
-    <message><source>More about supporting ZelyraChess</source><translation>Mehr zur Unterstützung von ZelyraChess</translation></message>
-    <message><source>Close</source><translation>Schließen</translation></message>
-    <message><source>Continue to PayPal</source><translation>Weiter zu PayPal</translation></message>
-    <message><source>Continue to PayPal · %1 %2</source><translation>Weiter zu PayPal · %1 %2</translation></message>
-    <message><source>Could not open PayPal</source><translation>PayPal konnte nicht geöffnet werden</translation></message>
-    <message><source>The PayPal.Me link could not be opened in your standard browser.</source><translation>Der PayPal.Me-Link konnte nicht im Standardbrowser geöffnet werden.</translation></message>
-    <message><source>Euro</source><translation>Euro</translation></message>
-    <message><source>US dollar</source><translation>US-Dollar</translation></message>
-    <message><source>Pound sterling</source><translation>Pfund Sterling</translation></message>
-    <message><source>Canadian dollar</source><translation>Kanadischer Dollar</translation></message>
-    <message><source>Australian dollar</source><translation>Australischer Dollar</translation></message>
-    <message><source>Swiss franc</source><translation>Schweizer Franken</translation></message>
-    <message><source>Japanese yen</source><translation>Japanischer Yen</translation></message>
-    <message><source>Polish złoty</source><translation>Polnischer Złoty</translation></message>
-    <message><source>Czech koruna</source><translation>Tschechische Krone</translation></message>
-    <message><source>Swedish krona</source><translation>Schwedische Krone</translation></message>
-    <message><source>Norwegian krone</source><translation>Norwegische Krone</translation></message>
-    <message><source>Danish krone</source><translation>Dänische Krone</translation></message>
-    <message><source>New Zealand dollar</source><translation>Neuseeland-Dollar</translation></message>
-    <message><source>Mexican peso</source><translation>Mexikanischer Peso</translation></message>
-    <message><source>Hong Kong dollar</source><translation>Hongkong-Dollar</translation></message>
-    <message><source>Singapore dollar</source><translation>Singapur-Dollar</translation></message>
-    <message><source>Philippine peso</source><translation>Philippinischer Peso</translation></message>
-    <message><source>Thai baht</source><translation>Thailändischer Baht</translation></message>
-    <message><source>Israeli new shekel</source><translation>Neuer Israelischer Schekel</translation></message>
-    <message><source>Hungarian forint</source><translation>Ungarischer Forint</translation></message>
-    <message><source>New Taiwan dollar</source><translation>Neuer Taiwan-Dollar</translation></message>
-    <message><source>White player name</source><translation>Name von Weiß</translation></message>
-    <message><source>Black player name</source><translation>Name von Schwarz</translation></message>
-    <message><source>White player</source><translation>Spieler Weiß</translation></message>
-    <message><source>Black player</source><translation>Spieler Schwarz</translation></message>
-    <message><source>You</source><translation>Du</translation></message>
-    <message><source>Game shared, local save failed</source><translation>Partie geteilt, lokal nicht gespeichert</translation></message>
-    <message><source>Game shared and saved</source><translation>Partie geteilt und gespeichert</translation></message>
-    <message><source>The game was shared, but could not be saved to the local shared-games database.</source><translation>Die Partie wurde geteilt, konnte aber nicht in der lokalen Datenbank geteilter Partien gespeichert werden.</translation></message>
-    <message><source>The game and its public link were saved in your local shared-games database.</source><translation>Die Partie und ihr öffentlicher Link wurden in deiner lokalen Datenbank geteilter Partien gespeichert.</translation></message>
-    <message><source>You can find it later under Game → Shared games…</source><translation>Du findest sie später unter Partie → Geteilte Partien …</translation></message>
-    <message><source>Shared games</source><translation>Geteilte Partien</translation></message>
-    <message><source>Previously shared games are kept in a private local database on this device.</source><translation>Zuvor geteilte Partien werden in einer privaten lokalen Datenbank auf diesem Gerät gespeichert.</translation></message>
-    <message><source>Shared</source><translation>Geteilt</translation></message>
+    <name>TrainingContent</name>
+    <message><source>Endgame</source><translation>Endspiel</translation></message>
+    <message><source>Engine practice</source><translation>Übungspartie</translation></message>
+    <message><source>Game review</source><translation>Partieauswertung</translation></message>
+    <message><source>Mate</source><translation>Matt</translation></message>
+    <message><source>Middlegame</source><translation>Mittelspiel</translation></message>
     <message><source>Opening</source><translation>Eröffnung</translation></message>
-    <message><source>Public link</source><translation>Öffentlicher Link</translation></message>
-    <message><source>Select a saved share to preview its PGN.</source><translation>Wähle einen gespeicherten Eintrag, um die PGN anzusehen.</translation></message>
-    <message><source>Export PGN…</source><translation>PGN exportieren …</translation></message>
-    <message><source>Delete</source><translation>Löschen</translation></message>
-    <message><source>Unknown opening</source><translation>Unbekannte Eröffnung</translation></message>
-    <message><source>Could not load shared games</source><translation>Geteilte Partien konnten nicht geladen werden</translation></message>
-    <message><source>Could not delete shared game</source><translation>Geteilte Partie konnte nicht gelöscht werden</translation></message>
-    <message><source>Export shared game as PGN</source><translation>Geteilte Partie als PGN exportieren</translation></message>
-    <message><source>PGN files (*.pgn);;All files (*)</source><translation>PGN-Dateien (*.pgn);;Alle Dateien (*)</translation></message>
-    <message><source>Could not export PGN</source><translation>PGN konnte nicht exportiert werden</translation></message>
-    <message><source>The PGN could not be written to the selected file.</source><translation>Die PGN konnte nicht in die ausgewählte Datei geschrieben werden.</translation></message>
-    <message><source>Opening: not classified</source><translation>Eröffnung: nicht klassifiziert</translation></message>
-    <message><source>The current move sequence has no matching opening in the built-in catalog.</source><translation>Die aktuelle Zugfolge ist im integrierten Eröffnungskatalog nicht enthalten.</translation></message>
-    <message><source>Opening and variation: %1 · ECO %2</source><translation>Eröffnung und Variante: %1 · ECO %2</translation></message>
+    <message><source>Tactics</source><translation>Taktik</translation></message>
+    <message><source>Mate in one</source><translation>Matt in einem Zug</translation></message>
+    <message><source>Mate in two</source><translation>Matt in zwei Zügen</translation></message>
+    <message><source>Mate with a rook</source><translation>Matt mit einem Turm</translation></message>
+    <message><source>Capture the undefended queen</source><translation>Schlage die ungedeckte Dame</translation></message>
+    <message><source>Promote to a queen or rook</source><translation>Wandle in eine Dame oder einen Turm um</translation></message>
+    <message><source>Advance a central pawn two squares</source><translation>Ziehe einen Zentrumsbauern zwei Felder vor</translation></message>
+    <message><source>Start the Italian or Spanish Game</source><translation>Beginne die Italienische oder Spanische Partie</translation></message>
+    <message><source>Recall your opening continuation</source><translation>Spiele deine vorbereitete Eröffnungsfortsetzung</translation></message>
+    <message><source>Find a better move from your game</source><translation>Finde einen besseren Zug aus deiner Partie</translation></message>
+  </context>
+  <context>
+    <name>TrainingErrors</name>
+    <message><source>Could not start the analysis</source><translation>Die Analyse konnte nicht gestartet werden.</translation></message>
+    <message><source>Could not start the configured engine</source><translation>Die ausgewählte Engine konnte nicht gestartet werden.</translation></message>
+    <message><source>Engine advertised invalid Elo limits</source><translation>Die Engine meldet einen ungültigen Elo-Bereich.</translation></message>
+    <message><source>Engine is not ready</source><translation>Die Engine ist nicht bereit.</translation></message>
+    <message><source>Engine rejected Elo settings</source><translation>Die Engine hat die Elo-Einstellungen abgelehnt.</translation></message>
+    <message><source>Engine rejected full-strength analysis</source><translation>Die Engine hat die Analyse ohne Stärkebegrenzung abgelehnt.</translation></message>
+    <message><source>Engine rejected supported analysis options</source><translation>Die Engine hat ihre gemeldeten Analyseoptionen abgelehnt.</translation></message>
+    <message><source>Engine returned an illegal move</source><translation>Die Engine hat einen illegalen Zug zurückgegeben.</translation></message>
+    <message><source>Engine search interrupted or timed out</source><translation>Die Berechnung wurde unterbrochen oder dauerte zu lange.</translation></message>
+    <message><source>No clear, verified improvement for this move</source><translation>Die Engine konnte für diesen Zug keine klare Verbesserung bestätigen.</translation></message>
+    <message><source>The engine did not provide comparable exact scores</source><translation>Die Engine hat keine vergleichbaren exakten Bewertungen geliefert.</translation></message>
+    <message><source>The recorded move is illegal</source><translation>Der aufgezeichnete Zug ist illegal.</translation></message>
+    <message><source>This engine does not advertise UCI_Elo and UCI_LimitStrength</source><translation>Diese Engine bietet UCI_Elo und UCI_LimitStrength nicht an.</translation></message>
+    <message><source>Training expects standard chess</source><translation>Das Training verwendet Standardschach.</translation></message>
+    <message><source>Cannot create training directory</source><translation>Der Trainingsordner konnte nicht angelegt werden.</translation></message>
+    <message><source>Invalid exercise in training profile</source><translation>Das Trainingsprofil enthält eine ungültige Aufgabe.</translation></message>
+    <message><source>Invalid training profile</source><translation>Das Trainingsprofil ist ungültig.</translation></message>
+    <message><source>Invalid training profile values</source><translation>Das Trainingsprofil enthält ungültige Werte.</translation></message>
+    <message><source>PGN exceeds 1 MiB</source><translation>Die PGN-Datei ist größer als 1 MiB.</translation></message>
+    <message><source>This training workflow uses standard chess only</source><translation>Dieser Trainingsablauf unterstützt Standardschach.</translation></message>
+    <message><source>Training file exceeds 4 MiB</source><translation>Die Trainingsdatei ist größer als 4 MiB.</translation></message>
+    <message><source>Training profile changed in another window</source><translation>Das Trainingsprofil wurde in einem anderen Fenster geändert.</translation></message>
+    <message><source>Training profile is locked</source><translation>Das Trainingsprofil wird gerade in einem anderen Fenster gespeichert.</translation></message>
+    <message><source>Unsupported or damaged training profile</source><translation>Das Trainingsprofil ist beschädigt oder verwendet ein unbekanntes Format.</translation></message>
+    <message><source>The requested half-move is not in this PGN</source><translation>Die PGN enthält den angegebenen Halbzug nicht.</translation></message>
   </context>
 </TS>

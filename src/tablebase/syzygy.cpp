@@ -241,9 +241,11 @@ Probe probeSyzygy(const std::vector<std::string>& directories,
     const auto halfmove = position.halfmoveClock();
     const unsigned rule50 = std::min(halfmove, 149U);
     const unsigned turn = position.sideToMove() == 'w' ? 1U : 0U;
+    std::array<unsigned, TB_MAX_MOVES> candidates;
+    candidates.fill(TB_RESULT_FAILED);
     const unsigned root = tb_probe_root(boards.white, boards.black, boards.kings,
         boards.queens, boards.rooks, boards.bishops, boards.knights, boards.pawns,
-        rule50, 0, *ep, turn != 0, nullptr);
+        rule50, 0, *ep, turn != 0, candidates.data());
 
     if (root == TB_RESULT_CHECKMATE || root == TB_RESULT_STALEMATE) {
         result.status = root == TB_RESULT_CHECKMATE ? ProbeStatus::Checkmate : ProbeStatus::Stalemate;
@@ -268,6 +270,16 @@ Probe probeSyzygy(const std::vector<std::string>& directories,
             return result;
         }
         result.bestMove = *move;
+        for (const auto candidate : candidates) {
+            if (candidate == TB_RESULT_FAILED) break;
+            const auto legal = legalMoveFromResult(position, TB_GET_FROM(candidate), TB_GET_TO(candidate),
+                                                    TB_GET_PROMOTES(candidate));
+            const auto next = legal ? position.played(*legal) : std::nullopt;
+            if (!next || TB_GET_WDL(candidate) > TB_WIN) continue;
+            result.continuations.push_back({*legal, forWhite(toWdl(TB_GET_WDL(candidate)), position.sideToMove()),
+                                             TB_GET_DTZ(candidate), next->halfmoveClock() == 0});
+        }
+
         return result;
     }
 
@@ -278,9 +290,10 @@ Probe probeSyzygy(const std::vector<std::string>& directories,
         const TbRootMove* best = &moves.moves[0];
         for (unsigned index = 1; index < moves.size; ++index)
             if (moves.moves[index].tbRank > best->tbRank) best = &moves.moves[index];
-        const int rank = best->tbRank;
-        const Wdl sideWdl = rank >= 1000 ? Wdl::Win : rank >= 899 ? Wdl::CursedWin
-            : rank <= -1000 ? Wdl::Loss : rank <= -899 ? Wdl::BlessedLoss : Wdl::Draw;
+        const auto rankedWdl = [](int rank) {
+            return rank >= 1000 ? Wdl::Win : rank >= 899 ? Wdl::CursedWin
+                : rank <= -1000 ? Wdl::Loss : rank <= -899 ? Wdl::BlessedLoss : Wdl::Draw;
+        };
         const auto move = legalMoveFromResult(position, TB_MOVE_FROM(best->move),
             TB_MOVE_TO(best->move), TB_MOVE_PROMOTES(best->move));
         if (!move || !position.played(*move)) {
@@ -289,8 +302,17 @@ Probe probeSyzygy(const std::vector<std::string>& directories,
             return result;
         }
         result.status = ProbeStatus::WdlOnly;
-        result.whiteWdl = forWhite(sideWdl, position.sideToMove());
+        result.whiteWdl = forWhite(rankedWdl(best->tbRank), position.sideToMove());
         result.bestMove = *move;
+        for (unsigned index = 0; index < moves.size && index < TB_MAX_MOVES; ++index) {
+            const auto& candidate = moves.moves[index];
+            const auto legal = legalMoveFromResult(position, TB_MOVE_FROM(candidate.move),
+                                                   TB_MOVE_TO(candidate.move), TB_MOVE_PROMOTES(candidate.move));
+            const auto next = legal ? position.played(*legal) : std::nullopt;
+            if (!next) continue;
+            result.continuations.push_back({*legal, forWhite(rankedWdl(candidate.tbRank), position.sideToMove()),
+                                             std::nullopt, next->halfmoveClock() == 0});
+        }
         result.message = "Only WDL data was available; DTZ data could not be probed.";
         return result;
     }

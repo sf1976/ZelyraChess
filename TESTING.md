@@ -80,3 +80,55 @@ Der optionale echte UCI-Lauf prüft, dass Analyseergebnisse für Startstellung u
 Die Datenbank-Stapelanalyse prüft gefilterte Planung ohne UI-Pagination, Start- und Hauptvariantenstellungen, Abbruch und Grenzwerte, atomare Ergebnisse in Weiß-Perspektive, Pause und Fortsetzung nach erneutem Laden, die Ablehnung einer anderen Datenbank sowie optional das Speichern mit einem echten Stockfish-Prozess (`ZELYRACHESS_REAL_UCI_ENGINE=/pfad/zu/stockfish`).
 
 Die UI-Regressionen für ZC-0.6.4 prüfen zusätzlich die persistierte Datenbankauswahl und -entfernung sowie die Zustände der Stapelanalyseaktionen. Die beiden GUI-Befehle sind `ctest --test-dir build/zelyra-debug --output-on-failure -R '^board_tests$'` und analog mit `zelyra-release`. Der Weston-Smoke-Test ist `scripts/test-wayland.sh`.
+
+
+## ZC-0.7.10–0.7.12 Eröffnungs- und Endspielberater
+
+- `polyglot_book_tests` und `opening_advisors_tests` prüfen Polyglot-Einträge, Gewichtung, die beiden Rochade-Schreibweisen, PGN-Import, reinen Lesezugriff auf SQLite, Stichproben und die Anfrage-/Antwortverarbeitung für Lichess.
+- `tablebase_tests` prüft alle legalen WDL-/DTZ-Fortsetzungen anhand der KQ-K-Referenz und den WDL-Fallback. `opening_advisors_tests` prüft die Anzeige der empfohlenen Fortsetzung und ein bereits feststehendes automatisches Remis.
+- `board_tests openingAndEndgameActionsInGerman` prüft deutsche Beschriftungen, Menüintegration und Live-Bezug zur Hauptpartie.
+- Live-Test ohne Konto erwartungsgemäß HTTP 401. Die erfolgreiche Live-Abfrage mit persönlichem Lichess-Zugriffstoken steht aus. Die Tests enthalten nur künstliche Token und synthetische API-Daten.
+
+## ZC-0.8.0 Turnierplanung
+
+Der Qt-freie Turniertest deckt feste Spielpläne, Rückspiele mit Farbwechsel, K.-o.-Setzung und Wiederholungsspiele, Schweizer Folgerunden mit Freilosen, Rückwärtssuche und explizitem Fehler bei einer nicht paarbaren Runde ab. Zusätzlich prüft er Eingabevalidierung, eindeutige Partie-IDs und den Schutz vor doppelter Ergebnismeldung.
+
+```sh
+cmake --preset debug -DZELYRACHESS_BUILD_GUI=OFF
+cmake --build --preset debug --target tournament_plan_tests game_tests move_tests session_tests perft_tests
+ctest --preset debug -R '^(tournament_plan_tests|game_tests|move_tests|session_tests|perft_tests)$'
+
+cmake --preset release -DZELYRACHESS_BUILD_GUI=OFF
+cmake --build --preset release --target tournament_plan_tests game_tests move_tests session_tests perft_tests
+ctest --preset release -R '^(tournament_plan_tests|game_tests|move_tests|session_tests|perft_tests)$'
+
+cmake --preset sanitizers
+cmake --build --preset sanitizers --target tournament_plan_tests
+ctest --preset sanitizers -R '^tournament_plan_tests$'
+```
+
+Der dokumentierte Lauf nutzte die Debian-Pakete für CMake, Ninja und SQLite-Header in einem lokalen Build-Verzeichnis. Für den CMake-Fund von SQLite wurden dort `SQLite3_INCLUDE_DIR` und `SQLite3_LIBRARY` explizit gesetzt. Der Test startet keine Engines und öffnet keine GUI.
+
+## ZC-0.8.1–0.8.5 Engine-Labor
+
+Der Integrationstest startet lokale Prozess-Fixtures für UCI und CECP. Er prüft Parallelität, Budgetgrenzen, Paarung derselben Eröffnung mit wechselnden Farben, Fixsuchtiefe und Fischer-Uhr, automatische und konfigurierbare Ergebnisse, korrekte Versionstags, Export sowie die Wiederaufnahme nach einem harten Prozessabbruch. Die simulierten Programme liefern definierte Protokollantworten für Tests und sind keine Laufzeitbestandteile.
+
+```sh
+cmake --preset debug
+cmake --build --preset debug --target zelyrachess engine_lab_tests tournament_plan_tests tournament_statistics_tests board_tests
+ctest --preset debug --output-on-failure -R '^(application_version|engine_lab_tests|tournament_plan_tests|tournament_statistics_tests)$'
+QT_QPA_PLATFORM=offscreen ZELYRACHESS_FAKE_UCI_ENGINE="$PWD/build/zelyra-debug/fake_uci_engine" \
+  build/zelyra-debug/board_tests engineLaboratoryPreviewsTournament
+```
+
+Für den Release-Lauf das Preset und den Build-Pfad entsprechend ersetzen. Die optionalen Echt-Engine-Spiele laufen im selben Integrationstest, wenn `ZELYRACHESS_LAB_REAL_UCI` auf Stockfish und `ZELYRACHESS_LAB_REAL_CECP` auf GNU Chess gesetzt sind. Ohne diese Variablen werden nur die Protokoll-Fixtures ausgeführt.
+
+`tournament_plan_tests` und `tournament_statistics_tests` laufen auch unter ASan/UBSan. Instrumentierte Prozesse benötigen einen großen virtuellen Adressraum und eignen sich nicht als Engine-Fixtures unter `RLIMIT_AS`. Das Linux-Prozessintegrationsziel ist deshalb in Sanitizer-Builds ausgenommen.
+
+## ZC-0.9.0–0.9.6 Trainingsstudio
+
+- `training_tests` prüft sämtliche eingebauten Aufgaben, echte Mattalternativen samt legalen Verteidigungen, beanspruchbares Remis, PGN-Varianten, Bewertungsschwellen, Wiederholungen, Phasenstatistik und adaptive Stufen.
+- `training_integration_tests` läuft mit Qt und isolierten Profilen. Es prüft atomare Speicherung, konkurrierende Revisionen, beschädigte Dateien, Start aus Materialvorgabe sowie den Fortschritt nach Wiedereröffnung. Ein synthetischer UCI-Prozess prüft die Ablehnung illegaler Engine-Züge und die Elo-Begrenzung. Mit `ZELYRACHESS_TRAINING_STOCKFISH` auf einem ausführbaren Stockfish prüft derselbe Test die Generation einer Aufgabe aus einer Partie und einen vollständigen menschlichen Zug mit Engine-Antwort und gespeichertem Verlauf.
+- `board_tests trainingStudioOpensFromGermanMenu` prüft Menüintegration, deutsche Übersetzung, Dialog-Wiederverwendung und den unabhängigen Brettzustand.
+- Desktop-Abnahme auf realer Hardware: Helles und dunkles Theme prüfen. Aufgaben und Profile über Tastatur bedienen. UCI-Fehler, Abbruch, Signal für eine geänderte Profilrevision und eigene FEN mit Rochaderechten durchspielen. Diese Abnahme steht aus.
+- Lokale Abnahme unter Debian 13 x86-64 mit GCC 14.2, Qt 6.8.2 und Stockfish 17.1. Die vollständigen CTest-Läufe mit `ctest --test-dir build/lab-gui-debug -j 2 --output-on-failure` und dem entsprechenden Release-Verzeichnis liefen mit 49 von 49 beziehungsweise 50 von 50 erfolgreichen Testzielen. Der Qt-freie Test lief außerdem unter ASan/UBSan. Unter virtuellem X11 mit Xvfb und Qt-xcb bestanden `training_integration_tests` und der deutsche Menütest.

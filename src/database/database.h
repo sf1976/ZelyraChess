@@ -59,6 +59,8 @@ public:
 
     // Returns no error on success. A failed open leaves any existing handle intact.
     [[nodiscard]] std::optional<DatabaseError> open(const std::filesystem::path& path);
+    // Inspect an existing database without creating or migrating it.
+    [[nodiscard]] std::optional<DatabaseError> openReadOnly(const std::filesystem::path& path);
     void close() noexcept;
     [[nodiscard]] bool isOpen() const noexcept { return handle_ != nullptr; }
     [[nodiscard]] int schemaVersion() const noexcept { return schemaVersion_; }

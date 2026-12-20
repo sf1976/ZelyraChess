@@ -55,10 +55,20 @@ target_link_libraries(zelyrachess_tablebase PUBLIC zelyrachess_core zelyrachess_
 target_compile_options(zelyrachess_tablebase PRIVATE -Wall -Wextra -Wpedantic)
 add_library(zelyrachess_opening src/opening/opening_catalog.cpp src/opening/opening_catalog.h
   src/opening/polyglot_book.cpp src/opening/polyglot_book.h src/opening/polyglot_random.h
-  src/opening/repertoire.cpp src/opening/repertoire.h)
+  src/opening/repertoire.cpp src/opening/repertoire.h
+  src/opening/book_workspace.cpp src/opening/book_workspace.h)
 target_include_directories(zelyrachess_opening PUBLIC src)
 target_link_libraries(zelyrachess_opening PUBLIC zelyrachess_core)
 target_compile_options(zelyrachess_opening PRIVATE -Wall -Wextra -Wpedantic)
+add_library(zelyrachess_tournament
+  src/tournament/tournament_plan.cpp src/tournament/tournament_plan.h
+  src/tournament/statistics.cpp src/tournament/statistics.h)
+target_include_directories(zelyrachess_tournament PUBLIC src)
+target_compile_options(zelyrachess_tournament PRIVATE -Wall -Wextra -Wpedantic)
+add_library(zelyrachess_training src/training/studio.cpp src/training/studio.h)
+target_include_directories(zelyrachess_training PUBLIC src)
+target_link_libraries(zelyrachess_training PUBLIC zelyrachess_core)
+target_compile_options(zelyrachess_training PRIVATE -Wall -Wextra -Wpedantic)
 find_package(SQLite3 3.35 REQUIRED)
 find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
 set(ZELYRACHESS_DB_MIGRATION_FILES
@@ -126,6 +136,38 @@ if(ZELYRACHESS_BUILD_GUI)
   target_include_directories(zelyrachess_engine PUBLIC src)
   target_link_libraries(zelyrachess_engine PUBLIC zelyrachess_core zelyrachess_database Qt6::Core Qt6::Concurrent)
   target_compile_options(zelyrachess_engine PRIVATE -Wall -Wextra -Wpedantic)
+
+  add_library(zelyrachess_advisors
+    src/ui/opening/opening_sources.cpp src/ui/opening/opening_sources.h
+    src/ui/opening/opening_dialog.cpp src/ui/opening/opening_dialog.h
+    src/ui/tablebase/endgame_dialog.cpp src/ui/tablebase/endgame_dialog.h)
+  set_target_properties(zelyrachess_advisors PROPERTIES AUTOMOC ON)
+  target_include_directories(zelyrachess_advisors PUBLIC src)
+  target_link_libraries(zelyrachess_advisors PUBLIC zelyrachess_opening zelyrachess_tablebase Qt6::Widgets Qt6::Network
+    PRIVATE zelyrachess_database Qt6::Concurrent)
+  target_compile_options(zelyrachess_advisors PRIVATE -Wall -Wextra -Wpedantic)
+  add_library(zelyrachess_training_services
+    src/training/training_store.cpp src/training/training_store.h
+    src/training/coach_engine.cpp src/training/coach_engine.h)
+  target_include_directories(zelyrachess_training_services PUBLIC src)
+  target_link_libraries(zelyrachess_training_services PUBLIC zelyrachess_training zelyrachess_engine Qt6::Core)
+  target_compile_options(zelyrachess_training_services PRIVATE -Wall -Wextra -Wpedantic)
+  add_library(zelyrachess_engine_lab
+    src/tournament/lab_session.cpp src/tournament/lab_session.h
+    src/tournament/lab_runner.cpp src/tournament/lab_runner.h)
+  target_include_directories(zelyrachess_engine_lab PUBLIC src)
+  target_link_libraries(zelyrachess_engine_lab PUBLIC zelyrachess_tournament zelyrachess_core Qt6::Core PRIVATE zelyrachess_engine Threads::Threads)
+  target_compile_options(zelyrachess_engine_lab PRIVATE -Wall -Wextra -Wpedantic)
+  add_library(zelyrachess_lab_ui src/ui/tournament/lab_dialog.cpp src/ui/tournament/lab_dialog.h)
+  set_target_properties(zelyrachess_lab_ui PROPERTIES AUTOMOC ON)
+  target_include_directories(zelyrachess_lab_ui PUBLIC src)
+  target_link_libraries(zelyrachess_lab_ui PUBLIC zelyrachess_engine_lab Qt6::Widgets PRIVATE Qt6::Concurrent)
+  target_compile_options(zelyrachess_lab_ui PRIVATE -Wall -Wextra -Wpedantic)
+  add_library(zelyrachess_training_ui src/ui/training/training_dialog.cpp src/ui/training/training_dialog.h)
+  set_target_properties(zelyrachess_training_ui PROPERTIES AUTOMOC ON)
+  target_include_directories(zelyrachess_training_ui PUBLIC src)
+  target_link_libraries(zelyrachess_training_ui PUBLIC zelyrachess_training_services Qt6::Widgets PRIVATE Qt6::Concurrent Qt6::Svg)
+  target_compile_options(zelyrachess_training_ui PRIVATE -Wall -Wextra -Wpedantic)
   file(RELATIVE_PATH ZELYRACHESS_INSTALLED_TRANSLATIONS_RELATIVE
     "${CMAKE_INSTALL_FULL_BINDIR}" "${CMAKE_INSTALL_FULL_DATADIR}/zelyrachess/translations")
   configure_file(cmake/runtime_paths.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/runtime_paths.h" @ONLY)
@@ -170,7 +212,10 @@ if(ZELYRACHESS_BUILD_GUI)
   add_dependencies(zelyrachess zelyrachess_translations)
   target_include_directories(zelyrachess PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
   target_compile_definitions(zelyrachess PRIVATE ZELYRACHESS_UPDATE_SCRIPT_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/scripts/update-from-github.sh")
+
+  target_link_libraries(zelyrachess PRIVATE zelyrachess_advisors zelyrachess_core zelyrachess_tablebase zelyrachess_opening zelyrachess_opening_analysis zelyrachess_engine zelyrachess_packages zelyrachess_package_install zelyrachess_database Qt6::Widgets Qt6::Svg Qt6::Concurrent Qt6::Network)
   target_link_libraries(zelyrachess PRIVATE zelyrachess_core zelyrachess_tablebase zelyrachess_opening zelyrachess_opening_analysis zelyrachess_engine zelyrachess_packages zelyrachess_package_install zelyrachess_database Qt6::Widgets Qt6::Svg Qt6::Concurrent Qt6::Network)
+  target_link_libraries(zelyrachess PRIVATE zelyrachess_lab_ui zelyrachess_training_ui)
   if(BUILD_TESTING)
     add_test(NAME application_version COMMAND zelyrachess --version)
     set_tests_properties(application_version PROPERTIES
@@ -194,6 +239,21 @@ if(ZELYRACHESS_BUILD_GUI)
   target_compile_options(zelyrachess PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 if(BUILD_TESTING)
+  add_executable(training_tests tests/unit/training_tests.cpp)
+  target_link_libraries(training_tests PRIVATE zelyrachess_training)
+  target_compile_options(training_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME training_tests COMMAND training_tests)
+  set_tests_properties(training_tests PROPERTIES TIMEOUT 20)
+  add_executable(tournament_plan_tests tests/unit/tournament_plan_tests.cpp)
+  target_link_libraries(tournament_plan_tests PRIVATE zelyrachess_tournament)
+  target_compile_options(tournament_plan_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME tournament_plan_tests COMMAND tournament_plan_tests)
+  set_tests_properties(tournament_plan_tests PROPERTIES TIMEOUT 10)
+  add_executable(tournament_statistics_tests tests/unit/tournament_statistics_tests.cpp)
+  target_link_libraries(tournament_statistics_tests PRIVATE zelyrachess_tournament)
+  target_compile_options(tournament_statistics_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME tournament_statistics_tests COMMAND tournament_statistics_tests)
+
   add_executable(tablebase_tests tests/unit/tablebase_tests.cpp)
   target_link_libraries(tablebase_tests PRIVATE zelyrachess_tablebase)
   target_compile_definitions(tablebase_tests PRIVATE ZELYRACHESS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -239,6 +299,13 @@ if(BUILD_TESTING)
       COMMAND "${ZELYRACHESS_BASH_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/update-from-github.sh" "v1.2.3;touch /tmp/zelyrachess-injection")
     set_tests_properties(github_updater_rejects_untrusted_tag PROPERTIES WILL_FAIL TRUE)
     find_package(Qt6 6.2 REQUIRED COMPONENTS Test)
+    add_executable(opening_advisors_tests tests/integration/opening_advisors_tests.cpp)
+    set_target_properties(opening_advisors_tests PROPERTIES AUTOMOC ON)
+    target_compile_definitions(opening_advisors_tests PRIVATE ZELYRACHESS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(opening_advisors_tests PRIVATE zelyrachess_advisors zelyrachess_database Qt6::Test)
+    target_compile_options(opening_advisors_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME opening_advisors_tests COMMAND opening_advisors_tests)
+    set_tests_properties(opening_advisors_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 20)
     add_executable(support_dialog_tests tests/unit/support_dialog_tests.cpp)
     set_target_properties(support_dialog_tests PROPERTIES AUTOMOC ON)
     target_include_directories(support_dialog_tests PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/generated")
@@ -274,7 +341,30 @@ if(BUILD_TESTING)
     target_compile_options(engine_registry_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME engine_registry_tests COMMAND engine_registry_tests)
     add_executable(fake_uci_engine tests/fakes/fake_uci_engine.cpp)
+    # ASan-instrumented engine fixtures cannot start inside a bounded RLIMIT_AS.
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ZELYRACHESS_SANITIZERS)
+      add_executable(engine_lab_tests tests/integration/engine_lab_tests.cpp)
+      target_link_libraries(engine_lab_tests PRIVATE zelyrachess_engine_lab)
+      target_compile_options(engine_lab_tests PRIVATE -Wall -Wextra -Wpedantic)
+      add_dependencies(engine_lab_tests fake_uci_engine)
+      add_test(NAME engine_lab_tests COMMAND engine_lab_tests)
+      set_tests_properties(engine_lab_tests PROPERTIES
+        ENVIRONMENT "ZELYRACHESS_LAB_UCI_FIXTURE=$<TARGET_FILE:fake_uci_engine>"
+        SKIP_RETURN_CODE 77 TIMEOUT 60)
+    endif()
+
     target_compile_options(fake_uci_engine PRIVATE -Wall -Wextra -Wpedantic)
+    add_executable(training_integration_tests tests/integration/training_integration_tests.cpp)
+    set_target_properties(training_integration_tests PROPERTIES AUTOMOC ON)
+    target_link_libraries(training_integration_tests PRIVATE zelyrachess_training_ui Qt6::Svg Qt6::Test)
+    target_compile_options(training_integration_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_dependencies(training_integration_tests fake_uci_engine)
+    zelyrachess_add_piece_resources(training_integration_tests)
+    add_test(NAME training_integration_tests COMMAND training_integration_tests)
+    set_tests_properties(training_integration_tests PROPERTIES
+      ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ZELYRACHESS_TRAINING_FIXTURE=$<TARGET_FILE:fake_uci_engine>"
+      TIMEOUT 60)
+
     add_executable(uci_process_tests tests/integration/uci_process_tests.cpp)
     set_target_properties(uci_process_tests PROPERTIES AUTOMOC ON)
     target_link_libraries(uci_process_tests PRIVATE zelyrachess_engine Qt6::Test)
@@ -317,7 +407,8 @@ if(BUILD_TESTING)
     set_target_properties(board_tests PROPERTIES AUTOMOC ON)
     add_dependencies(board_tests zelyrachess_translations)
     target_include_directories(board_tests PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
-    target_link_libraries(board_tests PRIVATE zelyrachess_core zelyrachess_tablebase zelyrachess_opening zelyrachess_opening_analysis zelyrachess_engine zelyrachess_package_install Qt6::Widgets Qt6::Svg Qt6::Concurrent Qt6::Test)
+
+    target_link_libraries(board_tests PRIVATE zelyrachess_advisors zelyrachess_core zelyrachess_tablebase zelyrachess_opening zelyrachess_opening_analysis zelyrachess_engine zelyrachess_package_install zelyrachess_lab_ui zelyrachess_training_ui Qt6::Widgets Qt6::Svg Qt6::Concurrent Qt6::Test)
     target_compile_options(board_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME board_tests COMMAND board_tests)
     # This GUI integration suite runs under ASan/UBSan in CI too; keep a

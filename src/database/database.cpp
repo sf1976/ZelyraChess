@@ -331,6 +331,37 @@ std::optional<DatabaseError> Database::open(const std::filesystem::path& path) {
     return std::nullopt;
 }
 
+std::optional<DatabaseError> Database::openReadOnly(const std::filesystem::path& path) {
+    if (path.empty()) return error(ErrorCode::InvalidPath, "Database path is empty.");
+    sqlite3* candidate = nullptr;
+    const int opened = sqlite3_open_v2(path.c_str(), &candidate, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nullptr);
+    if (opened != SQLITE_OK) {
+        const auto failure = sqliteError(candidate);
+        if (candidate) sqlite3_close_v2(candidate);
+        return failure;
+    }
+    sqlite3_busy_timeout(candidate, 5000);
+    sqlite3_limit(candidate, SQLITE_LIMIT_LENGTH, kMaxValueBytes);
+    auto failure = execute(candidate, "PRAGMA trusted_schema=OFF");
+    std::int64_t applicationId = 0, version = 0;
+    if (!failure) failure = scalar(candidate, "PRAGMA application_id", applicationId);
+    if (!failure) failure = scalar(candidate, "PRAGMA user_version", version);
+    if (!failure && applicationId != kApplicationId)
+        failure = error(ErrorCode::ForeignDatabase, "File is not a ZelyraChess database.");
+    if (!failure && (version < 1 || version > kSchemaVersion))
+        failure = error(ErrorCode::UnsupportedSchema, "Database schema version is not supported.");
+    if (!failure) failure = checkSchema(candidate, static_cast<int>(version));
+    if (failure) {
+        sqlite3_close_v2(candidate);
+        return failure;
+    }
+    close();
+    handle_ = candidate;
+    path_ = path;
+    schemaVersion_ = static_cast<int>(version);
+    return std::nullopt;
+}
+
 void Database::close() noexcept {
     if (handle_) sqlite3_close_v2(std::exchange(handle_, nullptr));
     path_.clear();

@@ -34,6 +34,7 @@
 #include "opening/opening_catalog.h"
 #include "opening/repertoire.h"
 #include "tablebase/syzygy.h"
+#include "tablebase/optional_package.h"
 
 #include "ui/opening/opening_dialog.h"
 #include "ui/tablebase/endgame_dialog.h"
@@ -1951,7 +1952,9 @@ protected:
             return;
         }
         if ((packageCatalogWatcher_ && packageCatalogWatcher_->isRunning()) ||
-            (packageDownloadWatcher_ && packageDownloadWatcher_->isRunning())) {
+            (packageDownloadWatcher_ && packageDownloadWatcher_->isRunning()) ||
+            (optionalTablebaseWatcher_ && optionalTablebaseWatcher_->isRunning()) ||
+            (optionalTablebaseRemovalWatcher_ && optionalTablebaseRemovalWatcher_->isRunning())) {
             closeAfterPackageNetwork_ = true;
             if (packageNetworkCancellation_) packageNetworkCancellation_->store(true, std::memory_order_relaxed);
             event->ignore();
@@ -2598,6 +2601,15 @@ private:
         tablebaseStatus_->setProperty("tablebaseResult", false);
     }
     void manageSyzygyTablebases() {
+        if ((packageCatalogWatcher_ && packageCatalogWatcher_->isRunning()) ||
+            (packageDownloadWatcher_ && packageDownloadWatcher_->isRunning()) ||
+            (packageInstallWatcher_ && packageInstallWatcher_->isRunning()) ||
+            (optionalTablebaseWatcher_ && optionalTablebaseWatcher_->isRunning()) ||
+            (optionalTablebaseRemovalWatcher_ && optionalTablebaseRemovalWatcher_->isRunning())) {
+            QMessageBox::information(this, QObject::tr("Data package task active"),
+                QObject::tr("Wait for the current package task to finish before managing Syzygy tablebases."));
+            return;
+        }
         QDialog dialog(this);
         zelyrachess::ui::enableDialogMaximizing(dialog);
         dialog.setWindowTitle(QObject::tr("Syzygy tablebases"));
@@ -2606,6 +2618,32 @@ private:
         auto* description = new QLabel(QObject::tr("ZelyraChess includes standard-chess Syzygy data for positions with three or four pieces. Add more local .rtbw/.rtbz directories here."), &dialog);
         description->setWordWrap(true);
         layout->addWidget(description);
+        const auto packageInfo = optionalSyzygyDescriptor();
+        const auto optionalDirectory = optionalSyzygyInstallRoot();
+        auto* packageBox = new QGroupBox(QObject::tr("Optional five-piece tablebases"), &dialog);
+        auto* packageLayout = new QVBoxLayout(packageBox);
+        auto* packageDescription = new QLabel(&dialog);
+        packageDescription->setObjectName(QStringLiteral("optionalSyzygyPackageDescription"));
+        packageDescription->setWordWrap(true);
+        if (packageInfo) {
+            const auto mib = static_cast<double>(packageInfo.descriptor->archiveBytes) / (1024.0 * 1024.0);
+            packageDescription->setText(QObject::tr("Install all standard-chess WDL and DTZ tables for positions with up to five pieces. Download: %1 MiB. Hosted as a separate, SHA-256-verified GitHub release asset; not part of the application source archive.").arg(QLocale().toString(mib, 'f', 1)));
+        } else {
+            packageDescription->setText(QObject::tr("The optional tablebase package descriptor is unavailable or invalid."));
+        }
+        packageLayout->addWidget(packageDescription);
+        auto* packageActions = new QHBoxLayout;
+        auto* installPackage = new QPushButton(QObject::tr("Install five-piece data…"), packageBox);
+        installPackage->setObjectName(QStringLiteral("installOptionalSyzygyPackage"));
+        auto* removePackage = new QPushButton(QObject::tr("Remove installed package"), packageBox);
+        removePackage->setObjectName(QStringLiteral("removeOptionalSyzygyPackage"));
+        installPackage->setEnabled(packageInfo && !zelyrachess::tablebase::package::isInstalled(optionalDirectory));
+        removePackage->setEnabled(zelyrachess::tablebase::package::isInstalled(optionalDirectory));
+        packageActions->addWidget(installPackage);
+        packageActions->addWidget(removePackage);
+        packageActions->addStretch();
+        packageLayout->addLayout(packageActions);
+        layout->addWidget(packageBox);
         auto* paths = new QListWidget(&dialog);
         paths->setObjectName(QStringLiteral("syzygyPathList"));
         paths->addItems(tablebasePaths_);
@@ -2629,6 +2667,14 @@ private:
         QObject::connect(remove, &QPushButton::clicked, &dialog, [paths] {
             if (paths->currentRow() >= 0) delete paths->takeItem(paths->currentRow());
         });
+        QObject::connect(installPackage, &QPushButton::clicked, &dialog,
+            [this, paths, installPackage, removePackage] {
+                startOptionalSyzygyInstall(paths, installPackage, removePackage);
+            });
+        QObject::connect(removePackage, &QPushButton::clicked, &dialog,
+            [this, paths, installPackage, removePackage] {
+                removeOptionalSyzygyPackage(paths, installPackage, removePackage);
+            });
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
         layout->addWidget(buttons);
         QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
@@ -2639,6 +2685,160 @@ private:
         if (settings_) settings_->setValue(QStringLiteral("tablebase/syzygyPaths"), tablebasePaths_);
         updateTablebaseStatus();
         probeCurrentPosition();
+    }
+    QString optionalSyzygyInstallRoot() const {
+        const auto data = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        return data.isEmpty() ? QString{} : QDir(data).filePath(QStringLiteral("tablebases"));
+    }
+    zelyrachess::tablebase::package::DescriptorResult optionalSyzygyDescriptor() const {
+        QFile descriptorFile(QStringLiteral(":/zelyrachess/tablebases/syzygy-5/package-descriptor.json"));
+        QFile sourceManifest(QStringLiteral(":/zelyrachess/tablebases/syzygy-5/source-manifest.json"));
+        if (!descriptorFile.open(QIODevice::ReadOnly) || !sourceManifest.open(QIODevice::ReadOnly))
+            return {{}, QObject::tr("The optional tablebase package manifest could not be loaded.")};
+        return zelyrachess::tablebase::package::parseDescriptor(descriptorFile.readAll(), sourceManifest.readAll());
+    }
+    void startOptionalSyzygyInstall(QListWidget* paths, QPushButton* installButton, QPushButton* removeButton) {
+        using namespace zelyrachess::tablebase::package;
+        if ((packageCatalogWatcher_ && packageCatalogWatcher_->isRunning()) ||
+            (packageDownloadWatcher_ && packageDownloadWatcher_->isRunning()) ||
+            (packageInstallWatcher_ && packageInstallWatcher_->isRunning()) ||
+            (optionalTablebaseWatcher_ && optionalTablebaseWatcher_->isRunning()) ||
+            (optionalTablebaseRemovalWatcher_ && optionalTablebaseRemovalWatcher_->isRunning())) return;
+        const auto descriptorResult = optionalSyzygyDescriptor();
+        if (!descriptorResult) {
+            QMessageBox::warning(this, QObject::tr("Tablebase package unavailable"), descriptorResult.error);
+            return;
+        }
+        const auto descriptor = *descriptorResult.descriptor;
+        const auto mib = static_cast<double>(descriptor.archiveBytes) / (1024.0 * 1024.0);
+        const auto details = QObject::tr("Download %1 (%2 MiB) from the official ZelyraChess GitHub release. The archive and every extracted file are checked against pinned SHA-256 values before the package is activated.").arg(descriptor.title).arg(QLocale().toString(mib, 'f', 1));
+        if (QMessageBox::question(this, QObject::tr("Install optional tablebases?"), details,
+                QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes) return;
+        const auto dataDirectory = optionalSyzygyInstallRoot();
+        const auto cacheBase = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+        const auto cacheDirectory = cacheBase.isEmpty() ? QString{} : QDir(cacheBase).filePath(QStringLiteral("tablebase-packages"));
+        if (dataDirectory.isEmpty() || cacheDirectory.isEmpty()) {
+            QMessageBox::warning(this, QObject::tr("Tablebase package unavailable"), QObject::tr("Could not determine writable application data directories."));
+            return;
+        }
+        auto* progress = new QProgressDialog(QObject::tr("Preparing tablebase download…"), QObject::tr("Pause download"), 0, 100, this);
+        progress->setWindowModality(Qt::WindowModal);
+        progress->setMinimumDuration(0);
+        progress->setAutoClose(false);
+        progress->setAutoReset(false);
+        auto* watcher = new QFutureWatcher<Result>(this);
+        auto cancelled = std::make_shared<std::atomic_bool>(false);
+        optionalTablebaseWatcher_ = watcher;
+        packageNetworkCancellation_ = cancelled;
+        installButton->setEnabled(false);
+        QObject::connect(progress, &QProgressDialog::canceled, this, [cancelled, progress] {
+            cancelled->store(true, std::memory_order_relaxed);
+            progress->setLabelText(QObject::tr("Pausing and saving the partial download…"));
+            progress->setCancelButton(nullptr);
+        });
+        const QPointer<QListWidget> pathsGuard(paths);
+        const QPointer<QPushButton> installGuard(installButton);
+        const QPointer<QPushButton> removeGuard(removeButton);
+        QObject::connect(watcher, &QFutureWatcher<Result>::finished, this,
+            [this, watcher, progress, pathsGuard, installGuard, removeGuard] {
+                Result result;
+                try { result = watcher->result(); }
+                catch (const std::exception& error) { result.error = QString::fromUtf8(error.what()); }
+                progress->close(); progress->deleteLater(); watcher->deleteLater();
+                optionalTablebaseWatcher_ = nullptr; packageNetworkCancellation_.reset();
+                if (closeAfterPackageNetwork_) {
+                    closeAfterPackageNetwork_ = false;
+                    QTimer::singleShot(0, this, [this] { close(); });
+                    return;
+                }
+                if (!result) {
+                    if (!result.error.contains(QStringLiteral("canceled"), Qt::CaseInsensitive))
+                        QMessageBox::warning(this, QObject::tr("Tablebase installation failed"), result.error);
+                    if (installGuard) installGuard->setEnabled(true);
+                    return;
+                }
+                const auto installed = QFileInfo(result.installedPath).absoluteFilePath();
+                if (!tablebasePaths_.contains(installed)) tablebasePaths_.push_back(installed);
+                if (settings_) settings_->setValue(QStringLiteral("tablebase/syzygyPaths"), tablebasePaths_);
+                if (pathsGuard && !pathsGuard->findItems(installed, Qt::MatchExactly).size()) pathsGuard->addItem(installed);
+                if (installGuard) installGuard->setEnabled(false);
+                if (removeGuard) removeGuard->setEnabled(true);
+                updateTablebaseStatus();
+                probeCurrentPosition();
+                QMessageBox::information(this, QObject::tr("Tablebases installed"), QObject::tr("The verified five-piece Syzygy package is ready to use."));
+            });
+        progress->show();
+        watcher->setFuture(QtConcurrent::run([descriptor, dataDirectory, cacheDirectory, cancelled, progress] {
+            return downloadAndInstall(descriptor, cacheDirectory, dataDirectory,
+                [cancelled] { return cancelled->load(std::memory_order_relaxed); },
+                [progress, cancelled](const Progress& event) {
+                    QMetaObject::invokeMethod(progress, [progress, cancelled, event] {
+                        if (cancelled->load(std::memory_order_relaxed)) return;
+                        const auto phase = event.phase == Phase::Downloading ? QObject::tr("Downloading")
+                            : (event.phase == Phase::Verifying ? QObject::tr("Verifying SHA-256") : QObject::tr("Installing"));
+                        progress->setLabelText(QObject::tr("%1 · %2 of %3 MiB")
+                            .arg(phase)
+                            .arg(static_cast<double>(event.completed) / (1024.0 * 1024.0), 0, 'f', 1)
+                            .arg(static_cast<double>(event.total) / (1024.0 * 1024.0), 0, 'f', 1));
+                        const auto percent = event.total == 0 ? 0 : static_cast<int>(
+                            std::min<long double>(100.0L, static_cast<long double>(event.completed) * 100.0L / event.total));
+                        progress->setValue(percent);
+                    }, Qt::QueuedConnection);
+                });
+        }));
+    }
+    void removeOptionalSyzygyPackage(QListWidget* paths, QPushButton* installButton, QPushButton* removeButton) {
+        using namespace zelyrachess::tablebase::package;
+        if ((packageCatalogWatcher_ && packageCatalogWatcher_->isRunning()) ||
+            (packageDownloadWatcher_ && packageDownloadWatcher_->isRunning()) ||
+            (packageInstallWatcher_ && packageInstallWatcher_->isRunning()) ||
+            (optionalTablebaseWatcher_ && optionalTablebaseWatcher_->isRunning()) ||
+            (optionalTablebaseRemovalWatcher_ && optionalTablebaseRemovalWatcher_->isRunning())) return;
+        if (QMessageBox::question(this, QObject::tr("Remove five-piece tablebases?"),
+                QObject::tr("Remove the optional five-piece tablebase files from this computer? The built-in three- and four-piece tables remain installed."),
+                QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes) return;
+        const auto dataDirectory = optionalSyzygyInstallRoot();
+        auto* progress = new QProgressDialog(QObject::tr("Removing optional tablebases…"), QString(), 0, 0, this);
+        progress->setWindowModality(Qt::WindowModal);
+        progress->setCancelButton(nullptr);
+        progress->setMinimumDuration(0);
+        auto* watcher = new QFutureWatcher<QString>(this);
+        optionalTablebaseRemovalWatcher_ = watcher;
+        installButton->setEnabled(false); removeButton->setEnabled(false);
+        const QPointer<QListWidget> pathsGuard(paths);
+        const QPointer<QPushButton> installGuard(installButton);
+        const QPointer<QPushButton> removeGuard(removeButton);
+        QObject::connect(watcher, &QFutureWatcher<QString>::finished, this,
+            [this, watcher, progress, dataDirectory, pathsGuard, installGuard, removeGuard] {
+                const auto error = watcher->result();
+                watcher->deleteLater(); progress->close(); progress->deleteLater();
+                optionalTablebaseRemovalWatcher_ = nullptr;
+                if (closeAfterPackageNetwork_) {
+                    closeAfterPackageNetwork_ = false;
+                    QTimer::singleShot(0, this, [this] { close(); });
+                    return;
+                }
+                if (!error.isEmpty()) QMessageBox::warning(this, QObject::tr("Could not remove tablebases"), error);
+                else {
+                    const auto packagePrefix = QDir(dataDirectory).filePath(QStringLiteral("syzygy-5-v"));
+                    for (int index = tablebasePaths_.size() - 1; index >= 0; --index)
+                        if (tablebasePaths_.at(index).startsWith(packagePrefix)) tablebasePaths_.removeAt(index);
+                    if (settings_) settings_->setValue(QStringLiteral("tablebase/syzygyPaths"), tablebasePaths_);
+                    if (pathsGuard) {
+                        for (int index = pathsGuard->count() - 1; index >= 0; --index)
+                            if (pathsGuard->item(index)->text().startsWith(packagePrefix)) delete pathsGuard->takeItem(index);
+                    }
+                    updateTablebaseStatus(); probeCurrentPosition();
+                }
+                if (installGuard) installGuard->setEnabled(!zelyrachess::tablebase::package::isInstalled(dataDirectory));
+                if (removeGuard) removeGuard->setEnabled(zelyrachess::tablebase::package::isInstalled(dataDirectory));
+            });
+        progress->show();
+        watcher->setFuture(QtConcurrent::run([dataDirectory] {
+            QString error;
+            (void)removeInstalledPackage(dataDirectory, &error);
+            return error;
+        }));
     }
     void probeCurrentPosition() {
         if (!board_ || !tablebaseWatcher_) return;
@@ -4413,7 +4613,9 @@ private:
 
     void browsePackageCatalog() {
         if ((packageCatalogWatcher_ && packageCatalogWatcher_->isRunning()) ||
-            (packageDownloadWatcher_ && packageDownloadWatcher_->isRunning())) return;
+            (packageDownloadWatcher_ && packageDownloadWatcher_->isRunning()) ||
+            (optionalTablebaseWatcher_ && optionalTablebaseWatcher_->isRunning()) ||
+            (optionalTablebaseRemovalWatcher_ && optionalTablebaseRemovalWatcher_->isRunning())) return;
         const auto previous = settings_->value(QStringLiteral("packages/catalogUrl")).toString();
         bool accepted = false;
         const auto text = QInputDialog::getText(this, tr("Open package catalog"),
@@ -6435,6 +6637,8 @@ private:
     QFutureWatcher<zelyrachess::packages::PackageStoreReport>* packageInstallWatcher_ = nullptr;
     QFutureWatcher<zelyrachess::packages::CatalogFetchResult>* packageCatalogWatcher_ = nullptr;
     QFutureWatcher<zelyrachess::packages::PackageDownloadResult>* packageDownloadWatcher_ = nullptr;
+    QFutureWatcher<zelyrachess::tablebase::package::Result>* optionalTablebaseWatcher_ = nullptr;
+    QFutureWatcher<QString>* optionalTablebaseRemovalWatcher_ = nullptr;
     std::shared_ptr<std::atomic_bool> packageInstallCancellation_;
     std::shared_ptr<std::atomic_bool> packageNetworkCancellation_;
     bool closeAfterPackageInstall_ = false;

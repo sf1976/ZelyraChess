@@ -767,6 +767,77 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Version %1
 Free and open source under GPL-3.0-or-later.</source><translation>Version %1
 Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
+    <message><source>Optional five-piece tablebases</source><translation>Optionale Syzygy-Tabellen bis fünf Figuren</translation></message>
+    <message><source>Install all standard-chess WDL and DTZ tables for positions with up to five pieces. Download: %1 MiB. Hosted as a separate, SHA-256-verified GitHub release asset; not part of the application source archive.</source><translation>Alle Syzygy-WDL- und DTZ-Tabellen für Standardschachstellungen mit bis zu fünf Figuren installieren. Download: %1 MiB. Das Paket wird separat als SHA-256-geprüfter GitHub-Release-Download bereitgestellt und ist nicht im Quellcodearchiv enthalten.</translation></message>
+    <message><source>The optional tablebase package descriptor is unavailable or invalid.</source><translation>Der Paketdeskriptor für die optionalen Endspieldaten fehlt oder ist ungültig.</translation></message>
+    <message><source>Install five-piece data…</source><translation>Daten bis fünf Figuren installieren…</translation></message>
+    <message><source>Remove installed package</source><translation>Installiertes Paket entfernen</translation></message>
+    <message><source>The optional tablebase package manifest could not be loaded.</source><translation>Das Paketmanifest der optionalen Endspieldaten konnte nicht geladen werden.</translation></message>
+    <message><source>Tablebase package unavailable</source><translation>Tabellenpaket nicht verfügbar</translation></message>
+    <message><source>Download %1 (%2 MiB) from the official ZelyraChess GitHub release. The archive and every extracted file are checked against pinned SHA-256 values before the package is activated.</source><translation>Lade %1 (%2 MiB) aus dem offiziellen ZelyraChess-GitHub-Release. Vor der Aktivierung werden das Archiv und alle entpackten Dateien anhand festgelegter SHA-256-Werte geprüft.</translation></message>
+    <message><source>Install optional tablebases?</source><translation>Optionale Endspieldaten installieren?</translation></message>
+    <message><source>Could not determine writable application data directories.</source><translation>Beschreibbare Anwendungsdatenverzeichnisse konnten nicht ermittelt werden.</translation></message>
+    <message><source>Preparing tablebase download…</source><translation>Endspieldaten-Download wird vorbereitet…</translation></message>
+    <message><source>Pause download</source><translation>Download pausieren</translation></message>
+    <message><source>Pausing and saving the partial download…</source><translation>Download wird pausiert und der bisherige Stand gespeichert…</translation></message>
+    <message><source>Tablebase installation failed</source><translation>Installation der Endspieldaten fehlgeschlagen</translation></message>
+    <message><source>Tablebases installed</source><translation>Endspieldaten installiert</translation></message>
+    <message><source>The verified five-piece Syzygy package is ready to use.</source><translation>Das geprüfte Syzygy-Paket bis fünf Figuren ist einsatzbereit.</translation></message>
+    <message><source>Downloading</source><translation>Download läuft</translation></message>
+    <message><source>Verifying SHA-256</source><translation>SHA-256 wird geprüft</translation></message>
+    <message><source>Installing</source><translation>Installation läuft</translation></message>
+    <message><source>%1 · %2 of %3 MiB</source><translation>%1 · %2 von %3 MiB</translation></message>
+    <message><source>Remove five-piece tablebases?</source><translation>Endspieldaten bis fünf Figuren entfernen?</translation></message>
+    <message><source>Remove the optional five-piece tablebase files from this computer? The built-in three- and four-piece tables remain installed.</source><translation>Die optionalen Endspieldaten bis fünf Figuren von diesem Rechner entfernen? Die enthaltenen Tabellen für drei und vier Figuren bleiben installiert.</translation></message>
+    <message><source>Removing optional tablebases…</source><translation>Optionale Endspieldaten werden entfernt…</translation></message>
+    <message><source>Could not remove tablebases</source><translation>Endspieldaten konnten nicht entfernt werden</translation></message>
+    <message><source>Could not read package file: %1</source><translation>Paketdatei konnte nicht gelesen werden: %1</translation></message>
+    <message><source>Package operation canceled.</source><translation>Paketvorgang abgebrochen.</translation></message>
+    <message><source>The Syzygy package download metadata is invalid.</source><translation>Die Downloadangaben des Syzygy-Pakets sind ungültig.</translation></message>
+    <message><source>Could not create the optional tablebase download cache.</source><translation>Der Download-Zwischenspeicher für die optionalen Endspieldaten konnte nicht erstellt werden.</translation></message>
+    <message><source>The package download cache path is not a regular file.</source><translation>Der Pfad im Paket-Zwischenspeicher ist keine reguläre Datei.</translation></message>
+    <message><source>Could not open the resumable package download: %1</source><translation>Der fortsetzbare Paketdownload konnte nicht geöffnet werden: %1</translation></message>
+    <message><source>Could not restart an invalid cached download.</source><translation>Ein ungültiger zwischengespeicherter Download konnte nicht neu gestartet werden.</translation></message>
+    <message><source>Could not seek to the end of the resumable package download.</source><translation>Das Ende des fortsetzbaren Paketdownloads konnte nicht angesteuert werden.</translation></message>
+    <message><source>Package download canceled; it can be resumed later.</source><translation>Paketdownload pausiert. Er kann später fortgesetzt werden.</translation></message>
+    <message><source>Could not restart the resumed download.</source><translation>Der fortgesetzte Download konnte nicht neu gestartet werden.</translation></message>
+    <message><source>The server returned an invalid resume range.</source><translation>Der Server lieferte einen ungültigen Bereich zum Fortsetzen.</translation></message>
+    <message><source>The package server returned HTTP %1.</source><translation>Der Paketserver antwortete mit HTTP %1.</translation></message>
+    <message><source>The package download exceeded its declared size or could not be written.</source><translation>Der Paketdownload überschritt die angegebene Größe oder konnte nicht gespeichert werden.</translation></message>
+    <message><source>The package download redirected too many times.</source><translation>Der Paketdownload wurde zu oft umgeleitet.</translation></message>
+    <message><source>The package download redirect did not use HTTPS.</source><translation>Die Weiterleitung des Paketdownloads verwendet kein HTTPS.</translation></message>
+    <message><source>Package download failed: %1</source><translation>Paketdownload fehlgeschlagen: %1</translation></message>
+    <message><source>The package download is incomplete and can be resumed.</source><translation>Der Paketdownload ist unvollständig und kann fortgesetzt werden.</translation></message>
+    <message><source>Could not flush the downloaded package.</source><translation>Das heruntergeladene Paket konnte nicht vollständig geschrieben werden.</translation></message>
+    <message><source>The downloaded package SHA-256 does not match the published package manifest.</source><translation>Die SHA-256-Prüfsumme des Downloads stimmt nicht mit dem veröffentlichten Paketmanifest überein.</translation></message>
+    <message><source>The optional tablebase package descriptor is not valid JSON.</source><translation>Der Paketdeskriptor der optionalen Endspieldaten ist kein gültiges JSON.</translation></message>
+    <message><source>The optional tablebase package descriptor has an unsupported identity.</source><translation>Der Paketdeskriptor der optionalen Endspieldaten hat eine nicht unterstützte Kennung.</translation></message>
+    <message><source>The optional tablebase package descriptor contains invalid download limits.</source><translation>Der Paketdeskriptor der optionalen Endspieldaten enthält ungültige Downloadgrenzen.</translation></message>
+    <message><source>The optional tablebase source manifest is not valid JSON.</source><translation>Das Quellenmanifest der optionalen Endspieldaten ist kein gültiges JSON.</translation></message>
+    <message><source>The optional tablebase source manifest failed its pinned SHA-256 check.</source><translation>Die festgelegte SHA-256-Prüfung des Quellenmanifests der optionalen Endspieldaten ist fehlgeschlagen.</translation></message>
+    <message><source>The optional tablebase source manifest has an unsupported format.</source><translation>Das Quellenmanifest der optionalen Endspieldaten hat ein nicht unterstütztes Format.</translation></message>
+    <message><source>The tablebase source manifest contains an invalid entry.</source><translation>Das Quellenmanifest der Endspieldaten enthält einen ungültigen Eintrag.</translation></message>
+    <message><source>The tablebase source manifest contains an unsafe or duplicate file entry.</source><translation>Das Quellenmanifest der Endspieldaten enthält einen unsicheren oder doppelten Dateieintrag.</translation></message>
+    <message><source>The tablebase source manifest exceeds the extraction limit.</source><translation>Das Quellenmanifest der Endspieldaten überschreitet die Entpackgrenze.</translation></message>
+    <message><source>The tablebase package descriptor and source manifest do not agree.</source><translation>Paketdeskriptor und Quellenmanifest der Endspieldaten stimmen nicht überein.</translation></message>
+    <message><source>The downloaded tablebase package is missing or has an invalid size.</source><translation>Das heruntergeladene Endspieldatenpaket fehlt oder hat eine ungültige Größe.</translation></message>
+    <message><source>The downloaded tablebase package failed SHA-256 verification.</source><translation>Die SHA-256-Prüfung des heruntergeladenen Endspieldatenpakets ist fehlgeschlagen.</translation></message>
+    <message><source>Could not create the local tablebase directory.</source><translation>Der lokale Ordner für Endspieldaten konnte nicht erstellt werden.</translation></message>
+    <message><source>Could not create a temporary tablebase installation directory.</source><translation>Ein temporärer Installationsordner für Endspieldaten konnte nicht erstellt werden.</translation></message>
+    <message><source>The downloaded tablebase archive is not a valid ZIP file.</source><translation>Das heruntergeladene Endspieldatenarchiv ist keine gültige ZIP-Datei.</translation></message>
+    <message><source>The tablebase archive contains an unexpected number of files.</source><translation>Das Endspieldatenarchiv enthält eine unerwartete Anzahl von Dateien.</translation></message>
+    <message><source>The tablebase archive contains an unsafe path.</source><translation>Das Endspieldatenarchiv enthält einen unsicheren Pfad.</translation></message>
+    <message><source>The tablebase archive contains a duplicate filename.</source><translation>Das Endspieldatenarchiv enthält einen doppelten Dateinamen.</translation></message>
+    <message><source>The tablebase archive entry does not match its signed file manifest.</source><translation>Ein Archiveintrag stimmt nicht mit dem festgelegten Dateimanifest überein.</translation></message>
+    <message><source>Could not read a tablebase archive entry.</source><translation>Ein Eintrag des Endspieldatenarchivs konnte nicht gelesen werden.</translation></message>
+    <message><source>Could not extract a tablebase file: %1</source><translation>Eine Endspieldatendatei konnte nicht entpackt werden: %1</translation></message>
+    <message><source>A tablebase archive entry is damaged.</source><translation>Ein Eintrag des Endspieldatenarchivs ist beschädigt.</translation></message>
+    <message><source>A tablebase archive entry exceeds its declared size.</source><translation>Ein Eintrag des Endspieldatenarchivs überschreitet seine angegebene Größe.</translation></message>
+    <message><source>A tablebase file failed its size or SHA-256 verification.</source><translation>Eine Endspieldatendatei hat die Größen- oder SHA-256-Prüfung nicht bestanden.</translation></message>
+    <message><source>The tablebase archive is missing a pinned file.</source><translation>Im Endspieldatenarchiv fehlt eine festgelegte Datei.</translation></message>
+    <message><source>Could not move the previous tablebase package aside.</source><translation>Das bisherige Endspieldatenpaket konnte nicht gesichert werden.</translation></message>
+    <message><source>Could not activate the verified tablebase package.</source><translation>Das geprüfte Endspieldatenpaket konnte nicht aktiviert werden.</translation></message>
+    <message><source>Could not remove the optional Syzygy package directory.</source><translation>Der Ordner des optionalen Syzygy-Pakets konnte nicht entfernt werden.</translation></message>
   </context>
   <context>
     <name>QWidget</name>

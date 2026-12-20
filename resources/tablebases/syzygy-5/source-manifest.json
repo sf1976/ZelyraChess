@@ -1,0 +1,1330 @@
+{
+  "format": "zelyrachess-syzygy-5piece-source-v1",
+  "retrievedAt": "2026-12-20",
+  "scope": "all standard-chess five-piece Syzygy WDL (.rtbw) and DTZ (.rtbz) files",
+  "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-{wdl,dtz}/",
+  "upstreamGenerator": "https://github.com/syzygy1/tb",
+  "dataRights": "Generated tablebase files may be freely redistributed; see upstream generator README Terms of use. Not GPL code.",
+  "files": [
+    {
+      "path": "KBBBvK.rtbw",
+      "bytes": 739600,
+      "sha256": "65d71717bfdc1d9c2d57f64266a6c44dcb48814794271903afdc079ed6f54d4b",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBBBvK.rtbw"
+    },
+    {
+      "path": "KBBBvK.rtbz",
+      "bytes": 1938576,
+      "sha256": "c883a12aa542dd6f767d19a639d60f8cd2b0d1ec3846ba11bf57c886e46a501c",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBBBvK.rtbz"
+    },
+    {
+      "path": "KBBNvK.rtbw",
+      "bytes": 106832,
+      "sha256": "0aa24a6c99943d742c3a7fcc958412c7549f5e6f30d49a88786ed55688e72510",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBBNvK.rtbw"
+    },
+    {
+      "path": "KBBNvK.rtbz",
+      "bytes": 9450128,
+      "sha256": "79b9cb452c43d2a516b6c22ed7a52f9ca1c893d095b254926b21bde73a8d3d08",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBBNvK.rtbz"
+    },
+    {
+      "path": "KBBPvK.rtbw",
+      "bytes": 1167824,
+      "sha256": "32460a01873ba6a6f39d8c95f2801263d55e245ebb19e50f18bc8fb9ca033a9c",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBBPvK.rtbw"
+    },
+    {
+      "path": "KBBPvK.rtbz",
+      "bytes": 1075152,
+      "sha256": "f0d59b91f77db054d35ca0a6e3c507875720c2e3d2d12fb599f02f6be3cf63fb",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBBPvK.rtbz"
+    },
+    {
+      "path": "KBBvKB.rtbw",
+      "bytes": 351824,
+      "sha256": "55a2deeb5ec5c2d2cc0082955ae490726c251d8b3cfe506e044fbae533e20606",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBBvKB.rtbw"
+    },
+    {
+      "path": "KBBvKB.rtbz",
+      "bytes": 53072,
+      "sha256": "64040c05703b167c92c31d19bc73f8c00471906c6cc3671f9303df251bb8993e",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBBvKB.rtbz"
+    },
+    {
+      "path": "KBBvKN.rtbw",
+      "bytes": 5064400,
+      "sha256": "54575fbfbdafcbcc265f0e6d06a65f81c3d58a3e0475537406ccba83e38827fd",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBBvKN.rtbw"
+    },
+    {
+      "path": "KBBvKN.rtbz",
+      "bytes": 8136912,
+      "sha256": "dddb4189eba91e0358b4f753070c30aee04420b29642f71ce8c1c6b970855d97",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBBvKN.rtbz"
+    },
+    {
+      "path": "KBBvKP.rtbw",
+      "bytes": 7783952,
+      "sha256": "74a0fb0d650d6e4de31b9acb9b79798dad22c55adeec8bd51c81548bff14b35f",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBBvKP.rtbw"
+    },
+    {
+      "path": "KBBvKP.rtbz",
+      "bytes": 6765008,
+      "sha256": "8de92025d0823b4e72ee9341605904bbcfe0146bfee598bef62fb480d986202e",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBBvKP.rtbz"
+    },
+    {
+      "path": "KBBvKQ.rtbw",
+      "bytes": 2217040,
+      "sha256": "58428c9e65dd1e2c80255e998e316b0fd0aabd1ae05831739b5466c69865de53",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBBvKQ.rtbw"
+    },
+    {
+      "path": "KBBvKQ.rtbz",
+      "bytes": 7933776,
+      "sha256": "e6312205ca448a3420ae9cdda65afa29e136bb5731017aa8532f70d2b8b42be5",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBBvKQ.rtbz"
+    },
+    {
+      "path": "KBBvKR.rtbw",
+      "bytes": 574864,
+      "sha256": "dbaf84c157ae1ac1c4ab04891989b433bc382455680812570d92b69647007efe",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBBvKR.rtbw"
+    },
+    {
+      "path": "KBBvKR.rtbz",
+      "bytes": 89360,
+      "sha256": "c2995605d07d88b2bb1844789d01e8afbae71c01c337cd78ddde918bf5859977",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBBvKR.rtbz"
+    },
+    {
+      "path": "KBNNvK.rtbw",
+      "bytes": 92496,
+      "sha256": "6f677a21a0654b8698c39af573105fc010bd3b393b2df0b819ad9a36c718c69c",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBNNvK.rtbw"
+    },
+    {
+      "path": "KBNNvK.rtbz",
+      "bytes": 9450128,
+      "sha256": "52769ded6e89b86534e75b46a9ceb38d036dac4f628316a523a5418bc4c0b6f5",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBNNvK.rtbz"
+    },
+    {
+      "path": "KBNPvK.rtbw",
+      "bytes": 478800,
+      "sha256": "c1063315cd95cec805278b97ec3469ef78d032acca05d946071ea054ea17d802",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBNPvK.rtbw"
+    },
+    {
+      "path": "KBNPvK.rtbz",
+      "bytes": 556880,
+      "sha256": "ea5e71ef17691eb8899a60cb0d15e48d2ee93d4795a0310ac959297adee7d73c",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBNPvK.rtbz"
+    },
+    {
+      "path": "KBNvKB.rtbw",
+      "bytes": 716816,
+      "sha256": "4312674e5806606972c81c1909cb7a780729880696adb56f8c220cb203755fc0",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBNvKB.rtbw"
+    },
+    {
+      "path": "KBNvKB.rtbz",
+      "bytes": 114576,
+      "sha256": "31facfcb128c933d3107c36c9589f7d973a54f59b0eec46de8114056a31dd0d2",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBNvKB.rtbz"
+    },
+    {
+      "path": "KBNvKN.rtbw",
+      "bytes": 3575952,
+      "sha256": "8a15bfe82bf77fc8a9146ba92f228dbd3dfe0cded6dd326b1e13208ff674e552",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBNvKN.rtbw"
+    },
+    {
+      "path": "KBNvKN.rtbz",
+      "bytes": 1826640,
+      "sha256": "c43d15b2110ea556adbda6ac32c427329b5c6141ba6dbf33e454ccac53bfe7a5",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBNvKN.rtbz"
+    },
+    {
+      "path": "KBNvKP.rtbw",
+      "bytes": 10146256,
+      "sha256": "c0fa4a0ccb04ff0938fbca18ae4067dfd6c05d92661fc591129efcc5b61def86",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBNvKP.rtbw"
+    },
+    {
+      "path": "KBNvKP.rtbz",
+      "bytes": 32367120,
+      "sha256": "8777b6bbd716497468abe3a2f33f0fb1329b07ef439d9ffa461707fa054cd27f",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBNvKP.rtbz"
+    },
+    {
+      "path": "KBNvKQ.rtbw",
+      "bytes": 1054544,
+      "sha256": "9c4d2570b66eaef4c94c066cbcb230bef9333f3421f07d08758239ba74926d36",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBNvKQ.rtbw"
+    },
+    {
+      "path": "KBNvKQ.rtbz",
+      "bytes": 12536144,
+      "sha256": "c54e1639202c2be12715b4fbdd30f3d0a60a800f97d0799368c79bde4ec5d3eb",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBNvKQ.rtbz"
+    },
+    {
+      "path": "KBNvKR.rtbw",
+      "bytes": 1328144,
+      "sha256": "8ffe5ce13793feac44caca3dbe6ee4a7d8d333201bd473febfb272562df51b19",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBNvKR.rtbw"
+    },
+    {
+      "path": "KBNvKR.rtbz",
+      "bytes": 118480,
+      "sha256": "c629afff8fefc2768e53c6fe0b958105359b6c087ba24799de41fb8ba96efaeb",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBNvKR.rtbz"
+    },
+    {
+      "path": "KBPPvK.rtbw",
+      "bytes": 274128,
+      "sha256": "b9b391413abdf6cc76b4f9dc3edc06f5d9f59770ea2fef1575d85d9c292a2e75",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBPPvK.rtbw"
+    },
+    {
+      "path": "KBPPvK.rtbz",
+      "bytes": 116624,
+      "sha256": "b649dbb65e44a8047bbcf625bcf6ace446ed10b8b6ff70f7cef85a5d62b3ddcb",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBPPvK.rtbz"
+    },
+    {
+      "path": "KBPvKB.rtbw",
+      "bytes": 15290512,
+      "sha256": "7d1f4ab59ba9b39491c1478e88d8e23dfbdf1df7b5da70fd6591e57e81b50364",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBPvKB.rtbw"
+    },
+    {
+      "path": "KBPvKB.rtbz",
+      "bytes": 3497488,
+      "sha256": "5536deac99dfce1ecd0fbff0d636f8f6bcc4ab4316d2556593c93843ffeec6f2",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBPvKB.rtbz"
+    },
+    {
+      "path": "KBPvKN.rtbw",
+      "bytes": 20381328,
+      "sha256": "2893e3d3491956365257d0ea2631a0a9d13b6d981e2de77ee80814c4667b8e87",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBPvKN.rtbw"
+    },
+    {
+      "path": "KBPvKN.rtbz",
+      "bytes": 7242128,
+      "sha256": "3bb39bc606eee10ee9ffe6ec38ef48764511f9fe3dc61910459392236cc9801a",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBPvKN.rtbz"
+    },
+    {
+      "path": "KBPvKP.rtbw",
+      "bytes": 13821584,
+      "sha256": "34f81c28108c76ca52697e68470747bb2d11893e480d12f33238a9dadc737c0b",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBPvKP.rtbw"
+    },
+    {
+      "path": "KBPvKP.rtbz",
+      "bytes": 7172304,
+      "sha256": "659d3fa341a7d0cf35f7d7c17eaeffbc7de4af0a29daa81a73b1c6a715b97dc5",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBPvKP.rtbz"
+    },
+    {
+      "path": "KBPvKQ.rtbw",
+      "bytes": 7497872,
+      "sha256": "0ede555bb083cbdef1e037a2d5cb281d58095d1ebfe8fce34d8b385d5d9fa775",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBPvKQ.rtbw"
+    },
+    {
+      "path": "KBPvKQ.rtbz",
+      "bytes": 23906768,
+      "sha256": "019f0a0d0c24204686b3d540836d182018f51f37e6644f3761ef4c77147109ed",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBPvKQ.rtbz"
+    },
+    {
+      "path": "KBPvKR.rtbw",
+      "bytes": 14246864,
+      "sha256": "a7a430e780ec661ef2eff65e43804ea4046e362d6c0e84c7bc7d77ba14e97b32",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KBPvKR.rtbw"
+    },
+    {
+      "path": "KBPvKR.rtbz",
+      "bytes": 1573776,
+      "sha256": "a0135331beb9dd6b05492a299c22076744c93104e61375994d6666af888dede0",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KBPvKR.rtbz"
+    },
+    {
+      "path": "KNNNvK.rtbw",
+      "bytes": 85712,
+      "sha256": "7fa838231d78734ea6a1549241b582065e48bebcc3d7ade6292be86f76548854",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KNNNvK.rtbw"
+    },
+    {
+      "path": "KNNNvK.rtbz",
+      "bytes": 3821712,
+      "sha256": "52e29022919891ee3f513ca8aca4071bec70571d2c6cc60b25ab113db9062c7f",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KNNNvK.rtbz"
+    },
+    {
+      "path": "KNNPvK.rtbw",
+      "bytes": 882576,
+      "sha256": "1eb3e362454d206f72d4b6dd070f948f3b55d98c9661c881635edb483df129f7",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KNNPvK.rtbw"
+    },
+    {
+      "path": "KNNPvK.rtbz",
+      "bytes": 1262288,
+      "sha256": "6f6a9951e9096fcb683af9601a2b2ea715178bf66eb846bbd21e02cbc27ead26",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KNNPvK.rtbz"
+    },
+    {
+      "path": "KNNvKB.rtbw",
+      "bytes": 67024,
+      "sha256": "63bcba6745b85ccc6f3d47df2750c9b1771dbf593a58772dcf96f9ea8f1398fa",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KNNvKB.rtbw"
+    },
+    {
+      "path": "KNNvKB.rtbz",
+      "bytes": 30544,
+      "sha256": "360d0f17d04487729d27f381f09e5c88faa9db2fe23024f987632b90cea02ddb",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KNNvKB.rtbz"
+    },
+    {
+      "path": "KNNvKN.rtbw",
+      "bytes": 81360,
+      "sha256": "4de9dc2ed52b92b70fcfc7b21c8c12461563b90fa5df1650db7d9feba48d8806",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KNNvKN.rtbw"
+    },
+    {
+      "path": "KNNvKN.rtbz",
+      "bytes": 32912,
+      "sha256": "a50a83debf1b6f6f26a50f0b9587344dbf1425eddba7fe3006673b2f5ca3623b",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KNNvKN.rtbz"
+    },
+    {
+      "path": "KNNvKP.rtbw",
+      "bytes": 13729360,
+      "sha256": "ffee4c066be8d25d148a61bfce3bd317bfe2a592a979147cfbe698aeee06a668",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KNNvKP.rtbw"
+    },
+    {
+      "path": "KNNvKP.rtbz",
+      "bytes": 10331216,
+      "sha256": "1f1654eb69dc910e675cb35a0e70d382bf5be4d75c47b70c3bf567a9a823bb3d",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KNNvKP.rtbz"
+    },
+    {
+      "path": "KNNvKQ.rtbw",
+      "bytes": 3241744,
+      "sha256": "becf001d0bda2271f9abdedea5aefb0f554f40ca53809c117832d64ce7597ee1",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KNNvKQ.rtbw"
+    },
+    {
+      "path": "KNNvKQ.rtbz",
+      "bytes": 4940624,
+      "sha256": "2721dc15e924d15ee2e9a1817b1d4548c526c621fdf7d3489d5e05b70e2fcd56",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KNNvKQ.rtbz"
+    },
+    {
+      "path": "KNNvKR.rtbw",
+      "bytes": 313680,
+      "sha256": "43564cbaa6a472786db00dd3dd5405b435ae3955e4238fc6b6fc70a16f9527d3",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KNNvKR.rtbw"
+    },
+    {
+      "path": "KNNvKR.rtbz",
+      "bytes": 62928,
+      "sha256": "a6f3738cfba067ea8adad8a8032924e53d83eafb24d721e3ee21cba5eeef9777",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KNNvKR.rtbz"
+    },
+    {
+      "path": "KNPPvK.rtbw",
+      "bytes": 186512,
+      "sha256": "0e8a247981cd2f35a5057359538a5e45de3765ff0b95e317c04f03b045fe9612",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KNPPvK.rtbw"
+    },
+    {
+      "path": "KNPPvK.rtbz",
+      "bytes": 111312,
+      "sha256": "0c0825e09a6312f4c43f025d558e48f63306068bf4239e62fb383ab1d10cc8b9",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KNPPvK.rtbz"
+    },
+    {
+      "path": "KNPvKB.rtbw",
+      "bytes": 13148688,
+      "sha256": "736e2b45a8916eb88795caf780d9dd1af854fb792867e859376ca814f32946de",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KNPvKB.rtbw"
+    },
+    {
+      "path": "KNPvKB.rtbz",
+      "bytes": 4021776,
+      "sha256": "cad29ef3cbd85dced06fc892f5911a06a322259c8e54f43dc02a783b71b6191d",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KNPvKB.rtbz"
+    },
+    {
+      "path": "KNPvKN.rtbw",
+      "bytes": 14200272,
+      "sha256": "8210ce49dfafc4008251e22117008efd3fc5f7055a0b04c41c98c4c453d5730d",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KNPvKN.rtbw"
+    },
+    {
+      "path": "KNPvKN.rtbz",
+      "bytes": 4930192,
+      "sha256": "a1317e2ef28a39aca65e111d43dfd624bbdda7c7528f95f217965f63166817db",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KNPvKN.rtbz"
+    },
+    {
+      "path": "KNPvKP.rtbw",
+      "bytes": 18616208,
+      "sha256": "78380afaa9c7eadcf5f0bee54c83cfc2c5ee78de5472145cb1364f2e620d4139",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KNPvKP.rtbw"
+    },
+    {
+      "path": "KNPvKP.rtbz",
+      "bytes": 8974160,
+      "sha256": "ea09e07c4d3f6b0905167e0ced17032fcd66eebeacb06e2b64a28f8ba3f5e0d4",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KNPvKP.rtbz"
+    },
+    {
+      "path": "KNPvKQ.rtbw",
+      "bytes": 10056720,
+      "sha256": "baf701b6383fc0756439de93102694a18a132c46ff6a5b0213097c2b14e2d71b",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KNPvKQ.rtbw"
+    },
+    {
+      "path": "KNPvKQ.rtbz",
+      "bytes": 15554128,
+      "sha256": "ae277c317bd7ab6ade1c1c514ac98e8a48af2480e98a26ad988f60d3068240a6",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KNPvKQ.rtbz"
+    },
+    {
+      "path": "KNPvKR.rtbw",
+      "bytes": 19810256,
+      "sha256": "2d1cfcc72efbf30bbe7b2021d1431268b3cb682ecafd3049d0e888583b186c3d",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KNPvKR.rtbw"
+    },
+    {
+      "path": "KNPvKR.rtbz",
+      "bytes": 4874960,
+      "sha256": "5316294b3019464cf27a414b7ca5df689070cbf8222496763b85c04247f8ae00",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KNPvKR.rtbz"
+    },
+    {
+      "path": "KPPPvK.rtbw",
+      "bytes": 56080,
+      "sha256": "fcdf696bd815fa0783c10f5bc9dfa9193a1515b43fc4f3e6db9779a674b20ec0",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KPPPvK.rtbw"
+    },
+    {
+      "path": "KPPPvK.rtbz",
+      "bytes": 22672,
+      "sha256": "7765d71e7e62f79071b8b78335cfb33da0729399efb3886ec131ac0799c7cffc",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KPPPvK.rtbz"
+    },
+    {
+      "path": "KPPvKB.rtbw",
+      "bytes": 7269520,
+      "sha256": "88e47b338e324125996fbca80101ebb9ca10cd6aae29756c74b5887de00efc5e",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KPPvKB.rtbw"
+    },
+    {
+      "path": "KPPvKB.rtbz",
+      "bytes": 517520,
+      "sha256": "02f2b4fde447ff868f1e156460d6ed2c670b57bf6a08d03bca7ecb679ca9272b",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KPPvKB.rtbz"
+    },
+    {
+      "path": "KPPvKN.rtbw",
+      "bytes": 7707472,
+      "sha256": "5a2ded8d63f4439e8144b4c30d1635300e6e931925af59bbedef8cfb28e70455",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KPPvKN.rtbw"
+    },
+    {
+      "path": "KPPvKN.rtbz",
+      "bytes": 699472,
+      "sha256": "e41ccb996db3b6582507d14d4d1df6d1760487a18359fa860d5e2c622ebe65ad",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KPPvKN.rtbz"
+    },
+    {
+      "path": "KPPvKP.rtbw",
+      "bytes": 7499088,
+      "sha256": "8db3ec7d49f8c79fdc1c4b8f263a347d1f9faffb5cc4ebc2173f02c1448ac55e",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KPPvKP.rtbw"
+    },
+    {
+      "path": "KPPvKP.rtbz",
+      "bytes": 669776,
+      "sha256": "68d47723f05e5cb658a4c1b2d1de32b9dc72c83b936038cd83c5bb2a70dd10ad",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KPPvKP.rtbz"
+    },
+    {
+      "path": "KPPvKQ.rtbw",
+      "bytes": 3090576,
+      "sha256": "1418cc23f79ebabc918ba6ad581dc1ec3e1da47532227d809cc4cf87b37d706f",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KPPvKQ.rtbw"
+    },
+    {
+      "path": "KPPvKQ.rtbz",
+      "bytes": 3358672,
+      "sha256": "7a9333c3b0ba1d6f3c72768e65770b61d331282c03e00266c20a9fcb47b3330d",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KPPvKQ.rtbz"
+    },
+    {
+      "path": "KPPvKR.rtbw",
+      "bytes": 9068688,
+      "sha256": "4d91a2fa43b29e27c6a2eafd87711498c785eb685e66cb8f2a9bd5706ebf427f",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KPPvKR.rtbw"
+    },
+    {
+      "path": "KPPvKR.rtbz",
+      "bytes": 5114512,
+      "sha256": "ccbeb5d5558d39192da24672a68a1c682cef49b05eb23e104234bb3680bcb632",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KPPvKR.rtbz"
+    },
+    {
+      "path": "KQBBvK.rtbw",
+      "bytes": 160464,
+      "sha256": "078c70e55c3c7d4209a13ff1bf711b5d8d3e15c5b9289ad2f5d74272113610da",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQBBvK.rtbw"
+    },
+    {
+      "path": "KQBBvK.rtbz",
+      "bytes": 3094096,
+      "sha256": "8641b461b684ee57d182904e2452f19bfb998d0b2bcd49e8b121f53011b3451d",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQBBvK.rtbz"
+    },
+    {
+      "path": "KQBNvK.rtbw",
+      "bytes": 255888,
+      "sha256": "b6c832250af4d0cc2337ebca7afd995de188b288909f8543225ff2e3db6f6915",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQBNvK.rtbw"
+    },
+    {
+      "path": "KQBNvK.rtbz",
+      "bytes": 2967312,
+      "sha256": "f3106c2d3bf9890a5b57f72f3b8bedc6cc8063bc5f30f8e018723e65e975e2b0",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQBNvK.rtbz"
+    },
+    {
+      "path": "KQBPvK.rtbw",
+      "bytes": 824272,
+      "sha256": "287cee729d3c70436c5ca5d350c2e4ce49d89e88a8775bac16778685786175bc",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQBPvK.rtbw"
+    },
+    {
+      "path": "KQBPvK.rtbz",
+      "bytes": 1347600,
+      "sha256": "d19b401e6f1025d31718d6ee18e079d268f5056b5fae2ec8d90e3a2b0475bd19",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQBPvK.rtbz"
+    },
+    {
+      "path": "KQBvKB.rtbw",
+      "bytes": 232656,
+      "sha256": "b63308330394a5238196b69b757b89940dded3660ffcab63c4f47d46e0dd5e71",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQBvKB.rtbw"
+    },
+    {
+      "path": "KQBvKB.rtbz",
+      "bytes": 6845584,
+      "sha256": "ffc6e20bb285fb2cc8e14991354babbcaf59730085a26d36270ca86f7f09eeb6",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQBvKB.rtbz"
+    },
+    {
+      "path": "KQBvKN.rtbw",
+      "bytes": 387664,
+      "sha256": "704fe006d2d6d8f42b2d308223d03c416fbb615710889873f249111558d59cf6",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQBvKN.rtbw"
+    },
+    {
+      "path": "KQBvKN.rtbz",
+      "bytes": 4369104,
+      "sha256": "4090c4c12ca8a569bf9b71025e9d9e4d0d800b88e67217bb64563629847ca743",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQBvKN.rtbz"
+    },
+    {
+      "path": "KQBvKP.rtbw",
+      "bytes": 2925136,
+      "sha256": "fef5a5a1a91f511ffd8db58de69608708ba6347a93d000a067b488e13abd78cc",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQBvKP.rtbw"
+    },
+    {
+      "path": "KQBvKP.rtbz",
+      "bytes": 7444880,
+      "sha256": "63ba5b1a4fa68fe1d2b12f268d372fcc9a099303c165b40878fa171654c28be9",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQBvKP.rtbz"
+    },
+    {
+      "path": "KQBvKQ.rtbw",
+      "bytes": 4092496,
+      "sha256": "659e1f10a0a3a1502d005b3523d049ecf4849fa25f3841dad546f3ebeda865e6",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQBvKQ.rtbw"
+    },
+    {
+      "path": "KQBvKQ.rtbz",
+      "bytes": 1260112,
+      "sha256": "7633590ef9bc79d25fdfcde5c30c6c0bbdc82e815270d7b9476a1667af3116ee",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQBvKQ.rtbz"
+    },
+    {
+      "path": "KQBvKR.rtbw",
+      "bytes": 684048,
+      "sha256": "b2337e52ba7c9a8cf0cdb8806d79b21f5b23db31112b4cbea9901b13343b70ec",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQBvKR.rtbw"
+    },
+    {
+      "path": "KQBvKR.rtbz",
+      "bytes": 8740752,
+      "sha256": "4762ed15a705aea092bcb3a37f6f75aa55a0336bc173f0654c950f6b01a0cd40",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQBvKR.rtbz"
+    },
+    {
+      "path": "KQNNvK.rtbw",
+      "bytes": 113680,
+      "sha256": "2a5de2d15191e097ea9f842b5c81bb1dc6cdc0d814ab35f49f0e6b51f7caa4a2",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQNNvK.rtbw"
+    },
+    {
+      "path": "KQNNvK.rtbz",
+      "bytes": 3680656,
+      "sha256": "169f48a38f7e2b553ed0f32528e59ad6112d6ee2124850c9305b1dce21b54851",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQNNvK.rtbz"
+    },
+    {
+      "path": "KQNPvK.rtbw",
+      "bytes": 648784,
+      "sha256": "1f2dae2eecfc73f107ca3521342a06212f340cc6bcb8aa1c12b69472062d9d56",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQNPvK.rtbw"
+    },
+    {
+      "path": "KQNPvK.rtbz",
+      "bytes": 1295184,
+      "sha256": "f7590fe7c1579bb76b7deec327f50b89bc99fb4576a37f4beaffc64a55205c30",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQNPvK.rtbz"
+    },
+    {
+      "path": "KQNvKB.rtbw",
+      "bytes": 218320,
+      "sha256": "24d7199d0bb42c8e275a06044511939a1bb9ead0be5e52dec2f6f49bea2e5ca7",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQNvKB.rtbw"
+    },
+    {
+      "path": "KQNvKB.rtbz",
+      "bytes": 8035600,
+      "sha256": "c594c414100ca0c62b7bdb7ff7f9093beae8c0b4dd4f0bdd9593a03b776838ba",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQNvKB.rtbz"
+    },
+    {
+      "path": "KQNvKN.rtbw",
+      "bytes": 333456,
+      "sha256": "ff49a16ae18f6ac1ecaf88d6d11751692e40ea5296cf8ebd3a2b306fb2d32601",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQNvKN.rtbw"
+    },
+    {
+      "path": "KQNvKN.rtbz",
+      "bytes": 5411152,
+      "sha256": "9e6279ad07c759a94837504ca1040ea660ac2b855c0af69f1e6f70dfa59bff28",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQNvKN.rtbz"
+    },
+    {
+      "path": "KQNvKP.rtbw",
+      "bytes": 2662096,
+      "sha256": "eed9f945867eefab34757cf2f66fd2eb44ea34bc7bee8c0dfc4b32cafe71b63d",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQNvKP.rtbw"
+    },
+    {
+      "path": "KQNvKP.rtbz",
+      "bytes": 7902992,
+      "sha256": "a8f29c9a0a08755507d5d1fa98b7fd5f2a7e43f222aa4f153bcfd7fdfa3a0280",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQNvKP.rtbz"
+    },
+    {
+      "path": "KQNvKQ.rtbw",
+      "bytes": 3139152,
+      "sha256": "c0769801dd179962b7303c3c02d216d71823a49c1497b60940c363debd7d56ba",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQNvKQ.rtbw"
+    },
+    {
+      "path": "KQNvKQ.rtbz",
+      "bytes": 785296,
+      "sha256": "53a74dec70a55129750d38797cbf8e070aaf7a404fac04ed986cad10083a0ef4",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQNvKQ.rtbz"
+    },
+    {
+      "path": "KQNvKR.rtbw",
+      "bytes": 759824,
+      "sha256": "496e30c3011556f194a56d187e0edeb8be107b92df5b0983cb9187847d3d64f0",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQNvKR.rtbw"
+    },
+    {
+      "path": "KQNvKR.rtbz",
+      "bytes": 10843024,
+      "sha256": "43de62c9c02cbcef315e61d9602fe12f2902ef3705f85d066d8636155dea68a3",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQNvKR.rtbz"
+    },
+    {
+      "path": "KQPPvK.rtbw",
+      "bytes": 255568,
+      "sha256": "205400024859e723a1cd28943dcede2026fb851c586e9966a28685b57ed34ced",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQPPvK.rtbw"
+    },
+    {
+      "path": "KQPPvK.rtbz",
+      "bytes": 132240,
+      "sha256": "d3c551fe1f252d9e06a0397c6d7a0827610d63a9187aaf19906ee74b83ca5065",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQPPvK.rtbz"
+    },
+    {
+      "path": "KQPvKB.rtbw",
+      "bytes": 785744,
+      "sha256": "77f6d6ac922fdbce1b2b9bda2425edbb094d0588debee4d12c77d3326d13aca5",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQPvKB.rtbw"
+    },
+    {
+      "path": "KQPvKB.rtbz",
+      "bytes": 2151824,
+      "sha256": "122d848950e595e296587c0f1c94999794849d6fb72146bb1788bb0fc302565b",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQPvKB.rtbz"
+    },
+    {
+      "path": "KQPvKN.rtbw",
+      "bytes": 1694352,
+      "sha256": "f71a1ed3f3811abb5f06c3f9a0f0fb9e395f3ffa264f123ef8caa3d3488f8256",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQPvKN.rtbw"
+    },
+    {
+      "path": "KQPvKN.rtbz",
+      "bytes": 2055632,
+      "sha256": "f10a2f9f11c2062c22380bee222f42810807906fae98ec4015590642cc2ebba0",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQPvKN.rtbz"
+    },
+    {
+      "path": "KQPvKP.rtbw",
+      "bytes": 2464016,
+      "sha256": "9464ec5db2f8e36a99d10e23f89b4ef65743dcd0210489f0a2e082baa862bbf0",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQPvKP.rtbw"
+    },
+    {
+      "path": "KQPvKP.rtbz",
+      "bytes": 997904,
+      "sha256": "9ca8cb1b1297d01b7e3221bd4495cc30f70ec0affbabdfd9af9085a48a0a6742",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQPvKP.rtbz"
+    },
+    {
+      "path": "KQPvKQ.rtbw",
+      "bytes": 20403600,
+      "sha256": "0a37d62dc9727c655e62322346051e7bcb4a51e5466bc6693c47a330e7bd05c1",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQPvKQ.rtbw"
+    },
+    {
+      "path": "KQPvKQ.rtbz",
+      "bytes": 16695824,
+      "sha256": "1f17aeb7b7d5c0ad80a8428ed0ce772629c403ae5935c668f5cd3245b0ec2127",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQPvKQ.rtbz"
+    },
+    {
+      "path": "KQPvKR.rtbw",
+      "bytes": 2030736,
+      "sha256": "cb9faa39c56bf6aedd3271c4d200bac66438bee5463a39f5e149f6342b04331b",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQPvKR.rtbw"
+    },
+    {
+      "path": "KQPvKR.rtbz",
+      "bytes": 6202512,
+      "sha256": "35dbc0b95960f5af1165f2467ca35faa6f0daf63d8256675a31415be83c4d784",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQPvKR.rtbz"
+    },
+    {
+      "path": "KQQBvK.rtbw",
+      "bytes": 227600,
+      "sha256": "d13cbda9651649b8f999c903a805687632f39089cc7cbad1886fb78393d675a8",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQQBvK.rtbw"
+    },
+    {
+      "path": "KQQBvK.rtbz",
+      "bytes": 806160,
+      "sha256": "5c410fd2360640c5b055976d0bdba4d878b15fe468bb179cef78ffc5a8f81c12",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQQBvK.rtbz"
+    },
+    {
+      "path": "KQQNvK.rtbw",
+      "bytes": 186064,
+      "sha256": "4f6186e88aba0ff518eaa5466904912bafbf1399fbf291ad0ed9f7fa9c6f9565",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQQNvK.rtbw"
+    },
+    {
+      "path": "KQQNvK.rtbz",
+      "bytes": 920848,
+      "sha256": "9add360ef47bba68254dd5e2796c2e489058d94803f49b92bf12f36da869241d",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQQNvK.rtbz"
+    },
+    {
+      "path": "KQQPvK.rtbw",
+      "bytes": 725200,
+      "sha256": "3611483f113d4ae26801d67badf642d3d23b7c3938c42138854a444427d7cc4f",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQQPvK.rtbw"
+    },
+    {
+      "path": "KQQPvK.rtbz",
+      "bytes": 583760,
+      "sha256": "d53709d958dcc087209b3dec8f483d64ff499e0d49d8092e6a494dda5de5a212",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQQPvK.rtbz"
+    },
+    {
+      "path": "KQQQvK.rtbw",
+      "bytes": 165648,
+      "sha256": "88ff04a0d31b18725b64ae13498beb52bef45e103fa815f657af43243dd675a7",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQQQvK.rtbw"
+    },
+    {
+      "path": "KQQQvK.rtbz",
+      "bytes": 207248,
+      "sha256": "7eded31e22b0b692dc2016e8dbf85f7b4a30c2de5334cd8f3eef54b158314c43",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQQQvK.rtbz"
+    },
+    {
+      "path": "KQQRvK.rtbw",
+      "bytes": 247696,
+      "sha256": "b8db7730e4c5d57e6ae0f1a2943766b0cff0d28a557f5bab8411e4883fbc5307",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQQRvK.rtbw"
+    },
+    {
+      "path": "KQQRvK.rtbz",
+      "bytes": 610512,
+      "sha256": "831938ef5f1974aae7bae78fa215795b57acce652088551057a2e4decc080217",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQQRvK.rtbz"
+    },
+    {
+      "path": "KQQvKB.rtbw",
+      "bytes": 32976,
+      "sha256": "69dc44d0225d6dcac45ed8894231226b66c58c6d81750658c2abbc1d807645af",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQQvKB.rtbw"
+    },
+    {
+      "path": "KQQvKB.rtbz",
+      "bytes": 1086480,
+      "sha256": "74f75b51638226355cf2add049fa313f9dba241c1013a177bc27c5e0c53e68ba",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQQvKB.rtbz"
+    },
+    {
+      "path": "KQQvKN.rtbw",
+      "bytes": 63952,
+      "sha256": "c2f58c4c633002adbc2b678034f594f53e1cd962af3bac19f55fed071f08708f",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQQvKN.rtbw"
+    },
+    {
+      "path": "KQQvKN.rtbz",
+      "bytes": 1028688,
+      "sha256": "0f60d7fdf0726872c9bf52b62e095ae2ce0bc13bb1c0393ad56141adb77e2739",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQQvKN.rtbz"
+    },
+    {
+      "path": "KQQvKP.rtbw",
+      "bytes": 372240,
+      "sha256": "9283d9e1976100bea0ba2e69ee876e6557cbf006a45fa5ef718c68e05a757219",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQQvKP.rtbw"
+    },
+    {
+      "path": "KQQvKP.rtbz",
+      "bytes": 1878992,
+      "sha256": "cf99d92ff142232a3390ea2729b92abe0fbaf214bdad4e50721b1d009b458bca",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQQvKP.rtbz"
+    },
+    {
+      "path": "KQQvKQ.rtbw",
+      "bytes": 666832,
+      "sha256": "bd880dd7c3d00a6554910afa20fe24455ff08c17f2ef09934dee3ba58c5884c9",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQQvKQ.rtbw"
+    },
+    {
+      "path": "KQQvKQ.rtbz",
+      "bytes": 2793424,
+      "sha256": "a9f8681bddf4c6e5d6f66eda13b4c7a10840cf6d37d3320730fbabcdbcc42b11",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQQvKQ.rtbz"
+    },
+    {
+      "path": "KQQvKR.rtbw",
+      "bytes": 82256,
+      "sha256": "2db252d946ebee6bc5f4d07e046319c2e0e73df9b6ac876d8441f4065240e983",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQQvKR.rtbw"
+    },
+    {
+      "path": "KQQvKR.rtbz",
+      "bytes": 1261584,
+      "sha256": "eb820d67d0fa1a44e363ca89880b9c4137699852e46b2943067dec0bf5e5a078",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQQvKR.rtbz"
+    },
+    {
+      "path": "KQRBvK.rtbw",
+      "bytes": 280720,
+      "sha256": "c52c35f4a15ab23c3601e463713de00380fd8059e2b9c46cb505a4d29921330a",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQRBvK.rtbw"
+    },
+    {
+      "path": "KQRBvK.rtbz",
+      "bytes": 2226576,
+      "sha256": "5a074ecde14b14e04ee4f6347ad22c3e7034881c58dd8f1b91a5f938fd4eb463",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQRBvK.rtbz"
+    },
+    {
+      "path": "KQRNvK.rtbw",
+      "bytes": 211920,
+      "sha256": "11b12579d6046e97b70f665afe83435b44c66d08aa63b78ea5966b972512cb4c",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQRNvK.rtbw"
+    },
+    {
+      "path": "KQRNvK.rtbz",
+      "bytes": 2435344,
+      "sha256": "538cb3654975b2e3d411811d1456d60e4ec592833ed9855afa227755960c6ae4",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQRNvK.rtbz"
+    },
+    {
+      "path": "KQRPvK.rtbw",
+      "bytes": 907600,
+      "sha256": "be2bf974b76b27eb5285b5aea725011d39962a83e1fd756681e2c996df19b0f8",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQRPvK.rtbw"
+    },
+    {
+      "path": "KQRPvK.rtbz",
+      "bytes": 1170832,
+      "sha256": "c356d6ce4e0ef3bb31177d2b5318b0405f7f26ec002ce4b72bce799053b61f69",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQRPvK.rtbz"
+    },
+    {
+      "path": "KQRRvK.rtbw",
+      "bytes": 200528,
+      "sha256": "78d3186bf54ff95bbcfcc351b82afb4b8a9eebe98af6298fbbe1a03e8ea42ec5",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQRRvK.rtbw"
+    },
+    {
+      "path": "KQRRvK.rtbz",
+      "bytes": 880848,
+      "sha256": "a12828c2fd356d4d29f5a2fb141485e5b485e05d09d254e3bf497499d80b7e56",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQRRvK.rtbz"
+    },
+    {
+      "path": "KQRvKB.rtbw",
+      "bytes": 159568,
+      "sha256": "ab5023be19f46f11512c662683d33d1558e7f5a952607eb34732ebaa53d96b77",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQRvKB.rtbw"
+    },
+    {
+      "path": "KQRvKB.rtbz",
+      "bytes": 2664848,
+      "sha256": "3b2746155e587842d0ff4bc912c7ce1a4c5b002065cf4cf5d0dab39a4c38257a",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQRvKB.rtbz"
+    },
+    {
+      "path": "KQRvKN.rtbw",
+      "bytes": 250832,
+      "sha256": "058d1767444c0a989b0be56b81045f6a86280c646d360721cd5dcf260f85e612",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQRvKN.rtbw"
+    },
+    {
+      "path": "KQRvKN.rtbz",
+      "bytes": 1878608,
+      "sha256": "2311557047c0bd2e6e0ce7ced73296d7a2c514d4426ac4e36ad09f6ede6d02f4",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQRvKN.rtbz"
+    },
+    {
+      "path": "KQRvKP.rtbw",
+      "bytes": 984976,
+      "sha256": "de4831fe8452ccaee6833bf1fb278f0a1f4a080efc5fc3a5be2e907c3e5ded12",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQRvKP.rtbw"
+    },
+    {
+      "path": "KQRvKP.rtbz",
+      "bytes": 4687056,
+      "sha256": "e0f50631279f15747258a6eae6d0be3a7a150c019d6917f6a09610a2b5ab2250",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQRvKP.rtbz"
+    },
+    {
+      "path": "KQRvKQ.rtbw",
+      "bytes": 3095888,
+      "sha256": "3738e2ced259adc3c463a741765bb7f3557e64957225c52c5773be73c8763006",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQRvKQ.rtbw"
+    },
+    {
+      "path": "KQRvKQ.rtbz",
+      "bytes": 9245968,
+      "sha256": "04d24dd8afc772d4151e9b4b181d29874e465982871fbc418d07b99f65224899",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQRvKQ.rtbz"
+    },
+    {
+      "path": "KQRvKR.rtbw",
+      "bytes": 279824,
+      "sha256": "13477ef681468dfb19d09ab8dbeb08d259f9db57a6e5e2c7cdb902880fc2166b",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KQRvKR.rtbw"
+    },
+    {
+      "path": "KQRvKR.rtbz",
+      "bytes": 3421968,
+      "sha256": "6ed2eba7b9d5b7813a30751a0e1dd3561e499c1ffe76b5de98ea7ad5b006fdbd",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KQRvKR.rtbz"
+    },
+    {
+      "path": "KRBBvK.rtbw",
+      "bytes": 134416,
+      "sha256": "8bbab41bc644ca3dcaffda422760e8fea9eafa17aaac9f308924dcb61e7d9193",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRBBvK.rtbw"
+    },
+    {
+      "path": "KRBBvK.rtbz",
+      "bytes": 6354384,
+      "sha256": "15c0fd54c4122f76541c841083447485f7f70882cf05e92955e10f25654ffb39",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRBBvK.rtbz"
+    },
+    {
+      "path": "KRBNvK.rtbw",
+      "bytes": 207696,
+      "sha256": "ffced73a23f854ea56ff2167dc6587f0e10fd0cdb2ed2326fcded1e722c1b5ad",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRBNvK.rtbw"
+    },
+    {
+      "path": "KRBNvK.rtbz",
+      "bytes": 9500944,
+      "sha256": "8b05dbb303d80244780b3d38ea0b553c5c6648d18629dbce23ad2c7c702cbc65",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRBNvK.rtbz"
+    },
+    {
+      "path": "KRBPvK.rtbw",
+      "bytes": 531600,
+      "sha256": "ceccd1fd458329e605fc217cdfce7be5819a11a30b4a5dee691aee88357b5816",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRBPvK.rtbw"
+    },
+    {
+      "path": "KRBPvK.rtbz",
+      "bytes": 951632,
+      "sha256": "a83fed6c6846015ad0bf5b19bc4ea4a2908446b87912e05bf65d94e5affa3e7c",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRBPvK.rtbz"
+    },
+    {
+      "path": "KRBvKB.rtbw",
+      "bytes": 916624,
+      "sha256": "9cbffc86819ab7cc80d7f5d7c60c7cdd1065376a34a0c498cd4e651a863db8bb",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRBvKB.rtbw"
+    },
+    {
+      "path": "KRBvKB.rtbz",
+      "bytes": 20128272,
+      "sha256": "efd76df66d52813fe3a824a116a07d6ab43c8fa19bbe91d624e4f7a0834d5e04",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRBvKB.rtbz"
+    },
+    {
+      "path": "KRBvKN.rtbw",
+      "bytes": 998224,
+      "sha256": "869afe56aba617b54e7d07d5a1b7a72cb631211eb91e84dd80cf73bb45118938",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRBvKN.rtbw"
+    },
+    {
+      "path": "KRBvKN.rtbz",
+      "bytes": 17507152,
+      "sha256": "a41dab2e27d469aaf4b84a86ecfa964020720125d7a10dda77451aafa1f1da7d",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRBvKN.rtbz"
+    },
+    {
+      "path": "KRBvKP.rtbw",
+      "bytes": 5300624,
+      "sha256": "3b9a53fa5b80941dc45811e6d8b435f240217aa8f83aea1832ce5f2a9c92530c",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRBvKP.rtbw"
+    },
+    {
+      "path": "KRBvKP.rtbz",
+      "bytes": 9324304,
+      "sha256": "0aec14e939e2a86f8fe40092a0bd49e6f35bb402a46ea90ab4176b08245a2bd6",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRBvKP.rtbz"
+    },
+    {
+      "path": "KRBvKQ.rtbw",
+      "bytes": 9588688,
+      "sha256": "541a805030831ecfcaa2d864664c7112eeb580d576095a5c593466bc7d483584",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRBvKQ.rtbw"
+    },
+    {
+      "path": "KRBvKQ.rtbz",
+      "bytes": 5323152,
+      "sha256": "58f2aec5536e8caf149428bb49b3d5691e1c6464706231749354b53d3a1eab52",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRBvKQ.rtbz"
+    },
+    {
+      "path": "KRBvKR.rtbw",
+      "bytes": 2035280,
+      "sha256": "6343cff1ca9d4026aed57ede37ebd29004d11c9d8ec932351b04b4e8018ce8b9",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRBvKR.rtbw"
+    },
+    {
+      "path": "KRBvKR.rtbz",
+      "bytes": 575440,
+      "sha256": "e6ee6691bde20eceedd44b26adab5b3328d9ca758153693775b65d3a51ae11cb",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRBvKR.rtbz"
+    },
+    {
+      "path": "KRNNvK.rtbw",
+      "bytes": 98832,
+      "sha256": "afa69a9d9b6eb4e0fc1cced7bc833e7510e931cccf504d0c2239b2e7e0ea7e83",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRNNvK.rtbw"
+    },
+    {
+      "path": "KRNNvK.rtbz",
+      "bytes": 6841744,
+      "sha256": "3f3bd09c45a3e8aa2c38778ca1217d318094a0d53991032729b7ef1b1c22695b",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRNNvK.rtbz"
+    },
+    {
+      "path": "KRNPvK.rtbw",
+      "bytes": 506960,
+      "sha256": "12bea6de248953ef1bb5a1439f9038037adf8d55abc075bd304de18d909e5425",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRNPvK.rtbw"
+    },
+    {
+      "path": "KRNPvK.rtbz",
+      "bytes": 810960,
+      "sha256": "ced188d5a049b949a783ae4990dabf201582f618b9f2051a53c7fa5b17f32bad",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRNPvK.rtbz"
+    },
+    {
+      "path": "KRNvKB.rtbw",
+      "bytes": 1607824,
+      "sha256": "84571b99689863068214a49bf2ed833ed0bdec029ffd5e207932c128b512e3de",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRNvKB.rtbw"
+    },
+    {
+      "path": "KRNvKB.rtbz",
+      "bytes": 21521616,
+      "sha256": "4df72402c57e5a85f8a5b5c10bca2d8c53b5fc21bbc5fae9bd3c7325b6f834ea",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRNvKB.rtbz"
+    },
+    {
+      "path": "KRNvKN.rtbw",
+      "bytes": 691728,
+      "sha256": "79007b3079c72841fd5b14913a811681e4a504d2aea64d5dd126f8f8af3c25df",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRNvKN.rtbw"
+    },
+    {
+      "path": "KRNvKN.rtbz",
+      "bytes": 21964816,
+      "sha256": "d0ed1e387c7b9106effd5ef5adcf60dc7cc60429b591f666e5f64adb820fdfa3",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRNvKN.rtbz"
+    },
+    {
+      "path": "KRNvKP.rtbw",
+      "bytes": 6367376,
+      "sha256": "028e65440f9517174cb6d8780a511cf96a4e9c4fb1d117db2fc47fbb51e51cbc",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRNvKP.rtbw"
+    },
+    {
+      "path": "KRNvKP.rtbz",
+      "bytes": 9350416,
+      "sha256": "2927ecb33f952f446998301ae1cd09a886cb7af748d140f298d85483e02ef18f",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRNvKP.rtbz"
+    },
+    {
+      "path": "KRNvKQ.rtbw",
+      "bytes": 8863888,
+      "sha256": "ddc1cc6873cc88f0c1f07ec035fe19e971a661281942694e2271cbe2d9b7a173",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRNvKQ.rtbw"
+    },
+    {
+      "path": "KRNvKQ.rtbz",
+      "bytes": 6803856,
+      "sha256": "f285654cbf89975760b29af8eb6e55ae0b2f9dba256579e7f659db51af0ed2e2",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRNvKQ.rtbz"
+    },
+    {
+      "path": "KRNvKR.rtbw",
+      "bytes": 1491856,
+      "sha256": "163432941d6f625c093c7291d2045453f712435e906e9d91d371105da96f97c4",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRNvKR.rtbw"
+    },
+    {
+      "path": "KRNvKR.rtbz",
+      "bytes": 287632,
+      "sha256": "4183e43f92e4ea0126028acc59b991b36dabdf944d53a61e9e7367374aebbe06",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRNvKR.rtbz"
+    },
+    {
+      "path": "KRPPvK.rtbw",
+      "bytes": 165072,
+      "sha256": "561f56f2b6010123b167e49f36be84a2d16037e4609d328ffe84f17e96107c8d",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRPPvK.rtbw"
+    },
+    {
+      "path": "KRPPvK.rtbz",
+      "bytes": 171408,
+      "sha256": "0f003498032136f34585ba1f2a1722497ea1ee9c890b19657256fbb10ecbf843",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRPPvK.rtbz"
+    },
+    {
+      "path": "KRPvKB.rtbw",
+      "bytes": 9939984,
+      "sha256": "ee49cf329f6e27f328e7119955a309432f697c352e2f13a7c222cd40b57d0333",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRPvKB.rtbw"
+    },
+    {
+      "path": "KRPvKB.rtbz",
+      "bytes": 15630032,
+      "sha256": "3bba6cfa701c669a662f2bc47050f3595bab291a1ea451346908e2d840225785",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRPvKB.rtbz"
+    },
+    {
+      "path": "KRPvKN.rtbw",
+      "bytes": 9449680,
+      "sha256": "47bb79218777b0869509fc75e0c1d0f2998b271c5e7ba28cb3d81d200211e88b",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRPvKN.rtbw"
+    },
+    {
+      "path": "KRPvKN.rtbz",
+      "bytes": 12376144,
+      "sha256": "9e1097055226023284c6f12672fb77d52aad9513e83cf42dc5d52260f05b1f55",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRPvKN.rtbz"
+    },
+    {
+      "path": "KRPvKP.rtbw",
+      "bytes": 4446224,
+      "sha256": "6f4b45ecbdc32a6ac9af6cb9e1f414e3acbf0453709367e76ce360c07ac8865c",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRPvKP.rtbw"
+    },
+    {
+      "path": "KRPvKP.rtbz",
+      "bytes": 1408272,
+      "sha256": "5b9083cae4407996537314a08ee25f41589b4f211b8f3133ee53a4defb69ed62",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRPvKP.rtbz"
+    },
+    {
+      "path": "KRPvKQ.rtbw",
+      "bytes": 17606928,
+      "sha256": "b52ff54317b258fcf5184d2eb3d8b98e7b6c380bce8134375e606f92a68b0b79",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRPvKQ.rtbw"
+    },
+    {
+      "path": "KRPvKQ.rtbz",
+      "bytes": 31920016,
+      "sha256": "279795c5cb5552f3fe1add5e61a16fc81162c5fa802eb14ce1873d9cbd51f9cb",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRPvKQ.rtbz"
+    },
+    {
+      "path": "KRPvKR.rtbw",
+      "bytes": 16378576,
+      "sha256": "1100e6deaee14ca9a56b69441208462c02ef45b3f56daa3d75f687eb5cf12319",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRPvKR.rtbw"
+    },
+    {
+      "path": "KRPvKR.rtbz",
+      "bytes": 13725456,
+      "sha256": "184ce33fa4dcfa931f7a3b9955662e166287ec203224ae9681d527d3b8cd9c6f",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRPvKR.rtbz"
+    },
+    {
+      "path": "KRRBvK.rtbw",
+      "bytes": 159504,
+      "sha256": "717d76f2e51cbade41438cbd4ef5904363c562db69035bb6f5f9dbc9b210b4b4",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRRBvK.rtbw"
+    },
+    {
+      "path": "KRRBvK.rtbz",
+      "bytes": 2703248,
+      "sha256": "b5f0c7e58d9b5a3957221257b89437dc3f0681c41266038b10a1dff13bedc12f",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRRBvK.rtbz"
+    },
+    {
+      "path": "KRRNvK.rtbw",
+      "bytes": 100624,
+      "sha256": "b50e49e02022bcb5ded7604bce3e092fd47ee80c05462c86c7c9b098061b32a7",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRRNvK.rtbw"
+    },
+    {
+      "path": "KRRNvK.rtbz",
+      "bytes": 2725776,
+      "sha256": "b85cafc7a794a46ce74441dbdb4090b963622811ea2a7d6652404773f8ead07e",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRRNvK.rtbz"
+    },
+    {
+      "path": "KRRPvK.rtbw",
+      "bytes": 241872,
+      "sha256": "7fd369c1a14fb57437548e5dfcd948c998a7b8f92294349bb1d7083e26a12e52",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRRPvK.rtbw"
+    },
+    {
+      "path": "KRRPvK.rtbz",
+      "bytes": 630032,
+      "sha256": "51474672d81c3139b2d06ba92a418489e4a230b5f7b9ba58ac4d73e3616e9dd0",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRRPvK.rtbz"
+    },
+    {
+      "path": "KRRRvK.rtbw",
+      "bytes": 54800,
+      "sha256": "f7eb29254ecf4f2038a78154dad1ad24ac9809215b608e27b8381618301cc515",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRRRvK.rtbw"
+    },
+    {
+      "path": "KRRRvK.rtbz",
+      "bytes": 561488,
+      "sha256": "69c374c97c61526bb9bcba2cec53b027aa6c17a7ec89e58e0138a4a5ba31af26",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRRRvK.rtbz"
+    },
+    {
+      "path": "KRRvKB.rtbw",
+      "bytes": 351376,
+      "sha256": "a3e15ef75b4a8a1a00bc1678124b464dbe22006e1565a855de2b3b4ad2844c10",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRRvKB.rtbw"
+    },
+    {
+      "path": "KRRvKB.rtbz",
+      "bytes": 4341328,
+      "sha256": "233342cb87d339b1abbf553952a62e28525faa9bfdfe8a59c14ec5ab8640cdaa",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRRvKB.rtbz"
+    },
+    {
+      "path": "KRRvKN.rtbw",
+      "bytes": 286288,
+      "sha256": "3715b135ba7e5dcf20d112962a521e16763bf338ede2b9a882191519ac53efaf",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRRvKN.rtbw"
+    },
+    {
+      "path": "KRRvKN.rtbz",
+      "bytes": 3313680,
+      "sha256": "6821905c55f5e810b42109e8230adb61fbae3584f8c430b2981e139a8b4503dc",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRRvKN.rtbz"
+    },
+    {
+      "path": "KRRvKP.rtbw",
+      "bytes": 1680272,
+      "sha256": "904401f0e99a5a54e0b48c8a581288633741471905d818db90a5195ace1dcc33",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRRvKP.rtbw"
+    },
+    {
+      "path": "KRRvKP.rtbz",
+      "bytes": 1885520,
+      "sha256": "7a55a0a5c5a1876e7984a40a787280c2503d478c871f9cf8a6ef63398493bdae",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRRvKP.rtbz"
+    },
+    {
+      "path": "KRRvKQ.rtbw",
+      "bytes": 4068432,
+      "sha256": "19d0db863f9ca9084566b675e41ef3408df17a7592f79932259034864e343443",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRRvKQ.rtbw"
+    },
+    {
+      "path": "KRRvKQ.rtbz",
+      "bytes": 1127952,
+      "sha256": "cdf27463db413413301fad386cb7324998af736ef1888be4e79aceb2d022209d",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRRvKQ.rtbz"
+    },
+    {
+      "path": "KRRvKR.rtbw",
+      "bytes": 334224,
+      "sha256": "7897a69c7ad337adc93aa39c9d22dcf1a5e215908437b36d92db5e4bebf9217e",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/KRRvKR.rtbw"
+    },
+    {
+      "path": "KRRvKR.rtbz",
+      "bytes": 7700816,
+      "sha256": "dd0fe4d32ccbfc390e8d4468fa5a31484e26abdb45d712cdfe1b8b5fe0a05c14",
+      "source": "https://tablebase.lichess.ovh/tables/standard/3-4-5-dtz/KRRvKR.rtbz"
+    }
+  ]
+}

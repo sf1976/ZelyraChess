@@ -1,5 +1,14 @@
 name: build and test
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish a release from the selected release branch
+        required: true
+        default: false
+        type: boolean
 jobs:
   linux:
     runs-on: ubuntu-latest
@@ -16,11 +25,11 @@ jobs:
       - if: matrix.preset == 'debug'
         run: cmake -S . -B build/gui-sanitizers -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DZELYRACHESS_BUILD_GUI=ON -DZELYRACHESS_SANITIZERS=ON
       - if: matrix.preset == 'debug'
-        run: cmake --build build/gui-sanitizers --parallel 2 --target analysis_manager_tests database_analysis_plan_tests database_batch_analyzer_tests package_manifest_tests package_catalog_tests package_download_tests board_tests
+        run: cmake --build build/gui-sanitizers --parallel 2 --target analysis_manager_tests database_analysis_plan_tests database_batch_analyzer_tests package_manifest_tests package_catalog_tests package_download_tests tablebase_package_tests board_tests
       - if: matrix.preset == 'debug'
         env:
           ZELYRACHESS_REAL_UCI_ENGINE: /usr/games/stockfish
-        run: ctest --test-dir build/gui-sanitizers --output-on-failure -R '^(analysis_manager_tests|database_analysis_plan_tests|database_batch_analyzer_tests|package_manifest_tests|package_catalog_tests|package_download_tests|board_tests)$'
+        run: ctest --test-dir build/gui-sanitizers --output-on-failure -R '^(analysis_manager_tests|database_analysis_plan_tests|database_batch_analyzer_tests|package_manifest_tests|package_catalog_tests|package_download_tests|tablebase_package_tests|board_tests)$'
       - if: matrix.preset == 'debug'
         run: sudo apt-get install -y --no-install-recommends weston qt6-wayland
       - if: matrix.preset == 'debug'
@@ -34,7 +43,7 @@ jobs:
       - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-session.sh
       - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-pgn.sh
   publish:
-    if: startsWith(github.ref, 'refs/heads/release/v')
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true && startsWith(github.ref, 'refs/heads/release/v')
     needs: [linux, fuzz]
     runs-on: ubuntu-latest
     permissions:
@@ -49,6 +58,20 @@ jobs:
           version="${RELEASE_REF#release/v}"
           test "$version" = "$(cat VERSION)"
           test -f docs/releases/v${version}.md
+      - name: Build and verify optional five-piece Syzygy package
+        if: github.ref_name == 'release/v1.2.0'
+        run: |
+          set -euo pipefail
+          cache="$RUNNER_TEMP/syzygy-five-piece"
+          archive="$RUNNER_TEMP/zelyrachess-syzygy-5piece.zip"
+          descriptor="$RUNNER_TEMP/package-descriptor.json"
+          python3 scripts/fetch-pinned-syzygy-files.py \
+            --source-manifest resources/tablebases/syzygy-5/source-manifest.json \
+            --cache-dir "$cache" --workers 8
+          python3 scripts/build-syzygy-5piece-package.py \
+            --source-manifest resources/tablebases/syzygy-5/source-manifest.json \
+            --cache-dir "$cache" --output "$archive" --descriptor "$descriptor" --version 1.2.0
+          cmp resources/tablebases/syzygy-5/package-descriptor.json "$descriptor"
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -58,8 +81,17 @@ jobs:
           version="v${RELEASE_REF#release/v}"
           if gh release view "$version" >/dev/null 2>&1; then
             echo "Release $version already exists; no second release will be created."
+            if [ "$version" = "v1.2.0" ]; then
+              gh release upload "$version" "$RUNNER_TEMP/zelyrachess-syzygy-5piece.zip" --clobber
+            fi
           else
-            gh release create "$version" --target "$GITHUB_SHA" \
-              --title "ZelyraChess $version" \
-              --notes-file "docs/releases/$version.md"
+            if [ "$version" = "v1.2.0" ]; then
+              gh release create "$version" "$RUNNER_TEMP/zelyrachess-syzygy-5piece.zip" \
+                --target "$GITHUB_SHA" --title "ZelyraChess $version" \
+                --notes-file "docs/releases/$version.md"
+            else
+              gh release create "$version" --target "$GITHUB_SHA" \
+                --title "ZelyraChess $version" \
+                --notes-file "docs/releases/$version.md"
+            fi
           fi

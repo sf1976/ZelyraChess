@@ -1,8 +1,8 @@
 # Entwicklungsstand
 
-Stand: 2026-12-21. **Aktueller veröffentlichter Release: [v0.9.6](https://github.com/sf1976/ZelyraChess/releases/tag/v0.9.6).** Pull Request [#29](https://github.com/sf1976/ZelyraChess/pull/29) ist in `main` gemergt. Die kumulierte Version integriert die vorbereiteten Arbeitszweige 0.7.10–0.7.12 und 0.8.0–0.9.6. Diese Zwischenstände wurden nicht separat veröffentlicht.
+Stand: 2026-12-20. **Aktueller veröffentlichter Release: [v0.9.7](https://github.com/sf1976/ZelyraChess/releases/tag/v0.9.7).** Pull Request [#31](https://github.com/sf1976/ZelyraChess/pull/31) ist in `main` gemergt (Merge-Commit `4bd27218e0acaa803be1a4c8d92791850d9fe1ce`). GitHub Actions Release-Run [50572058138](https://github.com/sf1976/ZelyraChess/actions/runs/50572058138) und PR-Run [50573038393](https://github.com/sf1976/ZelyraChess/actions/runs/50573038393) bestanden; der Release-Run veröffentlichte v0.9.7. Die kumulierte Version integriert die vorbereiteten Arbeitszweige 0.7.10–0.7.12 und 0.8.0–0.9.6. Diese Zwischenstände wurden nicht separat veröffentlicht.
 
-## Arbeitsstand – Release 0.9.7
+## Verifizierter Stand – Release v0.9.7
 
 - Umgesetzt: Analyse-Dock mit persistenten Registern Stellung/Partie/Engines; Engine-Menü in vier Gruppen; alle Engine-Aktionen besitzen eindeutige Tastenkürzel. Eine GUI-Regression prüft Menüebenen, Gruppierung und Kürzel.
 - Umgesetzt: „Ziehe jetzt“ stoppt die laufende Suche kontrolliert und übernimmt den legal validierten UCI-Bestzug. Danach sucht dieselbe Engine-Farbe auf Tiefe 1, bis die Option ausgeschaltet oder eine neue Partie gestartet wird.
@@ -10,7 +10,9 @@ Stand: 2026-12-21. **Aktueller veröffentlichter Release: [v0.9.6](https://githu
 - Umgesetzt: Flagfall zeigt „Partie beenden“ oder „Ohne Zeit fortsetzen“. Bei Ende wird das Uhr-Ergebnis als PGN-Resultat gespeichert; eine Fortsetzung setzt die Uhr für diese Partie aus.
 - Umgesetzt: automatisch gespeicherte lokale „Eigene Partien“ mit Liste/Laden; ausgewählte PGNs aus „Geteilte Partien“ lassen sich in einem neuen Partietab öffnen.
 - Umgesetzt: große Funktionsdialoge sind maximierbar und verfügen über den nativen Größenänderungsgriff. GUI-Regressionen decken Trainingsstudio, Eröffnungsberater, Endspielberater, Engine-Labor und Stellungseditor ab.
-- Lokal verifiziert auf Linux Mint 22.3 mit Qt 6.4.2: Debug-Build erfolgreich, CTest **52/52** bestanden (103,28 s); Release-Build erfolgreich, CTest **53/53** bestanden (102,09 s, davon `perft_deep` 53,79 s). Enthalten sind GUI-Regressionsprüfungen, `application_version` und Stockfish-Differentialtest. `git diff --check` ist erfolgreich. GitHub Actions mit Sanitizer, Fuzzing und Wayland-Smoke-Test sowie die automatisierte Veröffentlichung stehen nach dem Branch-Push aus.
+- Lokal verifiziert auf Linux Mint 22.3 mit Qt 6.4.2: Debug-Build erfolgreich, CTest **52/52** bestanden (103,28 s); Release-Build erfolgreich, CTest **53/53** bestanden (102,09 s, davon `perft_deep` 53,79 s). Enthalten sind GUI-Regressionsprüfungen, `application_version` und Stockfish-Differentialtest. `git diff --check` ist erfolgreich.
+- Remote verifiziert: Release-Run [50572058138](https://github.com/sf1976/ZelyraChess/actions/runs/50572058138) bestand Debug, Release, Core-Sanitizer, GUI-ASan/UBSan, Fuzzing und Wayland-Smoke-Test und veröffentlichte v0.9.7. PR-Run [50573038393](https://github.com/sf1976/ZelyraChess/actions/runs/50573038393) bestand dieselbe Matrix; PR #31 ist gemergt.
+- Lokal installiert unter `/home/stefan/.local`; `/home/stefan/.local/bin/zelyrachess --version` meldet `ZelyraChess 0.9.7`. Eine manuelle Desktop-Abnahme auf Wayland/X11 wurde lokal nicht durchgeführt; CI führte den Wayland-Smoke-Test aus. Laufzeiten sind keine Hardware-Performance-Benchmarks.
 - Datenbankstand: SQLite-Kern mit PGN-Streamingimport/-export, Metadatenfiltern, Positions-/Materialsuche, Sammlungen, Analysepersistenz, mehreren Datenbanken, Sicherung und Paketdaten. GUI: Datenbankkatalog, Gegner-Vorbereitung, „Eigene Partien“ und Paketverwaltung. SCID-ähnlicher Partie-Browser, beliebige PGN-Dateiimportdialoge, erweiterte Mehrdatenbanksuche und offizieller Erstanbieter-Datenkatalog bleiben offen.
 
 ## Verifizierter Stand – Release v0.9.6

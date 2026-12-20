@@ -13,6 +13,13 @@ jobs:
       - run: cmake --preset ${{ matrix.preset }} -DZELYRACHESS_PYTHON_CHESS_PATH="$RUNNER_TEMP/zelyra-oracle"
       - run: cmake --build --preset ${{ matrix.preset }}
       - run: ctest --preset ${{ matrix.preset }}
+      - name: Capture backtrace after a debug GUI test failure
+        if: failure() && matrix.preset == 'debug'
+        run: |
+          sudo apt-get install -y --no-install-recommends gdb
+          QT_QPA_PLATFORM=offscreen gdb --batch \
+            --ex 'set pagination off' --ex run --ex 'thread apply all bt' \
+            --args build/zelyra-debug/board_tests
       - if: matrix.preset == 'debug'
         run: |
           sudo apt-get install -y --no-install-recommends python3-jsonschema

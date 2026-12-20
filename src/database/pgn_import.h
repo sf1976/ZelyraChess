@@ -26,6 +26,9 @@ struct PgnImportOptions {
     // worker and must not access GUI objects.
     std::function<std::optional<std::string>(const chess::Position&,
                                              std::span<const chess::Move>)> classifyEco;
+    // Sample at most this many source records, including rejected or duplicate games.
+    // Zero reads to the end of the file.
+    std::size_t maximumGames = 0;
 };
 
 struct PgnImportError {

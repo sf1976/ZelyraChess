@@ -134,7 +134,8 @@ std::expected<Entries, QString> combine(const Entries& current, Entries extra, c
 }
 } // namespace
 
-OpeningDialog::OpeningDialog(QSettings* settings, BoardGame game, SelectedDatabase database, QWidget* parent)
+OpeningDialog::OpeningDialog(QSettings* settings, BoardGame game, SelectedDatabase database, QWidget* parent,
+                             const QString& initialBook)
     : QDialog(parent), settings_(settings), boardGame_(std::move(game)), selectedDatabase_(std::move(database)),
       position_(boardGame_().position()), network_(new QNetworkAccessManager(this)),
       keyringTool_(QStandardPaths::findExecutable(QStringLiteral("secret-tool"))), tabs_(new QTabWidget(this)) {
@@ -168,7 +169,8 @@ OpeningDialog::OpeningDialog(QSettings* settings, BoardGame game, SelectedDataba
     layout->addLayout(actions);
     refresh();
     const auto previous = settings_ ? settings_->value(bookSetting).toString() : QString();
-    if (!previous.isEmpty()) openBook(previous);
+    if (!initialBook.isEmpty()) openBook(initialBook);
+    else if (!previous.isEmpty()) openBook(previous);
     else {
         const auto bundled = ensureWritableDefaultBook();
         if (!bundled.isEmpty()) openBook(bundled);
@@ -191,6 +193,14 @@ void OpeningDialog::reject() {
 void OpeningDialog::showAdvisor(bool advisor) {
     tabs_->setCurrentIndex(advisor ? 1 : 0);
     showAndRaiseDialog(*this);
+}
+
+void OpeningDialog::chooseBook(const QString& path) {
+    if (busy_) {
+        showMessage(tr("Wait for the current book operation to finish."));
+        return;
+    }
+    if (allowDiscard()) openBook(path);
 }
 
 void OpeningDialog::makeBookTab() {

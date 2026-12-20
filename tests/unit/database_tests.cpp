@@ -61,7 +61,7 @@ int main() {
     {
         Database database;
         auto result = database.open(databasePath);
-        check("new database migrates to schema version 4", !result && database.schemaVersion() == 4,
+        check("new database migrates to schema version 5", !result && database.schemaVersion() == Database::kSchemaVersion,
               result ? result->message : "schema version mismatch");
         std::int64_t tables = 0;
         result = database.scalarInt64("SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('players','events','games','database_metadata','game_positions')", tables);
@@ -80,7 +80,7 @@ int main() {
     {
         Database reopened;
         const auto result = reopened.open(databasePath);
-        check("database reopens without another migration", !result && reopened.schemaVersion() == 4,
+        check("database reopens without another migration", !result && reopened.schemaVersion() == Database::kSchemaVersion,
               result ? result->message : "schema version mismatch");
     }
 
@@ -186,7 +186,9 @@ int main() {
     const auto migration2 = readFile(sourceDir / "upgrades" / "0002_import_lookup_indexes.sql");
     const auto migration3 = readFile(sourceDir / "upgrades" / "0003_position_index.sql");
     const auto migration4 = readFile(sourceDir / "upgrades" / "0004_saved_filters.sql");
-    check("schema reference DDL matches the complete migration chain", schema == migration1 + "\n" + migration2 + "\n" + migration3 + "\n" + migration4);
+    const auto migration5 = readFile(sourceDir / "upgrades" / "0005_pending_position_index.sql");
+    check("schema reference DDL matches the complete migration chain", schema == migration1 + "\n" + migration2 +
+          "\n" + migration3 + "\n" + migration4 + "\n" + migration5);
 
     const auto v1Path = temporary.path() / "existing-v1.sqlite";
     const auto v1Migration = readFile(sourceDir / "upgrades" / "0001_initial.sql");
@@ -197,7 +199,7 @@ int main() {
     std::int64_t preservedPlayers = 0;
     if (!upgradeResult) upgradeResult = upgraded.scalarInt64("SELECT count(*) FROM players WHERE name='Existing Player'", preservedPlayers);
     check("schema v1 is upgraded transactionally while preserving data",
-          v1Created && !upgradeResult && upgraded.schemaVersion() == 4 && preservedPlayers == 1,
+          v1Created && !upgradeResult && upgraded.schemaVersion() == Database::kSchemaVersion && preservedPlayers == 1,
           upgradeResult ? upgradeResult->message : "schema upgrade or data preservation failed");
     upgraded.close();
 
@@ -215,7 +217,7 @@ int main() {
     if (!legacyOpenResult)
         legacyOpenResult = legacyRestored.scalarInt64("SELECT count(*) FROM players WHERE name='Legacy Backup Player'", legacyRows);
     check("a schema v1 backup restores and upgrades while preserving rows",
-          legacyCreated && !legacyRestoreResult && !legacyOpenResult && legacyRestored.schemaVersion() == 4 && legacyRows == 1,
+          legacyCreated && !legacyRestoreResult && !legacyOpenResult && legacyRestored.schemaVersion() == Database::kSchemaVersion && legacyRows == 1,
           legacyRestoreResult ? legacyRestoreResult->message : (legacyOpenResult ? legacyOpenResult->message : "legacy row missing"));
 
     const auto failedV2Path = temporary.path() / "upgrade-v2-failure.sqlite";
@@ -244,7 +246,7 @@ int main() {
     if (!v2Upgrade) v2Upgrade = upgradedV2.scalarInt64("SELECT count(*) FROM players WHERE name='Schema Two Player'", v2PlayerCount);
     if (!v2Upgrade) v2Upgrade = upgradedV2.scalarInt64("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='game_positions'", positionIndexTableCount);
     check("schema v2 gains an empty position index while preserving data",
-          v2Created && !v2Upgrade && upgradedV2.schemaVersion() == 4 && v2PlayerCount == 1 && positionIndexTableCount == 1,
+          v2Created && !v2Upgrade && upgradedV2.schemaVersion() == Database::kSchemaVersion && v2PlayerCount == 1 && positionIndexTableCount == 1,
           v2Upgrade ? v2Upgrade->message : "schema v2 upgrade failed");
 
     const auto failedV3Path = temporary.path() / "upgrade-v3-failure.sqlite";
@@ -273,7 +275,7 @@ int main() {
     if (!v3Upgrade) v3Upgrade = upgradedV3.scalarInt64("SELECT count(*) FROM players WHERE name='Schema Three Player'", v3PlayerCount);
     if (!v3Upgrade) v3Upgrade = upgradedV3.scalarInt64("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='saved_game_filters'", filterTableCount);
     check("schema v3 gains saved filters while preserving game archive data",
-          v3Created && !v3Upgrade && upgradedV3.schemaVersion() == 4 && v3PlayerCount == 1 && filterTableCount == 1,
+          v3Created && !v3Upgrade && upgradedV3.schemaVersion() == Database::kSchemaVersion && v3PlayerCount == 1 && filterTableCount == 1,
           v3Upgrade ? v3Upgrade->message : "schema v3 upgrade failed");
 
     const auto failedV4Path = temporary.path() / "upgrade-v4-failure.sqlite";
@@ -292,6 +294,21 @@ int main() {
     }
     check("failed v3-to-v4 migration rolls back and retains version 3",
           v3ConflictCreated && failedV4Result && failedV4Version == 3 && !failedV4.isOpen());
+
+    const auto v4Path = temporary.path() / "existing-v4.sqlite";
+    const bool v4Created = rawExec(v4Path, (v1Migration + migration2 + migration3 + migration4 +
+        "PRAGMA application_id=1514358854; PRAGMA user_version=4;"
+        "INSERT INTO games(id,pgn) VALUES (10,'1. e4 *'),(20,'1. d4 *');"
+        "INSERT INTO game_positions VALUES (10,'0000000000000000','existing key','000000000000000000000000',0);").c_str());
+    Database upgradedV4;
+    const auto v4Upgrade = upgradedV4.open(v4Path);
+    std::int64_t queuedId = 0, indexedRows = 0, archivedGames = 0;
+    check("schema v5 queues only unindexed legacy games and preserves existing rows",
+          v4Created && !v4Upgrade && upgradedV4.schemaVersion() == Database::kSchemaVersion &&
+          !upgradedV4.scalarInt64("SELECT sum(game_id) FROM pending_position_index", queuedId) && queuedId == 20 &&
+          !upgradedV4.scalarInt64("SELECT count(*) FROM game_positions WHERE game_id=10", indexedRows) && indexedRows == 1 &&
+          !upgradedV4.scalarInt64("SELECT count(*) FROM games", archivedGames) && archivedGames == 2,
+          v4Upgrade ? v4Upgrade->message : "schema v5 migration did not preserve the expected state");
 
     return failures == 0 ? 0 : 1;
 }

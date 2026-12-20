@@ -180,5 +180,37 @@ int main() {
     check("cancelling a rebuild rolls back its active batch", cancelSeeded && cancelled.cancelled &&
           !cancelled.error && remainingQueried && remainingIndexRows == 0);
 
+    cancelOptions.batchSize = 1;
+    const auto partiallyCommitted = cancelDb.rebuildPositionIndex(cancelOptions);
+    cancelDb.close();
+    const auto reopened = cancelDb.open(cancelPath);
+    const auto resumed = cancelDb.rebuildPositionIndex({1, {}});
+    check("reopening resumes the position index from the last committed batch",
+          partiallyCommitted.cancelled && !partiallyCommitted.error && partiallyCommitted.gamesIndexed == 1 &&
+          !reopened && !resumed.error && resumed.gamesScanned == 1 && resumed.gamesIndexed == 1);
+
+    const auto invalid = cancelDb.executeSql("INSERT INTO games(id,pgn) VALUES (10,'1. invalid *')");
+    const auto rejected = cancelDb.rebuildPositionIndex({1, {}});
+    const auto nonePending = cancelDb.rebuildPositionIndex({1, {}});
+    const auto corrected = cancelDb.executeSql("UPDATE games SET pgn='1. e4 *' WHERE id=10");
+    const auto repaired = cancelDb.rebuildPositionIndex({1, {}});
+    const auto correctedMatches = cancelDb.searchPosition(legacySearch);
+    check("invalid games are skipped once and queued again when corrected",
+          !invalid && !rejected.error && rejected.gamesRejected == 1 && !nonePending.error && nonePending.gamesScanned == 0 &&
+          !corrected && !repaired.error && repaired.gamesIndexed == 1 && !correctedMatches.error && correctedMatches.totalMatches == 2);
+
+    const auto changed = cancelDb.executeSql("UPDATE games SET pgn='1. d4 *' WHERE id=10");
+    const auto staleMatches = cancelDb.searchPosition(legacySearch);
+    const auto reindexed = cancelDb.rebuildPositionIndex({1, {}});
+    const auto clear = cancelDb.executeSql("DELETE FROM game_positions WHERE game_id=10 AND first_ply=0");
+    const auto rebuiltAfterDeletion = cancelDb.rebuildPositionIndex({1, {}});
+    check("changed or removed index rows are rebuilt without leaving stale position matches",
+          !changed && !staleMatches.error && staleMatches.totalMatches == 1 && !reindexed.error && reindexed.gamesIndexed == 1 &&
+          !clear && !rebuiltAfterDeletion.error && rebuiltAfterDeletion.gamesIndexed == 1);
+
+    const auto transient = cancelDb.executeSql("INSERT INTO games(id,pgn) VALUES (11,'1. e4 *'); DELETE FROM games WHERE id=11;");
+    const auto afterDelete = cancelDb.rebuildPositionIndex({1, {}});
+    check("deleting a game also removes the queued work", !transient && !afterDelete.error && afterDelete.gamesScanned == 0);
+
     return failures == 0 ? 0 : 1;
 }

@@ -201,6 +201,14 @@ Das heruntergeladene Archiv bleibt nicht vertrauenswürdig, bis Anbietersignatur
     <message><source>Package installed with a warning</source><translation>Datenpaket mit Warnung installiert</translation></message>
     <message><source>Package installation failed</source><translation>Datenpaketinstallation fehlgeschlagen</translation></message>
     <message><source>Add database to library…</source><translation>Datenbank zur Sammlung hinzufügen…</translation></message>
+    <message><source>Update position index…</source><translation>Stellungsindex aktualisieren…</translation></message>
+    <message><source>Local data library…</source><translation>Lokale Datenbibliothek…</translation></message>
+    <message><source>Local data library</source><translation>Lokale Datenbibliothek</translation></message>
+    <message><source>File size</source><translation>Dateigröße</translation></message>
+    <message><source>Game database</source><translation>Partiedatenbank</translation></message>
+    <message><source>PGN collection</source><translation>PGN-Sammlung</translation></message>
+    <message><source>Open library folder</source><translation>Bibliotheksordner öffnen</translation></message>
+    <message><source>Use selected</source><translation>Auswahl verwenden</translation></message>
     <message><source>Add database to library</source><translation>Datenbank zur Sammlung hinzufügen</translation></message>
     <message><source>Remove selected database from library</source><translation>Ausgewählte Datenbank aus der Sammlung entfernen</translation></message>
     <message><source>Selected database: %1</source><translation>Ausgewählte Datenbank: %1</translation></message>
@@ -1008,6 +1016,20 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>The repertoire file could not be read or exceeds 8 MiB.</source><translation>Die Repertoiredatei konnte nicht gelesen werden oder ist größer als 8 MiB.</translation></message>
     <message><source>Invalid repertoire PGN</source><translation>Ungültige Repertoire-PGN</translation></message>
     <message><source>Reading opponent games and comparing repertoire lines…</source><translation>Gegnerpartien werden gelesen und mit den Repertoirevarianten verglichen…</translation></message>
+    <message><source>Select a local chess database first.</source><translation>Wähle zuerst eine lokale Schachdatenbank.</translation></message>
+    <message><source>Indexing positions in %1…</source><translation>Stellungen in %1 werden indexiert…</translation></message>
+    <message><source>Position index</source><translation>Stellungsindex</translation></message>
+    <message><source>Position indexing cancelled. %1 games indexed and %2 invalid PGNs skipped.</source><translation>Indexierung abgebrochen. Indexierte Partien: %1. Übersprungene ungültige PGNs: %2.</translation></message>
+    <message><source>Position index updated. %1 games indexed and %2 invalid PGNs skipped.</source><translation>Stellungsindex aktualisiert. Indexierte Partien: %1. Übersprungene ungültige PGNs: %2.</translation></message>
+    <message><source>Local data library</source><translation>Lokale Datenbibliothek</translation></message>
+    <message><source>Could not create the local library folders.</source><translation>Die lokalen Bibliotheksordner konnten nicht angelegt werden.</translation></message>
+    <message><source>Syzygy tablebases added from the library.</source><translation>Syzygy-Tablebases aus der Bibliothek hinzugefügt.</translation></message>
+    <message><source>Import PGN from library</source><translation>PGN aus Bibliothek importieren</translation></message>
+    <message><source>The target database is a symbolic link.</source><translation>Die Zieldatenbank ist ein symbolischer Link.</translation></message>
+    <message><source>Maximum source games to read. Enter 0 to import the whole file.</source><translation>Maximale Partienzahl aus der Quelldatei. Gib 0 ein, um die gesamte Datei zu importieren.</translation></message>
+    <message><source>Importing %1 into the library…</source><translation>%1 wird in die Bibliothek importiert…</translation></message>
+    <message><source>Import cancelled. %1 imported, %2 duplicates, %3 rejected.</source><translation>Import abgebrochen. %1 importiert, %2 Duplikate, %3 abgelehnt.</translation></message>
+    <message><source>Import finished. %1 imported, %2 duplicates, %3 rejected.</source><translation>Import beendet. %1 importiert, %2 Duplikate, %3 abgelehnt.</translation></message>
     <message><source>Opponent preparation cancelled.</source><translation>Gegnervorbereitung abgebrochen.</translation></message>
     <message><source>Opponent preparation failed</source><translation>Gegnervorbereitung fehlgeschlagen</translation></message>
     <message><source>Observed replies missing from your repertoire (not engine evaluations):</source><translation>Beobachtete Antworten, die in deinem Repertoire fehlen (keine Enginebewertungen):</translation></message>
@@ -1193,6 +1215,7 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Current game position</source><translation>Aktuelle Partiestellung</translation></message>
     <message><source>Lichess token…</source><translation>Lichess-Token…</translation></message>
     <message><source>Results</source><translation>Ergebnisse</translation></message>
+    <message><source>Wait for the current book operation to finish.</source><translation>Warte auf den Abschluss des laufenden Buchvorgangs.</translation></message>
     <message><source>Personal access token</source><translation>Persönliches Zugriffstoken</translation></message>
     <message><source>Saving a token requires secret-tool and a desktop keyring.</source><translation>Zum Speichern benötigst du secret-tool und einen Desktop-Schlüsselbund.</translation></message>
     <message><source>Use for this session</source><translation>Für diese Sitzung verwenden</translation></message>

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Die lokale Datenbibliothek aktiviert Polyglot-Bücher, Syzygy-Sätze und Partiedatenbanken über ein gemeinsames Fenster. PGN-Sammlungen können vollständig oder als Stichprobe im Hintergrund importiert werden.
+- Der PGN-Import liest in Blöcken. Eine dauerhafte Warteschlange erfasst Partien, deren Stellungsindex fehlt oder nach einer Änderung neu aufgebaut werden muss.
+
 ## [1.2.0] - 2026-12-20
 
 - Anwendungsdialoge bieten normale Fenstersteuerung zum Maximieren und Wiederherstellen. Strg+Umschalt+M schaltet die Ansicht auch per Tastatur um.

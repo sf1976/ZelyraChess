@@ -233,40 +233,41 @@ PositionIndexReport Database::rebuildPositionIndex(const PositionIndexOptions& o
         return report;
     }
 
-    Statement pending(handle_, "SELECT g.id FROM games g WHERE g.id>?1 AND NOT EXISTS "
-                              "(SELECT 1 FROM game_positions p WHERE p.game_id=g.id) ORDER BY g.id LIMIT ?2");
+    Statement pending(handle_, "SELECT game_id FROM pending_position_index ORDER BY game_id LIMIT ?1");
     Statement readGame(handle_, "SELECT pgn FROM games WHERE id=?1");
     Statement insert(handle_, "INSERT OR IGNORE INTO game_positions(game_id,position_hash,position_key,material_signature,first_ply) VALUES (?1,?2,?3,?4,?5)");
-    for (const auto* statement : {&pending, &readGame, &insert}) {
+    Statement finishBatch(handle_, "DELETE FROM pending_position_index WHERE game_id<=?1");
+    for (const auto* statement : {&pending, &readGame, &insert, &finishBatch}) {
         if (!statement->ready()) { report.error = statement->error("Could not prepare position index"); return report; }
     }
 
-    std::int64_t lastId = 0;
-    bool transaction = false;
-    std::size_t pendingIndexed = 0;
-    const auto rollback = [&] {
-        if (transaction) (void)execute(handle_, "ROLLBACK");
-        transaction = false;
-        pendingIndexed = 0;
-    };
+    std::vector<std::int64_t> ids;
+    ids.reserve(options.batchSize);
+    const auto rollback = [&] { (void)execute(handle_, "ROLLBACK"); };
     while (true) {
-        pending.reset();
-        if (sqlite3_bind_int64(pending.get(), 1, lastId) != SQLITE_OK ||
-            sqlite3_bind_int64(pending.get(), 2, static_cast<sqlite3_int64>(options.batchSize)) != SQLITE_OK) {
-            report.error = pending.error("Could not bind pending game range");
+        // Select under the same lock used to write the index. A concurrent
+        // writer cannot change or remove these PGNs before the batch commits.
+        if (const auto failure = execute(handle_, "BEGIN IMMEDIATE")) { report.error = failure; return report; }
+        if (sqlite3_bind_int64(pending.get(), 1, static_cast<sqlite3_int64>(options.batchSize)) != SQLITE_OK) {
+            report.error = pending.error("Could not bind the position-index batch size");
+            rollback();
             return report;
         }
-        std::vector<std::int64_t> ids;
+        ids.clear();
         while (true) {
             const int code = sqlite3_step(pending.get());
             if (code == SQLITE_DONE) break;
-            if (code != SQLITE_ROW) { report.error = pending.error("Could not enumerate unindexed games"); return report; }
+            if (code != SQLITE_ROW) {
+                report.error = pending.error("Could not enumerate unindexed games");
+                pending.reset();
+                rollback();
+                return report;
+            }
             ids.push_back(sqlite3_column_int64(pending.get(), 0));
         }
         pending.reset();
-        if (ids.empty()) break;
-        if (const auto failure = execute(handle_, "BEGIN IMMEDIATE")) { report.error = failure; return report; }
-        transaction = true;
+        if (ids.empty()) { rollback(); break; }
+        std::size_t rejected = 0;
         for (const auto gameId : ids) {
             if (options.shouldCancel) {
                 bool cancel = false;
@@ -282,26 +283,30 @@ PositionIndexReport Database::rebuildPositionIndex(const PositionIndexOptions& o
             const auto pgn = columnText(readGame.get(), 0);
             readGame.reset();
             const auto parsed = notation::parsePgn(pgn);
-            if (!parsed.game) { ++report.gamesRejected; lastId = gameId; continue; }
-            bool sqlFailure = false;
+            if (!parsed.game) { ++rejected; continue; }
             std::string indexError;
             const bool indexed = detail::visitGamePositions(*parsed.game, [&](const chess::PositionKey& key,
                 const chess::MaterialSignature& material, std::size_t ply) {
-                if (!insertPosition(insert, gameId, key, material, ply)) { sqlFailure = true; return false; }
-                return true;
+                return insertPosition(insert, gameId, key, material, ply);
             }, indexError);
             if (!indexed) {
-                if (sqlFailure) { report.error = insert.error("Could not store position index row"); rollback(); return report; }
-                ++report.gamesRejected;
-            } else {
-                ++pendingIndexed;
+                report.error = indexError.empty() ? insert.error("Could not store position index row")
+                    : DatabaseError{ErrorCode::Sqlite, SQLITE_CORRUPT, std::move(indexError)};
+                rollback();
+                return report;
             }
-            lastId = gameId;
         }
+        if (sqlite3_bind_int64(finishBatch.get(), 1, ids.back()) != SQLITE_OK ||
+            sqlite3_step(finishBatch.get()) != SQLITE_DONE) {
+            report.error = finishBatch.error("Could not finish the position-index batch");
+            finishBatch.reset();
+            rollback();
+            return report;
+        }
+        finishBatch.reset();
         if (const auto failure = execute(handle_, "COMMIT")) { report.error = failure; rollback(); return report; }
-        transaction = false;
-        report.gamesIndexed += pendingIndexed;
-        pendingIndexed = 0;
+        report.gamesIndexed += ids.size() - rejected;
+        report.gamesRejected += rejected;
     }
     return report;
 }

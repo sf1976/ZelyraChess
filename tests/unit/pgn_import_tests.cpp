@@ -229,6 +229,34 @@ int main() {
     check("cancellation is polled while draining an oversized single line",
           !longLineOpen && longLineWritten && longLineReport.cancelled && cancellationPolls >= 3);
 
+    const auto bufferedPath = temporary.path() / "buffered.pgn";
+    std::string firstGame = "[Event \"Crosses a read block\"]\r\n\r\n1. e4 {";
+    firstGame.append(64U * 1024U, 'x');
+    firstGame += "} *\r\n";
+    const std::string invalidGame = "[Event \"Invalid\"]\r\n\r\n1. invalid *\r\n";
+    const std::string lastGame = "[Event \"No newline\"]\r\n\r\n1. d4 *";
+    const auto invalidOffset = zelyrachess::notation::parsePgn(invalidGame).error;
+    const bool bufferedWritten = writeFile(bufferedPath, firstGame + invalidGame + lastGame);
+    Database bufferedDb;
+    const auto bufferedOpen = bufferedDb.open(temporary.path() / "buffered.sqlite");
+    const auto bufferedReport = !bufferedOpen && bufferedWritten
+        ? bufferedDb.importPgnFile(bufferedPath, {}) : zelyrachess::database::PgnImportReport{};
+    std::int64_t pendingIndex = -1;
+    check("block reader preserves CRLF, error byte offsets and a final line without a newline",
+          !bufferedOpen && bufferedWritten && invalidOffset && !bufferedReport.fatalError &&
+          bufferedReport.gamesSeen == 3 && bufferedReport.gamesImported == 2 && bufferedReport.errors.size() == 1 &&
+          bufferedReport.errors.front().byteOffset == firstGame.size() + invalidOffset->byteOffset &&
+          query(bufferedDb, "SELECT count(*) FROM pending_position_index", pendingIndex) && pendingIndex == 0);
+
+    Database sampleDb;
+    const auto sampleOpen = sampleDb.open(temporary.path() / "sample.sqlite");
+    PgnImportOptions sampleOptions;
+    sampleOptions.maximumGames = 2;
+    const auto sample = !sampleOpen && bufferedWritten ? sampleDb.importPgnFile(bufferedPath, sampleOptions)
+                                                      : zelyrachess::database::PgnImportReport{};
+    check("a bounded sample commits only the requested source records", !sampleOpen && bufferedWritten &&
+          !sample.fatalError && !sample.cancelled && sample.gamesSeen == 2 && sample.gamesImported == 1 && sample.gamesRejected == 1);
+
     const auto oversizedPath = temporary.path() / "oversized.pgn";
     const auto oversizedDbPath = temporary.path() / "oversized.sqlite";
     const std::string oversized = "[Event \"Too large\"]\n[Result \"*\"]\n\n1. e4 {" +

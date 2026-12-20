@@ -27,6 +27,8 @@
 #include "database/database.h"
 #include "database/game_search.h"
 #include "database/pgn_import.h"
+#include "database/position_search.h"
+#include "ui/library/local_library_dialog.h"
 #include "core/game/time_control.h"
 #include "packages/package_store.h"
 #include "packages/package_trust_store.h"
@@ -2570,13 +2572,15 @@ private:
         addTool(trainingPage, trainingStudioAction_, "analysisOpenTrainingStudio");
         trainingPage->addStretch();
     }
-    void showOpeningWorkspace(bool advisor) {
+    void showOpeningWorkspace(bool advisor, const QString& bookPath = {}) {
         if (!board_) return;
         if (!openingWorkspace_) {
             openingWorkspace_ = new zelyrachess::ui::OpeningDialog(settings_,
                 [this]() -> const zelyrachess::game::Game& { return board_->game(); },
-                [this] { return selectedDatabasePath_; }, this);
+                [this] { return selectedDatabasePath_; }, this, bookPath);
             openingWorkspace_->setAttribute(Qt::WA_DeleteOnClose);
+        } else if (!bookPath.isEmpty()) {
+            openingWorkspace_->chooseBook(bookPath);
         }
         openingWorkspace_->updatePosition(board_->currentPosition());
         openingWorkspace_->showAdvisor(advisor);
@@ -2634,8 +2638,12 @@ private:
         QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
         QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
         if (dialog.exec() != QDialog::Accepted) return;
-        tablebasePaths_.clear();
-        for (int i = 0; i < paths->count(); ++i) tablebasePaths_.push_back(paths->item(i)->text());
+        QStringList selected;
+        for (int i = 0; i < paths->count(); ++i) selected.push_back(paths->item(i)->text());
+        applyTablebasePaths(std::move(selected));
+    }
+    void applyTablebasePaths(QStringList paths) {
+        tablebasePaths_ = std::move(paths);
         if (settings_) settings_->setValue(QStringLiteral("tablebase/syzygyPaths"), tablebasePaths_);
         updateTablebaseStatus();
         probeCurrentPosition();
@@ -4975,9 +4983,17 @@ private:
             prepareOpponentAction_ = new QAction(this);
             prepareOpponentAction_->setObjectName(QStringLiteral("actionPrepareAgainstOpponent"));
             QObject::connect(prepareOpponentAction_, &QAction::triggered, this, [this] { prepareAgainstOpponent(); });
+            localLibraryAction_ = new QAction(this);
+            localLibraryAction_->setObjectName(QStringLiteral("actionLocalDataLibrary"));
+            QObject::connect(localLibraryAction_, &QAction::triggered, this, [this] { showLocalDataLibrary(); });
+            positionIndexAction_ = new QAction(this);
+            positionIndexAction_->setObjectName(QStringLiteral("actionUpdatePositionIndex"));
+            QObject::connect(positionIndexAction_, &QAction::triggered, this, [this] { updateSelectedPositionIndex(); });
         }
         ownGamesAction_->setText(QObject::tr("Own games…"));
         databaseMenu_->addAction(ownGamesAction_);
+        localLibraryAction_->setText(QObject::tr("Local data library…"));
+        databaseMenu_->addAction(localLibraryAction_);
         databaseMenu_->addSeparator();
         prepareOpponentAction_->setText(QWidget::tr("Prepare against an opponent…"));
         databaseMenu_->addAction(prepareOpponentAction_);
@@ -4986,6 +5002,9 @@ private:
                 selectedDatabasePath_, tr("ZelyraChess databases (*.sqlite *.db);;All files (*)"));
             if (!path.isEmpty()) addDatabaseToCatalog(path);
         });
+        positionIndexAction_->setText(QObject::tr("Update position index…"));
+        positionIndexAction_->setEnabled(!databaseCatalog_.isEmpty() && !positionIndexRunning_);
+        databaseMenu_->addAction(positionIndexAction_);
         databaseMenu_->addSeparator();
         for (const auto& path : databaseCatalog_) {
             auto* action = databaseMenu_->addAction(QFileInfo(path).fileName().isEmpty() ? path : QFileInfo(path).fileName());
@@ -5013,6 +5032,148 @@ private:
                 QTimer::singleShot(0, this, [this] { updateDatabaseMenu(); });
             });
         }
+    }
+    void showLocalDataLibrary() {
+        const auto dataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        if (dataPath.isEmpty()) return;
+        const QDir root(QDir(dataPath).filePath("library"));
+        if (!root.mkpath("openings") || !root.mkpath("tablebases") || !root.mkpath("games")) {
+            QMessageBox::warning(this, QWidget::tr("Local data library"), QWidget::tr("Could not create the local library folders."));
+            return;
+        }
+        using Library = zelyrachess::ui::LocalLibraryDialog;
+        Library dialog(root, this);
+        if (dialog.exec() != QDialog::Accepted) return;
+        const auto item = dialog.selectedEntry();
+        if (!item) return;
+        switch (item->kind) {
+        case Library::Kind::Book:
+            showOpeningWorkspace(false, item->path);
+            break;
+        case Library::Kind::Tablebase: {
+            auto paths = tablebasePaths_;
+            paths.removeAll(item->path);
+            paths.prepend(item->path);
+            applyTablebasePaths(std::move(paths));
+            statusBar()->showMessage(QWidget::tr("Syzygy tablebases added from the library."), 7000);
+            break;
+        }
+        case Library::Kind::Database:
+            addDatabaseToCatalog(item->path);
+            statusBar()->showMessage(tr("Selected database: %1").arg(item->path), 5000);
+            break;
+        case Library::Kind::Pgn:
+            importLibraryPgn(item->path);
+            break;
+        }
+    }
+    void importLibraryPgn(const QString& source) {
+        if (libraryImportRunning_) return;
+        bool accepted = false;
+        const auto maximum = QInputDialog::getInt(this, QWidget::tr("Import PGN from library"),
+            QWidget::tr("Maximum source games to read. Enter 0 to import the whole file."), 25000, 0, 1000000000, 1000, &accepted);
+        if (!accepted) return;
+        const QFileInfo input(source);
+        const auto suffix = maximum == 0 ? QString{} : QStringLiteral("-first-%1").arg(maximum);
+        const auto destination = input.dir().filePath(input.completeBaseName().left(60) + suffix + QStringLiteral(".sqlite"));
+        if (QFileInfo(destination).isSymLink()) {
+            QMessageBox::warning(this, QWidget::tr("Import PGN from library"), QWidget::tr("The target database is a symbolic link."));
+            return;
+        }
+        auto* progress = new QProgressDialog(QWidget::tr("Importing %1 into the library…").arg(input.fileName()),
+                                              tr("Cancel"), 0, 0, this);
+        zelyrachess::ui::enableDialogMaximizing(*progress);
+        progress->setWindowModality(Qt::WindowModal);
+        progress->setMinimumDuration(0);
+        auto cancelled = std::make_shared<std::atomic_bool>(false);
+        const auto stop = [cancelled] { cancelled->store(true, std::memory_order_relaxed); };
+        QObject::connect(progress, &QProgressDialog::canceled, this, stop);
+        QObject::connect(progress, &QObject::destroyed, stop);
+        using Report = zelyrachess::database::PgnImportReport;
+        auto* watcher = new QFutureWatcher<Report>(this);
+        libraryImportRunning_ = true;
+        QObject::connect(watcher, &QFutureWatcher<Report>::finished, this, [this, watcher, progress, destination] {
+            libraryImportRunning_ = false;
+            progress->close();
+            progress->deleteLater();
+            watcher->deleteLater();
+            try {
+                const auto report = watcher->result();
+                if (report.fatalError) {
+                    QMessageBox::warning(this, QWidget::tr("Import PGN from library"), QString::fromStdString(report.fatalError->message));
+                    return;
+                }
+                if (report.gamesImported || report.duplicates) addDatabaseToCatalog(destination);
+                const auto message = report.cancelled
+                    ? QWidget::tr("Import cancelled. %1 imported, %2 duplicates, %3 rejected.")
+                    : QWidget::tr("Import finished. %1 imported, %2 duplicates, %3 rejected.");
+                statusBar()->showMessage(message.arg(report.gamesImported).arg(report.duplicates).arg(report.gamesRejected), 10000);
+            } catch (const std::exception& error) {
+                QMessageBox::warning(this, QWidget::tr("Import PGN from library"), QString::fromUtf8(error.what()));
+            }
+        });
+        watcher->setFuture(QtConcurrent::run([source = QFile::encodeName(source).toStdString(),
+                                              target = QFile::encodeName(destination).toStdString(), maximum, cancelled] {
+            zelyrachess::database::Database database;
+            if (const auto error = database.open(target)) { Report report; report.fatalError = error; return report; }
+            zelyrachess::database::PgnImportOptions options;
+            options.maximumGames = static_cast<std::size_t>(maximum);
+            options.shouldCancel = [cancelled](std::size_t) { return cancelled->load(std::memory_order_relaxed); };
+            return database.importPgnFile(source, options);
+        }));
+        progress->show();
+    }
+    void updateSelectedPositionIndex() {
+        if (positionIndexRunning_) return;
+        const auto databasePath = selectedDatabasePath_;
+        if (!QFileInfo(databasePath).isFile()) {
+            statusBar()->showMessage(QWidget::tr("Select a local chess database first."), 5000);
+            return;
+        }
+        auto* progress = new QProgressDialog(QWidget::tr("Indexing positions in %1…").arg(QFileInfo(databasePath).fileName()),
+                                              tr("Cancel"), 0, 0, this);
+        zelyrachess::ui::enableDialogMaximizing(*progress);
+        progress->setWindowTitle(QWidget::tr("Position index"));
+        progress->setWindowModality(Qt::WindowModal);
+        progress->setMinimumDuration(0);
+        auto cancelled = std::make_shared<std::atomic_bool>(false);
+        const auto stop = [cancelled] { cancelled->store(true, std::memory_order_relaxed); };
+        QObject::connect(progress, &QProgressDialog::canceled, this, stop);
+        QObject::connect(progress, &QObject::destroyed, stop);
+
+        using Report = zelyrachess::database::PositionIndexReport;
+        auto* watcher = new QFutureWatcher<Report>(this);
+        positionIndexRunning_ = true;
+        positionIndexAction_->setEnabled(false);
+        QObject::connect(watcher, &QFutureWatcher<Report>::finished, this, [this, watcher, progress] {
+            positionIndexRunning_ = false;
+            positionIndexAction_->setEnabled(!databaseCatalog_.isEmpty());
+            progress->close();
+            progress->deleteLater();
+            watcher->deleteLater();
+            try {
+                const auto report = watcher->result();
+                if (report.error) {
+                    QMessageBox::warning(this, QWidget::tr("Position index"), QString::fromStdString(report.error->message));
+                } else {
+                    const auto message = report.cancelled
+                        ? QWidget::tr("Position indexing cancelled. %1 games indexed and %2 invalid PGNs skipped.")
+                        : QWidget::tr("Position index updated. %1 games indexed and %2 invalid PGNs skipped.");
+                    statusBar()->showMessage(message.arg(report.gamesIndexed).arg(report.gamesRejected), 8000);
+                }
+            } catch (const std::exception& error) {
+                QMessageBox::warning(this, QWidget::tr("Position index"), QString::fromUtf8(error.what()));
+            }
+        });
+        const auto encoded = QFile::encodeName(databasePath);
+        watcher->setFuture(QtConcurrent::run([path = std::filesystem::path(encoded.constData()), cancelled] {
+            zelyrachess::database::Database database;
+            if (const auto error = database.open(path)) { Report report; report.error = error; return report; }
+            zelyrachess::database::PositionIndexOptions options;
+            options.shouldCancel = [cancelled](std::size_t) { return cancelled->load(std::memory_order_relaxed); };
+            return database.rebuildPositionIndex(options);
+        }));
+        progress->show();
     }
     void addDatabaseToCatalog(const QString& path) {
         const auto normalized = QFileInfo(path).canonicalFilePath().isEmpty()
@@ -6323,6 +6484,10 @@ private:
     QPointer<zelyrachess::ui::OpeningDialog> openingWorkspace_;
     QPointer<zelyrachess::ui::EndgameDialog> endgameExplorer_;
     QMenu* databaseMenu_ = nullptr;
+    QAction* localLibraryAction_ = nullptr;
+    QAction* positionIndexAction_ = nullptr;
+    bool positionIndexRunning_ = false;
+    bool libraryImportRunning_ = false;
     QStringList databaseCatalog_;
     QString selectedDatabasePath_;
     QAction* playEngineAction_;

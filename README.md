@@ -6,6 +6,8 @@ Quellcode, veröffentlichte Versionen und Installationshinweise findest du im [G
 
 Version 1.2.0 ergänzt ein eigenes Variantenbrett im Eröffnungsberater, grafische Partiestatistiken, die optionale Speicherung des Lichess-Tokens im Desktop-Schlüsselbund und native Fenstersteuerungen für die Anwendungsdialoge. [Release-Hinweise](docs/releases/v1.2.0.md)
 
+Unter **Datenbank → Lokale Datenbibliothek…** lassen sich lokale Bücher, Tablebases und Partiensammlungen öffnen. [Bedienung der lokalen Bibliothek](docs/local-data-library.md)
+
 Version 1.1.0 ergänzt Arbeitsbereiche, benannte Sitzungsprofile, anpassbare Tastenkürzel und eigene Register für Eröffnung, Endspiel und Training. Partien lassen sich pro Tab pausieren. Gespeicherte Startstellungen und Zugfolgen stehen als Partievorgaben zur Verfügung. Stellungstests lassen sich als EPD importieren und als EPD oder CSV exportieren. [Release-Hinweise](docs/releases/v1.1.0.md)
 
 Der Paketmanager aus der 0.6.5-Entwicklung ist in `main` enthalten: lokale signierte Pakete, Offlineinstallation, nutzerkonfigurierbare HTTPS-Kataloge, geprüfte Downloads und Versionsverwaltung. Ein offizieller ZelyraChess-Katalog, Publisher-Schlüssel und verteilbare Erstanbieter-Datenpakete fehlen noch; die Oberfläche kontaktiert keinen Dienst automatisch. Die Anwendung steht unter GPL-3.0-or-later; die vendorten Lichess-Eröffnungsdaten sind getrennt als CC0-1.0 gekennzeichnet. Externe Datensätze behalten ihre belegte Originallizenz.

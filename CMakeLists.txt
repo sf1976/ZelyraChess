@@ -88,13 +88,15 @@ find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
 set(ZELYRACHESS_DB_MIGRATION_FILES
   "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0001_initial.sql"
   "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0002_import_lookup_indexes.sql"
-  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0003_position_index.sql")
-list(APPEND ZELYRACHESS_DB_MIGRATION_FILES "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0004_saved_filters.sql")
+  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0003_position_index.sql"
+  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0004_saved_filters.sql"
+  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0005_pending_position_index.sql")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ZELYRACHESS_DB_MIGRATION_FILES})
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0001_initial.sql" ZELYRACHESS_DB_MIGRATION_0001)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0002_import_lookup_indexes.sql" ZELYRACHESS_DB_MIGRATION_0002)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0003_position_index.sql" ZELYRACHESS_DB_MIGRATION_0003)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0004_saved_filters.sql" ZELYRACHESS_DB_MIGRATION_0004)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0005_pending_position_index.sql" ZELYRACHESS_DB_MIGRATION_0005)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
 configure_file(cmake/database_migrations.h.in
   "${CMAKE_CURRENT_BINARY_DIR}/generated/database_migrations.h" @ONLY)

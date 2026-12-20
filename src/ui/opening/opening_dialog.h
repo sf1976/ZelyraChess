@@ -31,10 +31,12 @@ class OpeningDialog final : public QDialog {
 public:
     using BoardGame = std::function<const game::Game&()>;
     using SelectedDatabase = std::function<QString()>;
-    OpeningDialog(QSettings* settings, BoardGame game, SelectedDatabase database, QWidget* parent = nullptr);
+    OpeningDialog(QSettings* settings, BoardGame game, SelectedDatabase database, QWidget* parent = nullptr,
+                  const QString& initialBook = {});
     ~OpeningDialog() override;
     void updatePosition(const chess::Position& position);
     void showAdvisor(bool advisor);
+    void chooseBook(const QString& path);
 
 public slots:
     void reject() override;

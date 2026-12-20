@@ -16,6 +16,7 @@
 #include <limits>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 
 namespace zelyrachess::database {
@@ -23,6 +24,7 @@ namespace {
 constexpr std::size_t kParserMaximumGameBytes = 8U * 1024U * 1024U;
 constexpr std::size_t kMaximumBatchSize = 10'000;
 constexpr std::size_t kMaximumErrorEntries = 100'000;
+constexpr std::string_view kStartFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 DatabaseError sqliteFailure(sqlite3* db, std::string action) {
     action += ": ";
@@ -87,10 +89,21 @@ std::optional<std::string> entityName(const std::string* value) {
     return std::string(cleaned);
 }
 
-std::optional<std::int64_t> playerId(sqlite3* db, Statement& findPlayer, Statement& insertPlayer,
+using PlayerCache = std::unordered_map<std::string, std::int64_t>;
+
+std::optional<std::int64_t> playerId(sqlite3* db, Statement& findPlayer, Statement& insertPlayer, PlayerCache& cached,
                                     const std::optional<std::string>& name,
                                     std::optional<DatabaseError>& failure) {
     if (!name) return std::nullopt;
+    constexpr std::size_t cacheLimit = 512;
+    constexpr std::size_t cachedNameLimit = 256;
+    if (name->size() <= cachedNameLimit) {
+        if (const auto found = cached.find(*name); found != cached.end()) return found->second;
+    }
+    const auto remember = [&](std::int64_t id) {
+        if (cached.size() < cacheLimit && name->size() <= cachedNameLimit) cached.emplace(*name, id);
+        return id;
+    };
     if (!bindText(findPlayer, 1, *name)) {
         failure = findPlayer.error("Could not bind player lookup");
         return std::nullopt;
@@ -99,7 +112,7 @@ std::optional<std::int64_t> playerId(sqlite3* db, Statement& findPlayer, Stateme
     if (code == SQLITE_ROW) {
         const auto id = sqlite3_column_int64(findPlayer.get(), 0);
         findPlayer.reset();
-        return id;
+        return remember(id);
     }
     findPlayer.reset();
     if (code != SQLITE_DONE) {
@@ -112,7 +125,7 @@ std::optional<std::int64_t> playerId(sqlite3* db, Statement& findPlayer, Stateme
         return std::nullopt;
     }
     insertPlayer.reset();
-    return sqlite3_last_insert_rowid(db);
+    return remember(sqlite3_last_insert_rowid(db));
 }
 
 std::optional<std::int64_t> eventId(sqlite3* db, Statement& findEvent, Statement& insertEvent,
@@ -244,26 +257,51 @@ struct InputLine {
     bool tooLong = false;
 };
 
-bool readLineBounded(std::istream& input, InputLine& line, std::size_t limit, std::uint64_t& offset,
-                     const std::function<bool()>& shouldCancel, bool& cancelled) {
-    line = {};
-    line.startOffset = offset;
-    bool readAny = false;
-    std::size_t bytesSinceCancellationCheck = 0;
-    char ch = 0;
-    while (input.get(ch)) {
-        readAny = true;
-        ++offset;
-        if (ch == '\n') { line.newline = true; break; }
-        if (line.text.size() < limit) line.text.push_back(ch);
-        else line.tooLong = true;
-        if (++bytesSinceCancellationCheck == 64U * 1024U) {
-            bytesSinceCancellationCheck = 0;
-            if (shouldCancel && shouldCancel()) { cancelled = true; return false; }
+class PgnInput final {
+public:
+    explicit PgnInput(std::istream& input) : input_(input) {}
+
+    bool readLine(InputLine& line, std::size_t limit, const std::function<bool()>& shouldCancel, bool& cancelled) {
+        line.text.clear();
+        line.startOffset = offset_;
+        line.newline = line.tooLong = false;
+        std::size_t untilPoll = buffer_.size();
+        for (;;) {
+            if (cursor_ == available_) {
+                input_.read(buffer_.data(), static_cast<std::streamsize>(buffer_.size()));
+                cursor_ = 0;
+                available_ = static_cast<std::size_t>(input_.gcount());
+                if (available_ == 0) return offset_ != line.startOffset;
+            }
+            const std::string_view block(buffer_.data() + cursor_, std::min(available_ - cursor_, untilPoll));
+            const auto newline = block.find('\n');
+            const auto bytes = newline == std::string_view::npos ? block.size() : newline;
+            const auto retained = std::min(bytes, limit - line.text.size());
+            line.text.append(block.substr(0, retained));
+            line.tooLong = line.tooLong || retained != bytes;
+            cursor_ += bytes;
+            offset_ += bytes;
+            if (newline != std::string_view::npos) {
+                ++cursor_;
+                ++offset_;
+                line.newline = true;
+                return true;
+            }
+            untilPoll -= bytes;
+            if (untilPoll == 0) {
+                if (shouldCancel()) { cancelled = true; return false; }
+                untilPoll = buffer_.size();
+            }
         }
     }
-    return readAny;
-}
+
+private:
+    std::istream& input_;
+    std::array<char, 64U * 1024U> buffer_;
+    std::size_t cursor_ = 0;
+    std::size_t available_ = 0;
+    std::uint64_t offset_ = 0;
+};
 
 void addError(PgnImportReport& report, const PgnImportOptions& options,
               std::size_t gameNumber, std::uint64_t offset, std::string message) {
@@ -298,9 +336,12 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
     Statement insertEvent(handle_, "INSERT INTO events(name,site,start_date,event_type) VALUES (?1,?2,?3,?4)");
     Statement findGame(handle_, "SELECT pgn FROM games WHERE source_sha256=?1");
     Statement findExactGame(handle_, "SELECT 1 FROM games WHERE pgn=?1 LIMIT 1");
-    Statement insertGame(handle_, "INSERT INTO games(event_id,white_player_id,black_player_id,played_on,round,result,white_elo,black_elo,eco,variant,start_fen,ply_count,pgn,source_sha256) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)");
+    // The positions are written in this same transaction. Only callers that
+    // defer indexing need an entry in pending_position_index.
+    Statement insertGame(handle_, "INSERT INTO games(event_id,white_player_id,black_player_id,played_on,round,result,white_elo,black_elo,eco,variant,start_fen,ply_count,pgn,source_sha256,inline_position_index) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,1)");
     Statement insertPosition(handle_, "INSERT OR IGNORE INTO game_positions(game_id,position_hash,position_key,material_signature,first_ply) VALUES (?1,?2,?3,?4,?5)");
-    for (const auto* statement : {&findPlayer, &insertPlayer, &findEvent, &insertEvent, &findGame, &findExactGame, &insertGame, &insertPosition}) {
+    for (const auto* statement : {&findPlayer, &insertPlayer, &findEvent, &insertEvent, &findGame, &findExactGame,
+                                  &insertGame, &insertPosition}) {
         if (!statement->ready()) {
             report.fatalError = statement->error("Could not prepare PGN import statement");
             return report;
@@ -309,18 +350,20 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
 
     std::string gameText;
     gameText.reserve(std::min<std::size_t>(options.maximumGameBytes, 64U * 1024U));
-    std::uint64_t inputOffset = 0;
     std::uint64_t gameOffset = 0;
     std::size_t batchRecords = 0;
     std::size_t pendingImported = 0;
     bool transaction = false;
     bool gameOversized = false;
     BoundaryScanner scanner;
+    PgnInput reader(input);
+    PlayerCache cachedPlayers;
 
     auto rollback = [&] {
         if (transaction) (void)exec(handle_, "ROLLBACK");
         transaction = false;
         pendingImported = 0;
+        cachedPlayers.clear();
     };
     auto commitBatch = [&]() -> bool {
         if (transaction) {
@@ -334,6 +377,7 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
         transaction = false;
         pendingImported = 0;
         batchRecords = 0;
+        cachedPlayers.clear();
         return true;
     };
     auto beginTransaction = [&]() -> bool {
@@ -346,7 +390,7 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
         return true;
     };
 
-    auto storeGame = [&](notation::PgnGame& parsed, std::string_view canonical) -> bool {
+    auto storeGame = [&](const notation::PgnGame& parsed, std::string_view canonical) -> bool {
         const auto hash = fingerprint(canonical);
         if (!hash) {
             report.fatalError = DatabaseError{ErrorCode::Sqlite, SQLITE_ERROR, "Could not compute the PGN SHA-256 fingerprint."};
@@ -387,12 +431,13 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
         }
 
         std::optional<DatabaseError> failure;
-        const auto white = playerId(handle_, findPlayer, insertPlayer, entityName(tagValue(parsed, "White")), failure);
+        const auto white = playerId(handle_, findPlayer, insertPlayer, cachedPlayers, entityName(tagValue(parsed, "White")), failure);
         if (failure) { report.fatalError = std::move(failure); return false; }
-        const auto black = playerId(handle_, findPlayer, insertPlayer, entityName(tagValue(parsed, "Black")), failure);
+        const auto black = playerId(handle_, findPlayer, insertPlayer, cachedPlayers, entityName(tagValue(parsed, "Black")), failure);
         if (failure) { report.fatalError = std::move(failure); return false; }
+        const auto playedOn = normalizedDate(tagValue(parsed, "Date"));
         const auto event = eventId(handle_, findEvent, insertEvent, entityName(tagValue(parsed, "Event")),
-                                   entityName(tagValue(parsed, "Site")), normalizedDate(tagValue(parsed, "Date")), parsed, failure);
+                                   entityName(tagValue(parsed, "Site")), playedOn, parsed, failure);
         if (failure) { report.fatalError = std::move(failure); return false; }
 
         auto* statement = insertGame.get();
@@ -406,7 +451,6 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
         };
         const auto* roundTag = tagValue(parsed, "Round");
         const std::optional<std::string> round = roundTag ? std::optional<std::string>(*roundTag) : std::nullopt;
-        const auto playedOn = normalizedDate(tagValue(parsed, "Date"));
         const auto whiteElo = normalizedElo(tagValue(parsed, "WhiteElo"));
         const auto blackElo = normalizedElo(tagValue(parsed, "BlackElo"));
         auto eco = normalizedEco(tagValue(parsed, "ECO"));
@@ -420,10 +464,8 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
             }
         }
         const std::optional<std::string> variant = parsed.initialPosition.isChess960() ? "chess960" : "standard";
-        const auto startPosition = chess::Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-        const std::optional<std::string> startFen =
-            startPosition && parsed.initialPosition.toFen() == startPosition->toFen()
-                ? std::nullopt : std::optional<std::string>(parsed.initialPosition.toFen());
+        auto startFen = std::optional(parsed.initialPosition.toFen());
+        if (*startFen == kStartFen) startFen.reset();
         bool bound = bindId(event) && bindId(white) && bindId(black) && bindString(playedOn) && bindString(round) &&
             bindText(insertGame, index++, parsed.result) &&
             (whiteElo ? sqlite3_bind_int(statement, index++, *whiteElo) == SQLITE_OK : sqlite3_bind_null(statement, index++) == SQLITE_OK) &&
@@ -485,7 +527,7 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
             ++report.gamesRejected;
             addError(report, options, report.gamesSeen, gameOffset, "PGN game exceeds the configured per-game byte limit");
         } else {
-            const auto parsed = notation::parsePgn(gameText);
+            auto parsed = notation::parsePgn(gameText);
             if (!parsed) {
                 ++report.gamesRejected;
                 addError(report, options, report.gamesSeen, gameOffset + parsed.error->byteOffset, parsed.error->message);
@@ -493,7 +535,7 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
                 ++report.gamesRejected;
                 addError(report, options, report.gamesSeen, gameOffset, "PGN game has no explicit termination marker");
             } else {
-                auto canonicalGame = *parsed.game;
+                auto& canonicalGame = *parsed.game;
                 std::sort(canonicalGame.tags.begin(), canonicalGame.tags.end(), [](const auto& left, const auto& right) {
                     return left.name < right.name;
                 });
@@ -532,7 +574,7 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
             rollback();
             return report;
         }
-        if (!readLineBounded(input, line, options.maximumGameBytes, inputOffset, cancellationRequested, readerCancelled)) {
+        if (!reader.readLine(line, options.maximumGameBytes, cancellationRequested, readerCancelled)) {
             if (report.fatalError) { rollback(); return report; }
             if (readerCancelled) { report.cancelled = true; rollback(); return report; }
             break;
@@ -540,6 +582,10 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
 
         if (haveCurrent && scanner.sawMovetext && !scanner.inBraceComment && isHeaderLine(line.text)) {
             if (!finalizeGame()) return report;
+            if (options.maximumGames && report.gamesSeen == options.maximumGames) {
+                (void)commitBatch();
+                return report;
+            }
             scanner.reset();
             haveCurrent = false;
         }

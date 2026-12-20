@@ -2,6 +2,11 @@
 
 Stand vom 20. Dezember 2026 · **Release-Stand [v1.2.0](../releases/v1.2.0.md)**
 
+## In Entwicklung nach 1.2.0
+
+- Die lokale Bibliothek aktiviert fertig abgelegte Bücher, Tablebases und Spielarchive. PGN-Sammlungen lassen sich im Hintergrund ganz oder als Stichprobe in eine lokale Datenbank übernehmen. [Bedienung](../local-data-library.md)
+- Schema v5 führt eine dauerhafte Warteschlange für ausstehende Stellungsindizes ein. Ein abgebrochener Durchlauf übernimmt bereits bestätigte Batches. Der blockweise PGN-Import und die Datenbankintegration sind lokal verifiziert. Der synthetische Kurzpartien-Benchmark zeigt weiterhin einen Durchsatzrückgang gegenüber 1.2.0. [Arbeitspaket](issues/1.2.md) · [Messung](../../PERFORMANCE.md)
+
 ## Release v1.2.0
 
 - Anwendungsdialoge erhalten die regulären Fenstersteuerungen. Strg+Umschalt+M schaltet im aktiven Dialog zwischen maximierter und normaler Ansicht um.

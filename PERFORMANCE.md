@@ -11,6 +11,17 @@
 
 Ziele: Kaltstart <= 2 s ohne Engine-Start, GUI-Reaktionslatenz p95 <= 100 ms, 60 FPS bei Animationen und ressourcenschonender Streaming-Import. Für Datenbanken (ab 0.6) sind reproduzierbare Benchmarks mit 100.000, 1.000.000 und 10.000.000 Partien erforderlich.
 
+## Vergleich des PGN-Imports nach 1.2.0
+
+`build/zelyra-release/pgn_import_benchmark 25000` wurde nach einem Release-Build mit GCC 14.2 auf Debian 13.8 je dreimal abwechselnd mit v1.2.0 und dem neuen Schema v5 ausgeführt. Jeder Lauf erzeugte eine frische temporäre SQLite-Datenbank und las 2.913.890 Byte synthetischer Zweizugpartien mit Batchgröße 500.
+
+| Stand | Messungen in Sekunden | Median |
+| --- | --- | --- |
+| v1.2.0 | 1,703 / 1,659 / 1,626 | 1,659 s |
+| Schema v5 mit Blockleser | 2,201 / 2,013 / 2,113 | 2,113 s |
+
+Die Gesamtlaufzeit stieg bei dieser Eingabe um rund 27 %. Ein Kontrolllauf mit dem alten Leser auf Schema v5 lag ebenfalls über dem alten Release. Die Messung belegt den zusätzlichen Aufwand für diese kurze Eingabe. Import und Abfragelatenz mit umfangreichen realen Beständen bleiben separat zu messen.
+
 ## Aktueller Messstand
 
 Der Import-Benchmark erzeugt eine synthetische PGN-Datei und importiert 10.000 kurze Partien mit Release-Build und Batchgröße 500. Auf der oben genannten Referenzhardware ergaben fünf unmittelbar aufeinanderfolgende Läufe:

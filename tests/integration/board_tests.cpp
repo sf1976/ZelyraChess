@@ -73,6 +73,75 @@ class BoardTests : public QObject {
     Q_OBJECT
 private slots:
 
+    void updatesPositionIndexOfSelectedDatabase() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto path = directory.filePath("games.sqlite");
+        zelyrachess::database::Database database;
+        QVERIFY(!database.open(path.toStdString()));
+        QVERIFY(!database.executeSql("INSERT INTO games(pgn) VALUES ('1. e4 *')"));
+        database.close();
+        QSettings settings(directory.filePath("database.ini"), QSettings::IniFormat);
+        settings.setValue("database/catalog", QStringList{path});
+        settings.setValue("database/selectedPath", path);
+        settings.setValue("appearance/language_v1", "de");
+        zelyrachess::ui::LanguageController language(*qApp, settings, QCoreApplication::applicationDirPath());
+        GameWindow window(&settings, {});
+        auto* index = window.findChild<QAction*>("actionUpdatePositionIndex");
+        QVERIFY(index && index->isEnabled());
+        QCOMPARE(index->text(), QStringLiteral("Stellungsindex aktualisieren…"));
+        index->trigger();
+        QTRY_VERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("Stellungsindex aktualisiert.")));
+        QVERIFY(!database.openReadOnly(path.toStdString()));
+        zelyrachess::database::PositionSearchOptions options;
+        options.fen = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1";
+        const auto results = database.searchPosition(options);
+        QVERIFY(!results.error);
+        QCOMPARE(results.totalMatches, 1);
+    }
+
+    void importsSelectedPgnFromLocalLibrary() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto previousDataHome = qgetenv("XDG_DATA_HOME");
+        qputenv("XDG_DATA_HOME", directory.filePath("data").toLocal8Bit());
+        const auto restoreDataHome = qScopeGuard([previousDataHome] {
+            if (previousDataHome.isNull()) qunsetenv("XDG_DATA_HOME");
+            else qputenv("XDG_DATA_HOME", previousDataHome);
+        });
+        const QDir games(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/library/games");
+        QVERIFY(games.mkpath("."));
+        QFile pgn(games.filePath("sample.pgn"));
+        QVERIFY(pgn.open(QIODevice::WriteOnly));
+        QVERIFY(pgn.write("[Event \"A\"]\n\n1. e4 *\n[Event \"B\"]\n\n1. d4 *\n") > 0);
+        pgn.close();
+        QSettings settings(directory.filePath("library.ini"), QSettings::IniFormat);
+        GameWindow window(&settings, {});
+        auto* library = window.findChild<QAction*>("actionLocalDataLibrary");
+        QVERIFY(library);
+        QTimer::singleShot(0, &window, [&window] {
+            auto* dialog = window.findChild<QDialog*>("localDataLibrary");
+            if (!dialog) return;
+            auto* use = dialog->findChild<QPushButton*>("useLocalLibraryEntry");
+            if (!use || !use->isEnabled()) { dialog->reject(); return; }
+            QTimer::singleShot(0, &window, [] {
+                if (auto* limit = qobject_cast<QInputDialog*>(QApplication::activeModalWidget())) {
+                    limit->setIntValue(1);
+                    limit->accept();
+                }
+            });
+            use->click();
+        });
+        library->trigger();
+        QTRY_VERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("Import finished.")));
+        zelyrachess::database::Database database;
+        QVERIFY(!database.openReadOnly(games.filePath("sample-first-1.sqlite").toStdString()));
+        std::int64_t count = 0;
+        QVERIFY(!database.scalarInt64("SELECT count(*) FROM games", count));
+        QCOMPARE(count, 1);
+        QVERIFY(settings.value("database/selectedPath").toString().endsWith("sample-first-1.sqlite"));
+    }
+
     void openingAndEndgameActionsInGerman() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());

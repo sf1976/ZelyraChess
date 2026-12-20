@@ -110,6 +110,14 @@ Das heruntergeladene Archiv bleibt nicht vertrauenswürdig, bis Anbietersignatur
     <message><source>Remove selected database from library</source><translation>Ausgewählte Datenbank aus der Sammlung entfernen</translation></message>
     <message><source>Selected database: %1</source><translation>Ausgewählte Datenbank: %1</translation></message>
     <message><source>Play against engine…</source><translation>Gegen Engine spielen…</translation></message>
+    <message><source>Move now</source><translation>Ziehe jetzt</translation></message>
+    <message><source>The engine could not stop its search.</source><translation>Die Engine-Berechnung konnte nicht gestoppt werden.</translation></message>
+    <message><source>Quick moves enabled for this engine's side for the rest of the game.</source><translation>Schnelle Züge sind für die Farbe der Engine bis zum Partieende aktiviert.</translation></message>
+    <message><source>Normal engine thinking time will resume on the next turn.</source><translation>Ab dem nächsten Zug nutzt die Engine wieder ihre normale Bedenkzeit.</translation></message>
+    <message><source>Time expired</source><translation>Bedenkzeit abgelaufen</translation></message>
+    <message><source>End game</source><translation>Partie beenden</translation></message>
+    <message><source>Continue without clock</source><translation>Ohne Zeit fortsetzen</translation></message>
+    <message><source>Continuing without a clock.</source><translation>Die Partie wird ohne Zeitkontrolle fortgesetzt.</translation></message>
     <message><source>Engine vs. engine…</source><translation>Engine gegen Engine…</translation></message>
     <message><source>Stop engine match</source><translation>Engine-Partie stoppen</translation></message>
     <message><source>Choose White engine</source><translation>Engine für Weiß auswählen</translation></message>
@@ -157,6 +165,12 @@ Das heruntergeladene Archiv bleibt nicht vertrauenswürdig, bis Anbietersignatur
       <source>Engine</source>
       <translation>Engine</translation>
     </message>
+    <message><source>Play and tournaments</source><translation>Spielen und Turniere</translation></message>
+    <message><source>Analysis</source><translation>Analyse</translation></message>
+    <message><source>Engine management</source><translation>Engine-Verwaltung</translation></message>
+    <message><source>Opening and endgame</source><translation>Eröffnung und Endspiel</translation></message>
+    <message><source>Primary engine</source><translation>Haupt-Engine</translation></message>
+    <message><source>The selected engine appears here while analyzing. Add engines to compare evaluations and principal variations.</source><translation>Die ausgewählte Engine erscheint hier während der Analyse. Füge Engines hinzu, um Bewertungen und Hauptvarianten zu vergleichen.</translation></message>
     <message>
       <source>Engine analysis</source>
       <translation>Engine-Analyse</translation>
@@ -555,6 +569,8 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
 
     <message><source>The selected engine could not be started.</source><translation>Die ausgewählte Engine konnte nicht gestartet werden.</translation></message>
     <message><source>Manage engines</source><translation>Engines verwalten</translation></message>
+    <message><source>Manage engines…</source><translation>Engines verwalten…</translation></message>
+    <message><source>Own games…</source><translation>Eigene Partien …</translation></message>
     <message><source>Your chess engines</source><translation>Deine Schach-Engines</translation></message>
     <message><source>Engines run locally on your computer. Add a UCI engine or install Fairy-Stockfish from your system package manager.</source><translation>Engines laufen lokal auf deinem Rechner. Füge eine UCI-Engine hinzu oder installiere Fairy-Stockfish über die Systempaketverwaltung.</translation></message>
     <message><source>Add engine from file…</source><translation>Engine aus Datei hinzufügen…</translation></message>
@@ -660,6 +676,26 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
   <context>
     <name>QWidget</name>
     <message><source>Analysis engines</source><translation>Analyse-Engines</translation></message>
+    <message><source>Own games</source><translation>Eigene Partien</translation></message>
+    <message><source>Completed games are saved automatically in this private local database.</source><translation>Abgeschlossene Partien werden automatisch in dieser privaten lokalen Datenbank gespeichert.</translation></message>
+    <message><source>Date</source><translation>Datum</translation></message>
+    <message><source>The completed game could not be saved to your local Own Games database.</source><translation>Die abgeschlossene Partie konnte nicht in deiner lokalen Datenbank „Eigene Partien“ gespeichert werden.</translation></message>
+    <message><source>Own game not saved</source><translation>Eigene Partie nicht gespeichert</translation></message>
+    <message><source>This game is already stored in Own Games.</source><translation>Diese Partie ist bereits in „Eigene Partien“ gespeichert.</translation></message>
+    <message><source>Completed game saved to Own Games.</source><translation>Abgeschlossene Partie wurde in „Eigene Partien“ gespeichert.</translation></message>
+    <message><source>The selected PGN is invalid or could not be read.</source><translation>Die ausgewählte PGN ist ungültig oder konnte nicht gelesen werden.</translation></message>
+    <message><source>Stop or finish the current engine game before loading another game.</source><translation>Beende oder stoppe zuerst die aktuelle Engine-Partie, bevor du eine weitere Partie lädst.</translation></message>
+    <message><source>The selected game could not be read from Own Games.</source><translation>Die ausgewählte Partie konnte nicht aus „Eigene Partien“ gelesen werden.</translation></message>
+    <message><source>Own game loaded in a new tab.</source><translation>Eigene Partie wurde in einem neuen Tab geladen.</translation></message>
+    <message><source>Own Games could not be opened. Check the local database file.</source><translation>„Eigene Partien“ konnte nicht geöffnet werden. Prüfe die lokale Datenbankdatei.</translation></message>
+    <message><source>No completed games have been saved yet.</source><translation>Es wurden noch keine abgeschlossenen Partien gespeichert.</translation></message>
+    <message><source>Showing %1 of %2 saved games.</source><translation>%1 von %2 gespeicherten Partien werden angezeigt.</translation></message>
+    <message><source>Position analysis controls</source><translation>Stellungsanalyse</translation></message>
+    <message><source>Game analysis controls</source><translation>Partieanalyse</translation></message>
+    <message><source>Add engines to compare evaluations and principal variations.</source><translation>Füge Engines hinzu, um Bewertungen und Hauptvarianten zu vergleichen.</translation></message>
+    <message><source>Position</source><translation>Stellung</translation></message>
+    <message><source>Game</source><translation>Partie</translation></message>
+    <message><source>Engines</source><translation>Engines</translation></message>
     <message><source>Black</source><translation>Schwarz</translation></message>
     <message><source>Choose and start a UCI engine first.</source><translation>Wähle zuerst eine UCI-Engine aus und starte sie.</translation></message>
     <message><source>The engine rejected option %1.</source><translation>Die Engine hat die Option %1 abgelehnt.</translation></message>
@@ -885,6 +921,14 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>The game and its public link were saved in your local shared-games database.</source><translation>Die Partie und ihr öffentlicher Link wurden in deiner lokalen Datenbank geteilter Partien gespeichert.</translation></message>
     <message><source>You can find it later under Game → Shared games…</source><translation>Du findest sie später unter Partie → Geteilte Partien …</translation></message>
     <message><source>Shared games</source><translation>Geteilte Partien</translation></message>
+    <message><source>Load game</source><translation>Partie laden</translation></message>
+    <message><source>Finish the current game first</source><translation>Beende zuerst die aktuelle Partie</translation></message>
+    <message><source>Stop or finish the current engine game before loading a shared game.</source><translation>Beende oder stoppe zuerst die aktuelle Engine-Partie, bevor du eine geteilte Partie lädst.</translation></message>
+    <message><source>Could not load game</source><translation>Partie konnte nicht geladen werden</translation></message>
+    <message><source>The selected shared game does not contain a valid PGN.</source><translation>Die ausgewählte geteilte Partie enthält keine gültige PGN.</translation></message>
+    <message><source>A move in the selected PGN could not be added to the game.</source><translation>Ein Zug aus der ausgewählten PGN konnte nicht in die Partie übernommen werden.</translation></message>
+    <message><source>A new game tab could not be opened. Close an unused tab and try again.</source><translation>Es konnte kein neuer Partie-Tab geöffnet werden. Schließe einen ungenutzten Tab und versuche es erneut.</translation></message>
+    <message><source>Shared game loaded in a new tab.</source><translation>Geteilte Partie wurde in einem neuen Tab geladen.</translation></message>
     <message><source>Previously shared games are kept in a private local database on this device.</source><translation>Zuvor geteilte Partien werden in einer privaten lokalen Datenbank auf diesem Gerät gespeichert.</translation></message>
     <message><source>Shared</source><translation>Geteilt</translation></message>
     <message><source>Opening</source><translation>Eröffnung</translation></message>

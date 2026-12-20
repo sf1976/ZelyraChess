@@ -4,6 +4,7 @@
 #include "ui/board/position_editor_dialog.h"
 #include "ui/board/session_store.h"
 #include "ui/board/update_prompt.h"
+#include "ui/widgets/dialog_window.h"
 #include "ui/donations/support_dialog.h"
 #include "ui/board/recovery_queue.h"
 #include "ui/board/recovery_status.h"
@@ -20,6 +21,9 @@
 #include "core/notation/game_pgn.h"
 #include "services/pgn_share_protocol.h"
 #include "database/shared_games_store.h"
+#include "database/database.h"
+#include "database/game_search.h"
+#include "database/pgn_import.h"
 #include "core/game/time_control.h"
 #include "packages/package_store.h"
 #include "packages/package_trust_store.h"
@@ -107,6 +111,8 @@
 #include <QDateTime>
 #include <QRegularExpression>
 #include <QRandomGenerator>
+#include <QTemporaryFile>
+#include <QUuid>
 #include <utility>
 #include <array>
 #include <cctype>
@@ -367,22 +373,29 @@ public:
         auto* enginePanel = new QWidget(engineDock_);
         enginePanel->setObjectName("enginePanel");
         auto* engineLayout = new QVBoxLayout(enginePanel);
-        engineLayout->setContentsMargins(12, 12, 12, 12);
-        engineLayout->setSpacing(10);
+        engineLayout->setContentsMargins(8, 8, 8, 8);
+        engineLayout->setSpacing(0);
         engineStatus_ = new QLabel(QObject::tr("No engine selected"), enginePanel);
         engineStatus_->setObjectName("engineStatus");
         engineStatus_->setWordWrap(true);
         engineScore_ = new QLabel(QObject::tr("No analysis yet"), enginePanel);
         engineScore_->setObjectName("engineScore");
         engineScore_->setWordWrap(true);
+        engineScore_->setMinimumWidth(0);
         engineScore_->setAccessibleName(QObject::tr("Engine evaluation"));
+        engineMetrics_ = new QLabel(enginePanel);
+        engineMetrics_->setObjectName("engineMetrics");
+        engineMetrics_->setWordWrap(true);
+        engineMetrics_->setMinimumWidth(0);
         enginePv_ = new QLabel(enginePanel);
         enginePv_->setObjectName("enginePrincipalVariation");
         enginePv_->setWordWrap(true);
+        enginePv_->setMinimumWidth(0);
         enginePv_->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
         tablebaseStatus_ = new QLabel(QObject::tr("Syzygy tablebases are not configured"), enginePanel);
         tablebaseStatus_->setObjectName("tablebaseStatus");
         tablebaseStatus_->setWordWrap(true);
+        tablebaseStatus_->setMinimumWidth(0);
         evaluationGraph_ = new zelyrachess::ui::EvaluationGraph(enginePanel);
         evaluationGraph_->setNodeSelectionHandler([this](std::size_t nodeId) {
             if (board_) (void)board_->selectGameNode(nodeId);
@@ -394,8 +407,7 @@ public:
         analysisTree_->setAlternatingRowColors(true);
         analysisTree_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         analysisTree_->setTextElideMode(Qt::ElideRight);
-        analysisTree_->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-        analysisTree_->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+        analysisTree_->header()->setSectionResizeMode(QHeaderView::Stretch);
         analysisTree_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         analysisTree_->setMinimumHeight(120);
         QObject::connect(analysisTree_, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item, int) {
@@ -408,9 +420,8 @@ public:
         engineOutput_->setReadOnly(true);
         engineOutput_->document()->setMaximumBlockCount(400);
         engineOutputDock_->setWidget(engineOutput_);
-        auto* engineControls = engineControlGroup_ = new QGroupBox(QWidget::tr("Position analysis"), enginePanel);
+        auto* engineControls = engineControlGroup_ = new QGroupBox(QWidget::tr("Position analysis controls"), enginePanel);
         engineControls->setObjectName("engineActionGroup");
-        engineControls->setTitle(QString{});
         auto* controlsLayout = new QGridLayout(engineControls);
         engineActionsLayout_ = controlsLayout;
         controlsLayout->setObjectName(QStringLiteral("engineActionsLayout"));
@@ -442,21 +453,27 @@ public:
         controlsLayout->addWidget(continuousAnalysis_, 1, 0);
         controlsLayout->addWidget(analyzeEngine_, 1, 1);
         controlsLayout->addWidget(stopEngine_, 1, 2);
-        auto* analysisControls = gameAnalysisGroup_ = new QGroupBox(QWidget::tr("Game analysis"), enginePanel);
+        auto* engineSelectionControls = engineSelectionGroup_ = new QGroupBox(QWidget::tr("Analysis engines"), enginePanel);
+        engineSelectionControls->setObjectName("analysisEngineGroup");
+        auto* engineSelectionLayout = analysisEngineActionsLayout_ = new QGridLayout(engineSelectionControls);
+        engineSelectionLayout->setObjectName(QStringLiteral("analysisEngineActionsLayout"));
+        engineSelectionLayout->setContentsMargins(0, 0, 0, 0);
+        engineSelectionLayout->setSpacing(6);
+
+        auto* analysisControls = gameAnalysisGroup_ = new QGroupBox(QWidget::tr("Game analysis controls"), enginePanel);
         analysisControls->setObjectName("gameAnalysisGroup");
-        analysisControls->setTitle(QString{});
         auto* analysisControlsLayout = new QGridLayout(analysisControls);
         analysisActionsLayout_ = analysisControlsLayout;
         analysisControlsLayout->setObjectName(QStringLiteral("analysisActionsLayout"));
         analysisControlsLayout->setContentsMargins(0, 0, 0, 0);
         analysisControlsLayout->setSpacing(6);
-        addAnalysisEngine_ = new QToolButton(analysisControls);
+        addAnalysisEngine_ = new QToolButton(engineSelectionControls);
         addAnalysisEngine_->setText(QObject::tr("Add analysis engine…"));
         addAnalysisEngine_->setToolButtonStyle(Qt::ToolButtonTextOnly);
         addAnalysisEngine_->setToolTip(addAnalysisEngine_->text());
         addAnalysisEngine_->setAccessibleName(addAnalysisEngine_->text());
         addAnalysisEngine_->setObjectName("addAnalysisEngineButton");
-        removeAnalysisEngine_ = new QToolButton(analysisControls);
+        removeAnalysisEngine_ = new QToolButton(engineSelectionControls);
         removeAnalysisEngine_->setText(QObject::tr("Remove engine"));
         removeAnalysisEngine_->setToolButtonStyle(Qt::ToolButtonTextOnly);
         removeAnalysisEngine_->setToolTip(removeAnalysisEngine_->text());
@@ -488,64 +505,80 @@ public:
         resumeFullGame_->setAccessibleName(resumeFullGame_->text());
         resumeFullGame_->setObjectName("resumeFullGameAnalysisButton");
         resumeFullGame_->setEnabled(false);
-        analysisMultiPv_ = new QSpinBox(analysisControls);
+        analysisMultiPv_ = new QSpinBox(engineSelectionControls);
         analysisMultiPv_->setObjectName("multiEngineMultiPv");
         analysisMultiPv_->setRange(1,8);
         analysisMultiPv_->setPrefix(QObject::tr("Lines "));
-        analysisControlsLayout->addWidget(addAnalysisEngine_, 0, 0);
-        analysisControlsLayout->addWidget(removeAnalysisEngine_, 0, 1);
-        analysisControlsLayout->addWidget(analysisMultiPv_, 0, 2);
-        analysisControlsLayout->addWidget(analyzeWithEngines_, 1, 0);
-        analysisControlsLayout->addWidget(analyzeFullGame_, 1, 1);
-        analysisControlsLayout->addWidget(stopAnalyses_, 1, 2);
-        analysisControlsLayout->addWidget(resumeFullGame_, 2, 0);
+        engineSelectionLayout->addWidget(addAnalysisEngine_, 0, 0);
+        engineSelectionLayout->addWidget(removeAnalysisEngine_, 0, 1);
+        engineSelectionLayout->addWidget(analysisMultiPv_, 1, 0, 1, 2);
+        analysisControlsLayout->addWidget(analyzeWithEngines_, 0, 0);
+        analysisControlsLayout->addWidget(analyzeFullGame_, 0, 1);
+        analysisControlsLayout->addWidget(stopAnalyses_, 1, 0);
+        analysisControlsLayout->addWidget(resumeFullGame_, 1, 1);
         for (auto* control : {chooseEngine_, analyzeEngine_, stopEngine_, addAnalysisEngine_, removeAnalysisEngine_,
                               analyzeWithEngines_, analyzeFullGame_, stopAnalyses_, resumeFullGame_}) {
             control->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
             control->setMinimumHeight(38);
             control->setToolButtonStyle(Qt::ToolButtonTextOnly);
         }
-        engineLayout->addWidget(engineStatus_); engineLayout->addWidget(engineScore_); engineLayout->addWidget(enginePv_);
-        engineLayout->addWidget(tablebaseStatus_);
-        const auto makeAnalysisHeader = [enginePanel](const QString& name, const QString& title) {
-            auto* header = new QToolButton(enginePanel);
-            header->setObjectName(name);
-            header->setText(title);
-            header->setAccessibleName(title);
-            header->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-            header->setArrowType(Qt::DownArrow);
-            header->setCheckable(true);
-            header->setMinimumHeight(38);
-            header->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-            return header;
-        };
-        positionAnalysisHeader_ = makeAnalysisHeader(QStringLiteral("positionAnalysisSectionHeader"), QWidget::tr("Position analysis"));
-        gameAnalysisHeader_ = makeAnalysisHeader(QStringLiteral("gameAnalysisSectionHeader"), QWidget::tr("Game analysis"));
-        engineLayout->addWidget(positionAnalysisHeader_);
-        engineLayout->addWidget(engineControls);
-        engineLayout->addWidget(gameAnalysisHeader_);
-        engineLayout->addWidget(analysisControls);
-        engineLayout->addWidget(evaluationGraph_);
-        engineLayout->addWidget(analysisTree_);
-        const auto configureAnalysisSection = [this](QToolButton* header, QGroupBox* section, bool defaultExpanded, const QString& settingKey) {
-            header->setToolTip(QObject::tr("Click to show or hide this group."));
-            const bool expanded = settings_ ? settings_->value(settingKey, defaultExpanded).toBool() : defaultExpanded;
-            header->setChecked(expanded);
-            header->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
-            section->setVisible(expanded);
-            const auto updateSection = [this, header, section, settingKey](bool visible) {
-                header->setArrowType(visible ? Qt::DownArrow : Qt::RightArrow);
-                section->setVisible(visible);
-                if (settings_) settings_->setValue(settingKey, visible);
-                section->updateGeometry();
-                QTimer::singleShot(0, this, [this] { reflowEngineActions(); });
-            };
-            QObject::connect(header, &QToolButton::toggled, this, [updateSection](bool visible) {
-                updateSection(visible);
-            });
-        };
-        configureAnalysisSection(positionAnalysisHeader_, engineControls, true, QStringLiteral("ui/engine_position_analysis_expanded_v1"));
-        configureAnalysisSection(gameAnalysisHeader_, analysisControls, false, QStringLiteral("ui/engine_game_analysis_expanded_v1"));
+        analysisWorkspace_ = new QTabWidget(enginePanel);
+        analysisWorkspace_->setObjectName(QStringLiteral("analysisWorkspace"));
+        analysisWorkspace_->setDocumentMode(true);
+        analysisWorkspace_->setUsesScrollButtons(true);
+        analysisWorkspace_->setMovable(false);
+        analysisWorkspace_->setMinimumSize(0, 0);
+        auto* positionPage = new QWidget(analysisWorkspace_);
+        positionPage->setObjectName(QStringLiteral("positionAnalysisTab"));
+        positionPage->setMinimumSize(0, 0);
+        auto* positionLayout = new QVBoxLayout(positionPage);
+        positionLayout->setContentsMargins(8, 9, 8, 8);
+        positionLayout->setSpacing(9);
+        auto* engineSummary = new QFrame(positionPage);
+        engineSummary->setObjectName(QStringLiteral("engineSummaryCard"));
+        auto* summaryLayout = new QVBoxLayout(engineSummary);
+        summaryLayout->setContentsMargins(12, 10, 12, 10);
+        summaryLayout->setSpacing(4);
+        summaryLayout->addWidget(engineStatus_);
+        summaryLayout->addWidget(engineScore_);
+        summaryLayout->addWidget(engineMetrics_);
+        summaryLayout->addWidget(enginePv_);
+        summaryLayout->addWidget(tablebaseStatus_);
+        positionLayout->addWidget(engineSummary);
+        positionLayout->addWidget(engineControls);
+        positionLayout->addStretch(1);
+
+        auto* gamePage = new QWidget(analysisWorkspace_);
+        gamePage->setObjectName(QStringLiteral("gameAnalysisTab"));
+        gamePage->setMinimumSize(0, 0);
+        auto* gameLayout = new QVBoxLayout(gamePage);
+        gameLayout->setContentsMargins(8, 9, 8, 8);
+        gameLayout->setSpacing(9);
+        gameLayout->addWidget(analysisControls);
+        evaluationGraph_->setMinimumHeight(170);
+        gameLayout->addWidget(evaluationGraph_, 1);
+
+        auto* enginesPage = new QWidget(analysisWorkspace_);
+        enginesPage->setObjectName(QStringLiteral("analysisEnginesTab"));
+        enginesPage->setMinimumSize(0, 0);
+        auto* enginesLayout = new QVBoxLayout(enginesPage);
+        enginesLayout->setContentsMargins(8, 9, 8, 8);
+        enginesLayout->setSpacing(9);
+        analysisEnginesHint_ = new QLabel(QWidget::tr("The selected engine appears here while analyzing. Add engines to compare evaluations and principal variations."), enginesPage);
+        analysisEnginesHint_->setObjectName(QStringLiteral("analysisEnginesHint"));
+        analysisEnginesHint_->setWordWrap(true);
+        enginesLayout->addWidget(analysisEnginesHint_);
+        enginesLayout->addWidget(engineSelectionControls);
+        enginesLayout->addWidget(analysisTree_, 1);
+
+        analysisWorkspace_->addTab(positionPage, QWidget::tr("Position"));
+        analysisWorkspace_->addTab(gamePage, QWidget::tr("Game"));
+        analysisWorkspace_->addTab(enginesPage, QWidget::tr("Engines"));
+        if (settings_) analysisWorkspace_->setCurrentIndex(qBound(0, settings_->value(QStringLiteral("ui/analysisWorkspaceTab_v1"), 0).toInt(), 2));
+        QObject::connect(analysisWorkspace_, &QTabWidget::currentChanged, this, [this](int index) {
+            if (settings_ && index >= 0) settings_->setValue(QStringLiteral("ui/analysisWorkspaceTab_v1"), index);
+        });
+        engineLayout->addWidget(analysisWorkspace_);
         auto* engineScroll = new QScrollArea(engineDock_);
         engineScroll->setObjectName(QStringLiteral("engineAnalysisScrollArea"));
         engineScroll->setWidgetResizable(true);
@@ -567,21 +600,37 @@ public:
         databaseMenu_->setObjectName("databaseMenu");
         updateDatabaseMenu();
         engineMenu_ = menuBar()->addMenu(QObject::tr("Engine"));
-        openingBookAction_ = engineMenu_->addAction(QObject::tr("Manage opening book…"), this,
+        engineMenu_->setObjectName("engineMenu");
+        enginePlayMenu_ = engineMenu_->addMenu(QObject::tr("Play and tournaments"));
+        enginePlayMenu_->setObjectName("enginePlayMenu");
+        engineAnalysisMenu_ = engineMenu_->addMenu(QObject::tr("Analysis"));
+        engineAnalysisMenu_->setObjectName("engineAnalysisMenu");
+        engineManageMenu_ = engineMenu_->addMenu(QObject::tr("Engine management"));
+        engineManageMenu_->setObjectName("engineManageMenu");
+        engineOpeningMenu_ = engineMenu_->addMenu(QObject::tr("Opening and endgame"));
+        engineOpeningMenu_->setObjectName("engineOpeningMenu");
+        openingBookAction_ = engineOpeningMenu_->addAction(QObject::tr("Manage opening book…"), this,
             [this] { showOpeningWorkspace(false); });
         openingBookAction_->setObjectName("actionManageOpeningBook");
-        openingAdvisorAction_ = engineMenu_->addAction(QObject::tr("Opening advisor…"), this,
+        openingAdvisorAction_ = engineOpeningMenu_->addAction(QObject::tr("Opening advisor…"), this,
             [this] { showOpeningWorkspace(true); });
         openingAdvisorAction_->setObjectName("actionOpeningAdvisor");
-        endgameAction_ = engineMenu_->addAction(QObject::tr("Endgame explorer…"), this,
+        endgameAction_ = engineOpeningMenu_->addAction(QObject::tr("Endgame explorer…"), this,
             [this] { showEndgameExplorer(); });
         endgameAction_->setObjectName("actionEndgameExplorer");
-        playEngineAction_ = engineMenu_->addAction(QObject::tr("Play against engine…"), this, [this] { startEngineGame(); });
+        manageTablebasesAction_ = engineOpeningMenu_->addAction(QObject::tr("Manage Syzygy tablebases…"), this,
+            [this] { manageSyzygyTablebases(); });
+        manageTablebasesAction_->setObjectName("actionManageSyzygyTablebases");
+        playEngineAction_ = enginePlayMenu_->addAction(QObject::tr("Play against engine…"), this, [this] { startEngineGame(); });
         playEngineAction_->setObjectName("actionPlayAgainstEngine");
         playEngineAction_->setEnabled(true);
-        engineMatchAction_ = engineMenu_->addAction(QObject::tr("Engine vs. engine…"), this, [this] { chooseEngineMatch(); });
+        moveEngineNowAction_ = enginePlayMenu_->addAction(QObject::tr("Move now"), this, [this] { moveEngineNow(); });
+        moveEngineNowAction_->setObjectName("actionMoveEngineNow");
+        moveEngineNowAction_->setCheckable(true);
+        moveEngineNowAction_->setEnabled(false);
+        engineMatchAction_ = enginePlayMenu_->addAction(QObject::tr("Engine vs. engine…"), this, [this] { chooseEngineMatch(); });
         engineMatchAction_->setObjectName("actionEngineMatch");
-        tournamentLabAction_ = engineMenu_->addAction(QObject::tr("Engine laboratory…"), this, [this] {
+        tournamentLabAction_ = enginePlayMenu_->addAction(QObject::tr("Engine laboratory…"), this, [this] {
             if (auto* existing = findChild<zelyrachess::ui::LabDialog*>()) {
                 existing->showNormal();
                 existing->raise();
@@ -593,7 +642,7 @@ public:
             dialog->show();
         });
         tournamentLabAction_->setObjectName("actionEngineLaboratory");
-        trainingStudioAction_ = engineMenu_->addAction(QObject::tr("Training studio…"), this, [this] {
+        trainingStudioAction_ = enginePlayMenu_->addAction(QObject::tr("Training studio…"), this, [this] {
             using zelyrachess::ui::TrainingDialog;
             const auto& game = board_->game();
             std::optional<TrainingDialog::PlayedMove> selectedMove;
@@ -616,32 +665,42 @@ public:
             dialog->show();
         });
         trainingStudioAction_->setObjectName("actionTrainingStudio");
-        stopEngineMatchAction_ = engineMenu_->addAction(QObject::tr("Stop engine match"), this, [this] { stopEngineMatch(); });
+        stopEngineMatchAction_ = enginePlayMenu_->addAction(QObject::tr("Stop engine match"), this, [this] { stopEngineMatch(); });
         stopEngineMatchAction_->setObjectName("actionStopEngineMatch");
         stopEngineMatchAction_->setEnabled(false);
-        chooseEngineAction_=engineMenu_->addAction(chooseEngine_->text(),this,[this] { chooseEngine(); });
+        chooseEngineAction_=engineManageMenu_->addAction(chooseEngine_->text(),this,[this] { chooseEngine(); });
         chooseEngineAction_->setObjectName("actionChooseEngine");
-        manageEnginesAction_ = engineMenu_->addAction(QObject::tr("Manage engines…"), this, [this] { showEngineManager(); });
+        manageEnginesAction_ = engineManageMenu_->addAction(QObject::tr("Manage engines…"), this, [this] { showEngineManager(); });
         manageEnginesAction_->setObjectName("actionManageEngines");
-        analyzeEngineAction_=engineMenu_->addAction(analyzeEngine_->text(),this,[this] { analyzePosition(); });
+        analyzeEngineAction_=engineAnalysisMenu_->addAction(analyzeEngine_->text(),this,[this] { analyzePosition(); });
         analyzeEngineAction_->setObjectName("actionAnalyzeEngine");
-        stopEngineAction_=engineMenu_->addAction(stopEngine_->text(),this,[this] { engine_.stopSearch(); });
-        engineOptionsAction_=engineMenu_->addAction(QObject::tr("Engine options…"),this,[this] { showEngineOptions(); });
+        stopEngineAction_=engineAnalysisMenu_->addAction(stopEngine_->text(),this,[this] { engine_.stopSearch(); });
+        stopEngineAction_->setObjectName("actionStopAnalysis");
+        analyzeWithEnginesAction_ = engineAnalysisMenu_->addAction(QObject::tr("Analyze with engines"), this,
+            [this] { analyzeWithEngines(); });
+        analyzeWithEnginesAction_->setObjectName("actionAnalyzeWithEngines");
+        analyzeFullGameAction_ = engineAnalysisMenu_->addAction(QObject::tr("Analyze full game"), this,
+            [this] { analyzeFullGame(); });
+        analyzeFullGameAction_->setObjectName("actionAnalyzeFullGame");
+        pauseAnalysisAction_ = engineAnalysisMenu_->addAction(QObject::tr("Pause analysis"), this,
+            [this] { stopMultiEngineAnalysis(); });
+        pauseAnalysisAction_->setObjectName("actionPauseAnalysis");
+        resumeFullGameAnalysisAction_ = engineAnalysisMenu_->addAction(QObject::tr("Resume full-game analysis"), this,
+            [this] { resumeFullGameAnalysis(); });
+        resumeFullGameAnalysisAction_->setObjectName("actionResumeFullGameAnalysis");
+        engineOptionsAction_=engineManageMenu_->addAction(QObject::tr("Engine options…"),this,[this] { showEngineOptions(); });
         engineOptionsAction_->setObjectName("actionEngineOptions");
         engineOptionsAction_->setEnabled(false);
-        manageTablebasesAction_ = engineMenu_->addAction(QObject::tr("Manage Syzygy tablebases…"), this,
-            [this] { manageSyzygyTablebases(); });
-        manageTablebasesAction_->setObjectName("actionManageSyzygyTablebases");
-        cancelAnalysisQueueAction_ = engineMenu_->addAction(QObject::tr("Cancel full-game analysis"), this, [this] {
+        cancelAnalysisQueueAction_ = engineAnalysisMenu_->addAction(QObject::tr("Cancel full-game analysis"), this, [this] {
             cancelFullGameAnalysis(tr("Full-game analysis cancelled."));
         });
         cancelAnalysisQueueAction_->setObjectName("actionCancelAnalysisQueue");
         cancelAnalysisQueueAction_->setEnabled(false);
-        engineMenu_->addSeparator();
-        analyzeDatabaseAction_ = engineMenu_->addAction(QObject::tr("Analyze database…"), this, [this] { analyzeDatabase(); });
+        engineAnalysisMenu_->addSeparator();
+        analyzeDatabaseAction_ = engineAnalysisMenu_->addAction(QObject::tr("Analyze database…"), this, [this] { analyzeDatabase(); });
         analyzeDatabaseAction_->setObjectName("actionAnalyzeDatabase");
         analyzeDatabaseAction_->setEnabled(analysisManager_.engineCount() > 0);
-        pauseDatabaseAnalysisAction_ = engineMenu_->addAction(QObject::tr("Pause database analysis"), this, [this] {
+        pauseDatabaseAnalysisAction_ = engineAnalysisMenu_->addAction(QObject::tr("Pause database analysis"), this, [this] {
             if (databaseBatchAnalyzer_ && databaseBatchAnalyzer_->pause()) {
                 pauseDatabaseAnalysisAction_->setEnabled(false);
                 resumeDatabaseAnalysisAction_->setEnabled(true);
@@ -649,10 +708,10 @@ public:
         });
         pauseDatabaseAnalysisAction_->setObjectName("actionPauseDatabaseAnalysis");
         pauseDatabaseAnalysisAction_->setEnabled(false);
-        resumeDatabaseAnalysisAction_ = engineMenu_->addAction(QObject::tr("Resume database analysis"), this, [this] { resumeDatabaseAnalysis(); });
+        resumeDatabaseAnalysisAction_ = engineAnalysisMenu_->addAction(QObject::tr("Resume database analysis"), this, [this] { resumeDatabaseAnalysis(); });
         resumeDatabaseAnalysisAction_->setObjectName("actionResumeDatabaseAnalysis");
         resumeDatabaseAnalysisAction_->setEnabled(false);
-        cancelDatabaseAnalysisAction_ = engineMenu_->addAction(QObject::tr("Cancel database analysis"), this, [this] {
+        cancelDatabaseAnalysisAction_ = engineAnalysisMenu_->addAction(QObject::tr("Cancel database analysis"), this, [this] {
             if (databaseBatchAnalyzer_ && databaseBatchAnalyzer_->cancel()) {
                 cancelDatabaseAnalysisAction_->setEnabled(false);
                 pauseDatabaseAnalysisAction_->setEnabled(false);
@@ -685,13 +744,44 @@ public:
         QObject::connect(databaseBatchAnalyzer_.get(), &zelyrachess::engine::DatabaseBatchAnalyzer::savedQueueLoaded,
                          this, [this](bool available) { resumeDatabaseAnalysisAction_->setEnabled(available); });
         (void)databaseBatchAnalyzer_->loadSavedQueue(databaseAnalysisQueuePath());
-        strengthAction_=engineMenu_->addAction(QObject::tr("Playing strength…"),this,[this] { chooseStrengthProfile(); });
+        strengthAction_=engineManageMenu_->addAction(QObject::tr("Playing strength…"),this,[this] { chooseStrengthProfile(); });
         strengthAction_->setObjectName("actionStrengthProfile"); strengthAction_->setEnabled(false);
-        ponderAction_=engineMenu_->addAction(QObject::tr("Pondering"));
+        ponderAction_=engineManageMenu_->addAction(QObject::tr("Pondering"));
         ponderAction_->setObjectName("actionPondering"); ponderAction_->setCheckable(true); ponderAction_->setEnabled(false);
         QObject::connect(ponderAction_,&QAction::toggled,this,[this](bool enabled) { setPonderingEnabled(enabled); });
-        engineLimitsAction_=engineMenu_->addAction(QObject::tr("Resource limits…"),this,[this] { showResourceLimits(); });
+        engineLimitsAction_=engineManageMenu_->addAction(QObject::tr("Resource limits…"),this,[this] { showResourceLimits(); });
         engineLimitsAction_->setObjectName("actionEngineLimits");
+        const auto assignShortcut = [](QAction* action, const char* sequence) {
+            action->setShortcut(QKeySequence(QString::fromLatin1(sequence)));
+            action->setShortcutContext(Qt::WindowShortcut);
+        };
+        assignShortcut(playEngineAction_, "Ctrl+E");
+        assignShortcut(moveEngineNowAction_, "Ctrl+M");
+        assignShortcut(engineMatchAction_, "Ctrl+Shift+E");
+        assignShortcut(tournamentLabAction_, "Ctrl+Alt+E");
+        assignShortcut(trainingStudioAction_, "Ctrl+Shift+T");
+        assignShortcut(stopEngineMatchAction_, "Ctrl+Shift+F9");
+        assignShortcut(chooseEngineAction_, "F2");
+        assignShortcut(manageEnginesAction_, "Ctrl+Shift+M");
+        assignShortcut(analyzeEngineAction_, "F4");
+        assignShortcut(stopEngineAction_, "Shift+F4");
+        assignShortcut(analyzeWithEnginesAction_, "Ctrl+Shift+F4");
+        assignShortcut(analyzeFullGameAction_, "Ctrl+Alt+F4");
+        assignShortcut(pauseAnalysisAction_, "Ctrl+Shift+F5");
+        assignShortcut(resumeFullGameAnalysisAction_, "Ctrl+Alt+F5");
+        assignShortcut(cancelAnalysisQueueAction_, "Ctrl+Shift+F6");
+        assignShortcut(analyzeDatabaseAction_, "Ctrl+Shift+D");
+        assignShortcut(pauseDatabaseAnalysisAction_, "Ctrl+Shift+F7");
+        assignShortcut(resumeDatabaseAnalysisAction_, "Ctrl+Alt+F7");
+        assignShortcut(cancelDatabaseAnalysisAction_, "Ctrl+Shift+F8");
+        assignShortcut(engineOptionsAction_, "Ctrl+Shift+O");
+        assignShortcut(strengthAction_, "Ctrl+Alt+S");
+        assignShortcut(ponderAction_, "Ctrl+Shift+P");
+        assignShortcut(engineLimitsAction_, "Ctrl+Alt+R");
+        assignShortcut(openingBookAction_, "Ctrl+Shift+B");
+        assignShortcut(openingAdvisorAction_, "Ctrl+B");
+        assignShortcut(endgameAction_, "Ctrl+Shift+G");
+        assignShortcut(manageTablebasesAction_, "Ctrl+Alt+G");
         QObject::connect(chooseEngine_,&QToolButton::clicked,this,[this] { chooseEngine(); });
         QObject::connect(analyzeEngine_,&QToolButton::clicked,this,[this] { analyzePosition(); });
         QObject::connect(stopEngine_,&QToolButton::clicked,this,[this] { engine_.stopSearch(); });
@@ -705,14 +795,20 @@ public:
         analyzeWithEngines_->setEnabled(false);
         analyzeFullGame_->setEnabled(false);
         stopAnalyses_->setEnabled(false);
+        analyzeWithEnginesAction_->setEnabled(false);
+        analyzeFullGameAction_->setEnabled(false);
+        pauseAnalysisAction_->setEnabled(false);
+        resumeFullGameAnalysisAction_->setEnabled(false);
         cancelAnalysisQueueAction_->setEnabled(false);
         if (!analysisQueue_.load()) statusBar()->showMessage(QObject::tr("The saved analysis queue is invalid and was left untouched."), 6000);
         else if (analysisQueue_.state() == zelyrachess::engine::AnalysisQueue::State::Paused) {
             resumeFullGame_->setEnabled(true);
+            resumeFullGameAnalysisAction_->setEnabled(true);
             cancelAnalysisQueueAction_->setEnabled(true);
         }
         QObject::connect(analysisTree_, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem* current, QTreeWidgetItem*) {
-            removeAnalysisEngine_->setEnabled(current != nullptr);
+            while (current && current->parent()) current = current->parent();
+            removeAnalysisEngine_->setEnabled(current && current->data(0, Qt::UserRole).toULongLong() != 0);
         });
         QObject::connect(&analysisManager_, &zelyrachess::engine::AnalysisManager::engineAdded, this, [this](quint64 id, const QString& name) {
             auto* item = analysisEngineItem(id);
@@ -723,6 +819,8 @@ public:
             item->setText(0, name);
             analyzeWithEngines_->setEnabled(analysisManager_.engineCount() > 0);
             analyzeFullGame_->setEnabled(analysisManager_.engineCount() > 0);
+            analyzeWithEnginesAction_->setEnabled(analysisManager_.engineCount() > 0);
+            analyzeFullGameAction_->setEnabled(analysisManager_.engineCount() > 0);
             analyzeDatabaseAction_->setEnabled(analysisManager_.engineCount() > 0);
         });
         QObject::connect(&analysisManager_, &zelyrachess::engine::AnalysisManager::engineRemoved, this, [this](quint64 id) {
@@ -731,6 +829,8 @@ public:
             refreshEvaluationGraph();
             analyzeWithEngines_->setEnabled(analysisManager_.engineCount() > 0);
             analyzeFullGame_->setEnabled(analysisManager_.engineCount() > 0);
+            analyzeWithEnginesAction_->setEnabled(analysisManager_.engineCount() > 0);
+            analyzeFullGameAction_->setEnabled(analysisManager_.engineCount() > 0);
             analyzeDatabaseAction_->setEnabled(analysisManager_.engineCount() > 0);
             std::erase(fullGameEngineIds_, id);
             if (fullGameAnalysisRunning_ && fullGamePendingEngines_.erase(id) > 0 && fullGamePendingEngines_.empty())
@@ -740,6 +840,7 @@ public:
                          [this](quint64 id, zelyrachess::engine::UciProcess::State state) {
             if (auto* item = analysisEngineItem(id)) item->setText(0, analysisManager_.engineName(id) + QStringLiteral(" — ") + analysisStateText(state));
             stopAnalyses_->setEnabled(analysisManager_.engineCount() > 0);
+            pauseAnalysisAction_->setEnabled(analysisManager_.engineCount() > 0);
             if (fullGameAnalysisRunning_ && state == zelyrachess::engine::UciProcess::State::Failed &&
                 fullGamePendingEngines_.erase(id) > 0) {
                 std::erase(fullGameEngineIds_, id);
@@ -816,6 +917,54 @@ public:
                engineAnalyzedPosition_->toFen()!=board_->game().position().toFen()) return;
             const auto info=zelyrachess::engine::parseUciInfo(line.toStdString());
             if(!info) return;
+            auto* primaryEngineItem = analysisEngineItem(0);
+            if (!primaryEngineItem) {
+                primaryEngineItem = new QTreeWidgetItem;
+                primaryEngineItem->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(0));
+                analysisTree_->insertTopLevelItem(0, primaryEngineItem);
+            }
+            const auto primaryName = engine_.engineName().isEmpty()
+                ? QFileInfo(engineProgram_).completeBaseName() : engine_.engineName();
+            primaryEngineItem->setText(0, tr("Primary engine") + QStringLiteral(" — ") + primaryName);
+            if (!info->pvUci.empty()) {
+                QTreeWidgetItem* primaryLine = nullptr;
+                for (int i = 0; i < primaryEngineItem->childCount(); ++i) {
+                    if (primaryEngineItem->child(i)->data(0, Qt::UserRole + 1).toInt() == info->multiPv) {
+                        primaryLine = primaryEngineItem->child(i);
+                        break;
+                    }
+                }
+                if (!primaryLine) {
+                    primaryLine = new QTreeWidgetItem(primaryEngineItem);
+                    primaryLine->setData(0, Qt::UserRole + 1, info->multiPv);
+                }
+                QStringList primarySan;
+                for (const auto& move : zelyrachess::engine::formatPvSan(*engineAnalyzedPosition_, info->pvUci))
+                    primarySan.push_back(QString::fromStdString(move));
+                QString primaryDescription = tr("PV %1").arg(info->multiPv);
+                if (info->depth) primaryDescription += QStringLiteral(" · ") + tr("Depth %1").arg(*info->depth);
+                primaryLine->setText(0, primaryDescription + QStringLiteral("   ") + primarySan.join(QLatin1Char(' ')));
+                QString primaryScore;
+                if (info->scoreType) primaryScore = QString::fromStdString(zelyrachess::engine::formatWhiteScore(
+                    zelyrachess::engine::toWhitePerspective(*info->scoreType, info->scoreValue,
+                        info->bound, engineAnalyzedPosition_->sideToMove())));
+                if (info->wdl) {
+                    const auto primaryWdl = zelyrachess::engine::toWhitePerspective(*info->wdl,
+                        engineAnalyzedPosition_->sideToMove());
+                    const auto wdlText = QString::fromStdString(zelyrachess::engine::formatWhiteWdl(primaryWdl));
+                    primaryScore = primaryScore.isEmpty() ? wdlText : primaryScore + QStringLiteral(" · ") + wdlText;
+                }
+                primaryLine->setText(1, primaryScore.isEmpty() ? QStringLiteral("—") : primaryScore);
+                primaryLine->setToolTip(1, primaryLine->text(1));
+                primaryLine->setData(0, Qt::UserRole + 2, [&] {
+                    QStringList moves;
+                    for (const auto& move : info->pvUci) moves.push_back(QString::fromStdString(move));
+                    return moves;
+                }());
+                primaryLine->setToolTip(0, tr("Double-click to add this line to the game tree.") +
+                    QStringLiteral("\n") + primaryLine->text(0));
+                primaryEngineItem->setExpanded(true);
+            }
             const auto wdl = info->wdl
                 ? std::optional<zelyrachess::engine::WdlScore>(zelyrachess::engine::toWhitePerspective(
                       *info->wdl, engineAnalyzedPosition_->sideToMove()))
@@ -831,9 +980,11 @@ public:
                 if(info->timeMs) detail+=QStringLiteral("  ·  ")+tr("Time %1 ms").arg(*info->timeMs);
                 if(wdl) detail+=QStringLiteral("  ·  ")+QString::fromStdString(zelyrachess::engine::formatWhiteWdl(*wdl));
                 const auto scoreText=QString::fromStdString(zelyrachess::engine::formatWhiteScore(score));
-                engineScore_->setText(detail.isEmpty()?scoreText:scoreText+QLatin1Char('\n')+detail);
+                engineScore_->setText(scoreText);
+                engineMetrics_->setText(detail);
             } else if (wdl) {
                 engineScore_->setText(QString::fromStdString(zelyrachess::engine::formatWhiteWdl(*wdl)));
+                engineMetrics_->clear();
             }
             if(!info->pvUci.empty()) {
                 const auto san=zelyrachess::engine::formatPvSan(*engineAnalyzedPosition_,info->pvUci);
@@ -846,6 +997,7 @@ public:
         QObject::connect(&engine_,&zelyrachess::engine::UciProcess::searchFinished,this,[this](quint64 generation,const QString& move,const QString& ponder) {
             stopEngine_->setEnabled(false); stopEngineAction_->setEnabled(false);
             updatePonderAvailability();
+            updateActions();
             if (!clockResult_.isEmpty()) { clearPendingPremove(); return; }
             if(generation!=activeAnalysisGeneration_) {
                 if (mode_ == Mode::Engine) QTimer::singleShot(0, this, [this] { startEngineTurn(); });
@@ -877,6 +1029,10 @@ public:
             }
             engineOutput_->appendPlainText(ponder.isEmpty() ? tr("Best move: %1").arg(move) : tr("Best move: %1 (ponder %2)").arg(move,ponder));
             if (mode_ == Mode::Engine && engineAnalyzedPosition_->sideToMove() != humanSide_) {
+                if (const auto flagged = clock_.flaggedSide(clockNow())) {
+                    expireClock(*flagged);
+                    return;
+                }
                 if (!board_->playMove(*checkedMove)) {
                     clearPendingPremove();
                     engineOutput_->appendPlainText(tr("The engine move could not be applied to the current game."));
@@ -892,7 +1048,7 @@ public:
                         if (resolved && board_->playMove(*resolved))
                             statusBar()->showMessage(tr("Premove played."), 4000);
                         else statusBar()->showMessage(tr("Premove was not legal and was discarded."), 5000);
-                    } else if (legalPonder && ponderAction_->isChecked()) startPondering(*legalPonder);
+                    } else if (legalPonder && !quickEngineMoves_ && ponderAction_->isChecked()) startPondering(*legalPonder);
                 }
             }
         });
@@ -902,7 +1058,12 @@ public:
         });
         QObject::connect(&engineMatch_, &zelyrachess::engine::EngineMatch::moveReady, this,
                          [this](char side, const QString& move) {
-            if (mode_ != Mode::EngineMatch || side != board_->game().position().sideToMove()) return;
+            if (mode_ != Mode::EngineMatch || !clockResult_.isEmpty() ||
+                side != board_->game().position().sideToMove()) return;
+            if (const auto flagged = clock_.flaggedSide(clockNow())) {
+                expireClock(*flagged);
+                return;
+            }
             const auto checked = zelyrachess::notation::parseUci(board_->game().position(), move.toStdString());
             if (!checked || !board_->playMove(*checked)) {
                 engineMatch_.stop();
@@ -1456,6 +1617,7 @@ public:
         using Error = std::optional<zelyrachess::database::SharedGamesError>;
         using Result = std::pair<Records, Error>;
         auto* dialog = new QDialog(this);
+        zelyrachess::ui::enableDialogMaximizing(*dialog);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->setWindowTitle(tr("Shared games"));
         dialog->setMinimumSize(780, 500);
@@ -1483,11 +1645,13 @@ public:
         auto* buttons = new QHBoxLayout;
         auto* copy = new QPushButton(tr("Copy link"), dialog);
         auto* open = new QPushButton(tr("Open in browser"), dialog);
+        auto* load = new QPushButton(tr("Load game"), dialog);
+        load->setObjectName(QStringLiteral("loadSharedGameButton"));
         auto* exportButton = new QPushButton(tr("Export PGN…"), dialog);
         auto* remove = new QPushButton(tr("Delete"), dialog);
         auto* close = new QPushButton(tr("Close"), dialog);
-        for (auto* button : {copy, open, exportButton, remove}) button->setEnabled(false);
-        buttons->addWidget(copy); buttons->addWidget(open); buttons->addWidget(exportButton);
+        for (auto* button : {copy, open, load, exportButton, remove}) button->setEnabled(false);
+        buttons->addWidget(copy); buttons->addWidget(open); buttons->addWidget(load); buttons->addWidget(exportButton);
         buttons->addWidget(remove); buttons->addStretch(1); buttons->addWidget(close);
         layout->addLayout(buttons);
         auto records = std::make_shared<Records>();
@@ -1495,10 +1659,11 @@ public:
             const int row = table->currentRow();
             return row >= 0 && static_cast<std::size_t>(row) < records->size() ? &(*records)[static_cast<std::size_t>(row)] : nullptr;
         };
-        const auto updateSelection = [selectedRecord, preview, copy, open, exportButton, remove] {
+        const auto updateSelection = [selectedRecord, preview, copy, open, load, exportButton, remove] {
             const auto* record = selectedRecord();
             const bool enabled = record != nullptr;
-            copy->setEnabled(enabled); open->setEnabled(enabled); exportButton->setEnabled(enabled); remove->setEnabled(enabled);
+            copy->setEnabled(enabled); open->setEnabled(enabled); load->setEnabled(enabled);
+            exportButton->setEnabled(enabled); remove->setEnabled(enabled);
             preview->setPlainText(record ? QString::fromStdString(record->pgn) : QString{});
         };
         QObject::connect(table, &QTableWidget::itemSelectionChanged, dialog, updateSelection);
@@ -1511,6 +1676,22 @@ public:
         QObject::connect(open, &QPushButton::clicked, dialog, [this, selectedRecord] {
             if (const auto* record = selectedRecord(); record && !QDesktopServices::openUrl(QUrl(QString::fromStdString(record->viewerUrl))))
                 QMessageBox::warning(this, tr("Could not open link"), tr("No browser could be opened."));
+        });
+        QObject::connect(load, &QPushButton::clicked, dialog, [this, dialog, selectedRecord] {
+            const auto* record = selectedRecord();
+            if (!record) return;
+            auto parsed = buildGameFromPgn(record->pgn);
+            if (!parsed.game) {
+                QMessageBox::warning(this, tr("Could not load game"), parsed.error);
+                return;
+            }
+            QString error;
+            if (!openGameInNewTab(*parsed.game, &error)) {
+                QMessageBox::information(this, tr("Could not load game"), error);
+                return;
+            }
+            statusBar()->showMessage(tr("Shared game loaded in a new tab."), 5000);
+            dialog->accept();
         });
         QObject::connect(exportButton, &QPushButton::clicked, dialog, [this, selectedRecord] {
             const auto* record = selectedRecord(); if (!record) return;
@@ -1571,7 +1752,7 @@ public:
             return result;
         }));
         dialog->resize(920, 600);
-        dialog->exec();
+        dialog->open();
     }
 
     void retranslateUi() {
@@ -1627,25 +1808,34 @@ public:
         aboutAction_->setText(QObject::tr("About ZelyraChess"));
         toolbar_->setWindowTitle(QObject::tr("Game"));
         engineMenu_->setTitle(QObject::tr("Engine"));
+        if (enginePlayMenu_) enginePlayMenu_->setTitle(QObject::tr("Play and tournaments"));
+        if (engineAnalysisMenu_) engineAnalysisMenu_->setTitle(QObject::tr("Analysis"));
+        if (engineManageMenu_) engineManageMenu_->setTitle(QObject::tr("Engine management"));
+        if (engineOpeningMenu_) engineOpeningMenu_->setTitle(QObject::tr("Opening and endgame"));
 
         openingBookAction_->setText(QObject::tr("Manage opening book…"));
         openingAdvisorAction_->setText(QObject::tr("Opening advisor…"));
         endgameAction_->setText(QObject::tr("Endgame explorer…"));
+        manageTablebasesAction_->setText(QObject::tr("Manage Syzygy tablebases…"));
+        playEngineAction_->setText(QObject::tr("Play against engine…"));
+        if (moveEngineNowAction_) moveEngineNowAction_->setText(QObject::tr("Move now"));
+        engineMatchAction_->setText(QObject::tr("Engine vs. engine…"));
         tournamentLabAction_->setText(QObject::tr("Engine laboratory…"));
         trainingStudioAction_->setText(QObject::tr("Training studio…"));
+        stopEngineMatchAction_->setText(QObject::tr("Stop engine match"));
         databaseMenu_->setTitle(QObject::tr("Database"));
         updateDatabaseMenu();
         engineDock_->setWindowTitle(QObject::tr("Engine analysis"));
-        if (engineControlGroup_) engineControlGroup_->setTitle(QString{});
-        if (gameAnalysisGroup_) gameAnalysisGroup_->setTitle(QString{});
-        if (positionAnalysisHeader_) {
-            positionAnalysisHeader_->setText(QWidget::tr("Position analysis"));
-            positionAnalysisHeader_->setAccessibleName(positionAnalysisHeader_->text());
+        if (engineControlGroup_) engineControlGroup_->setTitle(QWidget::tr("Position analysis controls"));
+        if (engineSelectionGroup_) engineSelectionGroup_->setTitle(QWidget::tr("Analysis engines"));
+        if (gameAnalysisGroup_) gameAnalysisGroup_->setTitle(QWidget::tr("Game analysis controls"));
+        if (analysisWorkspace_) {
+            analysisWorkspace_->setTabText(0, QWidget::tr("Position"));
+            analysisWorkspace_->setTabText(1, QWidget::tr("Game"));
+            analysisWorkspace_->setTabText(2, QWidget::tr("Engines"));
         }
-        if (gameAnalysisHeader_) {
-            gameAnalysisHeader_->setText(QWidget::tr("Game analysis"));
-            gameAnalysisHeader_->setAccessibleName(gameAnalysisHeader_->text());
-        }
+        if (analysisEnginesHint_)
+            analysisEnginesHint_->setText(QWidget::tr("The selected engine appears here while analyzing. Add engines to compare evaluations and principal variations."));
         chooseEngine_->setText(QObject::tr("Choose engine…"));
         chooseEngine_->setToolTip(chooseEngine_->text()); chooseEngine_->setAccessibleName(chooseEngine_->text());
         playEngineAction_->setText(QObject::tr("Play against engine…"));
@@ -1655,8 +1845,13 @@ public:
         stopEngine_->setToolTip(stopEngine_->text()); stopEngine_->setAccessibleName(stopEngine_->text());
         continuousAnalysis_->setText(QObject::tr("Continuous"));
         chooseEngineAction_->setText(QObject::tr("Choose engine…"));
+        manageEnginesAction_->setText(QObject::tr("Manage engines…"));
         analyzeEngineAction_->setText(QObject::tr("Analyze position"));
         stopEngineAction_->setText(QObject::tr("Stop"));
+        analyzeWithEnginesAction_->setText(QObject::tr("Analyze with engines"));
+        analyzeFullGameAction_->setText(QObject::tr("Analyze full game"));
+        pauseAnalysisAction_->setText(QObject::tr("Pause analysis"));
+        resumeFullGameAnalysisAction_->setText(QObject::tr("Resume full-game analysis"));
         engineOptionsAction_->setText(QObject::tr("Engine options…"));
         strengthAction_->setText(QObject::tr("Playing strength…"));
         ponderAction_->setText(QObject::tr("Pondering"));
@@ -1774,6 +1969,24 @@ private:
         int difficulty = 4;
         std::string whitePlayer;
         std::string blackPlayer;
+    };
+    struct PgnGameBuildResult final {
+        std::optional<zelyrachess::game::Game> game;
+        QString error;
+    };
+    struct OwnGameSaveResult final {
+        QString databasePath;
+        QString error;
+        std::size_t imported = 0;
+        std::size_t duplicates = 0;
+    };
+    struct OwnGameListResult final {
+        zelyrachess::database::GameSearchReport report;
+        QString error;
+    };
+    struct OwnGameLoadResult final {
+        std::optional<zelyrachess::game::Game> game;
+        QString error;
     };
     struct FullGamePosition {
         std::size_t nodeId = 0;
@@ -1945,6 +2158,7 @@ private:
             return;
         }
         auto* dialog = new QDialog(this);
+        zelyrachess::ui::enableDialogMaximizing(*dialog);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->setWindowTitle(QObject::tr("Updating ZelyraChess"));
         dialog->setWindowModality(Qt::WindowModal);
@@ -2026,6 +2240,55 @@ private:
         const auto index = tabs_->addTab(next, QWidget::tr("Game %1").arg(id));
         tabs_->setCurrentIndex(index);
     }
+    static PgnGameBuildResult buildGameFromPgn(std::string_view pgn) {
+        PgnGameBuildResult result;
+        const auto parsed = zelyrachess::notation::parsePgn(pgn);
+        if (!parsed || !parsed.game) {
+            result.error = QWidget::tr("The selected PGN is invalid or could not be read.");
+            return result;
+        }
+        zelyrachess::game::Game loaded(parsed.game->initialPosition);
+        const auto tagValue = [&parsed](std::string_view name) {
+            const auto it = std::ranges::find(parsed.game->tags, name, &zelyrachess::notation::PgnTag::name);
+            return it == parsed.game->tags.end() ? std::string{} : it->value;
+        };
+        const auto white = tagValue("White");
+        const auto black = tagValue("Black");
+        if (!white.empty() || !black.empty())
+            (void)loaded.setPlayerNames(white.empty() ? "?" : white, black.empty() ? "?" : black);
+        std::function<bool(const zelyrachess::notation::PgnLine&)> appendLine;
+        appendLine = [&loaded, &appendLine](const zelyrachess::notation::PgnLine& line) {
+            for (const auto& ply : line.plies) {
+                const auto parent = loaded.currentNodeId();
+                if (!loaded.play(ply.move)) return false;
+                const auto mainMove = loaded.currentNodeId();
+                for (const auto& variation : ply.variations) {
+                    if (!loaded.selectNode(parent) || !appendLine(variation) || !loaded.selectNode(mainMove)) return false;
+                }
+            }
+            return true;
+        };
+        if (!appendLine(parsed.game->mainline)) {
+            result.error = QWidget::tr("A move in the selected PGN could not be added to the game.");
+            return result;
+        }
+        result.game = std::move(loaded);
+        return result;
+    }
+    bool openGameInNewTab(zelyrachess::game::Game loaded, QString* error = nullptr) {
+        if (mode_ != Mode::Local || engine_.isSearching() || engineMatch_.ready()) {
+            if (error) *error = QWidget::tr("Stop or finish the current engine game before loading another game.");
+            return false;
+        }
+        const int previousTabs = tabs_->count();
+        addGameTab();
+        if (tabs_->count() == previousTabs || !board_) {
+            if (error) *error = QWidget::tr("A new game tab could not be opened. Close an unused tab and try again.");
+            return false;
+        }
+        board_->loadGame(std::move(loaded));
+        return true;
+    }
     bool eventFilter(QObject* watched, QEvent* event) override {
         const auto* engineScroll = findChild<QScrollArea*>(QStringLiteral("engineAnalysisScrollArea"));
         const bool resizedEngineViewport = engineScroll && watched == engineScroll->viewport() && event->type() == QEvent::Resize;
@@ -2036,7 +2299,7 @@ private:
         return result;
     }
     void reflowEngineActions() {
-        if (!engineDock_ || !engineActionsLayout_ || !analysisActionsLayout_) return;
+        if (!engineDock_ || !engineActionsLayout_ || !analysisActionsLayout_ || !analysisEngineActionsLayout_) return;
         const auto* engineScroll = findChild<QScrollArea*>(QStringLiteral("engineAnalysisScrollArea"));
         const int availableWidth = engineScroll ? engineScroll->viewport()->width() : engineDock_->width();
         // A single horizontal row forces the controls to their text's combined
@@ -2058,22 +2321,26 @@ private:
         if (compact) {
             relocate(engineActionsLayout_, {{chooseEngine_,{0,0,1,1}}, {depth_,{1,0,1,1}}, {continuousAnalysis_,{2,0,1,1}},
                 {analyzeEngine_,{3,0,1,1}}, {stopEngine_,{4,0,1,1}}});
-            relocate(analysisActionsLayout_, {{addAnalysisEngine_,{0,0,1,1}}, {removeAnalysisEngine_,{1,0,1,1}},
-                {analysisMultiPv_,{2,0,1,1}}, {analyzeWithEngines_,{3,0,1,1}}, {analyzeFullGame_,{4,0,1,1}},
-                {stopAnalyses_,{5,0,1,1}}, {resumeFullGame_,{6,0,1,1}}});
+            relocate(analysisEngineActionsLayout_, {{addAnalysisEngine_,{0,0,1,1}}, {removeAnalysisEngine_,{1,0,1,1}},
+                {analysisMultiPv_,{2,0,1,1}}});
+            relocate(analysisActionsLayout_, {{analyzeWithEngines_,{0,0,1,1}}, {analyzeFullGame_,{1,0,1,1}},
+                {stopAnalyses_,{2,0,1,1}}, {resumeFullGame_,{3,0,1,1}}});
         } else {
             relocate(engineActionsLayout_, {{chooseEngine_,{0,0,1,1}}, {depth_,{0,1,1,2}}, {continuousAnalysis_,{1,0,1,1}},
                 {analyzeEngine_,{1,1,1,1}}, {stopEngine_,{1,2,1,1}}});
-            relocate(analysisActionsLayout_, {{addAnalysisEngine_,{0,0,1,1}}, {removeAnalysisEngine_,{0,1,1,1}},
-                {analysisMultiPv_,{0,2,1,1}}, {analyzeWithEngines_,{1,0,1,1}}, {analyzeFullGame_,{1,1,1,1}},
-                {stopAnalyses_,{1,2,1,1}}, {resumeFullGame_,{2,0,1,1}}});
+            relocate(analysisEngineActionsLayout_, {{addAnalysisEngine_,{0,0,1,1}}, {removeAnalysisEngine_,{0,1,1,1}},
+                {analysisMultiPv_,{1,0,1,2}}});
+            relocate(analysisActionsLayout_, {{analyzeWithEngines_,{0,0,1,1}}, {analyzeFullGame_,{0,1,1,1}},
+                {stopAnalyses_,{1,0,1,1}}, {resumeFullGame_,{1,1,1,1}}});
         }
         for (int col = 0; col < 8; ++col) {
             engineActionsLayout_->setColumnStretch(col, 0);
+            analysisEngineActionsLayout_->setColumnStretch(col, 0);
             analysisActionsLayout_->setColumnStretch(col, 0);
         }
         for (int col = 0; col < 3; ++col) {
             engineActionsLayout_->setColumnStretch(col, 1);
+            analysisEngineActionsLayout_->setColumnStretch(col, col < 2 ? 1 : 0);
             analysisActionsLayout_->setColumnStretch(col, 1);
         }
     }
@@ -2140,7 +2407,7 @@ private:
                 engineAnalyzedPosition_.reset();
                 resetEvaluationGraphForBoard(target);
                 analysisTree_->clear();
-            }
+            } else saveCompletedGame(target);
             syncDualViewFromActiveBoard();
             if (activeAnalysisRequest_ && activeAnalysisPositionFen_ != QString::fromStdString(board_->game().position().toFen())) {
                 stopMultiEngineAnalysis();
@@ -2213,9 +2480,7 @@ private:
             endgameExplorer_ = new zelyrachess::ui::EndgameDialog(this);
             endgameExplorer_->setAttribute(Qt::WA_DeleteOnClose);
         }
-        endgameExplorer_->showNormal();
-        endgameExplorer_->raise();
-        endgameExplorer_->activateWindow();
+        zelyrachess::ui::showAndRaiseDialog(*endgameExplorer_);
         probeCurrentPosition();
     }
     void updateTablebaseStatus() {
@@ -2227,6 +2492,7 @@ private:
     }
     void manageSyzygyTablebases() {
         QDialog dialog(this);
+        zelyrachess::ui::enableDialogMaximizing(dialog);
         dialog.setWindowTitle(QObject::tr("Syzygy tablebases"));
         dialog.setMinimumWidth(520);
         auto* layout = new QVBoxLayout(&dialog);
@@ -2471,6 +2737,7 @@ private:
     }
     void showEngineManager() {
         QDialog dialog(this);
+        zelyrachess::ui::enableDialogMaximizing(dialog);
         dialog.setObjectName(QStringLiteral("engineManagerDialog"));
         dialog.setWindowTitle(QObject::tr("Manage engines"));
         dialog.setMinimumWidth(560);
@@ -2711,8 +2978,10 @@ private:
                          : QStringLiteral("%1:%2").arg(seconds / 60, 2, 10, QLatin1Char('0')).arg(secs, 2, 10, QLatin1Char('0'));
     }
     void expireClock(char flaggedSide) {
+        if (!clockResult_.isEmpty()) return;
         clearPendingPremove();
         clock_.stop(clockNow());
+        clockTimer_.stop();
         const auto outcome = board_->game().status().outcome;
         clockResult_ = outcome == zelyrachess::game::Outcome::InsufficientMaterial || outcome == zelyrachess::game::Outcome::DeadPosition
             ? tr("Draw on time: the opponent cannot mate")
@@ -2721,11 +2990,39 @@ private:
             ? zelyrachess::game::Outcome::DrawAgreed
             : flaggedSide == 'w' ? zelyrachess::game::Outcome::WhiteResigned : zelyrachess::game::Outcome::BlackResigned;
         clockPgnOutcomeNodeId_ = board_->game().currentNodeId();
-        statusBar()->showMessage(clockResult_);
-        rememberClockForTab(board_, false);
+        const auto finalResult = clockResult_;
+        QMessageBox dialog(QMessageBox::Information, tr("Time expired"), finalResult,
+                           QMessageBox::NoButton, this);
+        auto* endGame = dialog.addButton(tr("End game"), QMessageBox::AcceptRole);
+        auto* continueWithoutClock = dialog.addButton(tr("Continue without clock"), QMessageBox::ActionRole);
+        dialog.setDefaultButton(endGame);
+        dialog.exec();
+        if (dialog.clickedButton() == continueWithoutClock) {
+            selectedTimeControl_ = {};
+            clock_ = zelyrachess::game::GameClock(selectedTimeControl_);
+            clock_.reset(board_->game().position().sideToMove(), clockNow());
+            clockResult_.clear();
+            clockPgnOutcome_.reset();
+            clockPgnOutcomeNodeId_.reset();
+            updateClockDisplay();
+            rememberClockForTab(board_, false);
+            board_->setEnabled(mode_ != Mode::EngineMatch &&
+                board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
+            statusBar()->showMessage(tr("Continuing without a clock."), 6000);
+            updateActions();
+            if (mode_ == Mode::Engine && board_->game().position().sideToMove() != humanSide_ && !engine_.isSearching())
+                QTimer::singleShot(0, this, [this] { startEngineTurn(); });
+            if (mode_ == Mode::EngineMatch && !engineMatch_.active())
+                QTimer::singleShot(0, this, [this] { scheduleEngineMatchTurn(); });
+            return;
+        }
+
         board_->setEnabled(false);
         if (engine_.isSearching()) (void)engine_.stopSearch();
         if (mode_ == Mode::EngineMatch) engineMatch_.stop();
+        statusBar()->showMessage(finalResult);
+        rememberClockForTab(board_, false);
+        saveCompletedGame(board_);
         updateActions();
         updateClockDisplay();
     }
@@ -2997,6 +3294,7 @@ private:
     void showNewGameDialog(SetupMode initialMode = SetupMode::Local) {
         auto profiles = availableEngineProfiles();
         QDialog dialog(this);
+        zelyrachess::ui::enableDialogMaximizing(dialog);
         dialog.setObjectName(QStringLiteral("newGameDialog"));
         dialog.setWindowTitle(QObject::tr("New game"));
         dialog.setMinimumSize(680, 500);
@@ -3268,19 +3566,6 @@ private:
         setupStatus->setWordWrap(true);
         root->addWidget(setupStatus);
 
-        if (zelyrachess::ui::SupportDialog::isConfiguredPayPalMeUrl(QString::fromLatin1(ZELYRACHESS_PAYPAL_ME_URL))) {
-            auto* supportLink = new QPushButton(QObject::tr("Support ZelyraChess development"), &dialog);
-            supportLink->setObjectName(QStringLiteral("gameSetupSupportLink"));
-            supportLink->setFlat(true);
-            supportLink->setCursor(Qt::PointingHandCursor);
-            supportLink->setStyleSheet(QStringLiteral("text-align:left;text-decoration:underline;color:%1;")
-                .arg(palette().color(QPalette::Link).name()));
-            QObject::connect(supportLink, &QPushButton::clicked, &dialog, [] {
-                (void)QDesktopServices::openUrl(QUrl(QStringLiteral("https://zelyra.eu/donations"), QUrl::StrictMode));
-            });
-            root->addWidget(supportLink, 0, Qt::AlignLeft);
-        }
-
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
         buttons->button(QDialogButtonBox::Ok)->setText(QObject::tr("Start game"));
         buttons->button(QDialogButtonBox::Ok)->setObjectName(QStringLiteral("startGameButton"));
@@ -3444,6 +3729,7 @@ private:
             return;
         }
         humanSide_ = setup.humanSide;
+        quickEngineMoves_ = false;
         gameStrengthUsesUciOption_ = !strengthValues().isEmpty();
         if (gameStrengthUsesUciOption_ && !applyStrengthProfile(setup.difficulty)) {
             gameStrengthUsesUciOption_ = false;
@@ -3477,13 +3763,29 @@ private:
         updateModeLabel();
         updateActions();
     }
+    void moveEngineNow() {
+        if (mode_ == Mode::Engine && quickEngineMoves_) {
+            quickEngineMoves_ = false;
+            statusBar()->showMessage(tr("Normal engine thinking time will resume on the next turn."), 5000);
+        } else if (mode_ == Mode::Engine && engine_.isSearching() && !engine_.isPondering() &&
+                   board_->game().position().sideToMove() != humanSide_ &&
+                   board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty()) {
+            if (engine_.stopSearch()) {
+                quickEngineMoves_ = true;
+                statusBar()->showMessage(tr("Quick moves enabled for this engine's side for the rest of the game."), 5000);
+            } else {
+                statusBar()->showMessage(tr("The engine could not stop its search."), 5000);
+            }
+        }
+        updateActions();
+    }
     void startEngineGame() {
         showNewGameDialog(SetupMode::HumanVsEngine);
     }
     void startEngineTurn() {
         if (mode_ != Mode::Engine || engine_.state() != zelyrachess::engine::UciProcess::State::Ready ||
             engine_.isSearching() || board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing ||
-            board_->game().position().sideToMove() == humanSide_) return;
+            board_->game().position().sideToMove() == humanSide_ || !clockResult_.isEmpty()) return;
         auto position = board_->game().initialPosition();
         QStringList moves;
         const auto history = board_->game().allMoves();
@@ -3515,17 +3817,15 @@ private:
                 const auto engineMoves = position.sideToMove() == 'w' ? snapshot.whiteMovesInPeriod : snapshot.blackMovesInPeriod;
                 movesToGo = static_cast<int>(selectedTimeControl_.movesPerPeriod - engineMoves);
             }
-            if (!gameStrengthUsesUciOption_) {
-                static constexpr std::array<int, 5> thinkingCapsMs{300, 800, 2000, 5000, 0};
-                const int cap = thinkingCapsMs[static_cast<std::size_t>(std::clamp(gameDifficultyLevel_, 0, 4))];
-                if (cap > 0) {
-                    if (position.sideToMove() == 'w') white = std::min<std::int64_t>(white, cap);
-                    else black = std::min<std::int64_t>(black, cap);
-                }
-            }
-            searchStarted = engine_.goClock(static_cast<int>(white), static_cast<int>(black), static_cast<int>(winc), static_cast<int>(binc), movesToGo);
+            // Report the real remaining clocks to UCI. Difficulty limits must not
+            // masquerade as a nearly expired clock: engines use these values to
+            // budget time across moves. For engines without a strength option,
+            // cap search depth while preserving the actual clock and increment.
+            const int depthLimit = quickEngineMoves_ ? 1 : (gameStrengthUsesUciOption_ ? 0 : gameSearchDepth_);
+            searchStarted = engine_.goClock(static_cast<int>(white), static_cast<int>(black),
+                static_cast<int>(winc), static_cast<int>(binc), movesToGo, depthLimit);
         } else if (searchStarted) searchStarted = engine_.goDepth(
-            gameStrengthUsesUciOption_ ? depth_->value() : gameSearchDepth_);
+            quickEngineMoves_ ? 1 : (gameStrengthUsesUciOption_ ? depth_->value() : gameSearchDepth_));
         if (!searchStarted) {
             clearPendingPremove();
             engineAnalyzedPosition_.reset();
@@ -3538,8 +3838,9 @@ private:
         activeAnalysisGeneration_ = engine_.searchGeneration();
         board_->setPremoveInputEnabled(true, humanSide_);
         board_->setEnabled(true);
-        engineScore_->setText(tr("Engine is thinking…"));
+        engineScore_->setText(tr("Engine is thinking…")); engineMetrics_->clear();
         stopEngine_->setEnabled(true); stopEngineAction_->setEnabled(true);
+        updateActions();
         engineDock_->show();
     }
     void chooseEngineMatch() {
@@ -3660,6 +3961,15 @@ private:
         claimDraw_->setEnabled(enabled && clockResult_.isEmpty() && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
         offerDraw_->setEnabled(enabled && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && mode_ != Mode::Engine);
         resign_->setEnabled(enabled && mode_ != Mode::EngineMatch && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing);
+        if (moveEngineNowAction_) {
+            const bool canPlayQuickly = enabled && mode_ == Mode::Engine &&
+                engine_.state() == zelyrachess::engine::UciProcess::State::Ready &&
+                board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing && clockResult_.isEmpty();
+            const bool engineTurn = engine_.isSearching() && !engine_.isPondering() &&
+                board_->game().position().sideToMove() != humanSide_;
+            moveEngineNowAction_->setChecked(canPlayQuickly && quickEngineMoves_);
+            moveEngineNowAction_->setEnabled(canPlayQuickly && (quickEngineMoves_ || engineTurn));
+        }
         if (engineMatchAction_) engineMatchAction_->setEnabled(enabled && mode_ != Mode::EngineMatch && !pendingEngineMatchStart_);
         if (stopEngineMatchAction_) {
             const bool canStopMatch = pendingEngineMatchStart_ ||
@@ -3671,6 +3981,13 @@ private:
         const bool canNavigate = clockResult_.isEmpty() && mode_ != Mode::EngineMatch && (mode_ != Mode::Engine || !engine_.isSearching());
         undo_->setEnabled(enabled && canNavigate && board_->canUndo());
         redo_->setEnabled(enabled && canNavigate && board_->canRedo());
+        syncAnalysisMenuActions();
+    }
+    void syncAnalysisMenuActions() {
+        if (analyzeWithEnginesAction_ && analyzeWithEngines_) analyzeWithEnginesAction_->setEnabled(analyzeWithEngines_->isEnabled());
+        if (analyzeFullGameAction_ && analyzeFullGame_) analyzeFullGameAction_->setEnabled(analyzeFullGame_->isEnabled());
+        if (pauseAnalysisAction_ && stopAnalyses_) pauseAnalysisAction_->setEnabled(stopAnalyses_->isEnabled());
+        if (resumeFullGameAnalysisAction_ && resumeFullGame_) resumeFullGameAnalysisAction_->setEnabled(resumeFullGame_->isEnabled());
     }
     void setGameInputEnabled(bool enabled) { board_->setEnabled(enabled); updateActions(); }
     void showRecoveryActivity() {
@@ -4191,9 +4508,267 @@ private:
         };
     }
 
+    QString ownGamesDatabasePath() const {
+        const auto directory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        return directory.isEmpty() ? QString{} : QDir(directory).filePath(QStringLiteral("own-games.sqlite"));
+    }
+    void ensureOwnGamesDatabaseInCatalog(const QString& path) {
+        if (path.isEmpty()) return;
+        const auto normalized = QFileInfo(path).canonicalFilePath().isEmpty()
+            ? QFileInfo(path).absoluteFilePath() : QFileInfo(path).canonicalFilePath();
+        if (!databaseCatalog_.contains(normalized)) databaseCatalog_.push_back(normalized);
+        if (selectedDatabasePath_.isEmpty()) selectedDatabasePath_ = normalized;
+        if (settings_) {
+            settings_->setValue(QStringLiteral("database/catalog"), databaseCatalog_);
+            settings_->setValue(QStringLiteral("database/selectedPath"), selectedDatabasePath_);
+        }
+        updateDatabaseMenu();
+    }
+    void saveCompletedGame(Board* target) {
+        if (!target) return;
+        const auto resultOverride = target == board_ ? clockPgnOutcome_ : std::nullopt;
+        const auto resultNodeId = target == board_ ? clockPgnOutcomeNodeId_ : std::nullopt;
+        if (target->game().status().outcome == zelyrachess::game::Outcome::Ongoing && !resultOverride) return;
+        const auto generation = target->sessionGeneration();
+        const auto savedGeneration = target->property("zelyraOwnGameSavedGeneration");
+        if (savedGeneration.isValid() && savedGeneration.toULongLong() == generation) return;
+        target->setProperty("zelyraOwnGameSavedGeneration", QVariant::fromValue<qulonglong>(generation));
+        const auto databasePath = ownGamesDatabasePath();
+        QPointer<Board> guardedTarget(target);
+        auto* watcher = new QFutureWatcher<OwnGameSaveResult>(this);
+        QObject::connect(watcher, &QFutureWatcher<OwnGameSaveResult>::finished, this, [this, watcher, guardedTarget, generation] {
+            const auto result = watcher->result();
+            watcher->deleteLater();
+            if (!result.error.isEmpty()) {
+                if (guardedTarget && guardedTarget->sessionGeneration() == generation)
+                    guardedTarget->setProperty("zelyraOwnGameSavedGeneration", QVariant{});
+                const auto message = tr("The completed game could not be saved to your local Own Games database.");
+                statusBar()->showMessage(clockResult_.isEmpty() ? message
+                    : clockResult_ + QStringLiteral(" · ") + message, clockResult_.isEmpty() ? 12000 : 0);
+                return;
+            }
+            ensureOwnGamesDatabaseInCatalog(result.databasePath);
+            if (clockResult_.isEmpty())
+                statusBar()->showMessage(result.duplicates > 0
+                    ? tr("This game is already stored in Own Games.")
+                    : tr("Completed game saved to Own Games."), 6000);
+        });
+        watcher->setFuture(QtConcurrent::run([databasePath, game = target->game(), resultOverride, resultNodeId]() mutable {
+            OwnGameSaveResult result;
+            result.databasePath = databasePath;
+            if (databasePath.isEmpty()) {
+                result.error = QStringLiteral("No writable application data directory is available.");
+                return result;
+            }
+            const auto directory = QFileInfo(databasePath).absolutePath();
+            if (!QDir().mkpath(directory)) {
+                result.error = QStringLiteral("Could not create the Own Games directory.");
+                return result;
+            }
+            zelyrachess::notation::PgnError pgnError;
+            auto pgn = zelyrachess::notation::formatGamePgn(game, &pgnError, resultOverride, resultNodeId);
+            if (!pgn) {
+                result.error = QStringLiteral("Could not serialize the completed game as PGN.");
+                return result;
+            }
+            auto parsed = zelyrachess::notation::parsePgn(*pgn);
+            if (!parsed || !parsed.game) {
+                result.error = QStringLiteral("The generated game PGN failed validation.");
+                return result;
+            }
+            const auto updateTag = [&parsed](std::string_view name, std::string value) {
+                const auto existing = std::ranges::find(parsed.game->tags, name, &zelyrachess::notation::PgnTag::name);
+                if (existing == parsed.game->tags.end()) parsed.game->tags.push_back({std::string(name), std::move(value)});
+                else existing->value = std::move(value);
+            };
+            updateTag("Event", "ZelyraChess local game");
+            updateTag("Site", "Local");
+            updateTag("Date", QDate::currentDate().toString(QStringLiteral("yyyy.MM.dd")).toStdString());
+            parsed.game->tags.push_back({"ZelyraGameId", QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString()});
+            pgn = zelyrachess::notation::formatPgn(*parsed.game, &pgnError);
+            if (!pgn) {
+                result.error = QStringLiteral("Could not prepare the game PGN for storage.");
+                return result;
+            }
+            QTemporaryFile temporary(QDir::temp().filePath(QStringLiteral("zelyrachess-own-XXXXXX.pgn")));
+            if (!temporary.open()) {
+                result.error = QStringLiteral("Could not stage the game for database import.");
+                return result;
+            }
+            const auto bytes = QByteArray::fromStdString(*pgn);
+            if (temporary.write(bytes) != bytes.size() || !temporary.flush()) {
+                result.error = QStringLiteral("Could not write the staged game PGN.");
+                return result;
+            }
+            const auto pgnPath = QFile::encodeName(temporary.fileName());
+            temporary.close();
+            const auto databaseBytes = QFile::encodeName(databasePath);
+            zelyrachess::database::Database database;
+            if (const auto error = database.open(std::filesystem::path(databaseBytes.constData()))) {
+                result.error = QString::fromStdString(error->message);
+                return result;
+            }
+            zelyrachess::database::PgnImportOptions options;
+            options.batchSize = 1;
+            options.maxErrorEntries = 1;
+            options.classifyEco = builtinEcoClassifier();
+            const auto report = database.importPgnFile(std::filesystem::path(pgnPath.constData()), options);
+            if (report.fatalError || report.gamesRejected != 0 || report.gamesImported + report.duplicates != 1) {
+                result.error = QString::fromStdString(report.fatalError
+                    ? report.fatalError->message : std::string("The completed PGN was rejected by the database importer."));
+                return result;
+            }
+            result.imported = report.gamesImported;
+            result.duplicates = report.duplicates;
+            return result;
+        }));
+    }
+    void showOwnGames() {
+        const auto databasePath = ownGamesDatabasePath();
+        auto* dialog = new QDialog(this);
+        zelyrachess::ui::enableDialogMaximizing(*dialog);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->setWindowTitle(tr("Own games"));
+        dialog->setMinimumSize(720, 440);
+        auto* layout = new QVBoxLayout(dialog);
+        auto* summary = new QLabel(tr("Completed games are saved automatically in this private local database."), dialog);
+        summary->setWordWrap(true);
+        layout->addWidget(summary);
+        auto* table = new QTableWidget(0, 5, dialog);
+        table->setObjectName(QStringLiteral("ownGamesTable"));
+        table->setHorizontalHeaderLabels({tr("Date"), tr("White"), tr("Black"), tr("Result"), tr("Event")});
+        table->setSelectionBehavior(QAbstractItemView::SelectRows);
+        table->setSelectionMode(QAbstractItemView::SingleSelection);
+        table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+        table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+        table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+        table->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
+        table->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
+        layout->addWidget(table, 1);
+        auto* buttons = new QHBoxLayout;
+        auto* load = new QPushButton(tr("Load game"), dialog);
+        load->setObjectName(QStringLiteral("loadOwnGameButton"));
+        auto* close = new QPushButton(tr("Close"), dialog);
+        load->setEnabled(false);
+        buttons->addWidget(load);
+        buttons->addStretch(1);
+        buttons->addWidget(close);
+        layout->addLayout(buttons);
+        const auto selectedGameId = [table]() -> std::int64_t {
+            const int row = table->currentRow();
+            const auto* item = row >= 0 ? table->item(row, 0) : nullptr;
+            return item ? item->data(Qt::UserRole).toLongLong() : 0;
+        };
+        QObject::connect(table, &QTableWidget::itemSelectionChanged, dialog, [table, load] {
+            load->setEnabled(table->currentRow() >= 0);
+        });
+        QObject::connect(table, &QTableWidget::itemDoubleClicked, dialog, [load] { load->click(); });
+        QObject::connect(close, &QPushButton::clicked, dialog, &QDialog::accept);
+        QObject::connect(load, &QPushButton::clicked, dialog, [this, dialog, table, load, selectedGameId, databasePath] {
+            const auto id = selectedGameId();
+            if (id <= 0) return;
+            table->setEnabled(false);
+            load->setEnabled(false);
+            auto* watcher = new QFutureWatcher<OwnGameLoadResult>(dialog);
+            QObject::connect(watcher, &QFutureWatcher<OwnGameLoadResult>::finished, dialog,
+                [this, dialog, table, load, watcher] {
+                    auto result = watcher->result();
+                    watcher->deleteLater();
+                    table->setEnabled(true);
+                    load->setEnabled(table->currentRow() >= 0);
+                    if (!result.game) {
+                        QMessageBox::warning(this, tr("Could not load game"),
+                            result.error.isEmpty() ? tr("The selected game could not be read from Own Games.") : result.error);
+                        return;
+                    }
+                    QString error;
+                    if (!openGameInNewTab(std::move(*result.game), &error)) {
+                        QMessageBox::information(this, tr("Could not load game"), error);
+                        return;
+                    }
+                    statusBar()->showMessage(tr("Own game loaded in a new tab."), 5000);
+                    dialog->accept();
+                });
+            watcher->setFuture(QtConcurrent::run([databasePath, id] {
+                OwnGameLoadResult result;
+                const auto encodedPath = QFile::encodeName(databasePath);
+                zelyrachess::database::Database database;
+                if (database.openReadOnly(std::filesystem::path(encodedPath.constData()))) {
+                    result.error = QWidget::tr("The selected game could not be read from Own Games.");
+                    return result;
+                }
+                const auto pgn = database.gamePgn(id);
+                if (pgn.error) {
+                    result.error = QWidget::tr("The selected game could not be read from Own Games.");
+                    return result;
+                }
+                auto parsed = GameWindow::buildGameFromPgn(pgn.pgn);
+                result.game = std::move(parsed.game);
+                result.error = std::move(parsed.error);
+                return result;
+            }));
+        });
+        auto* listWatcher = new QFutureWatcher<OwnGameListResult>(dialog);
+        QObject::connect(listWatcher, &QFutureWatcher<OwnGameListResult>::finished, dialog,
+            [this, dialog, table, summary, load, listWatcher] {
+                auto result = listWatcher->result();
+                listWatcher->deleteLater();
+                if (!result.error.isEmpty() || result.report.error) {
+                    summary->setText(tr("Own Games could not be opened. Check the local database file."));
+                    return;
+                }
+                for (const auto& game : result.report.games) {
+                    const int row = table->rowCount();
+                    table->insertRow(row);
+                    QString date = QStringLiteral("—");
+                    if (game.playedOn) {
+                        const auto parsedDate = QDate::fromString(QString::fromStdString(*game.playedOn), Qt::ISODate);
+                        if (parsedDate.isValid()) date = QLocale().toString(parsedDate, QLocale::ShortFormat);
+                    }
+                    auto* dateItem = new QTableWidgetItem(date);
+                    dateItem->setData(Qt::UserRole, QVariant::fromValue<qlonglong>(game.id));
+                    table->setItem(row, 0, dateItem);
+                    table->setItem(row, 1, new QTableWidgetItem(game.white ? QString::fromStdString(*game.white) : QStringLiteral("?")));
+                    table->setItem(row, 2, new QTableWidgetItem(game.black ? QString::fromStdString(*game.black) : QStringLiteral("?")));
+                    table->setItem(row, 3, new QTableWidgetItem(QString::fromStdString(game.result)));
+                    table->setItem(row, 4, new QTableWidgetItem(game.event ? QString::fromStdString(*game.event) : QStringLiteral("—")));
+                }
+                summary->setText(result.report.totalMatches == 0
+                    ? tr("No completed games have been saved yet.")
+                    : tr("Showing %1 of %2 saved games.").arg(static_cast<qulonglong>(result.report.games.size()))
+                        .arg(static_cast<qlonglong>(result.report.totalMatches)));
+                if (table->rowCount() > 0) table->selectRow(0);
+                else load->setEnabled(false);
+            });
+        if (databasePath.isEmpty()) {
+            summary->setText(tr("A writable application data directory is not available."));
+        } else if (!QFileInfo::exists(databasePath)) {
+            summary->setText(tr("No completed games have been saved yet."));
+        } else {
+            listWatcher->setFuture(QtConcurrent::run([databasePath] {
+                OwnGameListResult result;
+                const auto encodedPath = QFile::encodeName(databasePath);
+                zelyrachess::database::Database database;
+                if (database.openReadOnly(std::filesystem::path(encodedPath.constData()))) {
+                    result.error = QStringLiteral("Could not open database.");
+                    return result;
+                }
+                zelyrachess::database::GameSearchOptions options;
+                options.limit = 250;
+                result.report = database.searchGames(options);
+                return result;
+            }));
+        }
+        dialog->resize(880, 560);
+        dialog->open();
+    }
     void updateDatabaseMenu() {
         if (!databaseMenu_) return;
         databaseMenu_->clear();
+        auto* ownGames = databaseMenu_->addAction(QObject::tr("Own games…"), this, [this] { showOwnGames(); });
+        ownGames->setObjectName(QStringLiteral("actionOwnGames"));
+        databaseMenu_->addSeparator();
         auto* prepareOpponent = databaseMenu_->addAction(QWidget::tr("Prepare against an opponent…"), this,
             [this] { prepareAgainstOpponent(); });
         prepareOpponent->setObjectName(QStringLiteral("actionPrepareAgainstOpponent"));
@@ -4354,6 +4929,7 @@ private:
             addDatabaseToCatalog(databasePath);
         }
         QDialog dialog(this);
+        zelyrachess::ui::enableDialogMaximizing(dialog);
         dialog.setWindowTitle(tr("Analyze database"));
         auto* form = new QFormLayout(&dialog);
         auto* player = new QLineEdit(&dialog);
@@ -4543,6 +5119,7 @@ private:
         activeAnalysisPositionFen_ = QString::fromStdString(position.toFen());
         for (int row = 0; row < analysisTree_->topLevelItemCount(); ++row) {
             auto* engineItem = analysisTree_->topLevelItem(row);
+            if (engineItem->data(0, Qt::UserRole).toULongLong() == 0) continue;
             while (engineItem->childCount() > 0) delete engineItem->takeChild(0);
         }
         zelyrachess::engine::AnalysisRequest request;
@@ -4561,6 +5138,7 @@ private:
         activeAnalysisRequest_ = analysisManager_.currentRequestId();
         activeAnalysisNodeId_ = board_->game().currentNodeId();
         stopAnalyses_->setEnabled(true);
+        syncAnalysisMenuActions();
         engineDock_->show();
     }
     void analyzeFullGame() {
@@ -4647,9 +5225,11 @@ private:
         activeFullGameRequest_ = 0;
         stopAnalyses_->setEnabled(true);
         resumeFullGame_->setEnabled(false);
+        resumeFullGameAnalysisAction_->setEnabled(false);
         cancelAnalysisQueueAction_->setEnabled(true);
         analyzeFullGame_->setEnabled(false);
         analyzeWithEngines_->setEnabled(false);
+        syncAnalysisMenuActions();
         engineDock_->show();
         advanceFullGameAnalysis();
     }
@@ -4733,10 +5313,12 @@ private:
         analysisManager_.stop();
         const bool queueCancelled = analysisQueue_.cancel();
         resumeFullGame_->setEnabled(false);
+        resumeFullGameAnalysisAction_->setEnabled(false);
         cancelAnalysisQueueAction_->setEnabled(false);
         stopAnalyses_->setEnabled(analysisManager_.engineCount() > 0);
         analyzeFullGame_->setEnabled(analysisManager_.engineCount() > 0);
         analyzeWithEngines_->setEnabled(analysisManager_.engineCount() > 0);
+        syncAnalysisMenuActions();
         statusBar()->showMessage(queueCancelled ? message : tr("The analysis stopped, but its saved queue could not be updated."), 6000);
     }
     void pauseFullGameAnalysis(const QString& message) {
@@ -4753,10 +5335,12 @@ private:
             return;
         }
         resumeFullGame_->setEnabled(true);
+        resumeFullGameAnalysisAction_->setEnabled(true);
         cancelAnalysisQueueAction_->setEnabled(true);
         stopAnalyses_->setEnabled(analysisManager_.engineCount() > 0);
         analyzeFullGame_->setEnabled(analysisManager_.engineCount() > 0);
         analyzeWithEngines_->setEnabled(analysisManager_.engineCount() > 0);
+        syncAnalysisMenuActions();
         statusBar()->showMessage(message, 6000);
     }
     void resumeFullGameAnalysis() {
@@ -4783,7 +5367,9 @@ private:
         fullGameAnalysisRunning_ = true;
         activeFullGameRequest_ = 0;
         resumeFullGame_->setEnabled(false);
+        resumeFullGameAnalysisAction_->setEnabled(false);
         stopAnalyses_->setEnabled(true);
+        syncAnalysisMenuActions();
         advanceFullGameAnalysis();
     }
     void restoreFullGameAnalysisQueue() {
@@ -4838,6 +5424,7 @@ private:
     }
     void showFullGameAnalysisResults() {
         auto* dialog = new QDialog(this);
+        zelyrachess::ui::enableDialogMaximizing(*dialog);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->setObjectName(QStringLiteral("fullGameAnalysisDialog"));
         dialog->setWindowTitle(tr("Full-game analysis"));
@@ -4908,6 +5495,7 @@ private:
         analysisManager_.stop();
         activeAnalysisRequest_ = 0;
         stopAnalyses_->setEnabled(false);
+        syncAnalysisMenuActions();
     }
     [[nodiscard]] static QColor evaluationSeriesColor(quint64 id) {
         static const std::array<QColor, 9> colors{
@@ -5152,7 +5740,7 @@ private:
             return;
         }
         auto limits=zelyrachess::engine::ResourceLimits::load(*settings_);
-        QDialog dialog(this); dialog.setWindowTitle(tr("Engine resource limits"));
+        QDialog dialog(this); zelyrachess::ui::enableDialogMaximizing(dialog); dialog.setWindowTitle(tr("Engine resource limits"));
         auto* layout=new QVBoxLayout(&dialog); auto* form=new QFormLayout;
         QSpinBox threads(&dialog); threads.setRange(1,zelyrachess::engine::ResourceLimits::hardwareThreads()); threads.setValue(limits.maxThreads);
         threads.setObjectName("engineMaxThreads");
@@ -5189,7 +5777,7 @@ private:
         }
         engineAnalyzedPosition_=position;
         activeEngineNodeId_ = board_->game().currentNodeId();
-        engineScore_->setText(tr("Analyzing…")); enginePv_->clear();
+        engineScore_->setText(tr("Analyzing…")); engineMetrics_->clear(); enginePv_->clear();
         if(!sendEnginePosition(QString::fromStdString(board_->game().initialPosition().toFen()), moves,
                                board_->game().position().isChess960()) ||
            !(continuousAnalysis_->isChecked()?engine_.goInfinite():engine_.goDepth(depth_->value()))) {
@@ -5208,6 +5796,7 @@ private:
             return;
         }
         QDialog dialog(this);
+        zelyrachess::ui::enableDialogMaximizing(dialog);
         dialog.setObjectName("engineOptionsDialog");
         dialog.setWindowTitle(tr("Engine options"));
         auto* layout=new QVBoxLayout(&dialog);
@@ -5514,6 +6103,10 @@ private:
     bool restoredDockLayout_ = false;
     QMenu* fileMenu_ = nullptr;
     QMenu* engineMenu_;
+    QMenu* enginePlayMenu_ = nullptr;
+    QMenu* engineAnalysisMenu_ = nullptr;
+    QMenu* engineManageMenu_ = nullptr;
+    QMenu* engineOpeningMenu_ = nullptr;
     QAction* manageTablebasesAction_ = nullptr;
     QAction* openingBookAction_ = nullptr;
     QAction* openingAdvisorAction_ = nullptr;
@@ -5524,6 +6117,7 @@ private:
     QStringList databaseCatalog_;
     QString selectedDatabasePath_;
     QAction* playEngineAction_;
+    QAction* moveEngineNowAction_ = nullptr;
     QAction* manageEnginesAction_ = nullptr;
     QAction* engineMatchAction_ = nullptr;
     QAction* tournamentLabAction_ = nullptr;
@@ -5536,8 +6130,11 @@ private:
     QLabel* openingLabel_ = nullptr;
     Mode mode_ = Mode::Local;
     char humanSide_ = 'w';
+    bool quickEngineMoves_ = false;
     QLabel* engineStatus_;
     QLabel* engineScore_;
+    QLabel* engineMetrics_ = nullptr;
+    QLabel* analysisEnginesHint_ = nullptr;
     QLabel* enginePv_;
     QLabel* tablebaseStatus_ = nullptr;
     QFutureWatcher<std::pair<quint64, zelyrachess::tablebase::Probe>>* tablebaseWatcher_ = nullptr;
@@ -5573,10 +6170,11 @@ private:
     quint64 graphSessionGeneration_ = 0;
     std::unordered_map<quint64, std::map<std::size_t, zelyrachess::ui::EvaluationGraphSample>> evaluationSamples_;
     QGroupBox* engineControlGroup_ = nullptr;
+    QGroupBox* engineSelectionGroup_ = nullptr;
     QGroupBox* gameAnalysisGroup_ = nullptr;
-    QToolButton* positionAnalysisHeader_ = nullptr;
-    QToolButton* gameAnalysisHeader_ = nullptr;
+    QTabWidget* analysisWorkspace_ = nullptr;
     QGridLayout* engineActionsLayout_ = nullptr;
+    QGridLayout* analysisEngineActionsLayout_ = nullptr;
     QGridLayout* analysisActionsLayout_ = nullptr;
     bool engineActionsLayoutInitialized_ = false;
     bool engineActionsCompact_ = false;
@@ -5646,6 +6244,10 @@ private:
     QAction* chooseEngineAction_;
     QAction* analyzeEngineAction_;
     QAction* stopEngineAction_;
+    QAction* analyzeWithEnginesAction_ = nullptr;
+    QAction* analyzeFullGameAction_ = nullptr;
+    QAction* pauseAnalysisAction_ = nullptr;
+    QAction* resumeFullGameAnalysisAction_ = nullptr;
     QAction* engineOptionsAction_;
     QAction* cancelAnalysisQueueAction_ = nullptr;
     QAction* analyzeDatabaseAction_ = nullptr;

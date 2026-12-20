@@ -16,6 +16,7 @@ struct PgnImportOptions;
 struct PgnImportReport;
 struct GameSearchOptions;
 struct GameSearchReport;
+struct GamePgnReport;
 struct SavedGameFilter;
 struct SavedGameFilterReport;
 struct PgnExportOptions;
@@ -77,6 +78,7 @@ public:
     [[nodiscard]] PgnImportReport importPgnFile(const std::filesystem::path& path,
                                                 const PgnImportOptions& options);
     [[nodiscard]] GameSearchReport searchGames(const GameSearchOptions& options) const;
+    [[nodiscard]] GamePgnReport gamePgn(std::int64_t gameId) const;
     [[nodiscard]] std::optional<DatabaseError> saveGameFilter(std::string_view name, const GameSearchOptions& options);
     [[nodiscard]] SavedGameFilterReport savedGameFilters() const;
     [[nodiscard]] std::optional<DatabaseError> deleteGameFilter(std::int64_t id);

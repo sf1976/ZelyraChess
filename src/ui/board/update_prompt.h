@@ -5,6 +5,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QVBoxLayout>
+#include "ui/widgets/dialog_window.h"
 
 namespace zelyrachess::ui {
 
@@ -12,6 +13,7 @@ class UpdatePromptDialog final : public QDialog {
 public:
     UpdatePromptDialog(const QString& title, const QString& message, QWidget* parent = nullptr)
         : QDialog(parent) {
+        zelyrachess::ui::enableDialogMaximizing(*this);
         setObjectName(QStringLiteral("updatePromptDialog"));
         setWindowTitle(title);
         setWindowModality(Qt::WindowModal);

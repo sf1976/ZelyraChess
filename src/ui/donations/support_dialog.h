@@ -20,6 +20,7 @@
 #include <QRadioButton>
 #include <QUrl>
 #include <QVBoxLayout>
+#include "ui/widgets/dialog_window.h"
 
 #include <array>
 #include <utility>
@@ -32,6 +33,7 @@ public:
                            QString payPalMeBase = QString::fromLatin1(ZELYRACHESS_PAYPAL_ME_URL),
                            QString informationUrl = QStringLiteral("https://zelyra.eu/donations"))
         : QDialog(parent), payPalMeBase_(std::move(payPalMeBase)), informationUrl_(std::move(informationUrl)) {
+        enableDialogMaximizing(*this);
         setObjectName(QStringLiteral("supportDialog"));
         setWindowTitle(tr("Support ZelyraChess development"));
         setMinimumWidth(540);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/chess/position.h"
+#include "ui/widgets/dialog_window.h"
 
 #include <QComboBox>
 #include <QDialog>
@@ -27,6 +28,7 @@ class PositionEditorDialog final : public QDialog {
 public:
     explicit PositionEditorDialog(const QString& initialFen, bool chess960, QWidget* parent = nullptr)
         : QDialog(parent), chess960_(chess960) {
+        zelyrachess::ui::enableDialogMaximizing(*this);
         setObjectName(QStringLiteral("positionEditorDialog"));
         setWindowTitle(tr("Edit position"));
         setMinimumSize(680, 550);

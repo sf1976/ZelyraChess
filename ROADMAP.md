@@ -156,6 +156,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [x] 0.9.4 adaptive Trainingspläne, lokale Lernhistorie ([Arbeitspaket](docs/development/issues/0.9.4.md))
 - [x] 0.9.5 Spieltrainer: Fehlerwarnung und bessere Züge optional anzeigen, automatische Engine-Stärkenanpassung und explizite Elo-Zielstufe ([Arbeitspaket](docs/development/issues/0.9.5.md))
 - [x] 0.9.6 Vorgabetraining und simulierte menschliche Profile, nur mit dokumentierten Engine-Optionen und ohne zugesicherte Spielstärkegenauigkeit ([Arbeitspaket](docs/development/issues/0.9.6.md))
+- [x] 0.9.7 Analyse-Seitenleiste als Register für Stellung/Partie/Engines; Engine-Menü in passende Untermenüs mit eindeutigen Tastenkürzeln; „Ziehe jetzt“ gilt bis zum Ausschalten für alle Folgezüge derselben Engine-Farbe; echte UCI-Restzeit statt vorgetäuschter Schwierigkeitsuhr; Flagfall mit Ende oder optionaler Fortsetzung ohne Uhr; automatische „Eigene Partien“-Datenbank; geteilte PGNs direkt laden; große Funktionsdialoge maximierbar machen ([Arbeitspaket](docs/development/issues/0.9.7.md); Debug CTest 52/52 und Release CTest 53/53 lokal bestanden; GitHub-CI/Veröffentlichung folgt)
 
 **Release-Gate 0.9 (lokal erfüllt):** Aufgabenlösungen sind legal und enginegeprüft; alternative Lösungen und gespeicherter Fortschritt sind getestet; interne Stärkestufen werden nicht als FIDE-Elo ausgegeben. Debug und Release geprüft; [GitHub Actions Run 50559526829](https://github.com/sf1976/ZelyraChess/actions/runs/50559526829) bestanden. Reale Desktop-Abnahme steht aus. [Bedienung](docs/training-studio.md)
 
@@ -177,7 +178,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 
 **Abhängigkeiten:** 1.0.
 
-- [ ] 1.1 Arbeitsbereiche, Tastaturbelegung, Mehrmonitor, Sitzungsprofile; Registerkarten in der rechten Seitenleiste für Analyse, Eröffnung, Endspiel und Training
+- [ ] 1.1 Arbeitsbereiche, Tastaturbelegung, Mehrmonitor und Sitzungsprofile; weitere Fachregister für Eröffnung, Endspiel und Training (Stellung/Partie/Engine-Register der Analyseleiste in 0.9.7)
 - [ ] 1.2 Datenbank- und Importoptimierung, inkrementelle Indizes
 - [ ] 1.3 optionale Lichess/Chess.com-Importe mit API-Limits
 - [ ] 1.4 erweiterte Repertoire- und Gegnerberichte, Regressionen und UX-Verbesserungen

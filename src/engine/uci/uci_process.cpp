@@ -122,14 +122,17 @@ bool UciProcess::goMoveTime(int ms) {
     if (state_ != State::Ready || searching_ || ms < 10 || ms > 3600000) return false;
     return startSearch(QStringLiteral("go movetime %1").arg(ms));
 }
-bool UciProcess::goClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs, int blackIncrementMs, int movesToGo) {
+bool UciProcess::goClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs, int blackIncrementMs,
+                         int movesToGo, int depthLimit) {
     constexpr int maxClockMs = 7 * 24 * 60 * 60 * 1000;
     if (state_ != State::Ready || searching_ || whiteTimeMs < 0 || blackTimeMs < 0 ||
         whiteIncrementMs < 0 || blackIncrementMs < 0 || movesToGo < 0 || movesToGo > 10000 || whiteTimeMs > maxClockMs ||
-        blackTimeMs > maxClockMs || whiteIncrementMs > maxClockMs || blackIncrementMs > maxClockMs) return false;
+        blackTimeMs > maxClockMs || whiteIncrementMs > maxClockMs || blackIncrementMs > maxClockMs ||
+        depthLimit < 0 || depthLimit > 256) return false;
     QString command = QStringLiteral("go wtime %1 btime %2 winc %3 binc %4")
         .arg(whiteTimeMs).arg(blackTimeMs).arg(whiteIncrementMs).arg(blackIncrementMs);
     if (movesToGo > 0) command += QStringLiteral(" movestogo %1").arg(movesToGo);
+    if (depthLimit > 0) command += QStringLiteral(" depth %1").arg(depthLimit);
     return startSearch(command);
 }
 bool UciProcess::goPonderClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs, int blackIncrementMs, int movesToGo) {

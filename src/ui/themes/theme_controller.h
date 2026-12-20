@@ -108,13 +108,22 @@ private:
 
             QLabel#newGameTitle { color: %1; font-size: 22pt; font-weight: 800; padding: 1px 0; }
             QLabel#newGameSubtitle { color: %10; font-size: 10.5pt; }
+            QTabWidget#analysisWorkspace::pane { background: %2; border: 0; }
+            QTabWidget#analysisWorkspace QTabBar::tab { padding: 7px 9px; min-height: 23px; min-width: 0; margin-right: 1px; font-size: 9pt; }
+            QFrame#engineSummaryCard { background: %3; border: 1px solid %4; border-radius: 12px; }
+            QLabel#engineStatus { color: %10; font-size: 9pt; font-weight: 650; }
+            QLabel#engineScore { color: %13; font-size: 21pt; font-weight: 850; padding: 2px 0; }
+            QLabel#engineMetrics { color: %10; font-size: 8.5pt; }
+            QLabel#enginePrincipalVariation { background: %11; color: %1; border: 1px solid %4; border-radius: 8px; padding: 8px; font-size: 9pt; }
+            QLabel#tablebaseStatus { color: %10; font-size: 8.5pt; }
+            QLabel#analysisEnginesHint { color: %10; padding: 2px 3px; }
             QLabel#dualViewWhiteLabel, QLabel#dualViewBlackLabel { color: %10; background: %11; border: 1px solid %4; border-radius: 8px; padding: 7px 10px; font-size: 10pt; font-weight: 750; }
             QLabel#dualViewWhiteLabel[activeTurn="true"], QLabel#dualViewBlackLabel[activeTurn="true"] { color: %14; background: %13; border-color: %13; }
             QLabel#dualViewWhiteTurnStatus, QLabel#dualViewTurnStatus { color: %10; padding: 5px; font-weight: 650; }
             QToolButton#positionAnalysisSectionHeader, QToolButton#gameAnalysisSectionHeader { background: transparent; color: %13; border: 0; border-radius: 7px; padding: 6px 8px; text-align: left; font-size: 10pt; font-weight: 800; }
             QToolButton#positionAnalysisSectionHeader:hover, QToolButton#gameAnalysisSectionHeader:hover { background: %5; }
             QToolButton#positionAnalysisSectionHeader:focus, QToolButton#gameAnalysisSectionHeader:focus { border: 2px solid %13; }
-            QGroupBox#engineActionGroup, QGroupBox#gameAnalysisGroup { margin-top: 2px; padding: 8px; }
+            QGroupBox#engineActionGroup, QGroupBox#analysisEngineGroup, QGroupBox#gameAnalysisGroup { margin-top: 2px; padding: 8px; }
             QFrame#newGameModeCard { background: %3; border: 1px solid %4; border-radius: 12px; }
             QFrame#newGameModeCard[selected="true"] { background: %8; border: 2px solid %13; }
             QFrame#newGameModeCard QToolButton#gameModeChoice { text-align: left; font-size: 10.5pt; font-weight: 750; padding: 8px; }
@@ -124,12 +133,12 @@ private:
             QLabel#engineMatchDetail { color: %10; font-size: 9pt; }
             QGroupBox { background: %3; border: 1px solid %4; border-radius: 10px; margin-top: 12px; padding: 14px 10px 10px 10px; font-weight: 700; }
             QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 6px; color: %10; }
-            QGroupBox#engineActionGroup, QGroupBox#gameAnalysisGroup { background: %3; border: 1px solid %4; border-radius: 10px; margin-top: 15px; padding: 16px 9px 9px; }
-            QGroupBox#engineActionGroup::title, QGroupBox#gameAnalysisGroup::title { color: %13; font-size: 9pt; font-weight: 800; }
-            QGroupBox#engineActionGroup QToolButton, QGroupBox#gameAnalysisGroup QToolButton { background: %11; color: %1; border: 1px solid %4; border-radius: 8px; padding: 8px 10px; text-align: left; font-weight: 650; }
-            QGroupBox#engineActionGroup QToolButton:hover, QGroupBox#gameAnalysisGroup QToolButton:hover { background: %5; border-color: %13; }
-            QGroupBox#engineActionGroup QToolButton:focus, QGroupBox#gameAnalysisGroup QToolButton:focus { border: 2px solid %13; }
-            QGroupBox#engineActionGroup QToolButton[selected="true"], QGroupBox#gameAnalysisGroup QToolButton[selected="true"], QPushButton[selected="true"] { background: %8; border: 2px solid %13; }
+            QGroupBox#engineActionGroup, QGroupBox#analysisEngineGroup, QGroupBox#gameAnalysisGroup { background: %3; border: 1px solid %4; border-radius: 10px; margin-top: 15px; padding: 16px 9px 9px; }
+            QGroupBox#engineActionGroup::title, QGroupBox#analysisEngineGroup::title, QGroupBox#gameAnalysisGroup::title { color: %13; font-size: 9pt; font-weight: 800; }
+            QGroupBox#engineActionGroup QToolButton, QGroupBox#analysisEngineGroup QToolButton, QGroupBox#gameAnalysisGroup QToolButton { background: %11; color: %1; border: 1px solid %4; border-radius: 8px; padding: 8px 10px; text-align: left; font-weight: 650; }
+            QGroupBox#engineActionGroup QToolButton:hover, QGroupBox#analysisEngineGroup QToolButton:hover, QGroupBox#gameAnalysisGroup QToolButton:hover { background: %5; border-color: %13; }
+            QGroupBox#engineActionGroup QToolButton:focus, QGroupBox#analysisEngineGroup QToolButton:focus, QGroupBox#gameAnalysisGroup QToolButton:focus { border: 2px solid %13; }
+            QGroupBox#engineActionGroup QToolButton[selected="true"], QGroupBox#analysisEngineGroup QToolButton[selected="true"], QGroupBox#gameAnalysisGroup QToolButton[selected="true"], QPushButton[selected="true"] { background: %8; border: 2px solid %13; }
             QGroupBox#engineActionGroup QToolButton#analyzeEngineButton, QGroupBox#gameAnalysisGroup QToolButton#analyzeWithEnginesButton { background: %13; color: %14; border-color: %13; font-weight: 750; }
             QGroupBox#engineActionGroup QToolButton#analyzeEngineButton:hover, QGroupBox#gameAnalysisGroup QToolButton#analyzeWithEnginesButton:hover { background: %15; border-color: %15; }
             QToolButton:disabled { background: %11; color: %6; border-color: %4; }

@@ -43,7 +43,8 @@ public:
     bool goPonderDepth(int depth);
     bool goInfinite();
     bool goMoveTime(int ms);
-    bool goClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs = 0, int blackIncrementMs = 0, int movesToGo = 0);
+    bool goClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs = 0, int blackIncrementMs = 0,
+                 int movesToGo = 0, int depthLimit = 0);
     bool goPonderClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs = 0, int blackIncrementMs = 0, int movesToGo = 0);
     bool ponderHit();
     bool stopSearch(int stopTimeoutMs = 2000);

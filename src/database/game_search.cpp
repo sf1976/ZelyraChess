@@ -504,4 +504,42 @@ GameSearchReport Database::searchGames(const GameSearchOptions& options) const {
     return report;
 }
 
+GamePgnReport Database::gamePgn(std::int64_t gameId) const {
+    GamePgnReport report;
+    if (!handle_) {
+        report.error = DatabaseError{ErrorCode::InvalidState, SQLITE_MISUSE, "Database is not open."};
+        return report;
+    }
+    if (gameId <= 0) {
+        report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Game ID must be positive."};
+        return report;
+    }
+    Statement query(handle_, "SELECT pgn FROM games WHERE id=?1");
+    if (!query.ready()) {
+        report.error = query.error("Could not prepare PGN lookup");
+        return report;
+    }
+    if (sqlite3_bind_int64(query.get(), 1, gameId) != SQLITE_OK) {
+        report.error = query.error("Could not bind PGN lookup");
+        return report;
+    }
+    const int code = sqlite3_step(query.get());
+    if (code == SQLITE_DONE) {
+        report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_NOTFOUND, "Game was not found."};
+        return report;
+    }
+    if (code != SQLITE_ROW) {
+        report.error = query.error("Could not read game PGN");
+        return report;
+    }
+    const auto* data = sqlite3_column_text(query.get(), 0);
+    const int bytes = sqlite3_column_bytes(query.get(), 0);
+    if (!data || bytes <= 0) {
+        report.error = DatabaseError{ErrorCode::CorruptDatabase, SQLITE_CORRUPT, "Game PGN is empty or corrupt."};
+        return report;
+    }
+    report.pgn.assign(reinterpret_cast<const char*>(data), static_cast<std::size_t>(bytes));
+    return report;
+}
+
 } // namespace zelyrachess::database

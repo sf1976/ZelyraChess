@@ -66,6 +66,9 @@ int main() {
     const auto chess960RoundTrip = chess960Text ? parsePgn(*chess960Text) : PgnParseResult{};
     if (!chess960Text || !chess960RoundTrip || !chess960RoundTrip.game->initialPosition.isChess960() ||
         chess960RoundTrip.game->mainline.plies[0].move != chess960.game->mainline.plies[0].move) return 21;
+    const auto unplayed = parsePgn("[Result \"0-1\"]\n\n0-1");
+    if (!unplayed || !unplayed.game->mainline.plies.empty() || unplayed.game->result != "0-1" ||
+        !rejected("0-1")) return 23;
     if (!rejected("[Variant \"Atomic\"]\n\n1. e4 *")) return 22;
     const std::array<std::pair<std::string_view, unsigned>, 6> suffixes = {{{"!",1},{"?",2},{"!!",3},{"??",4},{"!?",5},{"?!",6}}};
     for (const auto& [suffix, expected] : suffixes) {

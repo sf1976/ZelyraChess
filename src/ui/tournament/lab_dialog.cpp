@@ -1,4 +1,5 @@
 #include "ui/tournament/lab_dialog.h"
+#include "ui/widgets/dialog_window.h"
 
 #include <QAbstractItemModel>
 #include <QCheckBox>
@@ -97,6 +98,7 @@ QString score(Result result) {
 
 LabDialog::LabDialog(QVector<engine::EngineProfile> profiles, QWidget* parent)
     : QDialog(parent), profiles_(std::move(profiles)) {
+    enableDialogMaximizing(*this);
     setObjectName(QStringLiteral("engineLaboratory"));
     setWindowTitle(tr("Engine laboratory"));
     resize(960, 730);

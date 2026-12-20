@@ -682,8 +682,9 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("failed-tournament.ini")), QSettings::IniFormat);
+        const auto missingProgram = directory.filePath(QStringLiteral("missing-engine"));
         zelyrachess::engine::saveProfiles(settings, {
-            {QStringLiteral("Failing fixture"), program, {QStringLiteral("exit")}, false}
+            {QStringLiteral("Failing fixture"), missingProgram, {}, false}
         });
         GameWindow window(&settings, {});
         window.show();
@@ -724,8 +725,8 @@ private slots:
         });
         answerDialogs.start();
         start->click();
-        QTRY_VERIFY_WITH_TIMEOUT(!failureMessage.isEmpty(), 45000);
-        QVERIFY(failureMessage.contains(QStringLiteral("UCI startup")));
+        QTRY_VERIFY_WITH_TIMEOUT(!failureMessage.isEmpty(), 15000);
+        QVERIFY2(failureMessage.contains(QStringLiteral("Engine is not executable")), qPrintable(failureMessage));
         QVERIFY(status->text().contains(QStringLiteral("Tournament needs attention")));
         QCOMPARE(fixtures->item(0, 5)->text(), QStringLiteral("Pending"));
     }

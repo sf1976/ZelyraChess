@@ -32,6 +32,16 @@
       "conditions": []
     },
     {
+      "id": "syzygy-generated-tablebases",
+      "name": "Syzygy generated tablebase data",
+      "officialUrl": "https://tablebase.lichess.ovh/tables/standard/",
+      "licenseUrl": "https://github.com/syzygy1/tb/blob/master/README.md#terms-of-use",
+      "licenseSpdx": "LicenseRef-Syzygy-Generated-Tablebase-Public-Domain",
+      "checkedAt": "2026-12-20",
+      "redistribution": "approved",
+      "conditions": []
+    },
+    {
       "id": "lichess-broadcasts",
       "name": "Lichess Broadcasts",
       "officialUrl": "https://database.lichess.org/",

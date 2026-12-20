@@ -1,0 +1,15 @@
+{
+  "format": "zelyrachess-polyglot-default-v1",
+  "generatedAt": "2026-12-20",
+  "path": "default.bin",
+  "bytes": 131072,
+  "sha256": "bf5480a59ba3f42ec10343c7698650270a21337f696a1665cc0e0a4453eb6e02",
+  "source": "https://github.com/lichess-org/chess-openings",
+  "upstreamCommit": "48a8c0e733facfdc9a3723fe882e51ec28014074",
+  "upstreamLicense": "CC0-1.0",
+  "sourceManifestSha256": "ee4910665eb3769c9a5b50e5355eb56e14432541b0be537d8db975775386546b",
+  "sourceLineCount": 3865,
+  "bookMoveCount": 8192,
+  "weighting": "Each legal move on each named opening reference line contributes one. Identical position/move pairs are merged and capped at 65535. Weights indicate named-line overlap; they are not game counts, popularity, or win rates.",
+  "generator": "tools/generate-default-opening-book.cpp"
+}

@@ -2,6 +2,16 @@
 
 Stand: 2026-12-20. **Aktueller veröffentlichter Release: [v0.9.7](https://github.com/sf1976/ZelyraChess/releases/tag/v0.9.7).** Pull Request [#31](https://github.com/sf1976/ZelyraChess/pull/31) ist in `main` gemergt (Merge-Commit `4bd27218e0acaa803be1a4c8d92791850d9fe1ce`). GitHub Actions Release-Run [50572058138](https://github.com/sf1976/ZelyraChess/actions/runs/50572058138) und PR-Run [50573038393](https://github.com/sf1976/ZelyraChess/actions/runs/50573038393) bestanden; der Release-Run veröffentlichte v0.9.7. Die kumulierte Version integriert die vorbereiteten Arbeitszweige 0.7.10–0.7.12 und 0.8.0–0.9.6. Diese Zwischenstände wurden nicht separat veröffentlicht.
 
+## Release-Kandidat 0.9.8 – lokal verifiziert
+
+- Das Standard-Polyglot-Buch wird deterministisch aus 3.865 gepinnten CC0-Lichess-Referenzlinien gebaut. Es enthält 8.192 Records; seine Gewichte sind Linienüberlappungen, keine Partiestatistik. Beim ersten Öffnen der Buchverwaltung wird die Datei atomar in den beschreibbaren Benutzerbereich kopiert. Ein vorher gewähltes Buch bleibt unangetastet.
+- Die Standarddistribution enthält 35 Syzygy-WDL- und 35 DTZ-Dateien für Standardschach mit drei oder vier Figuren. Die automatische Standardpfadwahl respektiert gespeicherte Nutzerpfade, einschließlich einer bewusst leeren Liste.
+- Herkunft, Rechtehinweis, Bytezahlen und SHA-256-Werte sind für jeden Datenbestand dokumentiert. Die Datendateien werden nicht als GPL-Code gekennzeichnet.
+- Linux Mint 22.3, GCC 13.3.0, CMake 3.28.3, Ninja 1.11.1, Qt 6.4.2, SQLite 3.45.1: Debug CTest **53/53** und Release CTest **54/54** bestanden; Release enthält `perft_deep`. `application_version` meldet 0.9.8.
+- Buch-Regeneration ergab dieselbe SHA-256-Prüfsumme; `scripts/validate-bundled-chess-data.py` prüfte 70 Tablebase-Dateien, 4.346.080 Bytes und alle SHA-256-Werte. Release-Installation unter `/tmp/zelyra-0.9.8-install` enthielt alle Daten und startete mit Versionsausgabe 0.9.8.
+- Der optionale SAN-Differentialtest mit `python-chess` war nicht verfügbar. GitHub Actions, Wayland-Smoke-Test und Veröffentlichung stehen noch aus; bis dahin bleibt der zuletzt veröffentlichte Stand v0.9.7.
+- Nächster Schritt 0.9.9: größere optionale Datenbestände separat hosten und eine hashgeprüfte, unterbrechbare GUI-Installation samt Entfernen/Fehler-Rollback ergänzen. Diese Funktion ist noch nicht implementiert.
+
 ## Verifizierter Stand – Release v0.9.7
 
 - Umgesetzt: Analyse-Dock mit persistenten Registern Stellung/Partie/Engines; Engine-Menü in vier Gruppen; alle Engine-Aktionen besitzen eindeutige Tastenkürzel. Eine GUI-Regression prüft Menüebenen, Gruppierung und Kürzel.

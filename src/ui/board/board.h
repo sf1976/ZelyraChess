@@ -133,9 +133,9 @@ public:
         notifyGameChanged(true);
         return true;
     }
-    [[nodiscard]] bool confirmDiscard() {
+    [[nodiscard]] bool confirmDiscard(QWidget* dialogParent = nullptr) {
         if (!hasUnsavedChanges()) return true;
-        return QMessageBox::question(this, tr("Discard game?"),
+        return QMessageBox::question(dialogParent ? dialogParent : this, tr("Discard game?"),
             tr("The current game is not saved. Discard it?"),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
     }

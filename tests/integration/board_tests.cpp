@@ -284,6 +284,99 @@ private slots:
         load->click();
         QTRY_COMPARE(window.board()->sanHistory().size(), std::size_t(1));
         QCOMPARE(QString::fromStdString(window.board()->sanHistory().front()), QStringLiteral("d4"));
+
+        QTRY_VERIFY(!window.findChild<QDialog*>("gameSearchDialog"));
+        action->trigger();
+        dialog = window.findChild<QDialog*>("gameSearchDialog");
+        QVERIFY(dialog);
+        search = dialog->findChild<QPushButton*>("gameSearchStart");
+        results = dialog->findChild<QTableWidget*>("gameSearchResults");
+        load = dialog->findChild<QPushButton*>("gameSearchLoad");
+        QVERIFY(search && results && load);
+        search->click();
+        QTRY_COMPARE(results->rowCount(), 2);
+        results->selectionModel()->select(results->model()->index(1, 0), QItemSelectionModel::Select | QItemSelectionModel::Rows);
+        QCOMPARE(results->selectionModel()->selectedRows().size(), 2);
+        load->click();
+        QTRY_COMPARE(window.gameTabs()->count(), 4);
+    }
+
+    void searchPagesAndNamedQueriesSurviveReopening() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto path = directory.filePath("lengths.sqlite");
+        zelyrachess::database::Database db;
+        QVERIFY(!db.open(path.toStdString()));
+        QVERIFY(!db.executeSql("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<105)"
+                              " INSERT INTO games(id,ply_count,pgn) SELECT i,i,'1. e4 *' FROM n"));
+        db.close();
+        QSettings settings(directory.filePath("saved-search.ini"), QSettings::IniFormat);
+        settings.setValue("database/catalog", QStringList{path});
+        settings.setValue("database/selectedPath", path);
+        GameWindow window(&settings, {});
+        auto* action = window.findChild<QAction*>("actionSearchGames");
+        QVERIFY(action);
+        action->trigger();
+        auto* dialog = window.findChild<QDialog*>("gameSearchDialog");
+        QVERIFY(dialog);
+        auto* results = dialog->findChild<QTableWidget*>("gameSearchResults");
+        auto* sources = dialog->findChild<QListWidget*>("gameSearchSources");
+        QVERIFY(results && sources);
+        for (int i = 0; i < sources->count(); ++i)
+            sources->item(i)->setCheckState(sources->item(i)->data(Qt::UserRole).toString() == path ? Qt::Checked : Qt::Unchecked);
+        auto* search = dialog->findChild<QPushButton*>("gameSearchStart");
+        auto* next = dialog->findChild<QPushButton*>("gameSearchNext");
+        auto* previous = dialog->findChild<QPushButton*>("gameSearchPrevious");
+        auto* saved = dialog->findChild<QPushButton*>("gameSearchSaved");
+        auto* addRule = dialog->findChild<QPushButton*>("gameSearchAddRule");
+        auto* rules = dialog->findChild<QTableWidget*>("gameSearchRules");
+        QVERIFY(search && next && previous && saved && addRule && rules);
+        search->click();
+        QTRY_COMPARE(results->rowCount(), 100);
+        QCOMPARE(results->item(0, 9)->text(), QStringLiteral("105"));
+        QVERIFY(next->isEnabled());
+        next->click();
+        QTRY_COMPARE(results->rowCount(), 5);
+        QCOMPARE(results->item(0, 9)->text(), QStringLiteral("5"));
+        QVERIFY(previous->isEnabled());
+        previous->click();
+        QTRY_COMPARE(results->rowCount(), 100);
+        QVERIFY(QMetaObject::invokeMethod(results->horizontalHeader(), "sectionClicked", Q_ARG(int, 9)));
+        QTRY_COMPARE(results->rowCount(), 100);
+        QCOMPARE(results->item(0, 9)->text(), QStringLiteral("1"));
+        addRule->click();
+        QCOMPARE(rules->rowCount(), 1);
+        auto* field = qobject_cast<QComboBox*>(rules->cellWidget(0, 1));
+        auto* value = qobject_cast<QLineEdit*>(rules->cellWidget(0, 2));
+        QVERIFY(field && value);
+        field->setCurrentIndex(static_cast<int>(zelyrachess::database::GameSearchField::MinimumPlies));
+        value->setText(QStringLiteral("104"));
+        QVERIFY(QMetaObject::invokeMethod(saved->menu(), "aboutToShow"));
+        QVERIFY(!saved->menu()->actions().isEmpty());
+        QTimer::singleShot(0, &window, [] {
+            if (auto* name = qobject_cast<QInputDialog*>(QApplication::activeModalWidget())) {
+                name->setTextValue(QStringLiteral("Long games"));
+                name->accept();
+            }
+        });
+        saved->menu()->actions().front()->trigger();
+        QCOMPARE(settings.value("database/gameSearch/v1/saved").toList().size(), 1);
+        QVERIFY(!settings.value("database/gameSearch/v1/history").toList().isEmpty());
+        dialog->close();
+        QTRY_VERIFY(!window.findChild<QDialog*>("gameSearchDialog"));
+        action->trigger();
+        dialog = window.findChild<QDialog*>("gameSearchDialog");
+        QVERIFY(dialog);
+        saved = dialog->findChild<QPushButton*>("gameSearchSaved");
+        results = dialog->findChild<QTableWidget*>("gameSearchResults");
+        QVERIFY(saved && results);
+        QVERIFY(QMetaObject::invokeMethod(saved->menu(), "aboutToShow"));
+        QAction* restored = nullptr;
+        for (auto* entry : saved->menu()->actions()) if (entry->text() == QStringLiteral("Long games")) restored = entry;
+        QVERIFY(restored);
+        restored->trigger();
+        QTRY_COMPARE(results->rowCount(), 2);
+        QCOMPARE(results->item(0, 9)->text(), QStringLiteral("104"));
     }
 
     void databaseFileOperationsPreserveExistingFiles() {
@@ -1126,6 +1219,58 @@ private slots:
         QCOMPARE(QString::fromStdString(second->game().position().toFen()),
                  QStringLiteral("rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1"));
     }
+    void closesReorderedInactiveTabsAndTheLastGame() {
+        GameWindow window(nullptr, {});
+        window.show();
+        auto* tabs = window.gameTabs();
+        auto* action = window.findChild<QAction*>("actionNewGameTab");
+        auto* close = window.findChild<QAction*>("actionCloseGameTab");
+        QVERIFY(tabs && action && close);
+        auto* first = window.board();
+        QVERIFY(first->playMove({12, 28}));
+        action->trigger();
+        auto* second = window.board();
+        QVERIFY(second->playMove({11, 27}));
+        action->trigger();
+        auto* third = window.board();
+        QCOMPARE(tabs->count(), 3);
+        tabs->tabBar()->moveTab(tabs->indexOf(first), 2);
+        const auto clickClose = [&](Board* board, QMessageBox::StandardButton answer) {
+            const int index = tabs->indexOf(board);
+            QVERIFY(index >= 0);
+            auto* button = tabs->tabBar()->tabButton(index, QTabBar::RightSide);
+            if (!button) button = tabs->tabBar()->tabButton(index, QTabBar::LeftSide);
+            QVERIFY(button && button->isVisible());
+            QTimer::singleShot(0, &window, [answer] {
+                if (auto* prompt = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                    if (auto* choice = prompt->button(answer)) choice->click();
+            });
+            QTest::mouseClick(button, Qt::LeftButton);
+        };
+        clickClose(first, QMessageBox::No);
+        QCOMPARE(tabs->count(), 3);
+        QCOMPARE(window.board(), third);
+        clickClose(first, QMessageBox::Yes);
+        QCOMPARE(tabs->count(), 2);
+        QCOMPARE(window.board(), third);
+        clickClose(third, QMessageBox::Yes);
+        QCOMPARE(tabs->count(), 1);
+        QCOMPARE(window.board(), second);
+        QCOMPARE(window.board()->sanHistory(), (std::vector<std::string>{"d4"}));
+        const auto custom = Position::fromValidatedFen("4k3/8/8/8/8/8/4R3/4K3 b - - 0 1");
+        QVERIFY(custom);
+        second->loadPosition(*custom);
+        QTimer::singleShot(0, &window, [] {
+            if (auto* prompt = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                if (auto* yes = prompt->button(QMessageBox::Yes)) yes->click();
+        });
+        close->trigger();
+        QCOMPARE(tabs->count(), 1);
+        QVERIFY(window.board()->sanHistory().empty());
+        QCOMPARE(window.board()->currentPosition().toFen(), std::string(zelyrachess::game::standardStartFen));
+        QVERIFY(!window.board()->hasUnsavedChanges());
+    }
+
     void clocksPauseAndResumeAcrossTabs() {
         QTemporaryDir directory; QVERIFY(directory.isValid());
         QSettings settings(directory.filePath("clocks.ini"), QSettings::IniFormat);
@@ -1308,32 +1453,55 @@ private slots:
     void recoveryRestoresEveryGameTab() {
         QTemporaryDir directory; QVERIFY(directory.isValid());
         const auto recovery = directory.filePath("active.zelyra");
+        const auto secondRecovery = recovery + QStringLiteral(".tab2");
+        const auto corruptRecovery = recovery + QStringLiteral(".tab3");
         {
             GameWindow window(nullptr, recovery);
             window.checkRecovery();
             QTRY_VERIFY_WITH_TIMEOUT(!window.recoveryPending(), 3000);
+            QVERIFY(window.board()->playMove({12, 28}));
             auto* action = window.findChild<QAction*>("actionNewGameTab"); QVERIFY(action);
             action->trigger();
             auto* second = window.board(); QVERIFY(second);
             const auto d4 = zelyrachess::notation::parseUci(second->game().position(), "d2d4"); QVERIFY(d4);
             QVERIFY(second->playMove(*d4));
             QTRY_VERIFY_WITH_TIMEOUT(!window.recoveryPending(), 3000);
-            QVERIFY(QFileInfo::exists(recovery + QStringLiteral(".tab2")));
+            QVERIFY(QFileInfo::exists(recovery));
+            QVERIFY(QFileInfo::exists(secondRecovery));
         }
+        QFile corrupt(corruptRecovery);
+        QVERIFY(corrupt.open(QIODevice::WriteOnly));
+        QCOMPARE(corrupt.write("unreadable"), qint64{10});
+        corrupt.close();
         {
             GameWindow restored(nullptr, recovery);
             QTimer answerRecovery;
             QObject::connect(&answerRecovery, &QTimer::timeout, &restored, [] {
                 auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
-                if (message && message->text().contains(QStringLiteral("another tab"), Qt::CaseInsensitive))
-                    message->button(QMessageBox::Yes)->click();
+                if (message)
+                    if (auto* yes = message->button(QMessageBox::Yes)) yes->click();
             });
             answerRecovery.start(10);
             restored.checkRecovery();
-            QTRY_VERIFY_WITH_TIMEOUT(restored.gameTabs()->count() == 2, 3000);
+            auto* tabs = restored.gameTabs();
+            QTRY_COMPARE_WITH_TIMEOUT(tabs->count(), 3, 3000);
             QTRY_VERIFY_WITH_TIMEOUT(!restored.recoveryPending(), 3000);
+            tabs->tabCloseRequested(2);
+            QCOMPARE(tabs->count(), 2);
+            tabs->setCurrentIndex(1);
             QCOMPARE(QString::fromStdString(restored.board()->game().position().toFen()),
                      QStringLiteral("rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1"));
+            tabs->tabCloseRequested(0);
+            QCOMPARE(tabs->count(), 1);
+            QTRY_VERIFY_WITH_TIMEOUT(!restored.recoveryPending(), 3000);
+            QVERIFY(!QFileInfo::exists(recovery));
+            QVERIFY(QFileInfo::exists(secondRecovery));
+            QVERIFY(corrupt.open(QIODevice::ReadOnly));
+            QCOMPARE(corrupt.readAll(), QByteArray("unreadable"));
+            tabs->tabCloseRequested(0);
+            QVERIFY(restored.board()->sanHistory().empty());
+            QTRY_VERIFY_WITH_TIMEOUT(!restored.recoveryPending(), 3000);
+            QVERIFY(!QFileInfo::exists(secondRecovery));
         }
     }
     void preventAccidentalDiscard() {
@@ -3467,9 +3635,11 @@ private slots:
                      [&](Queue::Result result) { if (result.ok) completed.push_back(1); });
         QTRY_VERIFY_WITH_TIMEOUT(started->load(), 1000);
         queue.submit([secondRan] { *secondRan = true; return Queue::Result{true, std::nullopt}; },
-                     [&](Queue::Result) { completed.push_back(2); });
+                     [&](Queue::Result) { completed.push_back(2); }, QStringLiteral("first"));
+        queue.submit([] { return Queue::Result{true, std::nullopt}; },
+                     [&](Queue::Result result) { if (result.ok) completed.push_back(4); }, QStringLiteral("other"));
         queue.submit([lastRan] { *lastRan = true; return Queue::Result{true, std::nullopt}; },
-                     [&](Queue::Result result) { if (result.ok) completed.push_back(3); });
+                     [&](Queue::Result result) { if (result.ok) completed.push_back(3); }, QStringLiteral("first"));
         bool eventDelivered = false;
         QTimer::singleShot(0, [&] { eventDelivered = true; });
         QTRY_VERIFY_WITH_TIMEOUT(eventDelivered, 1000);
@@ -3477,7 +3647,7 @@ private slots:
         gate->release();
         QTRY_VERIFY_WITH_TIMEOUT(!queue.busy(), 5000);
         QVERIFY(!secondRan->load()); QVERIFY(lastRan->load());
-        QCOMPARE(completed, (std::vector<int>{1,3}));
+        QCOMPARE(completed, (std::vector<int>{1, 3, 4}));
     }
     void queuedClearFollowsActiveSave() {
         using Queue = zelyrachess::ui::RecoveryQueue;

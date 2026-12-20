@@ -323,6 +323,58 @@ INSERT INTO games(id,event_id,white_player_id,black_player_id,played_on,result,w
           merged.games[0].sourceIndex == 0 && merged.games[0].game.id == 2 &&
           merged.games[1].sourceIndex == 1 && merged.games[1].game.id == 1 &&
           merged.sourceErrors.size() == 1 && merged.sourceErrors.front().sourceIndex == 2 && !std::filesystem::exists(missing));
+
+    using zelyrachess::database::GameSearchField;
+    using zelyrachess::database::GameSearchJoin;
+    using zelyrachess::database::GameSearchSort;
+    GameSearchOptions logic;
+    logic.playerName = "Alice Example";
+    logic.rules = {{GameSearchJoin::Or, GameSearchField::Eco, "C50"},
+                   {GameSearchJoin::AndNot, GameSearchField::Result, "0-1"},
+                   {GameSearchJoin::And, GameSearchField::Site, "Hamburg"}};
+    result = db.searchGames(logic);
+    check("AND, OR and AND NOT are evaluated left to right with bound values",
+          !result.error && result.totalMatches == 1 && result.games.front().id == 3);
+    logic = {};
+    logic.rules = {{GameSearchJoin::AndNot, GameSearchField::Result, "0-1"}};
+    result = db.searchGames(logic);
+    check("negated first rule can search without a base group", !result.error && result.totalMatches == 3);
+    logic.rules = {{GameSearchJoin::Or, GameSearchField::Tag, "Topic=Pinned variation"}};
+    const auto tagMatches = zelyrachess::database::searchGameDatabases(paths, logic, stop);
+    check("rules share PGN decoding across multiple sources", !tagMatches.error && tagMatches.totalMatches == 1 &&
+          tagMatches.games.front().sourceIndex == 1);
+    logic.rules.front() = {GameSearchJoin::And, GameSearchField::MinimumPlies, "2 extra"};
+    const auto invalidRule = zelyrachess::database::searchGameDatabases(paths, logic, stop);
+    check("invalid rule fails before opening selected sources", invalidRule.error.has_value() && invalidRule.sourceErrors.empty());
+
+    preview.sort = GameSearchSort::White;
+    preview.descending = false;
+    preview.offset = 1;
+    const auto sortedPage = zelyrachess::database::searchGameDatabases(paths, preview, stop);
+    check("globally sorted second slice retains totals and distinguishes equal names from separate sources",
+          !sortedPage.error && sortedPage.totalMatches == 7 && sortedPage.games.size() == 2 &&
+          sortedPage.games[0].sourceIndex == 1 && sortedPage.games[0].game.white == "Alice Example" &&
+          sortedPage.games[1].sourceIndex == 0 && sortedPage.games[1].game.white == "Bob Example");
+    preview.offset = 100;
+    const auto outOfRange = zelyrachess::database::searchGameDatabases(paths, preview, stop);
+    check("page past the last game remains a successful empty result", !outOfRange.error && outOfRange.games.empty());
+
+    const auto manyPath = temporary.path() / "many.sqlite";
+    Database many;
+    const auto manyOpen = many.open(manyPath);
+    check("large page fixture database opens", !manyOpen);
+    if (manyOpen) return 1;
+    check("large page fixture includes several fetch batches", !many.executeSql(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<120)"
+        " INSERT INTO games(id,pgn) SELECT i,'1. e4 *' FROM n"));
+    many.close();
+    GameSearchOptions deep;
+    deep.limit = 3;
+    deep.offset = 53; // Skip three dated rows and the first 50 rows of the dense source.
+    const auto deepPage = zelyrachess::database::searchGameDatabases({manyPath, db.path()}, deep, stop);
+    check("merge refills individual sources without repeating or skipping rows", !deepPage.error && deepPage.totalMatches == 124 &&
+          deepPage.games.size() == 3 && deepPage.games.front().sourceIndex == 0 && deepPage.games[0].game.id == 70 &&
+          deepPage.games[1].game.id == 69 && deepPage.games[2].game.id == 68);
     stop.store(true);
     const auto cancelled = zelyrachess::database::searchGameDatabases(paths, preview, stop);
     check("cancelled search produces no partial preview", cancelled.cancelled && cancelled.games.empty());

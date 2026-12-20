@@ -2,6 +2,7 @@
 #include "ui/widgets/dialog_window.h"
 
 #include "ui/board/board.h"
+#include "core/game/game_preset.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -28,11 +29,6 @@ namespace zelyrachess::ui {
 using namespace training;
 
 namespace {
-constexpr auto normal = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-constexpr auto noQueen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1";
-constexpr auto noRook = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/1NBQKBNR w Kkq - 0 1";
-constexpr auto rookEndgame = "8/5k2/8/3p4/3P4/4K3/8/7R w - - 0 1";
-
 QString label(const char* key) { return QCoreApplication::translate("TrainingContent", key); }
 QString explanation(const QString& key) {
     return QCoreApplication::translate("TrainingErrors", key.toUtf8().constData());
@@ -92,7 +88,7 @@ TrainingDialog::TrainingDialog(QVector<engine::EngineProfile> engines, std::opti
     board_ = new Board(this);
     board_->setObjectName("trainingBoard");
     board_->dark(dark);
-    board_->setGameChangedHandler([this] { boardChanged(); });
+    board_->setGameChangedHandler([this](bool) { boardChanged(); });
     auto* controls = new QWidget(this);
     auto* controlsLayout = new QVBoxLayout(controls);
     controlsLayout->setContentsMargins(0, 0, 0, 0);
@@ -253,10 +249,10 @@ QWidget* TrainingDialog::practiceTab() {
     side_->addItem(tr("Black"), 'b');
     form->addRow(tr("Play as"), side_);
     setup_ = new QComboBox(page);
-    setup_->addItem(tr("Standard starting position"), normal);
-    setup_->addItem(tr("White without queen"), noQueen);
-    setup_->addItem(tr("White without queenside rook"), noRook);
-    setup_->addItem(tr("Rook and pawns vs. pawn"), rookEndgame);
+    setup_->addItem(tr("Standard starting position"), QString::fromLatin1(game::standardStartFen.data()));
+    setup_->addItem(tr("White without queen"), QString::fromLatin1(game::noWhiteQueenFen.data()));
+    setup_->addItem(tr("White without queenside rook"), QString::fromLatin1(game::noWhiteQueensideRookFen.data()));
+    setup_->addItem(tr("Rook and pawns vs. pawn"), QString::fromLatin1(game::rookAndPawnsFen.data()));
     setup_->addItem(tr("Custom FEN"));
     form->addRow(tr("Starting position"), setup_);
     fen_ = new QLineEdit(page);

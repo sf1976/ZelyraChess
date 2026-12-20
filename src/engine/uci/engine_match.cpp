@@ -26,6 +26,10 @@ bool EngineMatch::ready() const {
     return white_.state() == UciProcess::State::Ready && black_.state() == UciProcess::State::Ready;
 }
 
+bool EngineMatch::canSearch() const {
+    return ready() && !active_ && !white_.isSearching() && !black_.isSearching();
+}
+
 bool EngineMatch::start(const QString& whiteProgram, const QStringList& whiteArguments,
                         const QString& blackProgram, const QStringList& blackArguments) {
     if (whiteProgram.isEmpty() || blackProgram.isEmpty())
@@ -56,11 +60,19 @@ bool EngineMatch::start(const QString& whiteProgram, const QStringList& whiteArg
 
 UciProcess& EngineMatch::process(char side) { return side == 'w' ? white_ : black_; }
 
-bool EngineMatch::search(char side, const chess::Position& position, const QStringList& moves,
+bool EngineMatch::search(char side, const chess::Position& initialPosition, std::span<const chess::Move> moves,
                          const SearchLimits& limits) {
-    if (!ready() || active_ || (side != 'w' && side != 'b') ||
-        position.sideToMove() != side || limits.depth < 1 ||
-        white_.isSearching() || black_.isSearching()) return false;
+    if (!canSearch() || limits.depth < 1) return false;
+    auto position = initialPosition;
+    QStringList encodedMoves;
+    for (const auto& move : moves) {
+        const auto token = notation::formatUci(position, move);
+        const auto next = position.played(move);
+        if (!token || !next) return false;
+        encodedMoves.push_back(QString::fromStdString(*token));
+        position = *next;
+    }
+    if (position.sideToMove() != side) return false;
 
     auto& engine = process(side);
     const QString chess960Option = QStringLiteral("UCI_Chess960");
@@ -71,8 +83,8 @@ bool EngineMatch::search(char side, const chess::Position& position, const QStri
     } else if (position.isChess960()) {
         return false;
     }
-    const auto fen = QString::fromStdString(position.toFen());
-    if (!engine.sendPosition(fen, moves)) return false;
+    const auto fen = QString::fromStdString(initialPosition.toFen());
+    if (!engine.sendPosition(fen, encodedMoves)) return false;
     searchedPosition_ = position;
     searchedSide_ = side;
     active_ = true;
@@ -93,6 +105,7 @@ bool EngineMatch::search(char side, const chess::Position& position, const QStri
 void EngineMatch::handleSearchFinished(char side, quint64 generation, const QString& move) {
     if (!active_ || side != searchedSide_ || generation != searchGeneration_ || !searchedPosition_) {
         emit output(QStringLiteral("Discarded a stale engine match result."));
+        if (canSearch()) emit searchDrained();
         return;
     }
     const auto checked = notation::parseUci(*searchedPosition_, move.toStdString());

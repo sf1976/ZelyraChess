@@ -28,12 +28,12 @@ Der erweiterte Zielkatalog – einschließlich KI-Assistent, Varianten, Wissensc
 
 - Schachregeln: legale Züge, Schach/ Matt/ Patt, Wiederholung, Remisregeln, Umwandlung, Rochade und en passant einschließlich Standardschach und Chess960. Anspruchsremis und automatisch eintretende Remisfälle bleiben unterscheidbar.
 - Spielarten: Mensch gegen Mensch, Mensch gegen Engine und Engine gegen Engine; Farb-/Seitenwahl, Neustart, Aufgabe und Remisangebot. Grundlegende Modi sind in 0.3 verankert.
-- Zeit: zeitloses Spiel, feste Zugzeit, klassische Gesamtbedenkzeit, Fischer-Inkrement und Bronstein-Verzögerung; Blitz-, Schnell- und Turnierkontrollen als benannte Presets. Mehrstufige Kontrollen und Zeitverbrauch werden spätestens bis 1.0 vollständig abgenommen.
+- Zeit: zeitloses Spiel, klassische Gesamtbedenkzeit, Fischer-Inkrement und Bronstein-Verzögerung mit benannten Blitz-, Schnell- und Turniervorgaben in [1.0.4](development/issues/1.0.4.md). Feste Zugzeit bleibt Teil des Zielkatalogs. Mehrstufige Kontrollen und Anzeige des Zeitverbrauchs folgen in 1.4.1.
 - Partiefluss: Züge aufzeichnen, Partie speichern/laden, Unterbrechung und Fortsetzung, Wiederherstellung nach Absturz; Zugrücknahme und -wiederholung müssen mit Variantenbaum, Partieergebnis und Uhrzustand konsistent bleiben.
 - Brett und Notation: Brett drehen, Zugnavigation, ausgewählte Stellung anzeigen, Haupt- und Nebenvarianten, Kommentare, NAGs, Zwischenablage für Notation und FEN. Bedienung per Maus und Tastatur.
 - Stellungseingabe: Figuren setzen/entfernen, Brett leeren/Grundstellung herstellen, Zugrecht, Rochaderechte und en-passant-Feld prüfen; FEN importieren/exportieren und aus einer legalisierten Stellung eine Partie starten.
 - Zugvorschläge, Spielfehlerwarnungen und Premove im lokalen Spiel gegen Engine sind getrennte, abschaltbare Hilfen. Premove prüft den vorgemerkten Zug erst nach dem Enginezug gegen die neue Stellung und wird in [ZC-0.7.7](development/issues/0.7.7.md) umgesetzt.
-- Vorgabepartien: eigene Startstellungen, Figuren- oder Zugvorgaben und gespeicherte Vorgabenbibliothek; Spielmodus, Engine-Farbwahl und Elo-Behandlung müssen dabei eindeutig sein.
+- Vorgabepartien: eigene Startstellungen, Materialvorgaben, legale Vorgabezüge und lokale Bibliothek in [1.0.5](development/issues/1.0.5.md). Spielmodus, Engine-Farbe und Spielstärke können unabhängig gewählt werden.
 
 ## 0.5–0.7: Analyse, Datenbank, Eröffnungen und Endspiele
 
@@ -41,7 +41,7 @@ Der erweiterte Zielkatalog – einschließlich KI-Assistent, Varianten, Wissensc
 - Analyse-Steuerung: Analyse für Weiß/Schwarz oder ausgewählte Abschnitte, Zug-Ausschlüsse, begrenzte Zeit/Tiefe, Fehlergrenze und Shootout-Modus. Engine-Ausgaben und abgeleitete Statistiken sind als solche zu kennzeichnen.
 - Engine-Vergleich/Triple Brain: Mehrere unabhängig konfigurierte Engines vergleichen; eine spätere Triple-Brain-Ansicht kombiniert Hauptengine, Gegenprüfung und unabhängige Kontrollanalyse mit sichtbarer Provenienz, niemals als einheitliches Engine-Ergebnis.
 - Analysebefunde: bessere Alternativen, Fehler-/Chancenklassifikation, Matt- und Drohungsanalyse, Zugbewertungen, Grafiken/Partieprofil und exportierbare Kommentare/Varianten. Rückwärtsanalyse und Batchanalyse von Stellungsdateien erhalten eigene Aufträge.
-- PGN/EPD: PGN-Import/-Export und Partiebearbeitung sind Kernfunktionen. EPD-Import/-Export ist für 1.0.6 mit Operations-Whitelist und Parserlimits geplant. CBF bleibt bis zur Lizenz- und Formatprüfung **offen**; kein proprietäres Format wird ohne Rechteprüfung zugesagt.
+- PGN/EPD: PGN-Import/-Export und Partiebearbeitung sind Kernfunktionen. [1.0.6](development/issues/1.0.6.md) unterstützt EPD-Stellungssätze mit begrenzten Operationen und CSV-Export der Testdefinitionen. CBF bleibt bis zur Lizenz- und Formatprüfung **offen**.
 - Datenbanken: erstellen/öffnen/schließen, mehrere Sammlungen, Import/Export, bearbeiten/löschen, Sortierung, kombinierte Filter, Spieler-/Turnier-/Ort-/Datum-/Runden-/Ergebnis-Metadaten, automatische Partienspeicherung und Wiederherstellung. Unbegrenzte Dateigröße wird nicht versprochen: Grenzen und Skalierung werden durch Benchmarks und Speicherformatversionen bestimmt.
 - Eröffnungen: Polyglot lesen/schreiben, lokale Bücher erstellen/laden/bearbeiten/importieren/exportieren, Einträge bereinigen/optimieren und Partien übernehmen; Baum, ECO, Zugwahrscheinlichkeiten und W/D/L-Statistiken. Buchauswahl und Bearbeitungsoberfläche werden in 0.7.x/1.x integriert.
 - Online-Eröffnungsdaten sind optionale Adapter mit API-Limits und Datenschutzkontrolle; Offlinebücher bleiben vollständig nutzbar. Lernfunktion, Tiefe, Neuerungen und Repertoirelücken folgen in 0.7.2/1.1–1.4.

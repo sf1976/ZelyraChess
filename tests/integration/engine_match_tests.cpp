@@ -1,11 +1,13 @@
 #include "engine/uci/engine_match.h"
-#include "core/notation/uci.h"
 #include <QCoreApplication>
 #include <QSignalSpy>
 #include <QTest>
+#include <array>
 
 using zelyrachess::chess::Position;
 using zelyrachess::engine::EngineMatch;
+constexpr std::array e4{zelyrachess::chess::Move{12, 28}};
+constexpr std::array illegal{zelyrachess::chess::Move{12, 36}};
 static QString fakePath;
 
 class EngineMatchTests final : public QObject {
@@ -18,18 +20,15 @@ private slots:
         QVERIFY(match.start(fakePath, {"match"}, fakePath, {"match"}));
         QTRY_VERIFY_WITH_TIMEOUT(match.ready(), 5000);
 
-        auto position = *Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        const auto position = *Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
         EngineMatch::SearchLimits limits;
         limits.depth = 4;
         QVERIFY(match.search('w', position, {}, limits));
         QTRY_COMPARE_WITH_TIMEOUT(moves.size(), 1, 3000);
         QCOMPARE(moves[0][0].toChar(), 'w');
         QCOMPARE(moves[0][1].toString(), QStringLiteral("e2e4"));
-        auto whiteMove = zelyrachess::notation::parseUci(position, "e2e4");
-        QVERIFY(whiteMove);
-        position = *position.played(*whiteMove);
-
-        QVERIFY(match.search('b', position, {QStringLiteral("e2e4")}, limits));
+        QVERIFY(!match.search('b', position, illegal, limits));
+        QVERIFY(match.search('b', position, e4, limits));
         QTRY_COMPARE_WITH_TIMEOUT(moves.size(), 2, 3000);
         QCOMPARE(moves[1][0].toChar(), 'b');
         QCOMPARE(moves[1][1].toString(), QStringLiteral("e7e5"));
@@ -89,12 +88,10 @@ private slots:
         limits.whiteIncrementMs = 333;
         limits.blackIncrementMs = 444;
         limits.movesToGo = 17;
-        auto position = *Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        const auto position = *Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
         QVERIFY(match.search('w', position, {}, limits));
         QTRY_COMPARE_WITH_TIMEOUT(moves.size(), 1, 3000);
-        auto whiteMove = zelyrachess::notation::parseUci(position, "e2e4"); QVERIFY(whiteMove);
-        position = *position.played(*whiteMove);
-        QVERIFY(match.search('b', position, {QStringLiteral("e2e4")}, limits));
+        QVERIFY(match.search('b', position, e4, limits));
         QTRY_COMPARE_WITH_TIMEOUT(moves.size(), 2, 3000);
         const auto outputCount = [&output](const QString& text) {
             int count = 0;
@@ -103,6 +100,7 @@ private slots:
             return count;
         };
         QTRY_VERIFY_WITH_TIMEOUT(outputCount("wtime 11111 btime 22222 winc 333 binc 444 movestogo 17") >= 2, 3000);
+        QCOMPARE(outputCount("position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 moves e2e4"), 1);
         match.shutdown();
         QTRY_VERIFY_WITH_TIMEOUT(match.whiteState() == zelyrachess::engine::UciProcess::State::Stopped &&
                                  match.blackState() == zelyrachess::engine::UciProcess::State::Stopped, 3000);

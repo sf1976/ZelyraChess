@@ -10,6 +10,7 @@
 #include <QPushButton>
 #include <QFile>
 #include <QImage>
+#include <QKeySequenceEdit>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QScrollBar>
@@ -304,7 +305,9 @@ private slots:
             QTRY_COMPARE(window.dockWidgetArea(engineDock), Qt::RightDockWidgetArea);
             QCOMPARE(window.dockWidgetArea(dock), Qt::LeftDockWidgetArea);
             QCOMPARE(window.dockWidgetArea(outputDock), Qt::BottomDockWidgetArea);
-            QVERIFY(window.close()); settings.sync(); QCOMPARE(settings.status(),QSettings::NoError);
+            window.close();
+            QTRY_VERIFY(!window.isVisible());
+            settings.sync(); QCOMPARE(settings.status(),QSettings::NoError);
             QVERIFY(!settings.value("window/geometry_v1").toByteArray().isEmpty());
             QVERIFY(!settings.value("window/docks_v2").toByteArray().isEmpty());
         }
@@ -327,6 +330,172 @@ private slots:
             auto* dock=window.findChild<QDockWidget*>("moveHistoryDock"); QVERIFY(dock);
             QCOMPARE(window.dockWidgetArea(dock),Qt::LeftDockWidgetArea);
         }
+    }
+    void monitorPlacementKeepsWindowsInsideAvailableArea() {
+        using zelyrachess::ui::fitWindowToScreen;
+        const QRect screen(-1920, 40, 1920, 1040);
+        QCOMPARE(fitWindowToScreen(QRect(200, 200, 800, 600), screen), QRect(-800, 200, 800, 600));
+        QCOMPARE(fitWindowToScreen(QRect(-2300, -200, 2800, 1600), screen), screen);
+        const QRect visible(-1500, 75, 640, 480);
+        QCOMPARE(fitWindowToScreen(visible, screen), visible);
+        QCOMPARE(fitWindowToScreen(visible, QRect{}), visible);
+        if (qEnvironmentVariableIsSet("ZELYRACHESS_TEST_MULTIMONITOR"))
+            QVERIFY(QGuiApplication::screens().size() > 1);
+
+        GameWindow window(nullptr, {});
+        window.show();
+        auto* workspaces = window.findChild<QMenu*>("workspaceMenu"); QVERIFY(workspaces);
+        QMenu* displays = nullptr;
+        for (auto* action : workspaces->actions())
+            if (action->text() == QStringLiteral("Show analysis on display")) displays = action->menu();
+        QVERIFY(displays);
+        QVERIFY(QMetaObject::invokeMethod(displays, "aboutToShow"));
+        QVERIFY(!displays->actions().isEmpty());
+        displays->actions().back()->trigger();
+        auto* analysis = window.findChild<QDockWidget*>("engineAnalysisDock");
+        QVERIFY(analysis && analysis->isFloating());
+        if (QGuiApplication::platformName() == QStringLiteral("xcb"))
+            QTRY_COMPARE(analysis->screen(), QGuiApplication::screens().back());
+        window.findChild<QAction*>("actionWorkspaceStudio")->trigger();
+        QVERIFY(!analysis->isFloating());
+    }
+
+    void specialistTabsShowCurrentGameAndRememberSelection() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto path = directory.filePath("specialist.ini");
+        {
+            QSettings settings(path, QSettings::IniFormat);
+            GameWindow window(&settings, {});
+            auto* tabs = window.findChild<QTabWidget*>("analysisWorkspace"); QVERIFY(tabs);
+            QCOMPARE(tabs->count(), 6);
+            QCOMPARE(tabs->tabText(3), QStringLiteral("Opening"));
+            QCOMPARE(tabs->tabText(4), QStringLiteral("Endgame"));
+            QCOMPARE(tabs->tabText(5), QStringLiteral("Training"));
+            auto* opening = tabs->widget(3)->findChild<QLabel*>("analysisOpeningContext"); QVERIFY(opening);
+            auto* context = tabs->widget(5)->findChild<QLabel*>("analysisTrainingContext"); QVERIFY(context);
+            QVERIFY(tabs->widget(4)->findChild<QLabel*>("tablebaseStatus"));
+            const auto priorOpening = opening->text();
+            QVERIFY(window.board()->playMove({12, 28}));
+            QCOMPARE(opening->text(), window.findChild<QLabel*>("openingStatus")->text());
+            QVERIFY(opening->text() != priorOpening);
+            QVERIFY(context->text().contains(QStringLiteral("e4")));
+            auto* advisor = tabs->widget(3)->findChild<QToolButton*>("analysisOpenOpeningAdvisor"); QVERIFY(advisor);
+            QCOMPARE(advisor->defaultAction(), window.findChild<QAction*>("actionOpeningAdvisor"));
+            auto* explorer = tabs->widget(4)->findChild<QToolButton*>("analysisOpenEndgameExplorer"); QVERIFY(explorer);
+            QCOMPARE(explorer->defaultAction(), window.findChild<QAction*>("actionEndgameExplorer"));
+            auto* trainer = tabs->widget(5)->findChild<QToolButton*>("analysisOpenTrainingStudio"); QVERIFY(trainer);
+            QCOMPARE(trainer->defaultAction(), window.findChild<QAction*>("actionTrainingStudio"));
+            tabs->setCurrentIndex(5);
+            settings.sync();
+        }
+        QSettings settings(path, QSettings::IniFormat);
+        GameWindow reopened(&settings, {});
+        QCOMPARE(reopened.findChild<QTabWidget*>("analysisWorkspace")->currentIndex(), 5);
+    }
+
+    void workspaceProfilesRetainLayoutAndShortcutOverrides() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto path = directory.filePath("workspace.ini");
+        {
+            QSettings settings(path, QSettings::IniFormat);
+            GameWindow window(&settings, {});
+            window.resize(980, 720);
+            window.show();
+            auto* tabs = window.findChild<QTabWidget*>("analysisWorkspace"); QVERIFY(tabs);
+            auto* moveDock = window.findChild<QDockWidget*>("moveHistoryDock"); QVERIFY(moveDock);
+            auto* pause = window.findChild<QAction*>("actionPauseGame"); QVERIFY(pause);
+            auto* dark = window.findChild<QAction*>("actionDarkBoard"); QVERIFY(dark);
+            auto* keys = window.findChild<QAction*>("actionKeyboardShortcuts"); QVERIFY(keys);
+            auto* statusBar = window.findChild<QAction*>("actionToggleStatusBar"); QVERIFY(statusBar);
+            auto* focus = window.findChild<QAction*>("actionWorkspaceFocus"); QVERIFY(focus);
+            auto* analysis = window.findChild<QAction*>("actionWorkspaceAnalysis"); QVERIFY(analysis);
+
+            QTimer::singleShot(0, [] {
+                auto* dialog = QApplication::activeModalWidget(); QVERIFY(dialog);
+                auto* actions = dialog->findChild<QListWidget*>("shortcutActions"); QVERIFY(actions);
+                for (int i = 0; i < actions->count(); ++i)
+                    if (actions->item(i)->data(Qt::UserRole).toString() == QStringLiteral("actionPauseGame"))
+                        actions->setCurrentRow(i);
+                auto* shortcut = dialog->findChild<QKeySequenceEdit*>("shortcutSequence"); QVERIFY(shortcut);
+                auto* apply = dialog->findChild<QPushButton*>("shortcutApply"); QVERIFY(apply);
+                shortcut->setKeySequence(QKeySequence(QStringLiteral("Ctrl+E")));
+                apply->click();
+                QVERIFY(dialog->isVisible());
+                QVERIFY(dialog->findChild<QLabel*>("shortcutStatus")->text().contains(QStringLiteral("conflict")));
+                shortcut->setKeySequence(QKeySequence(QStringLiteral("F8")));
+                apply->click();
+            });
+            keys->trigger();
+            QCOMPARE(pause->shortcut(), QKeySequence(QStringLiteral("F8")));
+            const QPointer<QAction> ownGames(window.findChild<QAction*>("actionOwnGames"));
+            QVERIFY(ownGames);
+            window.retranslateUi();
+            QCOMPARE(window.findChild<QAction*>("actionOwnGames"), ownGames.data());
+
+            dark->setChecked(true);
+            statusBar->setChecked(false);
+            window.addDockWidget(Qt::TopDockWidgetArea, moveDock);
+            tabs->setCurrentIndex(4);
+            QTimer::singleShot(0, [] {
+                auto* dialog = qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+                dialog->setTextValue(QStringLiteral("Endgames"));
+                dialog->accept();
+            });
+            window.findChild<QAction*>("actionSaveSessionProfile")->trigger();
+            auto profiles = settings.value("ui/sessionProfiles_v1").toMap();
+            QVERIFY(profiles.contains("Endgames"));
+
+            focus->trigger();
+            QVERIFY(moveDock->isHidden());
+            analysis->trigger();
+            QVERIFY(!moveDock->isHidden());
+            QCOMPARE(tabs->currentIndex(), 1);
+            statusBar->setChecked(true);
+            dark->setChecked(false);
+            QTimer::singleShot(0, [] {
+                auto* dialog = QApplication::activeModalWidget(); QVERIFY(dialog);
+                auto* actions = dialog->findChild<QListWidget*>("shortcutActions"); QVERIFY(actions);
+                for (int i = 0; i < actions->count(); ++i)
+                    if (actions->item(i)->data(Qt::UserRole).toString() == QStringLiteral("actionPauseGame"))
+                        actions->setCurrentRow(i);
+                dialog->findChild<QPushButton*>("shortcutDefault")->click();
+                dialog->findChild<QPushButton*>("shortcutApply")->click();
+            });
+            keys->trigger();
+            QVERIFY(pause->shortcut().isEmpty());
+
+            const auto selectProfile = [&window](const QString& name) {
+                auto* menu = window.findChild<QMenu*>("sessionProfilesMenu"); QVERIFY(menu);
+                QVERIFY(QMetaObject::invokeMethod(menu, "aboutToShow"));
+                for (auto* action : menu->actions()) {
+                    if (action->text() == name) { action->trigger(); return; }
+                }
+                QFAIL("Session profile action missing");
+            };
+            const auto original = profiles.value("Endgames").toMap();
+            auto broken = original;
+            broken.insert("docks", QByteArray("invalid"));
+            profiles.insert("Broken", broken);
+            settings.setValue("ui/sessionProfiles_v1", profiles);
+            selectProfile(QStringLiteral("Broken"));
+            QCOMPARE(tabs->currentIndex(), 1);
+            QVERIFY(!dark->isChecked());
+            QVERIFY(statusBar->isChecked());
+
+            selectProfile(QStringLiteral("Endgames"));
+            QCOMPARE(tabs->currentIndex(), 4);
+            QCOMPARE(window.dockWidgetArea(moveDock), Qt::TopDockWidgetArea);
+            QVERIFY(dark->isChecked());
+            QVERIFY(!statusBar->isChecked());
+            QCOMPARE(pause->shortcut(), QKeySequence(QStringLiteral("F8")));
+            window.close();
+            QTRY_VERIFY(!window.isVisible());
+        }
+        QSettings settings(path, QSettings::IniFormat);
+        GameWindow reopened(&settings, {});
+        QCOMPARE(reopened.findChild<QAction*>("actionPauseGame")->shortcut(), QKeySequence(QStringLiteral("F8")));
+        QCOMPARE(reopened.findChild<QTabWidget*>("analysisWorkspace")->currentIndex(), 4);
+        QVERIFY(!reopened.findChild<QAction*>("actionToggleStatusBar")->isChecked());
     }
     void defaultStudioLayoutRatios() {
         QTemporaryDir directory; QVERIFY(directory.isValid());
@@ -391,6 +560,55 @@ private slots:
         now = std::chrono::seconds(30);
         window.gameTabs()->setCurrentIndex(0);
         QCOMPARE(whiteClock->text().right(4), QStringLiteral("2:50"));
+    }
+    void manualPauseSurvivesTabSwitchAndTakeback() {
+        using namespace std::chrono_literals;
+        auto now = 0ms;
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("paused-tabs.ini"), QSettings::IniFormat);
+        settings.setValue("game/time_control_preset_v1", 1);
+        GameWindow window(&settings, {}, nullptr, [&now] { return now; });
+        auto* pause = window.findChild<QAction*>("actionPauseGame");
+        auto* white = window.findChild<QLabel*>("whiteClock");
+        auto* black = window.findChild<QLabel*>("blackClock");
+        QVERIFY(pause && white && black);
+        now = 5s;
+        QVERIFY(window.board()->playMove({12, 28}));
+        now = 9s;
+        pause->trigger();
+        QCOMPARE(pause->text(), QStringLiteral("Resume game"));
+        QCOMPARE(black->text(), QStringLiteral("Black: 02:56"));
+        window.findChild<QAction*>("actionNewGameTab")->trigger();
+        QCOMPARE(pause->text(), QStringLiteral("Pause game"));
+        now = 100s;
+        window.gameTabs()->setCurrentIndex(0);
+        QCOMPARE(pause->text(), QStringLiteral("Resume game"));
+        QCOMPARE(black->text(), QStringLiteral("Black: 02:56"));
+        QVERIFY(!window.board()->isEnabled());
+        QVERIFY(!window.board()->playMove({52, 36}));
+        window.findChild<QAction*>("actionUndo")->trigger();
+        QCOMPARE(white->text(), QStringLiteral("White: 03:00"));
+        window.findChild<QAction*>("actionRedo")->trigger();
+        QCOMPARE(white->text(), QStringLiteral("White: 02:57"));
+        QCOMPARE(black->text(), QStringLiteral("Black: 03:00"));
+        QVERIFY(!window.board()->isEnabled());
+        pause->trigger();
+        now = 106s;
+        QVERIFY(window.board()->playMove({52, 36}));
+        QCOMPARE(black->text(), QStringLiteral("Black: 02:56"));
+        window.findChild<QAction*>("actionUndo")->trigger();
+        now = 115s;
+        QVERIFY(window.board()->playMove({52, 36}));
+        QCOMPARE(black->text(), QStringLiteral("Black: 02:53"));
+    }
+    void untimedGameCanPauseAndResume() {
+        GameWindow window(nullptr, {});
+        auto* pause = window.findChild<QAction*>("actionPauseGame"); QVERIFY(pause);
+        QVERIFY(window.findChild<QLabel*>("whiteClock")->isHidden());
+        pause->trigger();
+        QVERIFY(!window.board()->playMove({12, 28}));
+        pause->trigger();
+        QVERIFY(window.board()->playMove({12, 28}));
     }
     void fenClipboardAndPositionEditor() {
         QTemporaryDir directory; QVERIFY(directory.isValid());
@@ -1375,6 +1593,147 @@ private slots:
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
         answer.stop();
     }
+    void startsAndReusesSavedGamePreset() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto path = directory.filePath("presets.ini");
+        {
+            QSettings settings(path, QSettings::IniFormat);
+            GameWindow window(&settings, {});
+            QTimer::singleShot(0, [] {
+                auto* setup = QApplication::activeModalWidget(); QVERIFY(setup);
+                QTimer::singleShot(0, [] {
+                    auto* preset = QApplication::activeModalWidget(); QVERIFY(preset);
+                    auto* builtIn = preset->findChild<QComboBox*>("gamePresetBuiltIn"); QVERIFY(builtIn);
+                    builtIn->setCurrentIndex(1);
+                    builtIn->activated(1);
+                    auto* moves = preset->findChild<QLineEdit*>("gamePresetMoves"); QVERIFY(moves);
+                    auto* apply = preset->findChild<QPushButton*>("gamePresetApply"); QVERIFY(apply);
+                    moves->setText(QStringLiteral("Qh5"));
+                    apply->click();
+                    QVERIFY(preset->isVisible());
+                    QVERIFY(preset->findChild<QLabel*>("gamePresetStatus")->text().contains("illegal"));
+                    moves->setText(QStringLiteral("e4 e7e5 Nf3"));
+                    QTimer::singleShot(0, [] {
+                        auto* name = qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(name);
+                        name->setTextValue(QStringLiteral("Queen odds"));
+                        name->accept();
+                    });
+                    preset->findChild<QPushButton*>("gamePresetSave")->click();
+                    apply->click();
+                });
+                setup->findChild<QPushButton*>("newGamePreset")->click();
+                setup->findChild<QComboBox*>("newGameTimeControl")->setCurrentIndex(1);
+                setup->findChild<QPushButton*>("startGameButton")->click();
+            });
+            window.findChild<QAction*>("actionNewGame")->trigger();
+            QCOMPARE(window.board()->game().currentIndex(), std::size_t(3));
+            QCOMPARE(window.board()->game().initialPosition().at(3, 0), '\0');
+            QCOMPARE(window.board()->game().position().sideToMove(), 'b');
+            QCOMPARE(window.findChild<QLabel*>("blackClock")->text(), QStringLiteral("Black: 03:00"));
+            QVERIFY(window.findChild<QLabel*>("blackClock")->property("clockActive").toBool());
+        }
+        QSettings settings(path, QSettings::IniFormat);
+        GameWindow window(&settings, {});
+        QTimer::singleShot(0, [] {
+            auto* setup = QApplication::activeModalWidget(); QVERIFY(setup);
+            QTimer::singleShot(0, [] {
+                auto* preset = QApplication::activeModalWidget(); QVERIFY(preset);
+                auto* library = preset->findChild<QComboBox*>("gamePresetLibrary"); QVERIFY(library);
+                QCOMPARE(library->itemText(1), QStringLiteral("Queen odds"));
+                library->setCurrentIndex(1);
+                preset->findChild<QPushButton*>("gamePresetApply")->click();
+            });
+            setup->findChild<QPushButton*>("newGamePreset")->click();
+            setup->findChild<QPushButton*>("startGameButton")->click();
+        });
+        window.findChild<QAction*>("actionNewGame")->trigger();
+        QCOMPARE(window.board()->game().currentIndex(), std::size_t(3));
+        QCOMPARE(window.board()->game().initialPosition().at(3, 0), '\0');
+    }
+
+    void startsEngineFromPresetMoveSequence() {
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("engine-preset.ini"), QSettings::IniFormat);
+        zelyrachess::engine::saveProfiles(settings, {{QStringLiteral("Preset fixture"), program,
+            {QStringLiteral("alternating-moves")}, false}});
+        GameWindow window(&settings, {});
+        window.show();
+        QTimer::singleShot(0, [] {
+            auto* setup = QApplication::activeModalWidget(); QVERIFY(setup);
+            auto* engine = setup->findChild<QComboBox*>("humanEngineChoice"); QVERIFY(engine);
+            const auto index = engine->findText(QStringLiteral("Preset fixture"), Qt::MatchStartsWith);
+            QVERIFY(index >= 0);
+            engine->setCurrentIndex(index);
+            QTimer::singleShot(0, [] {
+                auto* preset = QApplication::activeModalWidget(); QVERIFY(preset);
+                preset->findChild<QLineEdit*>("gamePresetMoves")->setText(QStringLiteral("e4"));
+                preset->findChild<QPushButton*>("gamePresetApply")->click();
+            });
+            setup->findChild<QPushButton*>("newGamePreset")->click();
+            setup->findChild<QPushButton*>("startGameButton")->click();
+        });
+        window.findChild<QAction*>("actionPlayAgainstEngine")->trigger();
+        QTRY_COMPARE_WITH_TIMEOUT(window.board()->sanHistory().size(), std::size_t(2), 5000);
+        QCOMPARE(QString::fromStdString(window.board()->sanHistory().back()), QStringLiteral("e5"));
+        QTimer answer;
+        connect(&answer, &QTimer::timeout, &answer, [] {
+            if (auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                if (auto* yes = message->button(QMessageBox::Yes)) yes->click();
+        });
+        answer.start(10);
+        window.close();
+        QTRY_VERIFY(!window.isVisible());
+    }
+
+    void opensEpdExportsCsvAndShowsPosition() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto inputPath = directory.filePath("suite.epd");
+        const auto epdOutputPath = directory.filePath("roundtrip.epd");
+        const auto outputPath = directory.filePath("suite.csv");
+        QFile input(inputPath);
+        QVERIFY(input.open(QIODevice::WriteOnly));
+        const QByteArray epd("rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - bm Nc3; am a3; id \"Position A\";\n");
+        QCOMPARE(input.write(epd), epd.size());
+        input.close();
+        GameWindow window(nullptr, {});
+        window.show();
+        const auto selectFileSoon = [](const QString& path) {
+            QTimer::singleShot(0, [path] {
+                auto* chooser = qobject_cast<QFileDialog*>(QApplication::activeModalWidget()); QVERIFY(chooser);
+                chooser->selectFile(path);
+                QMetaObject::invokeMethod(chooser, "accept");
+            });
+        };
+        QTimer::singleShot(0, [&] {
+            auto* dialog = QApplication::activeModalWidget(); QVERIFY(dialog);
+            auto* status = dialog->findChild<QLabel*>("positionTestsStatus"); QVERIFY(status);
+            selectFileSoon(inputPath);
+            dialog->findChild<QPushButton*>("positionTestsOpen")->click();
+            QTRY_COMPARE(status->text(), QStringLiteral("EPD file loaded."));
+            selectFileSoon(epdOutputPath);
+            dialog->findChild<QPushButton*>("positionTestsSave")->click();
+            QTRY_COMPARE(status->text(), QStringLiteral("Position tests exported."));
+            selectFileSoon(outputPath);
+            dialog->findChild<QPushButton*>("positionTestsCsv")->click();
+            QTRY_COMPARE(status->text(), QStringLiteral("Position tests exported."));
+            dialog->findChild<QPushButton*>("positionTestsShow")->click();
+        });
+        auto* action = window.findChild<QAction*>("actionPositionTests"); QVERIFY(action);
+        action->trigger();
+        QCOMPARE(window.gameTabs()->count(), 2);
+        QCOMPARE(window.board()->currentPosition().at(5, 5), 'n');
+        QFile savedEpd(epdOutputPath);
+        QVERIFY(savedEpd.open(QIODevice::ReadOnly));
+        QVERIFY(savedEpd.readAll().contains("am a3; bm Nc3; id \"Position A\";"));
+        QFile csv(outputPath);
+        QVERIFY(csv.open(QIODevice::ReadOnly));
+        const auto result = csv.readAll();
+        QVERIFY(result.startsWith("id,fen,best_moves,avoid_moves,comment\r\n"));
+        QVERIFY(result.contains("\"Position A\""));
+        QVERIFY(result.contains("\"Nc3\",\"a3\""));
+    }
     void boardStaysCenteredAndScalesWithItsAvailableArea() {
         Board board;
         board.resize(800, 600);
@@ -1517,7 +1876,7 @@ private slots:
         auto* analyzePosition = window.findChild<QToolButton*>(QStringLiteral("analyzeEngineButton"));
         auto* analyzeGame = window.findChild<QToolButton*>(QStringLiteral("analyzeFullGameButton"));
         QVERIFY(workspace && analyzePosition && analyzeGame);
-        QCOMPARE(workspace->count(), 3);
+        QCOMPARE(workspace->count(), 6);
         QCOMPARE(workspace->currentIndex(), 0);
         QVERIFY(analyzePosition->isVisible());
         QVERIFY(!analyzeGame->isVisible());
@@ -1847,6 +2206,60 @@ private slots:
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
         expiryAnswer.stop();
     }
+    void pausesWithEngineSearchInFlight_data() {
+        QTest::addColumn<bool>("match");
+        QTest::newRow("human-engine") << false;
+        QTest::newRow("engine-match") << true;
+    }
+    void pausesWithEngineSearchInFlight() {
+        using namespace std::chrono_literals;
+        QFETCH(bool, match);
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        auto now = 0ms;
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("paused-engine.ini"), QSettings::IniFormat);
+        settings.setValue("game/time_control_preset_v1", 1);
+        const QStringList arguments{QStringLiteral("delay-clock")};
+        zelyrachess::engine::saveProfiles(settings, {{QStringLiteral("Pause fixture"), program, arguments, false}});
+        GameWindow window(&settings, {}, nullptr, [&now] { return now; });
+        window.show();
+        if (match) QVERIFY(window.startEngineMatchProgram(program, program, arguments, arguments));
+        else {
+            QVERIFY(window.startEngineProgram(program, arguments));
+            QTRY_VERIFY(window.findChild<QLabel*>("engineStatus")->text().contains("Ready"));
+            startNewGameAsBlackSoon();
+            window.findChild<QAction*>("actionPlayAgainstEngine")->trigger();
+        }
+        auto* output = window.findChild<QPlainTextEdit*>("engineOutput");
+        auto* pause = window.findChild<QAction*>("actionPauseGame");
+        auto* white = window.findChild<QLabel*>("whiteClock");
+        QVERIFY(output && pause && white);
+        QTRY_VERIFY(output->toPlainText().contains("clock search started"));
+        now = 7s;
+        pause->trigger();
+        QCOMPARE(pause->text(), QStringLiteral("Resume game"));
+        QCOMPARE(white->text(), QStringLiteral("White: 02:53"));
+        now = 240s;
+        if (!match) {
+            QTest::qWait(500);
+            QCOMPARE(window.board()->game().currentIndex(), std::size_t(0));
+            QCOMPARE(white->text(), QStringLiteral("White: 02:53"));
+        }
+        pause->trigger();
+        QTRY_VERIFY(output->toPlainText().count("clock search started") >= 2);
+        QCOMPARE(window.board()->game().currentIndex(), std::size_t(0));
+        QTRY_COMPARE(window.board()->game().currentIndex(), std::size_t(1));
+        QCOMPARE(white->text(), QStringLiteral("White: 02:55"));
+        QTimer answer;
+        QObject::connect(&answer, &QTimer::timeout, &answer, [] {
+            if (auto* dialog = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                if (auto* yes = dialog->button(QMessageBox::Yes)) yes->click();
+        });
+        answer.start(10);
+        window.close();
+        QTRY_VERIFY(!window.isVisible());
+    }
     void illegalEngineMoveRestoresLocalInput() {
         const auto program=qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
         if(program.isEmpty()) QSKIP("fake UCI engine path is not configured");
@@ -1924,7 +2337,9 @@ private slots:
         QTimer expiryAnswer;
         answerClockExpirySoon(expiryAnswer, QStringLiteral("End game"));
         now=180000ms;
-        QTRY_VERIFY_WITH_TIMEOUT(window.statusBar()->currentMessage().contains("loses on time"),1000);
+        QVERIFY(!window.board()->playMove({12, 28}));
+        QVERIFY(window.board()->sanHistory().empty());
+        QVERIFY(window.statusBar()->currentMessage().contains("loses on time"));
         QVERIFY(!window.board()->isEnabled());
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(),3000);
         expiryAnswer.stop();
@@ -2093,6 +2508,15 @@ private slots:
         QVERIFY2(output->toPlainText().contains(
             "go wtime 300000 btime 300000 winc 3000 binc 3000 depth 7"), qPrintable(output->toPlainText()));
         QTRY_COMPARE_WITH_TIMEOUT(window.board()->sanHistory().size(), std::size_t(1), 3000);
+        QTimer::singleShot(0, [] {
+            auto* dialog = qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+            auto* combo = dialog->findChild<QComboBox*>(); QVERIFY(combo);
+            QCOMPARE(combo->itemText(6), QStringLiteral("Rapid — 15 min + 10 sec Fischer"));
+            combo->setCurrentIndex(6);
+            dialog->accept();
+        });
+        window.findChild<QAction*>("actionTimeControl")->trigger();
+        QCOMPARE(settings.value("game/time_control_preset_v1").toInt(), 6);
         now = 10000ms;
         QVERIFY(window.board()->playMove({52, 36})); // Black spends ten seconds on ...e5.
         QTRY_VERIFY_WITH_TIMEOUT(output->toPlainText().contains(
@@ -2687,6 +3111,11 @@ private slots:
             QCOMPARE(window.findChild<QMenu*>("engineOpeningMenu")->title(), QString::fromUtf8("Eröffnung und Endspiel"));
             QCOMPARE(window.findChild<QAction*>("actionManageEngines")->text(), QString::fromUtf8("Engines verwalten…"));
             QCOMPARE(window.findChild<QAction*>("actionMoveEngineNow")->text(), QString::fromUtf8("Ziehe jetzt"));
+            auto* pauseGame = window.findChild<QAction*>("actionPauseGame"); QVERIFY(pauseGame);
+            QCOMPARE(pauseGame->text(), QStringLiteral("Partie unterbrechen"));
+            pauseGame->trigger();
+            QCOMPARE(pauseGame->text(), QStringLiteral("Partie fortsetzen"));
+            pauseGame->trigger();
             QCOMPARE(QObject::tr("Primary engine"), QString::fromUtf8("Haupt-Engine"));
             QCOMPARE(QObject::tr("Continue without clock"), QString::fromUtf8("Ohne Zeit fortsetzen"));
             QCOMPARE(QObject::tr("End game"), QString::fromUtf8("Partie beenden"));
@@ -2699,6 +3128,10 @@ private slots:
             QCOMPARE(workspace->tabText(0), QStringLiteral("Stellung"));
             QCOMPARE(workspace->tabText(1), QStringLiteral("Partie"));
             QCOMPARE(workspace->tabText(2), QStringLiteral("Engines"));
+            QCOMPARE(workspace->tabText(3), QStringLiteral("Eröffnung"));
+            QCOMPARE(workspace->tabText(4), QStringLiteral("Endspiel"));
+            QCOMPARE(workspace->tabText(5), QStringLiteral("Training"));
+            QCOMPARE(window.findChild<QAction*>("actionKeyboardShortcuts")->text(), QStringLiteral("Tastaturbelegung…"));
             QCOMPARE(window.findChild<QAction*>("actionToggleMoveHistoryDock")->text(), QString::fromUtf8("Zugliste"));
             QCOMPARE(window.findChild<QAction*>("actionToggleEngineDock")->text(), QString::fromUtf8("Engine-Analyse"));
             QCOMPARE(window.findChild<QAction*>("actionToggleEngineLogDock")->text(), QString::fromUtf8("Engine-Protokoll"));
@@ -2813,6 +3246,9 @@ private slots:
             QCOMPARE(workspace->tabText(0), QStringLiteral("Position"));
             QCOMPARE(workspace->tabText(1), QStringLiteral("Game"));
             QCOMPARE(workspace->tabText(2), QStringLiteral("Engines"));
+            QCOMPARE(workspace->tabText(3), QStringLiteral("Opening"));
+            QCOMPARE(workspace->tabText(4), QStringLiteral("Endgame"));
+            QCOMPARE(workspace->tabText(5), QStringLiteral("Training"));
             QCOMPARE(window.findChild<QToolButton*>("analyzeFullGameButton")->text(), QStringLiteral("Analyze full game"));
             QCOMPARE(compactAnalysis->accessibleName(), QStringLiteral("Analyze with engines"));
             QCOMPARE(window.findChild<QAction*>("actionAbout")->text(), QStringLiteral("About ZelyraChess"));

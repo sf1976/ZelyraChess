@@ -1,6 +1,28 @@
 # Entwicklungsstand
 
-Stand: 2026-12-20. **Aktueller veröffentlichter Release: [v0.9.8](https://github.com/sf1976/ZelyraChess/releases/tag/v0.9.8).** Pull Request [#32](https://github.com/sf1976/ZelyraChess/pull/32) wurde in `main` gemergt (Merge-Commit `c8ef16093f70f0fc819aff3cd0eb7e95175a184a`). GitHub Actions PR-Run [50580588719](https://github.com/sf1976/ZelyraChess/actions/runs/50580588719) und Release-Run [50581466489](https://github.com/sf1976/ZelyraChess/actions/runs/50581466489) bestanden; der Release-Run veröffentlichte v0.9.8. Die kumulierte Version integriert die vorbereiteten Arbeitszweige 0.7.10–0.7.12 und 0.8.0–0.9.6. Diese Zwischenstände wurden nicht separat veröffentlicht.
+Stand: 2026-12-20. **Aktueller veröffentlichter Release [v0.9.8](https://github.com/sf1976/ZelyraChess/releases/tag/v0.9.8).** Pull Request [#32](https://github.com/sf1976/ZelyraChess/pull/32) führte den Release-Stand in `main` zusammen (`c8ef160`). Die kumulierte Version enthält auch die vorbereiteten Arbeitsstände 0.7.10–0.7.12 und 0.8.0–0.9.6.
+
+## Entwicklungsstand – 1.1
+
+- Studio-Layout, Brettfokus und Partieanalyse sind im Ansichtsmenü abrufbar. Benannte Sitzungsprofile speichern Dockpositionen, Fenstergeometrie, Analyseregister, Anzeigeeinstellungen und Tastenkürzel. Eröffnung, Endspiel und Training haben eigene Register. [Arbeitspaket](issues/1.1.md) · [Bedienung DE/EN](../user-guide/workspaces.md)
+
+## Integration von 0.9.8 mit 1.0.4 bis 1.0.6
+
+- Der Merge `43cb501` verband v0.9.8 mit den Schachuhr-, Vorgabe- und EPD-Arbeitspaketen. Unter Debian 13 mit Qt 6.8.2 und GCC 14.2 bestanden in Debug 56/56 und in Release 57/57 CTest-Einträge. [Merge auf GitHub](https://github.com/sf1976/ZelyraChess/commit/43cb501)
+
+## Lokaler Entwicklungsstand – 1.0.5
+
+- „Neue Partie“ unterstützt Materialvorgaben, benutzerdefinierte FEN, legale Zugfolgen und eine lokale Vorgabenbibliothek. Die Partie beginnt nach der Zugfolge mit der gewählten Uhr und Engine-Spielstärke. [Arbeitspaket](issues/1.0.5.md)
+
+## Lokaler Entwicklungsstand – 1.0.6
+
+- „Datei → Stellungstests…“ bietet EPD-Import und -Export sowie CSV-Export von Testdefinitionen. Der Dialog prüft Dateigröße, Operationen und legale SAN-Züge. [Arbeitspaket](issues/1.0.6.md)
+
+## Lokaler Entwicklungsstand – 1.0.4
+
+- Auf Basis von v0.9.7 unterstützen Partien im Hauptfenster eine tabbezogene Pause. Zeitlose Partien können ebenfalls unterbrochen werden. Ein Zug nach Flagfall wird vor einer Stellungsänderung abgefangen.
+- Die Bedenkzeit bei Rücknahme und Wiederholung folgt dem Variantenbaum. Die Bronstein-Verzögerung bleibt nach einer Pause anteilig erhalten. Die bestehenden Zeitvorgaben behalten ihre gespeicherten Werte, Schnellschach 15+10 ergänzt die Auswahl.
+- Die [Prüfergebnisse](issues/1.0.4.md) und die [Bedienung DE/EN](../user-guide/game-clock.md) sind dokumentiert. Die Wiederherstellung von Restzeiten und Spielpausen nach einem Neustart ist in 1.4.1 vorgesehen.
 
 ## Verifizierter Stand – Release v0.9.8
 

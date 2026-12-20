@@ -2,6 +2,101 @@
 <TS version="2.1" language="de_DE" sourcelanguage="en">
   <context>
     <name>QObject</name>
+    <message><source>Board focus</source><translation>Brettfokus</translation></message>
+    <message><source>Clear shortcut</source><translation>Tastenkürzel löschen</translation></message>
+    <message><source>Commands</source><translation>Befehle</translation></message>
+    <message><source>Delete session profile</source><translation>Sitzungsprofil löschen</translation></message>
+    <message><source>Delete session profile…</source><translation>Sitzungsprofil löschen…</translation></message>
+    <message><source>Display %1</source><translation>Bildschirm %1</translation></message>
+    <message><source>Game analysis layout</source><translation>Partieanalyse-Layout</translation></message>
+    <message><source>Keyboard shortcuts</source><translation>Tastaturbelegung</translation></message>
+    <message><source>Keyboard shortcuts…</source><translation>Tastaturbelegung…</translation></message>
+    <message><source>Move main window to display</source><translation>Hauptfenster auf Bildschirm verschieben</translation></message>
+    <message><source>No saved session profiles</source><translation>Keine gespeicherten Sitzungsprofile</translation></message>
+    <message><source>Replace session profile?</source><translation>Sitzungsprofil ersetzen?</translation></message>
+    <message><source>Replace the session profile “%1”?</source><translation>Das Sitzungsprofil „%1“ ersetzen?</translation></message>
+    <message><source>Restore default</source><translation>Standard wiederherstellen</translation></message>
+    <message><source>Save session profile</source><translation>Sitzungsprofil speichern</translation></message>
+    <message><source>Save session profile…</source><translation>Sitzungsprofil speichern…</translation></message>
+    <message><source>Session profile deleted.</source><translation>Sitzungsprofil gelöscht.</translation></message>
+    <message><source>Session profile loaded.</source><translation>Sitzungsprofil geladen.</translation></message>
+    <message><source>Session profile name:</source><translation>Name des Sitzungsprofils:</translation></message>
+    <message><source>Session profile saved.</source><translation>Sitzungsprofil gespeichert.</translation></message>
+    <message><source>Session profile:</source><translation>Sitzungsprofil:</translation></message>
+    <message><source>Session profiles</source><translation>Sitzungsprofile</translation></message>
+    <message><source>Session settings could not be saved.</source><translation>Die Sitzungseinstellungen konnten nicht gespeichert werden.</translation></message>
+    <message><source>Shortcut</source><translation>Tastenkürzel</translation></message>
+    <message><source>Shortcut conflict between “%1” and “%2”.</source><translation>„%1“ und „%2“ verwenden dasselbe oder ein überlappendes Tastenkürzel.</translation></message>
+    <message><source>Show analysis on display</source><translation>Analyse auf Bildschirm anzeigen</translation></message>
+    <message><source>Studio layout</source><translation>Studio-Layout</translation></message>
+    <message><source>The session profile could not be loaded.</source><translation>Das Sitzungsprofil konnte nicht geladen werden.</translation></message>
+    <message><source>The studio layout could not be restored.</source><translation>Das Studio-Layout konnte nicht wiederhergestellt werden.</translation></message>
+    <message><source>The workspace already contains %1 session profiles.</source><translation>Es sind bereits %1 Sitzungsprofile gespeichert.</translation></message>
+    <message><source>Use a function key or combine the key with Ctrl, Alt or Meta.</source><translation>Verwende eine Funktionstaste oder kombiniere die Taste mit Strg, Alt oder Meta.</translation></message>
+    <message><source>Use a profile name between 1 and 80 characters.</source><translation>Verwende einen Profilnamen mit 1 bis 80 Zeichen.</translation></message>
+    <message><source>Workspaces</source><translation>Arbeitsbereiche</translation></message>
+    <message><source>Endgame</source><translation>Endspiel</translation></message>
+    <message><source>Opening</source><translation>Eröffnung</translation></message>
+    <message><source>Opening and variation: %1 · ECO %2</source><translation>Eröffnung und Variante: %1 · ECO %2</translation></message>
+    <message><source>Opening: not classified</source><translation>Eröffnung nicht klassifiziert</translation></message>
+    <message><source>Select a move from the game to review it in Training Studio.</source><translation>Wähle einen Partiezug für die Besprechung im Trainingsstudio aus.</translation></message>
+    <message><source>Selected half-move %1 · %2</source><translation>Ausgewählter Halbzug %1 · %2</translation></message>
+    <message><source>The current move sequence has no matching opening in the built-in catalog.</source><translation>Für die aktuelle Zugfolge gibt es keinen Treffer im integrierten Eröffnungskatalog.</translation></message>
+    <message><source>Training</source><translation>Training</translation></message>
+    <message><source>A preset can contain at most %1 half-moves.</source><translation>Eine Vorgabe darf höchstens %1 Halbzüge enthalten.</translation></message>
+    <message><source>Add board position</source><translation>Brettstellung hinzufügen</translation></message>
+    <message><source>An EPD operation occurs more than once.</source><translation>Eine EPD-Operation kommt mehrfach vor.</translation></message>
+    <message><source>Built-in presets</source><translation>Mitgelieferte Vorgaben</translation></message>
+    <message><source>CSV files (*.csv)</source><translation>CSV-Dateien (*.csv)</translation></message>
+    <message><source>Checking position tests…</source><translation>Stellungstests werden geprüft…</translation></message>
+    <message><source>Delete preset</source><translation>Vorgabe löschen</translation></message>
+    <message><source>Discard EPD changes?</source><translation>EPD-Änderungen verwerfen?</translation></message>
+    <message><source>EPD export uses standard-chess positions.</source><translation>Der EPD-Export unterstützt Standardschachstellungen.</translation></message>
+    <message><source>EPD file loaded.</source><translation>EPD-Datei geladen.</translation></message>
+    <message><source>EPD files (*.epd)</source><translation>EPD-Dateien (*.epd)</translation></message>
+    <message><source>EPD files (*.epd);;All files (*)</source><translation>EPD-Dateien (*.epd);;Alle Dateien (*)</translation></message>
+    <message><source>EPD position records</source><translation>EPD-Stellungsdaten</translation></message>
+    <message><source>Edit game preset…</source><translation>Partievorgabe bearbeiten…</translation></message>
+    <message><source>Edit position…</source><translation>Stellung bearbeiten…</translation></message>
+    <message><source>Enter a valid FEN for the selected chess variant.</source><translation>Gib eine gültige FEN für die gewählte Schachvariante ein.</translation></message>
+    <message><source>Export EPD…</source><translation>EPD exportieren…</translation></message>
+    <message><source>Export tests as CSV…</source><translation>Stellungstests als CSV exportieren…</translation></message>
+    <message><source>Game preset</source><translation>Partievorgabe</translation></message>
+    <message><source>Invalid EPD operation operand.</source><translation>Ungültiger Operand in einer EPD-Operation.</translation></message>
+    <message><source>Invalid EPD position or move counters.</source><translation>Ungültige EPD-Stellung oder Zugzähler.</translation></message>
+    <message><source>Invalid, repeated or conflicting EPD move.</source><translation>Ungültiger, wiederholter oder widersprüchlicher EPD-Zug.</translation></message>
+    <message><source>Line %1: %2</source><translation>Zeile %1: %2</translation></message>
+    <message><source>Missing semicolon or unclosed quoted EPD operand.</source><translation>Ein Semikolon oder das schließende Anführungszeichen eines EPD-Operanden fehlt.</translation></message>
+    <message><source>No EPD positions were found.</source><translation>Keine EPD-Stellungen gefunden.</translation></message>
+    <message><source>Open EPD…</source><translation>EPD öffnen…</translation></message>
+    <message><source>Position tests</source><translation>Stellungstests</translation></message>
+    <message><source>Position tests exported.</source><translation>Stellungstests exportiert.</translation></message>
+    <message><source>Position tests…</source><translation>Stellungstests…</translation></message>
+    <message><source>Preset move %1 is invalid or illegal.</source><translation>Vorgabezug %1 ist ungültig oder illegal.</translation></message>
+    <message><source>Preset moves</source><translation>Vorgabezüge</translation></message>
+    <message><source>Preset name:</source><translation>Name der Vorgabe:</translation></message>
+    <message><source>Replace preset?</source><translation>Vorgabe ersetzen?</translation></message>
+    <message><source>Rook and pawns vs. pawn</source><translation>Turm und Bauern gegen Bauer</translation></message>
+    <message><source>Replace the saved preset “%1”?</source><translation>Die gespeicherte Vorgabe „%1“ ersetzen?</translation></message>
+    <message><source>Save preset</source><translation>Vorgabe speichern</translation></message>
+    <message><source>Save preset…</source><translation>Vorgabe speichern…</translation></message>
+    <message><source>Saved presets</source><translation>Gespeicherte Vorgaben</translation></message>
+    <message><source>Separate SAN or UCI moves with spaces. Omit move numbers.</source><translation>Trenne SAN- oder UCI-Züge durch Leerzeichen. Lass Zugnummern weg.</translation></message>
+    <message><source>Set up game preset…</source><translation>Partievorgabe einrichten…</translation></message>
+    <message><source>Show selected position</source><translation>Ausgewählte Stellung öffnen</translation></message>
+    <message><source>Starting position</source><translation>Startstellung</translation></message>
+    <message><source>The EPD file could not be opened.</source><translation>Die EPD-Datei konnte nicht geöffnet werden.</translation></message>
+    <message><source>The EPD size or record limit was exceeded.</source><translation>Die EPD-Datei überschreitet die Größen- oder Stellungsgrenze.</translation></message>
+    <message><source>The board position could not be represented in EPD.</source><translation>Die Brettstellung konnte nicht in EPD dargestellt werden.</translation></message>
+    <message><source>The position test document has unsaved changes.</source><translation>Das Stellungstest-Dokument enthält ungespeicherte Änderungen.</translation></message>
+    <message><source>The preset library already contains %1 entries.</source><translation>Die Vorgabenbibliothek enthält bereits %1 Einträge.</translation></message>
+    <message><source>The preset library could not be saved.</source><translation>Die Vorgabenbibliothek konnte nicht gespeichert werden.</translation></message>
+    <message><source>The preset must end in a playable position.</source><translation>Die Vorgabe muss mit einer spielbaren Stellung enden.</translation></message>
+    <message><source>The test suite could not be exported within the format limits.</source><translation>Der Stellungssatz überschreitet die Exportgrenzen des Formats.</translation></message>
+    <message><source>Unsupported EPD operation. Use bm, am, id, c0, hmvc or fmvn.</source><translation>Nicht unterstützte EPD-Operation. Verwende bm, am, id, c0, hmvc oder fmvn.</translation></message>
+    <message><source>Use a preset name between 1 and 80 characters.</source><translation>Verwende einen Vorgabenamen mit 1 bis 80 Zeichen.</translation></message>
+    <message><source>White without queen</source><translation>Weiß ohne Dame</translation></message>
+    <message><source>White without queenside rook</source><translation>Weiß ohne Damenturm</translation></message>
 
     <message><source>Manage opening book…</source><translation>Eröffnungsbuch verwalten…</translation></message>
     <message><source>Opening advisor…</source><translation>Eröffnungsberater…</translation></message>
@@ -723,13 +818,18 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Choose a time control for the next game:</source><translation>Wähle die Bedenkzeit für die nächste Partie:</translation></message>
     <message><source>Time control</source><translation>Bedenkzeit</translation></message>
     <message><source>No clock</source><translation>Ohne Uhr</translation></message>
-    <message><source>Bullet — 3 min + 2 sec Fischer</source><translation>Bullet — 3 Minuten + 2 Sekunden Fischer</translation></message>
+    <message><source>Blitz — 3 min + 2 sec Fischer</source><translation>Blitz — 3 Minuten + 2 Sekunden Fischer</translation></message>
     <message><source>Blitz — 5 min + 3 sec Fischer</source><translation>Blitz — 5 Minuten + 3 Sekunden Fischer</translation></message>
-    <message><source>Rapid — 10 min Fischer</source><translation>Schnellschach — 10 Minuten Fischer</translation></message>
-    <message><source>Classical — 90 min / 40 moves, then 30 min</source><translation>Klassisch — 90 Minuten / 40 Züge, danach 30 Minuten</translation></message>
+    <message><source>Blitz — 10 min</source><translation>Blitz — 10 Minuten</translation></message>
+    <message><source>Tournament — 90 min + 30 min every 40 moves</source><translation>Turnier — 90 Minuten + 30 Minuten je 40 Züge</translation></message>
+    <message><source>Rapid — 15 min + 10 sec Fischer</source><translation>Schnellschach — 15 Minuten + 10 Sekunden Fischer</translation></message>
     <message><source>Bronstein — 5 min + 2 sec delay</source><translation>Bronstein — 5 Minuten + 2 Sekunden Verzögerung</translation></message>
     <message><source>Time control selected for the next game.</source><translation>Bedenkzeit für die nächste Partie ausgewählt.</translation></message>
     <message><source>Clock disabled for the next game.</source><translation>Für die nächste Partie ist die Uhr deaktiviert.</translation></message>
+    <message><source>Pause game</source><translation>Partie unterbrechen</translation></message>
+    <message><source>Resume game</source><translation>Partie fortsetzen</translation></message>
+    <message><source>Game paused.</source><translation>Partie unterbrochen.</translation></message>
+    <message><source>%1 — paused</source><translation>%1 — unterbrochen</translation></message>
     <message><source>Recovered game clock starts from the selected time control.</source><translation>Die Uhr der wiederhergestellten Partie startet mit der ausgewählten Bedenkzeit.</translation></message>
     <message><source>White clock</source><translation>Uhr von Weiß</translation></message>
     <message><source>Black clock</source><translation>Uhr von Schwarz</translation></message>

@@ -172,9 +172,9 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 1.0.1 DEB, AppImage, Flatpak, Desktop-Integration, reproduzierbare Build-Anleitung
 - [ ] 1.0.2 Benutzerhandbuch DE/EN, Barrierearmut, HiDPI, Wayland/X11
 - [ ] 1.0.3 Release Candidate, externe Testphase, Sicherheits- und Lizenzprüfung
-- [ ] 1.0.4 Spielablauf-Restpunkte aus dem Funktionsaudit: zeitloses Spiel, Blitz-/Schnell-/Turnierpresets, explizites Unterbrechen/Fortsetzen und robuste Uhr-/Zugrücknahme-Konsistenz
-- [ ] 1.0.5 Vorgabepartien und Figuren-/Zugvorgaben; Zugvorschläge und Spieltrainer-Hilfen bleiben konfigurierbar
-- [ ] 1.0.6 EPD-Import/-Export und CSV-Export von Stellungstests
+- [x] 1.0.4 Spielablauf-Restpunkte aus dem Funktionsaudit: zeitloses Spiel, Blitz-/Schnell-/Turnierpresets, explizites Unterbrechen/Fortsetzen und robuste Uhr-/Zugrücknahme-Konsistenz ([Arbeitspaket und lokale Verifikation](docs/development/issues/1.0.4.md), [Bedienung DE/EN](docs/user-guide/game-clock.md))
+- [x] 1.0.5 Vorgabepartien und Figuren-/Zugvorgaben; Zugvorschläge und Spieltrainer-Hilfen bleiben konfigurierbar ([Arbeitspaket und lokale Verifikation](docs/development/issues/1.0.5.md), [Bedienung DE/EN](docs/user-guide/game-presets.md))
+- [x] 1.0.6 EPD-Import/-Export und CSV-Export von Stellungstests ([Arbeitspaket und lokale Verifikation](docs/development/issues/1.0.6.md), [Bedienung DE/EN](docs/user-guide/position-tests.md))
 
 **Abschluss der Version 1.0:** Bereitstellung der vorgesehenen DEB-, AppImage- und Flatpak-Pakete sowie der DE/EN-Benutzerdokumentation. Kontinuierliche Tests, Prüfung von Fehlerberichten und Fehlerbehebung gelten für alle Entwicklungsphasen und Releases. Sie sind ein dauerhafter Entwicklungsprozess und kein einmaliges 1.0-Release-Gate. Bekannte Einschränkungen werden transparent dokumentiert.
 
@@ -182,7 +182,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 
 **Abhängigkeiten:** 1.0.
 
-- [ ] 1.1 Arbeitsbereiche, Tastaturbelegung, Mehrmonitor und Sitzungsprofile; weitere Fachregister für Eröffnung, Endspiel und Training (Stellung/Partie/Engine-Register der Analyseleiste in 0.9.7)
+- [x] 1.1 Arbeitsbereiche, Tastaturbelegung, Mehrmonitor und Sitzungsprofile; Fachregister für Eröffnung, Endspiel und Training ([Arbeitspaket und lokale Verifikation](docs/development/issues/1.1.md), [Bedienung DE/EN](docs/user-guide/workspaces.md))
 - [ ] 1.2 Datenbank- und Importoptimierung, inkrementelle Indizes
 - [ ] 1.3 optionale Lichess/Chess.com-Importe mit API-Limits
 - [ ] 1.4 erweiterte Repertoire- und Gegnerberichte, Regressionen und UX-Verbesserungen

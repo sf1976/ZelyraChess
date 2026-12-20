@@ -46,7 +46,7 @@ public:
     [[nodiscard]] const Game& game() const { return game_; }
     bool setPlayerNames(std::string white, std::string black) {
         if (!game_.setPlayerNames(std::move(white), std::move(black))) return false;
-        if (gameChanged_) gameChanged_();
+        notifyGameChanged();
         return true;
     }
     [[nodiscard]] quint64 sessionGeneration() const { return sessionGeneration_; }
@@ -66,7 +66,8 @@ public:
         const int side = cell * 8;
         return {(width() - side) / 2, (height() - side) / 2, side, side};
     }
-    void setGameChangedHandler(std::function<void()> handler) { gameChanged_ = std::move(handler); }
+    void setGameChangedHandler(std::function<void(bool movePlayed)> handler) { gameChanged_ = std::move(handler); }
+    void setMoveGuard(std::function<bool()> guard) { moveGuard_ = std::move(guard); }
     void setMoveRequestHandler(MoveRequestHandler handler) { moveRequestHandler_ = std::move(handler); }
     void setHumanInputAllowed(bool allowed) {
         humanInputAllowed_ = allowed;
@@ -128,11 +129,12 @@ public:
     }
     void reset() { ++sessionGeneration_; game_.reset(); modifiedStartingPosition_ = false; selected_ = -1; dragging_ = false; refresh(); notifyGameChanged(); }
     bool playMove(Move move) {
+        if (moveGuard_ && !moveGuard_()) return false;
         if (!game_.play(move)) return false;
         selected_ = -1;
         dragging_ = false;
         refresh();
-        notifyGameChanged();
+        notifyGameChanged(true);
         return true;
     }
     [[nodiscard]] bool confirmDiscard() {
@@ -328,12 +330,10 @@ protected:
                 if (!ok) return;
                 chosen.promotion = "qrbn"[choices.indexOf(choice)];
             }
-            const bool played = moveRequestHandler_
-                ? moveRequestHandler_(chosen)
-                : game_.play(chosen);
             selected_ = -1;
             dragging_ = false;
-            if (played && !moveRequestHandler_) notifyGameChanged();
+            if (moveRequestHandler_) (void)moveRequestHandler_(chosen);
+            else if (playMove(chosen)) return;
         } else {
             selected_ = std::any_of(moves.begin(), moves.end(), [&](Move m) { return m.from == sq; }) ? sq : -1;
         }
@@ -418,11 +418,12 @@ private:
         if (selected_ >= 0) desc += QStringLiteral(". ") + tr("Selected square %1").arg(squareName(selected_));
         setAccessibleDescription(desc);
     }
-    void notifyGameChanged() { if (gameChanged_) gameChanged_(); }
+    void notifyGameChanged(bool movePlayed = false) { if (gameChanged_) gameChanged_(movePlayed); }
     Game game_;
     quint64 sessionGeneration_ = 0;
     bool modifiedStartingPosition_ = false;
-    std::function<void()> gameChanged_;
+    std::function<void(bool)> gameChanged_;
+    std::function<bool()> moveGuard_;
     MoveRequestHandler moveRequestHandler_;
     std::function<void(std::optional<zelyrachess::game::PremoveIntent>)> premoveIntentHandler_;
     std::optional<zelyrachess::game::PremoveIntent> premoveIntent_;

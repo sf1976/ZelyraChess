@@ -36,6 +36,7 @@ int main(int argc,char** argv) {
         } else if(line.rfind("position ",0)==0) {
             positionCommand=line;
             if(mode=="report-position") std::cout<<"info string position accepted\n"<<std::flush;
+            if(mode=="match-clock") std::cout<<"info string received "<<line<<"\n"<<std::flush;
         } else if(line.rfind("setoption ",0)==0) {
             std::cout<<"info string accepted "<<line<<"\n"<<std::flush;
         } else if(line.rfind("go ponder ",0)==0) {
@@ -129,7 +130,7 @@ int main(int argc,char** argv) {
         } else if(line=="go infinite") {
             std::cout<<"info depth 3 score cp 15 nodes 30 nps 900 pv e2e4 e7e5\n"<<std::flush;
         } else if(line=="stop") {
-            std::cout<<"bestmove e2e4 ponder e7e5\n"<<std::flush;
+            if(mode!="delay-clock") std::cout<<"bestmove e2e4 ponder e7e5\n"<<std::flush;
         } else if(line=="quit" && mode!="ignore-quit") return 0;
     }
     return 0;

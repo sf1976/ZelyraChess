@@ -1,5 +1,14 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Arbeitsbereiche und benannte Sitzungsprofile ergänzen die Ansicht. Tastenkürzel lassen sich ändern, auf Konflikte prüfen und in Profilen speichern. Hauptfenster und Analyse-Dock können für getrennte Bildschirme angeordnet werden.
+- Die Analyseleiste zeigt Eröffnung, Endspiel und Training in eigenen Registern.
+- Im Dialog „Neue Partie“ lassen sich Materialvorgaben, eigene FEN-Startstellungen und legale Vorgabezüge kombinieren. Benannte Vorgaben werden lokal gespeichert.
+- Stellungstest-Sätze lassen sich als EPD öffnen, prüfen und exportieren. Der CSV-Export enthält Positionen, erwartete und zu vermeidende Züge sowie Metadaten.
+- Partien mit und ohne Uhr lassen sich unterbrechen und fortsetzen. Die Pause gilt pro Tab und verspätete Züge aus einer abgebrochenen Engine-Suche werden verworfen.
+- Blitz-, Schnellschach- und Turniervorgaben sind im Partiedialog benannt. Eine neue Vorgabe wirkt erst ab der nächsten Partie. Rücknahme und Wiederholung verwenden den Uhrenstand des gewählten Zugs und Bronstein-Verzögerungen werden bei einer Pause anteilig erhalten.
+
 ## [0.9.8] - 2026-12-20
 
 - Ein Polyglot-Standardbuch aus dem gepinnten CC0-Lichess-Eröffnungskatalog wird reproduzierbar gebaut und erstmals beim Öffnen der Buchverwaltung in den beschreibbaren Benutzerbereich kopiert. Bereits ausgewählte eigene Bücher bleiben erhalten.

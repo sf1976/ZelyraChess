@@ -292,8 +292,9 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 1.9.0 dokumentierte elektronische Brettadapter. Zuerst ein konkret benanntes DGT-Modell auf echter Hardware prüfen.
 - [ ] 1.9.1 Datenbankarbeitsbereich mit mehreren Analyse-/Statistikpanels und wiederherstellbaren Layouts integrieren; keine Import-, Index- oder Enginearbeit im GUI-Thread.
 - [ ] 1.9.2 Züge sicher abgleichen und nach Verbindungsabbruch kontrolliert wiederherstellen.
+- [ ] 1.9.3 FICS-Onlineclient als optionalen Netzwerkadapter ergänzen: Verbindung und Login (Gast und registriertes Konto), Serverstatus, Seek-/Herausforderungslisten, Partieannahme, Livebrett mit Schachuhr, Beobachtung, Chat sowie PGN-Übernahme eigener Partien. Den dokumentierten ICS/Telnet-Strom robust und ohne GUI-Blockierung verarbeiten; Zugangsdaten nur nach Prüfung des tatsächlich verfügbaren Transportschutzes speichern. Keine Enginehilfe während laufender Onlinepartien; keine automatisierten Spielzüge. Server-/Protokollstatus, Fair-Play-Regeln und unterstützte Funktionen gegen die offiziellen [FICS-Verbindungsinformationen](https://www.freechess.org/login.html) und [FICS-Clienthinweise](https://fics.freechess.org/interfaces.html) prüfen.
 
-**Abnahmekriterien:** Netzwerkausfall kostet keine bestätigten Ergebnisse. Pluginfehler isoliert Prozesse. Hardwareunterstützung wird nur für getestete Geräte zugesagt. Fehlende Geräte oder Plattformen werden als offene Prüfung dokumentiert.
+**Abnahmekriterien:** Netzwerkausfall kostet keine bestätigten Ergebnisse. Pluginfehler isoliert Prozesse. Hardwareunterstützung wird nur für getestete Geräte zugesagt. Fehlende Geräte oder Plattformen werden als offene Prüfung dokumentiert. FICS-Protokolltests decken fragmentierte/zusammengefasste Nachrichten, Loginfehler, Verbindungsabbruch, Zeitüberschreitung und Partieabschluss ab; Brett, Uhr und Ergebnis stimmen mit Servermeldungen überein. Zugangsdaten werden nicht unverschlüsselt dauerhaft gespeichert. Analyse/Engineaktionen sind während laufender FICS-Partien gesperrt.
 
 ### 2.0 – Scid-Parität und Beyond Shredder
 

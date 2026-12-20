@@ -275,8 +275,11 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 1.5.1.3 Kapitelstellungen analysieren und nach ausdrücklicher Auswahl ins Training übernehmen.
 - [ ] 1.5.1.4 freien Bucheditor mit Vorschau, Regelprüfung, Rechte-/Quellenfeldern und Export schaffen. Mehrsprachige Ausgaben und Übersetzungsherkunft abbilden.
 - [ ] 1.5.1.5 Versionen vergleichen und Updates als sichtbare Änderungen anbieten. Bereits markierte Stellen bei Aktualisierungen nachvollziehbar zuordnen.
+- [ ] 1.5.1.6 kuratierte Buchbibliothek mit getrennten Bereichen und Filtern für Deutsch und Englisch aufbauen. Werke nur aufnehmen, wenn Zugriff, konkrete Ausgabe, Verbreitungsrechte und Lizenz/Gemeinfreiheit pro Werk und Rechtsraum geprüft und Herkunft dokumentiert sind; „kostenlos abrufbar“ allein reicht nicht.
+- [ ] 1.5.1.7 komfortablen Lesebereich gestalten: klare Typografie und Zeilenlänge, skalierbare Schrift, Inhaltsverzeichnis, Kapitel-/Seitenwechsel, Lesefortschritt, Lesezeichen und private Notizen; Buchstellungen und Zugfolgen im gekoppelten Brett interaktiv abspielen. Nach lokalem Import vollständig offline nutzbar.
+- [ ] 1.5.1.8 bibliografische Angaben, Sprache, Autor/Übersetzer, Erscheinungsjahr/Ausgabe, Quelle, Lizenzstatus, Download-/Importdatum und Prüfsumme anzeigen. Ungeklärte oder nur online lesbare Werke nicht als frei weiterverteilbar kennzeichnen.
 
-**Abnahmekriterien:** Import verarbeitet externe Inhalte begrenzt und sicher. Kapitel, Stellung und Zugfolgen sind referenzierbar. Fremde Notizen oder Quellen werden nie stillschweigend entfernt. Export bewahrt erforderliche Herkunfts- und Lizenzangaben.
+**Abnahmekriterien:** Import verarbeitet externe Inhalte begrenzt und sicher. Kapitel, Stellung und Zugfolgen sind referenzierbar. Fremde Notizen oder Quellen werden nie stillschweigend entfernt. Export bewahrt erforderliche Herkunfts- und Lizenzangaben. Deutsch und Englisch lassen sich unabhängig browsen und filtern. Jeder bereitgestellte Titel zeigt eine geprüfte Rechtekategorie und Quelle; bei fehlender Weiterverteilungsberechtigung ist höchstens ein rechtmäßiger Verweis vorgesehen. Reader-Layout bleibt bei großen Schriften und schmalen Fenstern nutzbar, und importierte Bücher sind offline lesbar.
 
 ### 1.6–1.9 – Betrieb, Erweiterungen und Hardware
 

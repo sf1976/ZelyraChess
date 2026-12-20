@@ -8,6 +8,10 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QFile>
 #include <QImage>
@@ -521,13 +525,17 @@ private slots:
         QCOMPARE(engines->rowCount(), 2);
         QVERIFY(engines->columnWidth(2) >= 360);
         engines->item(1, 0)->setText(QStringLiteral("Laboratory version B"));
-        preview->click();
         QTRY_COMPARE_WITH_TIMEOUT(fixtures->rowCount(), 2, 4000);
         QVERIFY(start->isEnabled());
         QVERIFY(!start->text().isEmpty());
         QCOMPARE(fixtures->item(0, 2)->text(), fixtures->item(1, 3)->text());
-        engines->item(1, 0)->setText(QStringLiteral("Updated laboratory version"));
-        QCOMPARE(fixtures->rowCount(), 0);
+        auto* moveUp = dialog->findChild<QPushButton*>(QStringLiteral("labMoveEngineUp"));
+        QVERIFY(moveUp);
+        engines->setCurrentCell(1, 0);
+        moveUp->click();
+        QCOMPARE(engines->item(0, 0)->text(), QStringLiteral("Laboratory version B"));
+        QTRY_COMPARE_WITH_TIMEOUT(fixtures->rowCount(), 2, 4000);
+        QCOMPARE(fixtures->item(0, 2)->text(), QStringLiteral("Laboratory version B"));
         QVERIFY(dialog->close());
     }
 
@@ -540,7 +548,8 @@ private slots:
         config.plan.returnGames = false;
         config.engines = {
             {QStringLiteral("White fixture"), QStringLiteral("/bin/true"), {}, zelyrachess::tournament::Protocol::Uci},
-            {QStringLiteral("Black fixture"), QStringLiteral("/bin/true"), {}, zelyrachess::tournament::Protocol::Uci}
+            {QStringLiteral("Black fixture"), QStringLiteral("/bin/true"), {}, zelyrachess::tournament::Protocol::Uci},
+            {QStringLiteral("Third fixture"), QStringLiteral("/bin/true"), {}, zelyrachess::tournament::Protocol::Uci}
         };
         auto session = zelyrachess::tournament::LabSession::create(std::move(config));
         QVERIFY(session);
@@ -551,6 +560,10 @@ private slots:
         QVERIFY(session->accept({game.id, zelyrachess::tournament::Result::WhiteWin,
                                  QStringLiteral("fixture 1"), QStringLiteral("fixture 1"),
                                  QStringLiteral("Checkmate"), pgn}));
+        const auto noMovesGame = session->plan().rounds()[1].games.front();
+        QVERIFY(session->accept({noMovesGame.id, zelyrachess::tournament::Result::Draw,
+                                 QStringLiteral("fixture 1"), QStringLiteral("fixture 1"),
+                                 QStringLiteral("Engine forfeit: startup failed"), QByteArray{}}));
         const auto path = directory.filePath(QStringLiteral("replay.zct.json"));
         QVERIFY(session->save(path));
 
@@ -577,14 +590,140 @@ private slots:
         auto* fixtures = dialog->findChild<QTableWidget*>(QStringLiteral("tournamentFixtures"));
         auto* replay = dialog->findChild<QPushButton*>(QStringLiteral("replayTournamentGame"));
         QVERIFY(fixtures && replay);
-        QTRY_COMPARE_WITH_TIMEOUT(fixtures->rowCount(), 1, 4000);
+        QTRY_COMPARE_WITH_TIMEOUT(fixtures->rowCount(), 3, 4000);
         QCOMPARE(fixtures->item(0, 5)->text(), QStringLiteral("1–0"));
+        fixtures->setCurrentCell(1, 0);
+        QVERIFY(!replay->isEnabled());
+        QVERIFY(replay->toolTip().contains(QStringLiteral("no recorded moves")));
         fixtures->setCurrentCell(0, 0);
         QVERIFY(replay->isEnabled());
         replay->click();
         QTRY_COMPARE_WITH_TIMEOUT(window.board()->sanHistory().size(), std::size_t(4), 3000);
         QCOMPARE(QString::fromStdString(window.board()->sanHistory().at(0)), QStringLiteral("e4"));
         QCOMPARE(QString::fromStdString(window.board()->sanHistory().at(3)), QStringLiteral("Nc6"));
+    }
+
+    void engineTournamentStartsAfterSaveAndConfirmation() {
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("start-tournament.ini")), QSettings::IniFormat);
+        zelyrachess::engine::saveProfiles(settings, {
+            {QStringLiteral("Tournament fixture"), program, {QStringLiteral("match")}, false}
+        });
+        GameWindow window(&settings, {});
+        window.show();
+        auto* action = window.findChild<QAction*>(QStringLiteral("actionEngineLaboratory"));
+        QVERIFY(action);
+        action->trigger();
+        auto* dialog = window.findChild<zelyrachess::ui::LabDialog*>();
+        QVERIFY(dialog);
+        auto* add = dialog->findChild<QPushButton*>(QStringLiteral("labAddProfile"));
+        auto* engines = dialog->findChild<QTableWidget*>(QStringLiteral("labEngineTable"));
+        auto* maxPlies = dialog->findChild<QSpinBox*>(QStringLiteral("labMaximumPlies"));
+        auto* fixtures = dialog->findChild<QTableWidget*>(QStringLiteral("tournamentFixtures"));
+        auto* start = dialog->findChild<QPushButton*>(QStringLiteral("startTournament"));
+        auto* status = dialog->findChild<QLabel*>(QStringLiteral("tournamentStatus"));
+        QVERIFY(add && engines && maxPlies && fixtures && start && status);
+        maxPlies->setValue(2);
+        add->click();
+        add->click();
+        engines->item(1, 0)->setText(QStringLiteral("Tournament fixture B"));
+        QTRY_COMPARE_WITH_TIMEOUT(fixtures->rowCount(), 2, 5000);
+        QVERIFY(start->isEnabled());
+
+        const auto tournamentPath = directory.filePath(QStringLiteral("first-run.zct.json"));
+        QTimer answerDialogs;
+        answerDialogs.setInterval(10);
+        QString failureMessage;
+        connect(&answerDialogs, &QTimer::timeout, &window, [&] {
+            auto* active = QApplication::activeModalWidget();
+            if (auto* chooser = qobject_cast<QFileDialog*>(active)) {
+                chooser->selectFile(tournamentPath);
+                QMetaObject::invokeMethod(chooser, "accept");
+            } else if (auto* confirm = qobject_cast<QMessageBox*>(active)) {
+                if (confirm->windowTitle() == QStringLiteral("Tournament action failed")) {
+                    failureMessage = confirm->text();
+                    confirm->accept();
+                    answerDialogs.stop();
+                } else if (auto* ok = confirm->button(QMessageBox::Ok)) {
+                    ok->click();
+                }
+            } else if (status->text() == QStringLiteral("Tournament saved.")
+                       || (QFileInfo::exists(tournamentPath) && fixtures->item(0, 5)
+                           && fixtures->item(0, 5)->text() != QStringLiteral("Pending"))) {
+                answerDialogs.stop();
+            }
+        });
+        answerDialogs.start();
+        start->click();
+        QElapsedTimer completionWait;
+        completionWait.start();
+        while (answerDialogs.isActive() && failureMessage.isEmpty() && completionWait.elapsed() < 15000)
+            QTest::qWait(10);
+        QVERIFY2(!answerDialogs.isActive() || !failureMessage.isEmpty(), qPrintable(status->text()));
+        QVERIFY2(failureMessage.isEmpty(), qPrintable(failureMessage));
+        const QDir outputDirectory(directory.path());
+        const auto savedFiles = outputDirectory.entryList({QStringLiteral("*.zct.json")}, QDir::Files);
+        QVERIFY2(!savedFiles.isEmpty(), qPrintable(outputDirectory.entryList(QDir::Files).join(QChar('\n'))));
+        QTRY_VERIFY_WITH_TIMEOUT(fixtures->item(0, 5)
+            && fixtures->item(0, 5)->text() != QStringLiteral("Pending"), 15000);
+        QVERIFY(!dialog->findChild<QProgressBar*>(QStringLiteral("tournamentActivity"))->isVisible());
+    }
+
+    void engineTournamentFailureExplainsPendingGame() {
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("failed-tournament.ini")), QSettings::IniFormat);
+        zelyrachess::engine::saveProfiles(settings, {
+            {QStringLiteral("Failing fixture"), program, {QStringLiteral("illegal-bestmove")}, false}
+        });
+        GameWindow window(&settings, {});
+        window.show();
+        auto* action = window.findChild<QAction*>(QStringLiteral("actionEngineLaboratory"));
+        QVERIFY(action);
+        action->trigger();
+        auto* dialog = window.findChild<zelyrachess::ui::LabDialog*>();
+        QVERIFY(dialog);
+        auto* add = dialog->findChild<QPushButton*>(QStringLiteral("labAddProfile"));
+        auto* engines = dialog->findChild<QTableWidget*>(QStringLiteral("labEngineTable"));
+        auto* fixtures = dialog->findChild<QTableWidget*>(QStringLiteral("tournamentFixtures"));
+        auto* start = dialog->findChild<QPushButton*>(QStringLiteral("startTournament"));
+        auto* status = dialog->findChild<QLabel*>(QStringLiteral("tournamentStatus"));
+        QVERIFY(add && engines && fixtures && start && status);
+        add->click();
+        add->click();
+        engines->item(1, 0)->setText(QStringLiteral("Failing fixture B"));
+        QTRY_COMPARE_WITH_TIMEOUT(fixtures->rowCount(), 2, 5000);
+
+        const auto tournamentPath = directory.filePath(QStringLiteral("failed-run.zct.json"));
+        QTimer answerDialogs;
+        answerDialogs.setInterval(10);
+        QString failureMessage;
+        connect(&answerDialogs, &QTimer::timeout, &window, [&] {
+            auto* active = QApplication::activeModalWidget();
+            if (auto* chooser = qobject_cast<QFileDialog*>(active)) {
+                chooser->selectFile(tournamentPath);
+                QMetaObject::invokeMethod(chooser, "accept");
+            } else if (auto* message = qobject_cast<QMessageBox*>(active)) {
+                if (message->windowTitle() == QStringLiteral("Tournament action failed")) {
+                    failureMessage = message->text();
+                    message->accept();
+                    answerDialogs.stop();
+                } else if (auto* ok = message->button(QMessageBox::Ok)) {
+                    ok->click();
+                }
+            }
+        });
+        answerDialogs.start();
+        start->click();
+        QTRY_VERIFY_WITH_TIMEOUT(!failureMessage.isEmpty(), 15000);
+        QVERIFY(failureMessage.contains(QStringLiteral("UCI returned an illegal move")));
+        QVERIFY(status->text().contains(QStringLiteral("Tournament needs attention")));
+        QCOMPARE(fixtures->item(0, 5)->text(), QStringLiteral("Pending"));
     }
 
     void themes() {

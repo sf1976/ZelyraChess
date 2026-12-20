@@ -16,6 +16,7 @@ class QByteArray;
 class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
+class QProgressBar;
 class QLineEdit;
 class QPushButton;
 class QSpinBox;
@@ -53,6 +54,8 @@ private:
     QWidget* resultsPage();
     QWidget* statisticsPage();
     void addEngine(const engine::EngineProfile& profile);
+    void moveSelectedEngine(int delta);
+    void scheduleAutomaticPreview();
     void invalidatePreview();
     void plan();
     void open();
@@ -79,6 +82,7 @@ private:
     QTimer progressTimer_;
     QTabWidget* tabs_ = nullptr;
     QLabel* status_ = nullptr;
+    QProgressBar* activity_ = nullptr;
     QPushButton* openButton_ = nullptr;
     QPushButton* startButton_ = nullptr;
     QPushButton* pauseButton_ = nullptr;

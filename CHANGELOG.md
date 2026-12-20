@@ -1,6 +1,12 @@
 # Changelog
 
-## [1.3.2] – Zwischenrelease in Arbeit
+## [1.3.2.1] – Patchrelease (lokal verifiziert, CI ausstehend)
+
+- Engine-Profile lösen ab zwei Teilnehmern automatisch eine Paarungsvorschau aus. Der Engine-Prozess startet weiterhin erst nach Startklick und Bestätigung.
+- Setzreihenfolge kann über die Tabellenzeilen geändert werden. Vorschau und Turnierlauf zeigen Aktivität; Startfehler erklären, warum Partien ausstehen.
+- Die Wiedergabe gespeicherter PGN-Partien ist integriert und zeigt bei ausstehenden oder zuglosen Ergebnissen den Grund für die Deaktivierung.
+
+## [1.3.2] – veröffentlicht
 
 - Das Engine-Labor führt mit nummerierten Schritten durch Einrichtung, Vorschau, Start, Fortsetzen und Auswertung. Die Startbestätigung fasst Zeitmodus, Teilnehmer und Ressourcen zusammen.
 - Größere Argument- und Protokollfelder erleichtern die Einrichtung. Gespeicherte Partien lassen sich aus der Turnierauswertung in einem neuen Partie-Tab nachspielen.

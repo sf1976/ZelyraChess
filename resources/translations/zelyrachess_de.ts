@@ -1416,7 +1416,7 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Tournament complete</source><translation>Turnier abgeschlossen</translation></message>
     <message><source>Set the tournament rules and participants, preview the schedule, then start. A preview never starts an engine. Saved tournaments can be opened and resumed.</source><translation>Lege Turnierregeln und Teilnehmer fest, zeige den Spielplan an und starte anschließend. Die Vorschau startet keine Engine. Gespeicherte Turniere lassen sich öffnen und fortsetzen.</translation></message>
     <message><source>Round robin and gauntlet schedules are fixed in advance. Knockout and Swiss rounds are added after the previous round is complete.</source><translation>Rundenturnier und Gauntlet werden vorab geplant. K.-o.- und Schweizer Runden kommen nach Abschluss der vorherigen Runde hinzu.</translation></message>
-    <message><source>Edit the label, executable path, and arguments in the table. Arguments are split into process parameters and are never passed through a shell. The protocol is selected per engine.</source><translation>Name, Programmdatei und Argumente lassen sich in der Tabelle bearbeiten. Argumente werden einzeln an den Prozess übergeben, niemals über eine Shell. Das Protokoll wird je Engine gewählt.</translation></message>
+    <message><source>Rows are the seed order. Add at least two profiles to preview automatically; engines remain stopped until you start the tournament. Arguments are split into process parameters and are never passed through a shell.</source><translation>Die Zeilen geben die Setzreihenfolge an. Füge mindestens zwei Profile hinzu, damit die Paarungen automatisch angezeigt werden. Die Engines bleiben aus, bis du das Turnier startest. Argumente werden einzeln und niemals über eine Shell übergeben.</translation></message>
     <message><source>Recommended first run: one game at a time, fixed depth, and the default pause-on-error policy. Increase parallel games only when the CPU and memory budgets allow it.</source><translation>Empfehlung für den ersten Lauf: eine Partie gleichzeitig, feste Suchtiefe und bei Fehlern pausieren. Erhöhe die parallele Partienzahl nur, wenn CPU- und Speicherbudget ausreichen.</translation></message>
     <message><source>Complete every engine row before previewing the schedule.</source><translation>Vervollständige vor der Vorschau jede Engine-Zeile.</translation></message>
     <message><source>Review and start tournament</source><translation>Turnier prüfen und starten</translation></message>
@@ -1436,6 +1436,9 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Replay selected game</source><translation>Partie nachspielen</translation></message>
     <message><source>Open this recorded game in a new game tab.</source><translation>Diese gespeicherte Partie in einem neuen Partie-Tab öffnen.</translation></message>
     <message><source>Select a completed game with recorded moves.</source><translation>Wähle eine beendete Partie mit aufgezeichneten Zügen.</translation></message>
+    <message><source>Replay is unavailable in this window.</source><translation>In diesem Fenster ist die Wiedergabe nicht verfügbar.</translation></message>
+    <message><source>This game is still pending. Replay will be available after moves are saved.</source><translation>Diese Partie ist noch ausstehend. Die Wiedergabe ist verfügbar, sobald Züge gespeichert wurden.</translation></message>
+    <message><source>This result has no recorded moves, so it cannot be replayed.</source><translation>Für dieses Ergebnis wurden keine Züge aufgezeichnet; es kann nicht nachgespielt werden.</translation></message>
     <message><source>Could not replay game</source><translation>Partie konnte nicht nachgespielt werden</translation></message>
     <message><source>The recorded game could not be opened.</source><translation>Die gespeicherte Partie konnte nicht geöffnet werden.</translation></message>
     <message><source>Game %1 opened in a new game tab for replay.</source><translation>Partie %1 wurde zum Nachspielen in einem neuen Partie-Tab geöffnet.</translation></message>
@@ -1473,6 +1476,10 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Arguments</source><translation>Argumente</translation></message>
     <message><source>Protocol</source><translation>Protokoll</translation></message>
     <message><source>Add profile</source><translation>Profil hinzufügen</translation></message>
+    <message><source>Move up</source><translation>Nach oben</translation></message>
+    <message><source>Move down</source><translation>Nach unten</translation></message>
+    <message><source>Profile added. Add another profile to preview pairings automatically.</source><translation>Profil hinzugefügt. Füge ein weiteres Profil hinzu, damit die Paarungen automatisch angezeigt werden.</translation></message>
+    <message><source>Profile added. Pairings are being previewed; engines remain stopped until you start the tournament.</source><translation>Profil hinzugefügt. Die Paarungen werden angezeigt; die Engines bleiben aus, bis du das Turnier startest.</translation></message>
     <message><source>Add executable…</source><translation>Programmdatei hinzufügen…</translation></message>
     <message><source>Remove selected</source><translation>Auswahl entfernen</translation></message>
     <message><source>Select a trusted chess engine</source><translation>Vertrauenswürdige Schach-Engine auswählen</translation></message>
@@ -1515,7 +1522,7 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>False-negative risk β</source><translation>Risiko für falsch negative Entscheidung β</translation></message>
     <message><source>The interval and likelihood are approximations. Paired openings can correlate results. The SPRT uses fixed hypotheses and a fixed draw probability and only advises; it does not stop the tournament.</source><translation>Intervall und Wahrscheinlichkeit sind Näherungen. Gepaarte Eröffnungen können die Ergebnisse voneinander abhängig machen. Der SPRT verwendet feste Hypothesen und eine feste Remiswahrscheinlichkeit. Er stoppt das Turnier nicht.</translation></message>
     <message><source>Plan ready. Start the tournament to create its autosave file.</source><translation>Der Spielplan steht. Beim Start wird die Turnierdatei automatisch angelegt.</translation></message>
-    <message><source>Planning…</source><translation>Spielplan wird erstellt…</translation></message>
+    <message><source>Creating pairings… engines remain stopped until you start the tournament.</source><translation>Paarungen werden erstellt… die Engines bleiben aus, bis du das Turnier startest.</translation></message>
     <message><source>Open tournament</source><translation>Turnier öffnen</translation></message>
     <message><source>ZelyraChess tournament (*.zct.json);;JSON (*.json)</source><translation>ZelyraChess-Turnier (*.zct.json);;JSON (*.json)</translation></message>
     <message><source>Tournament opened.</source><translation>Turnier geöffnet.</translation></message>
@@ -1534,8 +1541,14 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Choose a different file for the report.</source><translation>Wähle für den Bericht eine andere Datei.</translation></message>
     <message><source>Report saved.</source><translation>Bericht gespeichert.</translation></message>
     <message><source>Writing report…</source><translation>Bericht wird geschrieben…</translation></message>
-    <message><source>Tournament message: %1</source><translation>Turniermeldung: %1</translation></message>
+    <message><source>Tournament needs attention: %1</source><translation>Das Turnier benötigt Aufmerksamkeit: %1</translation></message>
     <message><source>Tournament job failed: %1</source><translation>Turnierauftrag fehlgeschlagen: %1</translation></message>
+    <message><source>Tournament action failed</source><translation>Turnieraktion fehlgeschlagen</translation></message>
+    <message><source>The operation did not complete. Previously confirmed results are preserved; unfinished games remain pending.
+
+%1</source><translation>Der Vorgang wurde nicht abgeschlossen. Zuvor bestätigte Ergebnisse bleiben erhalten; offene Partien bleiben ausstehend.
+
+%1</translation></message>
     <message><source>%1 of %2 scheduled games saved · %3 running</source><translation>%1 von %2 geplanten Partien gespeichert · %3 laufen</translation></message>
     <message><source>%1 opening plies</source><translation>%1 Eröffnungshalbzüge</translation></message>
     <message><source>Pending</source><translation>Ausstehend</translation></message>

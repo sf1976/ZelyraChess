@@ -3,12 +3,34 @@
   <context>
     <name>QObject</name>
     <message><source>A preset can contain at most %1 half-moves.</source><translation>Eine Vorgabe darf höchstens %1 Halbzüge enthalten.</translation></message>
+    <message><source>Add board position</source><translation>Brettstellung hinzufügen</translation></message>
+    <message><source>An EPD operation occurs more than once.</source><translation>Eine EPD-Operation kommt mehrfach vor.</translation></message>
     <message><source>Built-in presets</source><translation>Mitgelieferte Vorgaben</translation></message>
+    <message><source>CSV files (*.csv)</source><translation>CSV-Dateien (*.csv)</translation></message>
+    <message><source>Checking position tests…</source><translation>Stellungstests werden geprüft…</translation></message>
     <message><source>Delete preset</source><translation>Vorgabe löschen</translation></message>
+    <message><source>Discard EPD changes?</source><translation>EPD-Änderungen verwerfen?</translation></message>
+    <message><source>EPD export uses standard-chess positions.</source><translation>Der EPD-Export unterstützt Standardschachstellungen.</translation></message>
+    <message><source>EPD file loaded.</source><translation>EPD-Datei geladen.</translation></message>
+    <message><source>EPD files (*.epd)</source><translation>EPD-Dateien (*.epd)</translation></message>
+    <message><source>EPD files (*.epd);;All files (*)</source><translation>EPD-Dateien (*.epd);;Alle Dateien (*)</translation></message>
+    <message><source>EPD position records</source><translation>EPD-Stellungsdaten</translation></message>
     <message><source>Edit game preset…</source><translation>Partievorgabe bearbeiten…</translation></message>
     <message><source>Edit position…</source><translation>Stellung bearbeiten…</translation></message>
     <message><source>Enter a valid FEN for the selected chess variant.</source><translation>Gib eine gültige FEN für die gewählte Schachvariante ein.</translation></message>
+    <message><source>Export EPD…</source><translation>EPD exportieren…</translation></message>
+    <message><source>Export tests as CSV…</source><translation>Stellungstests als CSV exportieren…</translation></message>
     <message><source>Game preset</source><translation>Partievorgabe</translation></message>
+    <message><source>Invalid EPD operation operand.</source><translation>Ungültiger Operand in einer EPD-Operation.</translation></message>
+    <message><source>Invalid EPD position or move counters.</source><translation>Ungültige EPD-Stellung oder Zugzähler.</translation></message>
+    <message><source>Invalid, repeated or conflicting EPD move.</source><translation>Ungültiger, wiederholter oder widersprüchlicher EPD-Zug.</translation></message>
+    <message><source>Line %1: %2</source><translation>Zeile %1: %2</translation></message>
+    <message><source>Missing semicolon or unclosed quoted EPD operand.</source><translation>Ein Semikolon oder das schließende Anführungszeichen eines EPD-Operanden fehlt.</translation></message>
+    <message><source>No EPD positions were found.</source><translation>Keine EPD-Stellungen gefunden.</translation></message>
+    <message><source>Open EPD…</source><translation>EPD öffnen…</translation></message>
+    <message><source>Position tests</source><translation>Stellungstests</translation></message>
+    <message><source>Position tests exported.</source><translation>Stellungstests exportiert.</translation></message>
+    <message><source>Position tests…</source><translation>Stellungstests…</translation></message>
     <message><source>Preset move %1 is invalid or illegal.</source><translation>Vorgabezug %1 ist ungültig oder illegal.</translation></message>
     <message><source>Preset moves</source><translation>Vorgabezüge</translation></message>
     <message><source>Preset name:</source><translation>Name der Vorgabe:</translation></message>
@@ -20,10 +42,17 @@
     <message><source>Saved presets</source><translation>Gespeicherte Vorgaben</translation></message>
     <message><source>Separate SAN or UCI moves with spaces. Omit move numbers.</source><translation>Trenne SAN- oder UCI-Züge durch Leerzeichen. Lass Zugnummern weg.</translation></message>
     <message><source>Set up game preset…</source><translation>Partievorgabe einrichten…</translation></message>
+    <message><source>Show selected position</source><translation>Ausgewählte Stellung öffnen</translation></message>
     <message><source>Starting position</source><translation>Startstellung</translation></message>
+    <message><source>The EPD file could not be opened.</source><translation>Die EPD-Datei konnte nicht geöffnet werden.</translation></message>
+    <message><source>The EPD size or record limit was exceeded.</source><translation>Die EPD-Datei überschreitet die Größen- oder Stellungsgrenze.</translation></message>
+    <message><source>The board position could not be represented in EPD.</source><translation>Die Brettstellung konnte nicht in EPD dargestellt werden.</translation></message>
+    <message><source>The position test document has unsaved changes.</source><translation>Das Stellungstest-Dokument enthält ungespeicherte Änderungen.</translation></message>
     <message><source>The preset library already contains %1 entries.</source><translation>Die Vorgabenbibliothek enthält bereits %1 Einträge.</translation></message>
     <message><source>The preset library could not be saved.</source><translation>Die Vorgabenbibliothek konnte nicht gespeichert werden.</translation></message>
     <message><source>The preset must end in a playable position.</source><translation>Die Vorgabe muss mit einer spielbaren Stellung enden.</translation></message>
+    <message><source>The test suite could not be exported within the format limits.</source><translation>Der Stellungssatz überschreitet die Exportgrenzen des Formats.</translation></message>
+    <message><source>Unsupported EPD operation. Use bm, am, id, c0, hmvc or fmvn.</source><translation>Nicht unterstützte EPD-Operation. Verwende bm, am, id, c0, hmvc oder fmvn.</translation></message>
     <message><source>Use a preset name between 1 and 80 characters.</source><translation>Verwende einen Vorgabenamen mit 1 bis 80 Zeichen.</translation></message>
     <message><source>White without queen</source><translation>Weiß ohne Dame</translation></message>
     <message><source>White without queenside rook</source><translation>Weiß ohne Damenturm</translation></message>

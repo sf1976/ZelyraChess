@@ -6,6 +6,10 @@ Stand: 2026-12-20. **Aktueller veröffentlichter Release: [v0.9.7](https://githu
 
 - „Neue Partie“ unterstützt Materialvorgaben, benutzerdefinierte FEN, legale Zugfolgen und eine lokale Vorgabenbibliothek. Die Partie beginnt nach der Zugfolge mit der gewählten Uhr und Engine-Spielstärke. [Arbeitspaket](issues/1.0.5.md)
 
+## Lokaler Entwicklungsstand – 1.0.6
+
+- „Datei → Stellungstests…“ bietet EPD-Import und -Export sowie CSV-Export von Testdefinitionen. Der Dialog prüft Dateigröße, Operationen und legale SAN-Züge. [Arbeitspaket](issues/1.0.6.md)
+
 ## Lokaler Entwicklungsstand – 1.0.4
 
 - Auf Basis von v0.9.7 unterstützen Partien im Hauptfenster eine tabbezogene Pause. Zeitlose Partien können ebenfalls unterbrochen werden. Ein Zug nach Flagfall wird vor einer Stellungsänderung abgefangen.

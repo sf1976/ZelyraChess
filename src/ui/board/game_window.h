@@ -3,6 +3,7 @@
 #include "ui/board/evaluation_graph.h"
 #include "ui/board/game_preset_dialog.h"
 #include "ui/board/position_editor_dialog.h"
+#include "ui/board/position_tests_dialog.h"
 #include "ui/board/session_store.h"
 #include "ui/board/update_prompt.h"
 #include "ui/widgets/dialog_window.h"
@@ -1104,6 +1105,16 @@ public:
         newGame_->setObjectName("actionNewGame"); newGame_->setShortcut(QKeySequence::New);
         QObject::connect(newGame_, &QAction::triggered, this, [this] { startLocalGame(); });
         fileMenu_->addAction(newGame_);
+        positionTestsAction_ = fileMenu_->addAction(QObject::tr("Position tests…"), this, [this] {
+            zelyrachess::ui::PositionTestsDialog dialog(board_->game().position(),
+                [this](const zelyrachess::chess::Position& position) {
+                    QString error;
+                    (void)openGameInNewTab(zelyrachess::game::Game(position), &error);
+                    return error;
+                }, this);
+            dialog.exec();
+        });
+        positionTestsAction_->setObjectName("actionPositionTests");
         fileMenu_->addSeparator();
         installDataPackageAction_ = fileMenu_->addAction(QObject::tr("Install data package…"), this, [this] { installDataPackage(); });
         installDataPackageAction_->setObjectName("actionInstallDataPackage");
@@ -1774,6 +1785,7 @@ public:
         trustPackageKeyAction_->setText(QObject::tr("Trust package publisher key…"));
         revokePackageKeyAction_->setText(QObject::tr("Revoke package publisher key…"));
         newGame_->setText(QObject::tr("New game"));
+        positionTestsAction_->setText(QObject::tr("Position tests…"));
         newChess960Game_->setText(QObject::tr("New Chess960 game…"));
         newTab_->setText(QWidget::tr("New game tab"));
         editPosition_->setText(QWidget::tr("Edit position…"));
@@ -6339,6 +6351,7 @@ private:
     bool closeAfterPackageNetwork_ = false;
     QToolBar* toolbar_;
     QAction* newGame_;
+    QAction* positionTestsAction_;
     QAction* newChess960Game_;
     QAction* newTab_ = nullptr;
     QAction* editPosition_ = nullptr;

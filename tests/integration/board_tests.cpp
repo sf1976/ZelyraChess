@@ -1488,6 +1488,53 @@ private slots:
         QTRY_VERIFY(!window.isVisible());
     }
 
+    void opensEpdExportsCsvAndShowsPosition() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto inputPath = directory.filePath("suite.epd");
+        const auto epdOutputPath = directory.filePath("roundtrip.epd");
+        const auto outputPath = directory.filePath("suite.csv");
+        QFile input(inputPath);
+        QVERIFY(input.open(QIODevice::WriteOnly));
+        const QByteArray epd("rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - bm Nc3; am a3; id \"Position A\";\n");
+        QCOMPARE(input.write(epd), epd.size());
+        input.close();
+        GameWindow window(nullptr, {});
+        window.show();
+        const auto selectFileSoon = [](const QString& path) {
+            QTimer::singleShot(0, [path] {
+                auto* chooser = qobject_cast<QFileDialog*>(QApplication::activeModalWidget()); QVERIFY(chooser);
+                chooser->selectFile(path);
+                QMetaObject::invokeMethod(chooser, "accept");
+            });
+        };
+        QTimer::singleShot(0, [&] {
+            auto* dialog = QApplication::activeModalWidget(); QVERIFY(dialog);
+            auto* status = dialog->findChild<QLabel*>("positionTestsStatus"); QVERIFY(status);
+            selectFileSoon(inputPath);
+            dialog->findChild<QPushButton*>("positionTestsOpen")->click();
+            QTRY_COMPARE(status->text(), QStringLiteral("EPD file loaded."));
+            selectFileSoon(epdOutputPath);
+            dialog->findChild<QPushButton*>("positionTestsSave")->click();
+            QTRY_COMPARE(status->text(), QStringLiteral("Position tests exported."));
+            selectFileSoon(outputPath);
+            dialog->findChild<QPushButton*>("positionTestsCsv")->click();
+            QTRY_COMPARE(status->text(), QStringLiteral("Position tests exported."));
+            dialog->findChild<QPushButton*>("positionTestsShow")->click();
+        });
+        auto* action = window.findChild<QAction*>("actionPositionTests"); QVERIFY(action);
+        action->trigger();
+        QCOMPARE(window.gameTabs()->count(), 2);
+        QCOMPARE(window.board()->currentPosition().at(5, 5), 'n');
+        QFile savedEpd(epdOutputPath);
+        QVERIFY(savedEpd.open(QIODevice::ReadOnly));
+        QVERIFY(savedEpd.readAll().contains("am a3; bm Nc3; id \"Position A\";"));
+        QFile csv(outputPath);
+        QVERIFY(csv.open(QIODevice::ReadOnly));
+        const auto result = csv.readAll();
+        QVERIFY(result.startsWith("id,fen,best_moves,avoid_moves,comment\r\n"));
+        QVERIFY(result.contains("\"Position A\""));
+        QVERIFY(result.contains("\"Nc3\",\"a3\""));
+    }
     void boardStaysCenteredAndScalesWithItsAvailableArea() {
         Board board;
         board.resize(800, 600);

@@ -3,6 +3,7 @@
 ## Unveröffentlicht
 
 - Im Dialog „Neue Partie“ lassen sich Materialvorgaben, eigene FEN-Startstellungen und legale Vorgabezüge kombinieren. Benannte Vorgaben werden lokal gespeichert.
+- Stellungstest-Sätze lassen sich als EPD öffnen, prüfen und exportieren. Der CSV-Export enthält Positionen, erwartete und zu vermeidende Züge sowie Metadaten.
 - Partien mit und ohne Uhr lassen sich unterbrechen und fortsetzen. Die Pause gilt pro Tab und verspätete Züge aus einer abgebrochenen Engine-Suche werden verworfen.
 - Blitz-, Schnellschach- und Turniervorgaben sind im Partiedialog benannt. Eine neue Vorgabe wirkt erst ab der nächsten Partie. Rücknahme und Wiederholung verwenden den Uhrenstand des gewählten Zugs und Bronstein-Verzögerungen werden bei einer Pause anteilig erhalten.
 

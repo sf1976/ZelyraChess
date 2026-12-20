@@ -1,6 +1,8 @@
 #include "tablebase/optional_package.h"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QTemporaryDir>
@@ -55,7 +57,8 @@ zelyrachess::tablebase::package::Descriptor descriptorFor(const QString& archive
 
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    QCoreApplication app(argc, argv);
     using namespace zelyrachess::tablebase::package;
     const QString sourceRoot = QStringLiteral(ZELYRACHESS_SOURCE_DIR);
     QFile descriptorFile(sourceRoot + QStringLiteral("/resources/tablebases/syzygy-5/package-descriptor.json"));
@@ -70,7 +73,28 @@ int main() {
         if (parsed) {
             expect(parsed.descriptor->files.size() == 220, "all five-piece WDL and DTZ files are pinned");
             expect(parsed.descriptor->archiveBytes < 2ULL * 1024 * 1024 * 1024,
-                   "published archive remains below the GitHub single-asset limit");
+                   "published archive remains below the installer size limit");
+            auto formerLocation = descriptorBytes;
+            formerLocation.replace(parsed.descriptor->archiveUrl.toEncoded(),
+                "https://github.com/sf1976/ZelyraChess/releases/download/v1.2.1/zelyrachess-syzygy-5piece.zip");
+            expect(!parseDescriptor(formerLocation, manifestBytes), "obsolete GitHub asset URL is rejected");
+            if (qEnvironmentVariableIntValue("ZELYRACHESS_TEST_LIVE_SYZYGY") == 1) {
+                QTemporaryDir live;
+                const auto cache = live.filePath(QStringLiteral("cache"));
+                const auto root = live.filePath(QStringLiteral("installed"));
+                expect(live.isValid() && QDir().mkpath(cache), "live test can stage a resumable download");
+                const auto prefixFile = qEnvironmentVariable("ZELYRACHESS_TEST_SYZYGY_PREFIX");
+                if (!prefixFile.isEmpty()) {
+                    QFile prefix(prefixFile);
+                    QFile part(QDir(cache).filePath(QStringLiteral("syzygy-5-%1.zip.part").arg(parsed.descriptor->version)));
+                    const bool staged = prefix.open(QIODevice::ReadOnly) && part.open(QIODevice::WriteOnly) &&
+                        part.write(prefix.read(4096)) == 4096;
+                    expect(staged, "first 4096 bytes seed a partial download");
+                }
+                const auto downloaded = downloadAndInstall(*parsed.descriptor, cache, root);
+                if (!downloaded) std::cerr << downloaded.error.toStdString() << '\n';
+                expect(downloaded && isInstalled(root), "official archive downloads and installs all verified files");
+            }
         }
         auto modifiedManifest = manifestBytes;
         modifiedManifest.append(' ');

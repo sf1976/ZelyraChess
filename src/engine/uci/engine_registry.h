@@ -8,6 +8,7 @@
 #include <QThread>
 #include <QVector>
 #include <algorithm>
+#include <array>
 #include <set>
 
 namespace zelyrachess::engine {
@@ -17,6 +18,21 @@ struct EngineProfile {
     QStringList arguments;
     bool autoDetected = false;
     bool operator==(const EngineProfile&) const = default;
+};
+
+struct EngineCatalogEntry {
+    const char* name;
+    const char* binary;
+    const char* license;
+    const char* projectUrl;
+    const char* aptPackage;
+};
+
+inline constexpr std::array engineCatalog{
+    EngineCatalogEntry{"Stockfish", "stockfish", "GPL-3.0", "https://github.com/official-stockfish/Stockfish", "stockfish"},
+    EngineCatalogEntry{"GNU Chess", "gnuchess", "GPL-3.0-or-later", "https://www.gnu.org/software/chess/", "gnuchess"},
+    EngineCatalogEntry{"Leela Chess Zero", "lc0", "GPL-3.0", "https://github.com/LeelaChessZero/lc0", ""},
+    EngineCatalogEntry{"Fairy-Stockfish", "fairy-stockfish", "GPL-3.0", "https://github.com/fairy-stockfish/Fairy-Stockfish", "fairy-stockfish"}
 };
 
 struct ResourceLimits {

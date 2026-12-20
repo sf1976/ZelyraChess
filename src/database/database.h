@@ -15,6 +15,7 @@ namespace zelyrachess::database {
 
 struct PgnImportOptions;
 struct PgnImportReport;
+struct PgnImportSourcesReport;
 struct GameSearchOptions;
 struct GameSearchReport;
 struct GamePgnReport;
@@ -50,7 +51,7 @@ struct DatabaseError {
 
 class Database final {
 public:
-    static constexpr int kSchemaVersion = 5;
+    static constexpr int kSchemaVersion = 6;
 
     Database() = default;
     ~Database();
@@ -78,6 +79,7 @@ public:
         const std::filesystem::path& backup, const std::filesystem::path& destination);
     [[nodiscard]] PgnImportReport importPgnFile(const std::filesystem::path& path,
                                                 const PgnImportOptions& options);
+    [[nodiscard]] PgnImportSourcesReport recentPgnImportSources() const;
     [[nodiscard]] GameSearchReport searchGames(const GameSearchOptions& options,
                                                const std::atomic_bool* stop = nullptr,
                                                bool countMatches = true) const;
@@ -92,7 +94,8 @@ public:
     // Streams every matching stored PGN without applying limit/offset. The view is valid only
     // for the duration of the callback; callbacks returning false cancel the visit.
     [[nodiscard]] PgnVisitReport visitGamePgns(const GameSearchOptions& options,
-        const std::function<bool(std::int64_t gameId, std::string_view pgn)>& visitor) const;
+        const std::function<bool(std::int64_t gameId, std::string_view pgn)>& visitor,
+        const std::atomic_bool* stop = nullptr) const;
     [[nodiscard]] EngineAnalysisWriteReport storeEngineAnalysis(
         const std::vector<EngineAnalysisRecord>& records);
     [[nodiscard]] PositionIndexReport rebuildPositionIndex(const PositionIndexOptions& options);

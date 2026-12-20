@@ -5,7 +5,9 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QHeaderView>
@@ -22,6 +24,7 @@
 #include <QSpinBox>
 #include <QSplitter>
 #include <QTableWidget>
+#include <QTemporaryFile>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
 
@@ -59,6 +62,72 @@ std::optional<int> inputNumber(const QSpinBox* editor) {
 std::optional<bool> inputPresence(const QComboBox* editor) {
     if (editor->currentIndex() == 0) return std::nullopt;
     return editor->currentIndex() == 1;
+}
+
+database::PgnExportReport exportGames(const QString& path, const QStringList& sources,
+    const database::GameSearchOptions& options, const QVector<GameSearchDialog::Selection>& selection,
+    const std::atomic_bool& stop) {
+    using namespace database;
+    PgnExportReport report;
+    const auto fail = [&](QString message) {
+        report.error = DatabaseError{ErrorCode::Backup, 0, message.toStdString()};
+    };
+    const QFileInfo target(path);
+    if (target.exists() || target.isSymLink()) {
+        fail(QCoreApplication::translate("GameSearchDialog", "Choose a new PGN file. Existing files are kept."));
+        return report;
+    }
+    QTemporaryFile output(QDir(target.absolutePath()).filePath(QStringLiteral(".zelyra-export-XXXXXX")));
+    if (!output.open()) { fail(output.errorString()); return report; }
+    const auto maximum = PgnExportOptions{}.maximumOutputBytes;
+    const auto append = [&](std::string_view pgn) {
+        if (stop.load(std::memory_order_relaxed)) {
+            report.cancelled = true;
+            return false;
+        }
+        if (pgn.size() + 2 > maximum - report.bytesWritten) {
+            fail(QCoreApplication::translate("GameSearchDialog", "The export would exceed 1 GiB."));
+            return false;
+        }
+        const auto size = static_cast<qint64>(pgn.size());
+        if (output.write(pgn.data(), size) != size || output.write("\n\n", 2) != 2) {
+            fail(output.errorString());
+            return false;
+        }
+        report.bytesWritten += pgn.size() + 2;
+        ++report.gamesWritten;
+        return true;
+    };
+    for (const auto& source : sources) {
+        if (stop.load(std::memory_order_relaxed)) {
+            report.cancelled = true;
+            return report;
+        }
+        Database db;
+        const auto encodedPath = QFile::encodeName(source);
+        if (auto error = db.openReadOnly(encodedPath.constData())) { report.error = std::move(error); return report; }
+        if (selection.isEmpty()) {
+            auto visited = db.visitGamePgns(options, [&](std::int64_t, std::string_view pgn) { return append(pgn); }, &stop);
+            if (visited.error) report.error = std::move(visited.error);
+            if (visited.cancelled && !report.error) report.cancelled = true;
+            if (report.error || report.cancelled) return report;
+        } else {
+            for (const auto& game : selection) {
+                if (game.path != source) continue;
+                auto result = db.gamePgn(game.gameId);
+                if (result.error) { report.error = std::move(result.error); return report; }
+                if (!append(result.pgn)) return report;
+            }
+        }
+    }
+    if (stop.load(std::memory_order_relaxed)) { report.cancelled = true; return report; }
+    if (!output.flush()) { fail(output.errorString()); return report; }
+    output.close();
+    std::error_code error;
+    std::filesystem::create_hard_link(QFile::encodeName(output.fileName()).constData(),
+                                     QFile::encodeName(target.absoluteFilePath()).constData(), error);
+    if (error) fail(QString::fromStdString(error.message()));
+    return report;
 }
 
 } // namespace
@@ -253,6 +322,12 @@ GameSearchDialog::GameSearchDialog(const QStringList& paths, const QString& ownG
     next_->setObjectName(QStringLiteral("gameSearchNext"));
     load_ = buttons->addButton(tr("Load game"), QDialogButtonBox::AcceptRole);
     load_->setObjectName(QStringLiteral("gameSearchLoad"));
+    auto* exportButton = buttons->addButton(tr("Export PGN"), QDialogButtonBox::ActionRole);
+    exportButton->setObjectName(QStringLiteral("gameSearchExport"));
+    auto* exportMenu = new QMenu(exportButton);
+    exportSelected_ = exportMenu->addAction(tr("Export selected games…"), this, [this] { startExport(true); });
+    exportFiltered_ = exportMenu->addAction(tr("Export all matching games…"), this, [this] { startExport(false); });
+    exportButton->setMenu(exportMenu);
     layout->addWidget(buttons);
 
     connect(sources_, &QListWidget::itemChanged, this, &GameSearchDialog::updateActions);
@@ -292,12 +367,21 @@ GameSearchDialog::GameSearchDialog(const QStringList& paths, const QString& ownG
     connect(cancelSearch_, &QPushButton::clicked, this, [this] {
         if (!stop_) return;
         stop_->store(true, std::memory_order_relaxed);
-        status_->setText(tr("Cancelling search…"));
+        status_->setText(exportWatcher_.isRunning() ? tr("Cancelling export…") : tr("Cancelling search…"));
         updateActions();
     });
     connect(load_, &QPushButton::clicked, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(&watcher_, &QFutureWatcherBase::finished, this, &GameSearchDialog::showResults);
+    connect(&exportWatcher_, &QFutureWatcherBase::finished, this, [this] {
+        const auto report = exportWatcher_.result();
+        stop_.reset();
+        if (report.error) status_->setText(tr("PGN export failed: %1").arg(QString::fromStdString(report.error->message)));
+        else if (report.cancelled) status_->setText(tr("PGN export cancelled."));
+        else status_->setText(report.gamesWritten == 1 ? tr("Exported one game to PGN.")
+                                                       : tr("Exported %1 games to PGN.").arg(report.gamesWritten));
+        updateActions();
+    });
     updateActions();
 }
 
@@ -322,12 +406,36 @@ void GameSearchDialog::updateActions() {
     search_->setEnabled(!stop_ && hasSources);
     cancelSearch_->setEnabled(stop_ && !stop_->load(std::memory_order_relaxed));
     const auto count = selectedGames().size();
+    exportSelected_->setEnabled(!stop_ && count > 0);
+    exportFiltered_->setEnabled(!stop_ && hasResult_ && totalMatches_ > 0);
     load_->setEnabled(!stop_ && count > 0);
     load_->setText(count > 1 ? tr("Load selected games") : tr("Load game"));
     previous_->setEnabled(!stop_ && hasResult_ && options_.offset > 0);
     next_->setEnabled(!stop_ && hasResult_ && static_cast<std::int64_t>(options_.offset + options_.limit) < totalMatches_);
     removeRule_->setEnabled(rules_->currentRow() >= 0);
     results_->horizontalHeader()->setSectionsClickable(!stop_);
+}
+
+void GameSearchDialog::startExport(bool selectedOnly) {
+    if (stop_ || !hasResult_) return;
+    const auto selection = selectedOnly ? selectedGames() : QVector<Selection>{};
+    if (selectedOnly && selection.isEmpty()) return;
+    auto destination = QFileDialog::getSaveFileName(this, tr("Export games to PGN"), {}, tr("PGN files (*.pgn)"),
+                                                    nullptr, QFileDialog::DontConfirmOverwrite);
+    if (destination.isEmpty()) return;
+    if (QFileInfo(destination).suffix().isEmpty()) destination += QStringLiteral(".pgn");
+    auto paths = searchedPaths_;
+    if (selectedOnly) {
+        paths.clear();
+        for (const auto& game : selection)
+            if (!paths.contains(game.path)) paths.append(game.path);
+    }
+    stop_ = std::make_shared<std::atomic_bool>(false);
+    status_->setText(tr("Exporting games…"));
+    exportWatcher_.setFuture(QtConcurrent::run([destination, paths, options = options_, selection, stop = stop_] {
+        return exportGames(destination, paths, options, selection, *stop);
+    }));
+    updateActions();
 }
 
 void GameSearchDialog::startSearch() {

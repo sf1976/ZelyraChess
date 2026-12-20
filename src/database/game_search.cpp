@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <fcntl.h>
 #include <limits>
+#include <memory>
 #include <new>
 #include <queue>
 #include <system_error>
@@ -101,6 +102,22 @@ bool samePath(const std::filesystem::path& left, const std::filesystem::path& ri
     if (ec) return left.lexically_normal() == right.lexically_normal();
     const auto absoluteRight = std::filesystem::absolute(right, ec).lexically_normal();
     return ec ? absoluteLeft == right.lexically_normal() : absoluteLeft == absoluteRight;
+}
+
+std::string readOnlyUri(const std::filesystem::path& absolutePath) {
+    std::string uri = "file:";
+    constexpr char hex[] = "0123456789ABCDEF";
+    for (const unsigned char byte : absolutePath.native()) {
+        if ((byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') ||
+            (byte >= '0' && byte <= '9') || byte == '/' || byte == '-' || byte == '_' || byte == '.') {
+            uri += static_cast<char>(byte);
+        } else {
+            uri += '%';
+            uri += hex[byte >> 4];
+            uri += hex[byte & 15];
+        }
+    }
+    return uri + "?mode=ro";
 }
 
 struct StagedExport final {
@@ -628,7 +645,7 @@ PgnExportReport Database::exportPgnFile(const std::filesystem::path& destination
 }
 
 PgnVisitReport Database::visitGamePgns(const GameSearchOptions& options,
-    const std::function<bool(std::int64_t gameId, std::string_view pgn)>& visitor) const {
+    const std::function<bool(std::int64_t gameId, std::string_view pgn)>& visitor, const std::atomic_bool* stop) const {
     PgnVisitReport report;
     if (!handle_) {
         report.error = DatabaseError{ErrorCode::InvalidState, SQLITE_MISUSE, "Database is not open."};
@@ -643,6 +660,7 @@ PgnVisitReport Database::visitGamePgns(const GameSearchOptions& options,
         return report;
     }
     if (const auto failure = preparePgnFilter(handle_, options)) { report.error = failure; return report; }
+    const SearchProgress progress(handle_, stop);
     std::vector<Parameter> parameters;
     const auto where = makeWhere(options, parameters);
     Statement query(handle_, "SELECT g.id,g.pgn FROM games g LEFT JOIN players wp ON wp.id=g.white_player_id "
@@ -660,7 +678,8 @@ PgnVisitReport Database::visitGamePgns(const GameSearchOptions& options,
         const int code = sqlite3_step(query.get());
         if (code == SQLITE_DONE) break;
         if (code != SQLITE_ROW) {
-            report.error = query.error("Could not read PGN visitor result");
+            if (stop && stop->load(std::memory_order_relaxed)) report.cancelled = true;
+            else report.error = query.error("Could not read PGN visitor result");
             return report;
         }
         const auto* data = sqlite3_column_text(query.get(), 1);
@@ -877,6 +896,87 @@ GamePgnReport Database::gamePgn(std::int64_t gameId) const {
         return report;
     }
     report.pgn.assign(reinterpret_cast<const char*>(data), static_cast<std::size_t>(bytes));
+    return report;
+}
+
+DatabaseComparisonReport compareGameDatabases(const std::filesystem::path& left,
+    const std::filesystem::path& right, const std::atomic_bool& stop) {
+    DatabaseComparisonReport report;
+    std::error_code ec;
+    const auto leftPath = std::filesystem::canonical(left, ec);
+    if (ec) { report.error = DatabaseError{ErrorCode::InvalidPath, ec.value(), ec.message()}; return report; }
+    const auto rightPath = std::filesystem::canonical(right, ec);
+    if (ec) { report.error = DatabaseError{ErrorCode::InvalidPath, ec.value(), ec.message()}; return report; }
+    if (samePath(leftPath, rightPath)) {
+        report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Choose two different databases."};
+        return report;
+    }
+    Database check;
+    if (auto failure = check.openReadOnly(leftPath)) { report.error = std::move(failure); return report; }
+    if (auto failure = check.openReadOnly(rightPath)) { report.error = std::move(failure); return report; }
+    check.close();
+
+    sqlite3* handle = nullptr;
+    const int opened = sqlite3_open_v2(readOnlyUri(leftPath).c_str(), &handle,
+                                      SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nullptr);
+    const std::unique_ptr<sqlite3, decltype(&sqlite3_close_v2)> db(handle, sqlite3_close_v2);
+    if (opened != SQLITE_OK) {
+        report.error = DatabaseError{ErrorCode::Sqlite, opened, "Could not open the first comparison database."};
+        return report;
+    }
+    sqlite3_busy_timeout(handle, 5000);
+    if (sqlite3_exec(handle, "PRAGMA trusted_schema=OFF; PRAGMA query_only=ON", nullptr, nullptr, nullptr) != SQLITE_OK) {
+        report.error = DatabaseError{ErrorCode::Sqlite, sqlite3_errcode(handle), sqlite3_errmsg(handle)};
+        return report;
+    }
+    Statement attach(handle, "ATTACH DATABASE ? AS comparison");
+    const auto source = readOnlyUri(rightPath);
+    if (!attach.ready() || sqlite3_bind_text64(attach.get(), 1, source.data(), source.size(), SQLITE_TRANSIENT, SQLITE_UTF8) != SQLITE_OK ||
+        sqlite3_step(attach.get()) != SQLITE_DONE) {
+        report.error = attach.error("Could not open the second comparison database");
+        return report;
+    }
+    SearchProgress progress(handle, &stop);
+    Statement counts(handle, "SELECT (SELECT count(*) FROM main.games),(SELECT count(*) FROM comparison.games)");
+    if (!counts.ready() || sqlite3_step(counts.get()) != SQLITE_ROW) {
+        if (stop.load(std::memory_order_relaxed)) report.cancelled = true;
+        else report.error = counts.error("Could not count the games in each database");
+        return report;
+    }
+    report.leftGames = sqlite3_column_int64(counts.get(), 0);
+    report.rightGames = sqlite3_column_int64(counts.get(), 1);
+    constexpr int limit = 250;
+    // Narrow the conflict candidates by player names and date before comparing their PGNs.
+    // Matching metadata can still describe separate games, so these rows are advisory.
+    Statement pairs(handle,
+        "SELECT a.id,b.id,1 FROM main.games a JOIN comparison.games b"
+        " ON a.source_sha256=b.source_sha256 AND a.pgn=b.pgn"
+        " UNION ALL"
+        " SELECT a.id,b.id,a.pgn=b.pgn FROM main.games a"
+        " JOIN main.players aw ON aw.id=a.white_player_id JOIN main.players ab ON ab.id=a.black_player_id"
+        " JOIN comparison.players bw ON bw.name=aw.name COLLATE NOCASE"
+        " JOIN comparison.games b ON b.white_player_id=bw.id AND b.played_on=a.played_on"
+        " JOIN comparison.players bb ON bb.id=b.black_player_id AND bb.name=ab.name COLLATE NOCASE"
+        " WHERE a.round IS b.round"
+        " AND (SELECT e.name FROM main.events e WHERE e.id=a.event_id)"
+        " IS (SELECT e.name FROM comparison.events e WHERE e.id=b.event_id) COLLATE NOCASE"
+        " AND NOT COALESCE(a.source_sha256=b.source_sha256 AND a.pgn=b.pgn,0)"
+        " LIMIT ?");
+    if (!pairs.ready() || sqlite3_bind_int(pairs.get(), 1, limit + 1) != SQLITE_OK) {
+        report.error = pairs.error("Could not prepare database comparison");
+        return report;
+    }
+    for (int step = sqlite3_step(pairs.get()); step != SQLITE_DONE; step = sqlite3_step(pairs.get())) {
+        if (step != SQLITE_ROW) {
+            if (stop.load(std::memory_order_relaxed)) report.cancelled = true;
+            else report.error = pairs.error("Could not compare the databases");
+            report.matches.clear();
+            break;
+        }
+        if (report.matches.size() == limit) { report.truncated = true; break; }
+        report.matches.push_back({sqlite3_column_int64(pairs.get(), 0), sqlite3_column_int64(pairs.get(), 1),
+                                  sqlite3_column_int(pairs.get(), 2) != 0});
+    }
     return report;
 }
 

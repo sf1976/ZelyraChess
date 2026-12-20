@@ -12,6 +12,7 @@
 #include <memory>
 #include <optional>
 
+class QAction;
 class QComboBox;
 class QLabel;
 class QLineEdit;
@@ -42,6 +43,7 @@ private:
     void startSearch();
     void runPage();
     void showResults();
+    void startExport(bool selectedOnly);
     void updateActions();
     void addRule(const database::GameSearchRule& rule = {});
     [[nodiscard]] QVariantMap snapshot() const;
@@ -77,6 +79,8 @@ private:
     QPushButton* search_;
     QPushButton* cancelSearch_;
     QPushButton* load_;
+    QAction* exportSelected_;
+    QAction* exportFiltered_;
     QPushButton* previous_;
     QPushButton* next_;
     QPushButton* removeRule_;
@@ -95,6 +99,7 @@ private:
     QVector<Selection> selections_;
     std::shared_ptr<std::atomic_bool> stop_;
     QFutureWatcher<database::MultiDatabaseGameSearchReport> watcher_;
+    QFutureWatcher<database::PgnExportReport> exportWatcher_;
 };
 
 } // namespace zelyrachess::ui

@@ -8,6 +8,8 @@
 
 Für eine Offlineinstallation öffnest du die gespeicherte `.zcp`-Datei über **Datei → Datenpaket installieren…**. Die Anwendung prüft die Anbietersignatur, die Dateiprüfsummen und die Quellenlizenz auch bei einer lokalen Datei. Signierte Erstanbieter-Pakete lassen sich mit dem eingebauten öffentlichen Schlüssel prüfen. [CC0-Paket herunterladen](https://zelyra.eu/downloads/zelyrachess-library/packages/lichess-standard-2013-01-sample-1.0.0.zcp)
 
+Das separate Syzygy-Archiv enthält 220 WDL-/DTZ-Dateien für fünf Figuren. Der Installer unter **Syzygy-Tabellenbasen verwalten…** lädt es von zelyra.eu und kann Teil-Downloads fortsetzen. In älteren Programmversionen lässt sich im **Online-Katalog…** der Datensatz für drei bis fünf Figuren auswählen. [Syzygy-Archiv](https://zelyra.eu/downloads/zelyrachess-library/packages/zelyrachess-syzygy-5piece-1.2.1.zip)
+
 | Unterordner | Dateien | Aktion |
 | --- | --- | --- |
 | `openings` | Polyglot-Bücher (`.bin`) | Das gewählte Buch in der Eröffnungsanalyse öffnen |

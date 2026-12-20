@@ -17,6 +17,12 @@
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
   <releases>
+    <release version="1.3.5" date="2026-12-20">
+      <description>
+        <p>Configure game sounds, search positions and move sequences, and resume PGN imports. The optional five-piece Syzygy package is hosted on zelyra.eu.</p>
+        <p xml:lang="de">Spielsignale einstellen, Stellungen und Zugfolgen suchen und PGN-Importe fortsetzen. Das optionale Syzygy-Paket bis fünf Figuren liegt auf zelyra.eu.</p>
+      </description>
+    </release>
     <release version="1.3.4" date="2026-12-20">
       <description>
         <p>Browse, sort, save and combine database searches, and close individual game tabs.</p>

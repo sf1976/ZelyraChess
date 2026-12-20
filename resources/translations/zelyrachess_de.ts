@@ -613,8 +613,6 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Stop the current engine game before closing its tab.</source><translation>Beende die laufende Engine-Partie, bevor du ihren Tab schließt.</translation></message>
     <message><source>Close a game tab before loading more games.</source><translation>Schließe einen Partie-Tab, bevor du weitere Partien lädst.</translation></message>
     <message><source>Opened %1 of %2 selected games.</source><translation>%1 von %2 ausgewählten Partien geöffnet.</translation></message>
-    <message><source>Flatpak updates</source><translation>Flatpak-Aktualisierungen</translation></message>
-    <message><source>Use your software center or run %1 to check for updates from your Flatpak source.</source><translation>Prüfe im Softwarecenter oder mit %1 auf Aktualisierungen aus deiner Flatpak-Quelle.</translation></message>
     <message><source>ZelyraChess Online</source><translation>ZelyraChess im Internet</translation></message>
     <message><source>Checking GitHub for updates…</source><translation>Suche auf GitHub nach Aktualisierungen…</translation></message>
     <message><source>Update check failed</source><translation>Suche nach Aktualisierungen fehlgeschlagen</translation></message>
@@ -886,6 +884,7 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Could not move the previous tablebase package aside.</source><translation>Das bisherige Endspieldatenpaket konnte nicht gesichert werden.</translation></message>
     <message><source>Could not activate the verified tablebase package.</source><translation>Das geprüfte Endspieldatenpaket konnte nicht aktiviert werden.</translation></message>
     <message><source>Could not remove the optional Syzygy package directory.</source><translation>Der Ordner des optionalen Syzygy-Pakets konnte nicht entfernt werden.</translation></message>
+    <message><source>Search positions and move sequences…</source><translation>Stellung und Zugfolgen suchen…</translation></message>
   </context>
 <context>
     <name>DatabaseRegistryDialog</name>
@@ -1207,6 +1206,18 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>PGN files (*.pgn);;All files (*)</source><translation>PGN-Dateien (*.pgn);;Alle Dateien (*)</translation></message>
     <message><source>Could not export PGN</source><translation>PGN konnte nicht exportiert werden</translation></message>
     <message><source>The PGN could not be written to the selected file.</source><translation>Die PGN konnte nicht in die ausgewählte Datei geschrieben werden.</translation></message>
+    <message><source>Provenance…</source><translation>Herkunft…</translation></message>
+    <message><source>%1 · %2
+%3
+SHA-256 %4</source><translation>%1 · %2
+%3
+SHA-256 %4</translation></message>
+    <message><source>Completed</source><translation>Abgeschlossen</translation></message>
+    <message><source>In progress</source><translation>In Bearbeitung</translation></message>
+    <message><source>Collection provenance</source><translation>Herkunft der Sammlung</translation></message>
+    <message><source>Source</source><translation>Quelle</translation></message>
+    <message><source>License</source><translation>Lizenz</translation></message>
+    <message><source>Recent imports and checksums</source><translation>Letzte Importe und Prüfsummen</translation></message>
   </context>
   <context>
     <name>DatabaseBatchAnalyzer</name>
@@ -1810,7 +1821,15 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
   </context>
   <context>
     <name>AppearanceDialog</name>
-    <message><source>Play move, check and checkmate sounds</source><translation>Signaltöne für Zug, Schach und Schachmatt abspielen</translation></message>
+    <message><source>Game sounds</source><translation>Spielsignale</translation></message>
+    <message><source>Enable game sounds</source><translation>Spielsignale aktivieren</translation></message>
+    <message><source>Volume</source><translation>Lautstärke</translation></message>
+    <message><source>Move</source><translation>Zug</translation></message>
+    <message><source>Capture</source><translation>Schlagen</translation></message>
+    <message><source>Check</source><translation>Schach</translation></message>
+    <message><source>Checkmate</source><translation>Schachmatt</translation></message>
+    <message><source>Sound</source><translation>Signalton</translation></message>
+    <message><source>Play preview</source><translation>Hörprobe abspielen</translation></message>
     <message><source>Settings</source><translation>Einstellungen</translation></message>
     <message><source>System</source><translation>System</translation></message>
     <message><source>Light</source><translation>Hell</translation></message>
@@ -1909,5 +1928,128 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>No searches yet</source><translation>Noch keine Suchen</translation></message>
     <message><source>%1 databases</source><translation>%1 Datenbanken</translation></message>
     <message><source>Clear search history</source><translation>Suchverlauf löschen</translation></message>
+    <message><source>Choose a new PGN file. Existing files are kept.</source><translation>Wähle eine neue PGN-Datei. Bestehende Dateien bleiben erhalten.</translation></message>
+    <message><source>The export would exceed 1 GiB.</source><translation>Der Export würde 1 GiB überschreiten.</translation></message>
+    <message><source>Export PGN</source><translation>PGN exportieren</translation></message>
+    <message><source>Export selected games…</source><translation>Ausgewählte Partien exportieren…</translation></message>
+    <message><source>Export all matching games…</source><translation>Alle Treffer exportieren…</translation></message>
+    <message><source>Cancelling export…</source><translation>Export abbrechen…</translation></message>
+    <message><source>PGN export failed: %1</source><translation>Der PGN-Export ist fehlgeschlagen. %1</translation></message>
+    <message><source>PGN export cancelled.</source><translation>Der PGN-Export wurde abgebrochen.</translation></message>
+    <message><source>Exported %1 games to PGN.</source><translation>%1 Partien wurden als PGN exportiert.</translation></message>
+    <message><source>Exported one game to PGN.</source><translation>Eine Partie wurde als PGN exportiert.</translation></message>
+    <message><source>Export games to PGN</source><translation>Partien als PGN exportieren</translation></message>
+    <message><source>PGN files (*.pgn)</source><translation>PGN-Dateien (*.pgn)</translation></message>
+    <message><source>Exporting games…</source><translation>Partien exportieren…</translation></message>
+  </context>
+  <context>
+    <name>QMainWindow</name>
+    <message><source>Add a local UCI engine or choose a project from the engine catalog.</source><translation>Füge eine lokale UCI-Engine hinzu oder wähle ein Projekt aus dem Engine-Katalog.</translation></message>
+    <message><source>Install or update…</source><translation>Installieren oder aktualisieren…</translation></message>
+    <message><source>Remove system package…</source><translation>Systempaket entfernen…</translation></message>
+    <message><source>Test selected engine</source><translation>Ausgewählte Engine testen</translation></message>
+    <message><source>Add selected to analysis</source><translation>Auswahl zur Analyse hinzufügen</translation></message>
+    <message><source>Remove saved profile</source><translation>Gespeichertes Profil entfernen</translation></message>
+    <message><source>UCI test: %1, %2</source><translation>UCI-Test. %1, %2</translation></message>
+    <message><source>Classical chess and Chess960. Runs locally on a CPU.</source><translation>Standardschach und Chess960. Läuft lokal auf der CPU.</translation></message>
+    <message><source>Classical chess via its UCI mode. Runs locally on a CPU.</source><translation>Standardschach im UCI-Modus. Läuft lokal auf der CPU.</translation></message>
+    <message><source>Neural-network chess engine. Requires a compatible network file and a CPU or GPU backend.</source><translation>Schach-Engine mit neuronalem Netz. Benötigt eine kompatible Netzdatei und ein CPU- oder GPU-Backend.</translation></message>
+    <message><source>Variant engine for local analysis. ZelyraChess uses the supported chess rules.</source><translation>Varianten-Engine für lokale Analysen. ZelyraChess verwendet die unterstützten Schachregeln.</translation></message>
+    <message><source>%1&lt;br&gt;License: %2 · &lt;a href="%3"&gt;Official project&lt;/a&gt;</source><translation>%1&lt;br&gt;Lizenz %2 · &lt;a href="%3"&gt;Offizielles Projekt&lt;/a&gt;</translation></message>
+    <message><source>Engine test timed out.</source><translation>Die Zeit für den Engine-Test ist abgelaufen.</translation></message>
+    <message><source>Engine test failed: %1</source><translation>Der Engine-Test ist fehlgeschlagen. %1</translation></message>
+    <message><source>The engine could not search the test position.</source><translation>Die Engine konnte die Teststellung nicht durchsuchen.</translation></message>
+    <message><source>The engine returned an illegal move in the test.</source><translation>Die Engine hat einen regelwidrigen Zug gemeldet.</translation></message>
+    <message><source>%1 returned legal move %2.</source><translation>%1 hat den legalen Zug %2 gemeldet.</translation></message>
+    <message><source>Checking UCI handshake and a legal move…</source><translation>UCI-Anmeldung und legalen Zug prüfen…</translation></message>
+    <message><source>Could not start the selected engine.</source><translation>Die gewählte Engine konnte nicht gestartet werden.</translation></message>
+    <message><source>Checking the package manager plan…</source><translation>Änderungen des Paketmanagers prüfen…</translation></message>
+    <message><source>Package manager preview failed: %1</source><translation>Die Paketvorschau ist fehlgeschlagen. %1</translation></message>
+    <message><source>Remove system package?</source><translation>Systempaket entfernen?</translation></message>
+    <message><source>Install engine package?</source><translation>Engine-Paket installieren?</translation></message>
+    <message><source>Package %1 · Source: your configured authenticated APT repositories.</source><translation>Paket %1 aus den eingerichteten, authentifizierten APT-Paketquellen.</translation></message>
+    <message><source>Package manager change cancelled.</source><translation>Die Änderung am Systempaket wurde abgebrochen.</translation></message>
+    <message><source>Waiting for the system package manager…</source><translation>Auf den Systempaketmanager warten…</translation></message>
+    <message><source>Package manager change completed.</source><translation>Der Paketmanager hat die Änderung abgeschlossen.</translation></message>
+    <message><source>Package manager change failed: %1</source><translation>Der Paketmanager konnte die Änderung nicht durchführen. %1</translation></message>
+    <message><source>Could not start the system package manager.</source><translation>Der Systempaketmanager konnte nicht gestartet werden.</translation></message>
+    <message><source>Open position</source><translation>Stellung öffnen</translation></message>
+    <message><source>Rename registered collection…</source><translation>Registrierte Sammlung umbenennen…</translation></message>
+    <message><source>Replace registered collection from backup…</source><translation>Registrierte Sammlung aus Sicherung ersetzen…</translation></message>
+    <message><source>Undo last collection file change</source><translation>Letzten Dateipfadwechsel rückgängig machen</translation></message>
+    <message><source>Compare with another database…</source><translation>Mit anderer Datenbank vergleichen…</translation></message>
+    <message><source>ZelyraChess databases (*.sqlite *.db);;All files (*)</source><translation>ZelyraChess-Datenbanken (*.sqlite *.db);;Alle Dateien (*)</translation></message>
+    <message><source>Choose a database backup</source><translation>Datenbanksicherung auswählen</translation></message>
+    <message><source>Choose a new database file</source><translation>Neue Datenbankdatei auswählen</translation></message>
+    <message><source>Change collection file</source><translation>Datei der Sammlung wechseln</translation></message>
+    <message><source>Change collection file?</source><translation>Datei der Sammlung wechseln?</translation></message>
+    <message><source>The destination must be a new database file.</source><translation>Wähle eine neue Datenbankdatei als Ziel.</translation></message>
+    <message><source>Create a verified SQLite snapshot from %1 at %2 and use it in the registry? The previous file %3 stays on disk for undo.</source><translation>Geprüfte SQLite-Kopie von %1 unter %2 anlegen und im Register verwenden? Die bisherige Datei %3 bleibt für die Rücknahme erhalten.</translation></message>
+    <message><source>Preparing database file…</source><translation>Datenbankdatei vorbereiten…</translation></message>
+    <message><source>Collection file changed. The previous file is available for undo.</source><translation>Die Datei der Sammlung wurde gewechselt. Die bisherige Datei steht für die Rücknahme bereit.</translation></message>
+    <message><source>Undo collection file change</source><translation>Dateipfadwechsel rückgängig machen</translation></message>
+    <message><source>The registry or previous file has changed since this operation.</source><translation>Das Register oder die bisherige Datei wurde seit diesem Vorgang geändert.</translation></message>
+    <message><source>Choose a database to compare</source><translation>Datenbank zum Vergleich auswählen</translation></message>
+    <message><source>Comparing databases…</source><translation>Datenbanken vergleichen…</translation></message>
+    <message><source>Compare databases</source><translation>Datenbanken vergleichen</translation></message>
+    <message><source>Database comparison preview</source><translation>Vorschau des Datenbankvergleichs</translation></message>
+    <message><source>%1 · %2 games
+%3 · %4 games</source><translation>%1 · %2 Partien
+%3 · %4 Partien</translation></message>
+    <message><source>First database game ID</source><translation>Partie-ID der ersten Datenbank</translation></message>
+    <message><source>Second database game ID</source><translation>Partie-ID der zweiten Datenbank</translation></message>
+    <message><source>Match</source><translation>Übereinstimmung</translation></message>
+    <message><source>Identical PGN</source><translation>Identische PGN</translation></message>
+    <message><source>Same metadata, different PGN</source><translation>Gleiche Metadaten, unterschiedliche PGN</translation></message>
+    <message><source>Showing the first 250 candidates. No games were changed.</source><translation>Die Vorschau zeigt die ersten 250 Kandidaten. Alle Partien bleiben erhalten.</translation></message>
+    <message><source>%1 candidates. No games were changed.</source><translation>%1 Kandidaten in der Vorschau. Alle Partien bleiben erhalten.</translation></message>
+    <message><source>Preparing a preview of %1…</source><translation>Vorschau für %1 vorbereiten…</translation></message>
+    <message><source>Cancel</source><translation>Abbrechen</translation></message>
+    <message><source>Game %1, byte %2: %3</source><translation>Partie %1, Byte %2 · %3</translation></message>
+    <message><source>%1 additional messages omitted.</source><translation>%1 weitere Meldungen wurden ausgeblendet.</translation></message>
+    <message><source>PGN import preview</source><translation>Vorschau des PGN-Imports</translation></message>
+    <message><source>Source: %1
+Destination: %2
+Sample: %3 valid, %4 rejected, %5 duplicates. Import or resume?</source><translation>Quelle %1
+Ziel %2
+Stichprobe: %3 gültig, %4 abgelehnt, %5 Duplikate. Import starten oder fortsetzen?</translation></message>
+    <message><source>This source has already been imported.</source><translation>Diese Quelle wurde bereits importiert.</translation></message>
+    <message><source>PGN import log</source><translation>PGN-Importprotokoll</translation></message>
+  </context>
+  <context>
+    <name>PositionSearchDialog</name>
+    <message><source>%1 matching games.</source><translation>%1 passende Partien.</translation></message>
+    <message><source>%1 unreadable PGNs skipped.</source><translation>%1 unlesbare PGNs wurden übersprungen.</translation></message>
+    <message><source>Black</source><translation>Schwarz</translation></message>
+    <message><source>Cancel search</source><translation>Suche abbrechen</translation></message>
+    <message><source>Chess960 FEN</source><translation>Chess960-FEN</translation></message>
+    <message><source>Consecutive UCI moves</source><translation>Aufeinanderfolgende UCI-Züge</translation></message>
+    <message><source>EPD export requires selected standard chess positions.</source><translation>Wähle Stellungen aus dem Standardschach für den EPD-Export.</translation></message>
+    <message><source>EPD files (*.epd)</source><translation>EPD-Dateien (*.epd)</translation></message>
+    <message><source>Either side</source><translation>Beliebige Seite</translation></message>
+    <message><source>Exact position</source><translation>Genaue Stellung</translation></message>
+    <message><source>Export selected positions as EPD…</source><translation>Ausgewählte Stellungen als EPD exportieren…</translation></message>
+    <message><source>Export selected positions</source><translation>Ausgewählte Stellungen exportieren</translation></message>
+    <message><source>Exported %1 selected positions.</source><translation>%1 ausgewählte Stellungen wurden exportiert.</translation></message>
+    <message><source>Game ID</source><translation>Partie-ID</translation></message>
+    <message><source>Half-move</source><translation>Halbzug</translation></message>
+    <message><source>Include variations</source><translation>Varianten einbeziehen</translation></message>
+    <message><source>Line</source><translation>Linie</translation></message>
+    <message><source>Main line</source><translation>Hauptvariante</translation></message>
+    <message><source>Move sequence</source><translation>Zugfolge</translation></message>
+    <message><source>Next page</source><translation>Nächste Seite</translation></message>
+    <message><source>Open position</source><translation>Stellung öffnen</translation></message>
+    <message><source>Position FEN</source><translation>FEN der Stellung</translation></message>
+    <message><source>Previous page</source><translation>Vorherige Seite</translation></message>
+    <message><source>Same material as FEN</source><translation>Gleiches Material wie in der FEN</translation></message>
+    <message><source>Search cancelled.</source><translation>Suche abgebrochen.</translation></message>
+    <message><source>Search mode</source><translation>Suchmodus</translation></message>
+    <message><source>Search positions and move sequences</source><translation>Stellung und Zugfolgen suchen</translation></message>
+    <message><source>Search</source><translation>Suchen</translation></message>
+    <message><source>Searching stored PGN games…</source><translation>Gespeicherte PGN-Partien durchsuchen…</translation></message>
+    <message><source>Side to move at the match</source><translation>Zugrecht an der Trefferstellung</translation></message>
+    <message><source>Side to move</source><translation>Zugrecht</translation></message>
+    <message><source>Variation</source><translation>Variante</translation></message>
+    <message><source>White</source><translation>Weiß</translation></message>
   </context>
 </TS>

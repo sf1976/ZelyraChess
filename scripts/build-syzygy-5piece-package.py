@@ -86,7 +86,10 @@ def main() -> int:
             "version": args.version,
             "title": "Syzygy tablebases (up to five pieces)",
             "license": "Public domain statement by Syzygy generator author; see DATA_LICENSES.md",
-            "archiveUrl": f"https://github.com/sf1976/ZelyraChess/releases/download/v{args.version}/zelyrachess-syzygy-5piece.zip",
+            "archiveUrl": (
+                "https://zelyra.eu/downloads/zelyrachess-library/packages/"
+                f"zelyrachess-syzygy-5piece-{args.version}.zip"
+            ),
             "archiveBytes": archive_size,
             "archiveSha256": archive_hash,
             "fileCount": len(records),

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/chess/position.h"
 #include "database/database.h"
 
 #include <array>
@@ -60,5 +61,38 @@ struct PositionSearchReport {
     std::int64_t totalMatches = 0;
     std::optional<DatabaseError> error;
 };
+
+enum class PgnPatternKind { Position, Material, Moves };
+
+struct PgnPatternOptions {
+    PgnPatternKind kind = PgnPatternKind::Position;
+    std::string fen;
+    bool chess960 = false;
+    std::vector<std::string> moves;
+    std::optional<char> sideToMove;
+    bool includeVariations = false;
+    std::size_t offset = 0;
+    std::size_t limit = 100;
+};
+
+struct PgnPatternMatch {
+    std::int64_t gameId = 0;
+    std::size_t ply = 0;
+    bool variation = false;
+    chess::Position position;
+    std::string white;
+    std::string black;
+};
+
+struct PgnPatternReport {
+    std::vector<PgnPatternMatch> matches;
+    std::size_t totalMatches = 0;
+    std::size_t unreadableGames = 0;
+    bool cancelled = false;
+    std::optional<DatabaseError> error;
+};
+
+[[nodiscard]] PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOptions& options,
+                                                 const std::atomic_bool& stop);
 
 } // namespace zelyrachess::database

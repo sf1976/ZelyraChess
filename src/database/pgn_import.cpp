@@ -14,6 +14,7 @@
 #include <cctype>
 #include <fstream>
 #include <limits>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -204,11 +205,7 @@ std::optional<std::string> normalizedEco(const std::string* value) {
     return result;
 }
 
-std::optional<std::string> fingerprint(std::string_view content) {
-    std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
-    unsigned int length = 0;
-    if (EVP_Digest(content.data(), content.size(), digest.data(), &length, EVP_sha256(), nullptr) != 1 || length != 32)
-        return std::nullopt;
+std::string digestHex(const unsigned char* digest, unsigned int length) {
     static constexpr char hex[] = "0123456789abcdef";
     std::string result;
     result.reserve(length * 2);
@@ -217,6 +214,47 @@ std::optional<std::string> fingerprint(std::string_view content) {
         result.push_back(hex[digest[i] & 0x0f]);
     }
     return result;
+}
+
+std::optional<std::string> fingerprint(std::string_view content) {
+    std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
+    unsigned int length = 0;
+    if (EVP_Digest(content.data(), content.size(), digest.data(), &length, EVP_sha256(), nullptr) != 1 || length != 32)
+        return std::nullopt;
+    return digestHex(digest.data(), length);
+}
+
+std::optional<std::string> fingerprintFile(std::istream& input, const std::function<bool()>& stop) {
+    const std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> digest(EVP_MD_CTX_new(), EVP_MD_CTX_free);
+    if (!digest || EVP_DigestInit_ex(digest.get(), EVP_sha256(), nullptr) != 1) return std::nullopt;
+    std::array<char, 64U * 1024U> bytes;
+    while (input) {
+        if (stop()) return std::nullopt;
+        input.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        if (EVP_DigestUpdate(digest.get(), bytes.data(), static_cast<std::size_t>(input.gcount())) != 1)
+            return std::nullopt;
+    }
+    std::array<unsigned char, EVP_MAX_MD_SIZE> hash{};
+    unsigned int length = 0;
+    if (input.bad() || EVP_DigestFinal_ex(digest.get(), hash.data(), &length) != 1 || length != 32)
+        return std::nullopt;
+    return digestHex(hash.data(), length);
+}
+
+std::optional<std::size_t> invalidUtf8(std::string_view text) {
+    for (std::size_t offset = 0; offset < text.size();) {
+        const auto first = static_cast<unsigned char>(text[offset]);
+        if (first < 0x80) { ++offset; continue; }
+        const std::size_t length = first < 0xc2 || first > 0xf4 ? 0 : first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4;
+        if (length == 0 || length > text.size() - offset) return offset;
+        const auto second = static_cast<unsigned char>(text[offset + 1]);
+        if ((first == 0xe0 && second < 0xa0) || (first == 0xed && second >= 0xa0) ||
+            (first == 0xf0 && second < 0x90) || (first == 0xf4 && second >= 0x90)) return offset;
+        for (std::size_t i = 1; i < length; ++i)
+            if ((static_cast<unsigned char>(text[offset + i]) & 0xc0) != 0x80) return offset + i;
+        offset += length;
+    }
+    return std::nullopt;
 }
 
 bool isHeaderLine(std::string_view line) {
@@ -259,7 +297,7 @@ struct InputLine {
 
 class PgnInput final {
 public:
-    explicit PgnInput(std::istream& input) : input_(input) {}
+    PgnInput(std::istream& input, std::uint64_t offset) : input_(input), offset_(offset) {}
 
     bool readLine(InputLine& line, std::size_t limit, const std::function<bool()>& shouldCancel, bool& cancelled) {
         line.text.clear();
@@ -309,6 +347,7 @@ public:
     }
 
     [[nodiscard]] bool unsupportedEncoding() const { return unsupportedEncoding_; }
+    [[nodiscard]] std::uint64_t offset() const { return offset_; }
 
 private:
     std::istream& input_;
@@ -345,6 +384,84 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
         report.fatalError = DatabaseError{ErrorCode::InvalidPath, errno, "Could not open PGN input file: " + path.string()};
         return report;
     }
+    auto cancellationRequested = [&]() {
+        if (!options.shouldCancel) return false;
+        try {
+            report.cancelled = options.shouldCancel(report.gamesSeen);
+            return report.cancelled;
+        } catch (...) {
+            report.fatalError = DatabaseError{ErrorCode::InvalidState, SQLITE_ABORT, "PGN cancellation callback threw an exception."};
+            return true;
+        }
+    };
+    std::error_code fileError;
+    const auto sourceSize = (options.resume || options.progress) ? std::filesystem::file_size(path, fileError) : 0;
+    const auto writeTime = options.resume && !fileError ? std::filesystem::last_write_time(path, fileError)
+                                                       : std::filesystem::file_time_type{};
+    if (fileError || sourceSize > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()) ||
+        (options.resume && options.maximumGames > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))) {
+        report.fatalError = DatabaseError{ErrorCode::InvalidPath, SQLITE_IOERR, "Could not read the PGN source size or timestamp."};
+        return report;
+    }
+    const auto sourceChanged = [&] {
+        std::error_code ec;
+        return std::filesystem::file_size(path, ec) != sourceSize || ec ||
+            std::filesystem::last_write_time(path, ec) != writeTime || ec;
+    };
+    std::string sourcePath;
+    std::string sourceHash;
+    std::optional<Statement> checkpoint;
+    if (options.resume) {
+        sourcePath = std::filesystem::canonical(path, fileError).string();
+        if (fileError) {
+            report.fatalError = DatabaseError{ErrorCode::InvalidPath, SQLITE_IOERR, "Could not resolve the PGN source path."};
+            return report;
+        }
+        auto digest = fingerprintFile(input, cancellationRequested);
+        if (report.fatalError || report.cancelled) return report;
+        if (!digest || sourceChanged()) {
+            report.fatalError = DatabaseError{ErrorCode::InvalidPath, SQLITE_IOERR, "Could not fingerprint an unchanged PGN source."};
+            return report;
+        }
+        sourceHash = std::move(*digest);
+        Statement existing(handle_, "SELECT next_offset,processed_games,completed FROM pgn_import_progress"
+                                     " WHERE source_path=?1 AND source_sha256=?2 AND record_limit=?3");
+        if (!existing.ready() || !bindText(existing, 1, sourcePath) || !bindText(existing, 2, sourceHash) ||
+            sqlite3_bind_int64(existing.get(), 3, static_cast<sqlite3_int64>(options.maximumGames)) != SQLITE_OK) {
+            report.fatalError = existing.error("Could not read PGN import progress");
+            return report;
+        }
+        const int row = sqlite3_step(existing.get());
+        if (row == SQLITE_ROW) {
+            report.committedBytes = static_cast<std::uint64_t>(sqlite3_column_int64(existing.get(), 0));
+            report.resumedGames = static_cast<std::size_t>(sqlite3_column_int64(existing.get(), 1));
+            if (report.committedBytes > sourceSize || (options.maximumGames && report.resumedGames > options.maximumGames)) {
+                report.fatalError = DatabaseError{ErrorCode::CorruptDatabase, SQLITE_CORRUPT, "Invalid stored PGN import progress."};
+                return report;
+            }
+            if (sqlite3_column_int(existing.get(), 2) != 0) return report;
+        } else if (row != SQLITE_DONE) {
+            report.fatalError = existing.error("Could not read PGN import progress");
+            return report;
+        }
+        input.clear();
+        input.seekg(static_cast<std::streamoff>(report.committedBytes));
+        if (!input) {
+            report.fatalError = DatabaseError{ErrorCode::InvalidPath, SQLITE_IOERR, "Could not seek to the committed PGN offset."};
+            return report;
+        }
+        checkpoint.emplace(handle_, "INSERT INTO pgn_import_progress"
+            "(source_path,source_sha256,record_limit,source_size,next_offset,processed_games,completed)"
+            " VALUES(?1,?2,?3,?4,?5,?6,?7)"
+            " ON CONFLICT(source_path,source_sha256,record_limit) DO UPDATE SET"
+            " next_offset=excluded.next_offset,processed_games=excluded.processed_games,completed=excluded.completed,"
+            " updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')"
+            " WHERE pgn_import_progress.next_offset=?8 AND pgn_import_progress.completed=0");
+        if (!checkpoint->ready()) {
+            report.fatalError = checkpoint->error("Could not prepare PGN import progress");
+            return report;
+        }
+    }
 
     Statement findPlayer(handle_, "SELECT id FROM players WHERE name=?1 COLLATE NOCASE ORDER BY id LIMIT 1");
     Statement insertPlayer(handle_, "INSERT INTO players(name) VALUES (?1)");
@@ -372,7 +489,7 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
     bool transaction = false;
     bool gameOversized = false;
     BoundaryScanner scanner;
-    PgnInput reader(input);
+    PgnInput reader(input, report.committedBytes);
     PlayerCache cachedPlayers;
 
     auto rollback = [&] {
@@ -381,7 +498,38 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
         pendingImported = 0;
         cachedPlayers.clear();
     };
-    auto commitBatch = [&]() -> bool {
+    auto beginTransaction = [&]() -> bool {
+        if (transaction) return true;
+        if (auto failure = exec(handle_, "BEGIN IMMEDIATE")) {
+            report.fatalError = std::move(failure);
+            return false;
+        }
+        transaction = true;
+        return true;
+    };
+    bool checkpointComplete = false;
+    auto commitBatch = [&](std::uint64_t nextOffset, bool complete) -> bool {
+        if (checkpoint && !checkpointComplete) {
+            if (sourceChanged()) {
+                report.fatalError = DatabaseError{ErrorCode::InvalidPath, SQLITE_IOERR, "The PGN source changed during import."};
+                rollback();
+                return false;
+            }
+            if (!beginTransaction()) return false;
+            auto* sql = checkpoint->get();
+            const auto bind = [&](int index, std::uint64_t value) {
+                return sqlite3_bind_int64(sql, index, static_cast<sqlite3_int64>(value)) == SQLITE_OK;
+            };
+            const bool saved = bindText(*checkpoint, 1, sourcePath) && bindText(*checkpoint, 2, sourceHash) &&
+                bind(3, options.maximumGames) && bind(4, sourceSize) && bind(5, nextOffset) &&
+                bind(6, report.resumedGames + report.gamesSeen) && bind(7, complete) &&
+                bind(8, report.committedBytes) && sqlite3_step(sql) == SQLITE_DONE;
+            if (!saved) report.fatalError = checkpoint->error("Could not save PGN import progress");
+            else if (sqlite3_changes(handle_) != 1)
+                report.fatalError = DatabaseError{ErrorCode::InvalidState, SQLITE_BUSY, "Another process advanced this PGN import."};
+            checkpoint->reset();
+            if (report.fatalError) { rollback(); return false; }
+        }
         if (transaction) {
             if (auto failure = exec(handle_, "COMMIT")) {
                 report.fatalError = std::move(failure);
@@ -394,15 +542,15 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
         pendingImported = 0;
         batchRecords = 0;
         cachedPlayers.clear();
-        return true;
-    };
-    auto beginTransaction = [&]() -> bool {
-        if (transaction) return true;
-        if (auto failure = exec(handle_, "BEGIN IMMEDIATE")) {
-            report.fatalError = std::move(failure);
-            return false;
+        checkpointComplete = complete;
+        report.committedBytes = nextOffset;
+        if (options.progress) {
+            try { options.progress(nextOffset, sourceSize); }
+            catch (...) {
+                report.fatalError = DatabaseError{ErrorCode::InvalidState, SQLITE_ABORT, "PGN progress callback threw an exception."};
+                return false;
+            }
         }
-        transaction = true;
         return true;
     };
 
@@ -526,30 +674,34 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
         ++pendingImported;
         if (collision) {
             ++report.fingerprintCollisions;
-            addError(report, options, report.gamesSeen, gameOffset,
+            addError(report, options, report.resumedGames + report.gamesSeen, gameOffset,
                      "SHA-256 collision: game retained without a deduplication fingerprint");
         }
         return true;
     };
 
-    auto finalizeGame = [&]() -> bool {
+    auto finalizeGame = [&](std::uint64_t nextOffset, bool endOfFile) -> bool {
         if (trim(gameText).empty() && !gameOversized) {
             gameText.clear();
             return true;
         }
         ++report.gamesSeen;
         ++batchRecords;
+        const auto number = report.resumedGames + report.gamesSeen;
         if (gameOversized) {
             ++report.gamesRejected;
-            addError(report, options, report.gamesSeen, gameOffset, "PGN game exceeds the configured per-game byte limit");
+            addError(report, options, number, gameOffset, "PGN game exceeds the configured per-game byte limit");
+        } else if (const auto invalid = invalidUtf8(gameText)) {
+            ++report.gamesRejected;
+            addError(report, options, number, gameOffset + *invalid, "Invalid UTF-8 in the PGN game");
         } else {
             auto parsed = notation::parsePgn(gameText);
             if (!parsed) {
                 ++report.gamesRejected;
-                addError(report, options, report.gamesSeen, gameOffset + parsed.error->byteOffset, parsed.error->message);
+                addError(report, options, number, gameOffset + parsed.error->byteOffset, parsed.error->message);
             } else if (!parsed.game->hasExplicitResult) {
                 ++report.gamesRejected;
-                addError(report, options, report.gamesSeen, gameOffset, "PGN game has no explicit termination marker");
+                addError(report, options, number, gameOffset, "PGN game has no explicit termination marker");
             } else {
                 auto& canonicalGame = *parsed.game;
                 std::sort(canonicalGame.tags.begin(), canonicalGame.tags.end(), [](const auto& left, const auto& right) {
@@ -559,7 +711,7 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
                 const auto canonical = notation::formatPgn(canonicalGame, &formattingError);
                 if (!canonical) {
                     ++report.gamesRejected;
-                    addError(report, options, report.gamesSeen, gameOffset + formattingError.byteOffset,
+                    addError(report, options, number, gameOffset + formattingError.byteOffset,
                              formattingError.message.empty() ? "Could not normalize PGN game" : formattingError.message);
                 } else if (!storeGame(canonicalGame, *canonical)) {
                     rollback();
@@ -569,20 +721,13 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
         }
         gameText.clear();
         gameOversized = false;
-        if (batchRecords >= options.batchSize && !commitBatch()) return false;
+        const bool finished = endOfFile || (options.maximumGames && number >= options.maximumGames);
+        if ((batchRecords >= options.batchSize || finished) && !commitBatch(nextOffset, finished)) return false;
         return true;
     };
 
     InputLine line;
     bool haveCurrent = false;
-    auto cancellationRequested = [&]() {
-        if (!options.shouldCancel) return false;
-        try { return options.shouldCancel(report.gamesSeen); }
-        catch (...) {
-            report.fatalError = DatabaseError{ErrorCode::InvalidState, SQLITE_ABORT, "PGN cancellation callback threw an exception."};
-            return true;
-        }
-    };
     bool readerCancelled = false;
     while (true) {
         if (cancellationRequested()) {
@@ -602,11 +747,8 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
         }
 
         if (haveCurrent && scanner.sawMovetext && !scanner.inBraceComment && isHeaderLine(line.text)) {
-            if (!finalizeGame()) return report;
-            if (options.maximumGames && report.gamesSeen == options.maximumGames) {
-                (void)commitBatch();
-                return report;
-            }
+            if (!finalizeGame(line.startOffset, false)) return report;
+            if (checkpointComplete) return report;
             scanner.reset();
             haveCurrent = false;
         }
@@ -634,8 +776,37 @@ PgnImportReport Database::importPgnFile(const std::filesystem::path& path, const
         rollback();
         return report;
     }
-    if (haveCurrent && !finalizeGame()) return report;
-    if (!commitBatch()) return report;
+    if (haveCurrent && !finalizeGame(reader.offset(), true)) return report;
+    if (!checkpointComplete) (void)commitBatch(reader.offset(), true);
+    return report;
+}
+
+PgnImportSourcesReport Database::recentPgnImportSources() const {
+    PgnImportSourcesReport report;
+    if (!handle_) {
+        report.error = DatabaseError{ErrorCode::InvalidState, SQLITE_MISUSE, "Database is not open."};
+        return report;
+    }
+    if (schemaVersion_ < 6) return report;
+    Statement query(handle_, "SELECT source_path,source_sha256,updated_at,completed FROM pgn_import_progress"
+                             " ORDER BY updated_at DESC,source_path,source_sha256,record_limit LIMIT 20");
+    if (!query.ready()) {
+        report.error = query.error("Could not read the provenance of PGN imports");
+        return report;
+    }
+    for (int step = sqlite3_step(query.get()); step != SQLITE_DONE; step = sqlite3_step(query.get())) {
+        if (step != SQLITE_ROW) {
+            report.sources.clear();
+            report.error = query.error("Could not read the provenance of PGN imports");
+            break;
+        }
+        const auto text = [&](int column) {
+            const auto* value = sqlite3_column_text(query.get(), column);
+            return value ? std::string(reinterpret_cast<const char*>(value),
+                                       static_cast<std::size_t>(sqlite3_column_bytes(query.get(), column))) : std::string{};
+        };
+        report.sources.push_back({text(0), text(1), text(2), sqlite3_column_int(query.get(), 3) != 0});
+    }
     return report;
 }
 

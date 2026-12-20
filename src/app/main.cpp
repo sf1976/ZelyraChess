@@ -24,26 +24,36 @@ int main(int argc, char** argv) {
     window.setWindowTitle(QObject::tr("ZelyraChess"));
 
 #ifdef ZELYRACHESS_GAME_AUDIO
-    constexpr bool gameAudioAvailable = true;
     std::unique_ptr<zelyrachess::ui::GameSounds> sounds;
     const auto applySounds = [&] {
-        const bool enabled = settings.value(QStringLiteral("game/sounds_v1"), false).toBool();
-        if (enabled && !sounds) {
-            sounds = std::make_unique<zelyrachess::ui::GameSounds>();
-            window.setGameSoundHandler([&sounds](auto sound) { sounds->play(sound); });
-        } else if (!enabled) {
+        const auto options = zelyrachess::ui::readGameSoundSettings(settings);
+        if (!options.enabled) {
             window.setGameSoundHandler({});
             sounds.reset();
+            return;
         }
+        if (!sounds) {
+            sounds = std::make_unique<zelyrachess::ui::GameSounds>();
+            window.setGameSoundHandler([&sounds](auto sound) { sounds->play(sound); });
+        }
+        sounds->setVolume(options.volume);
     };
     applySounds();
 #else
-    constexpr bool gameAudioAvailable = false;
     const auto applySounds = [] {};
 #endif
     auto* view = window.viewMenu();
     auto* appearance = view->addAction(QObject::tr("Settings…"), &window, [&] {
-        zelyrachess::ui::AppearanceDialog dialog(settings, theme, &window, gameAudioAvailable);
+        zelyrachess::ui::AppearanceDialog::SoundPreview previewSound;
+#ifdef ZELYRACHESS_GAME_AUDIO
+        std::unique_ptr<zelyrachess::ui::GameSounds> preview;
+        previewSound = [&preview](auto sound, int volume) {
+            if (!preview) preview = std::make_unique<zelyrachess::ui::GameSounds>();
+            preview->setVolume(volume);
+            preview->play(sound);
+        };
+#endif
+        zelyrachess::ui::AppearanceDialog dialog(settings, theme, &window, std::move(previewSound));
         if (dialog.exec() == QDialog::Accepted) {
             window.reloadBoardAppearance();
             applySounds();

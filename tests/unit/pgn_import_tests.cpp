@@ -201,7 +201,7 @@ int main() {
     Database largeDb;
     auto largeOpen = largeDb.open(largeDbPath);
     const auto largeReport = largeWritten && !largeOpen
-        ? largeDb.importPgnFile(largePath, PgnImportOptions{500, 10, 4096, {}, {}})
+        ? largeDb.importPgnFile(largePath, PgnImportOptions{500, 10, 4096, {}, {}, 0, false, {}})
         : zelyrachess::database::PgnImportReport{};
     std::int64_t largeCount = 0;
     check("large file is streamed with bounded per-game buffering and batches",
@@ -226,6 +226,28 @@ int main() {
     check("cancellation rolls back the active batch and retains earlier batches",
           !cancelOpen && cancelled.cancelled && cancelled.gamesImported == 2 &&
           query(cancelDb, "SELECT count(*) FROM games", committedBeforeCancel) && committedBeforeCancel == 2);
+
+    Database resumable;
+    const auto resumeDbPath = temporary.path() / "resume.sqlite";
+    check("resumable import opens an empty collection", !resumable.open(resumeDbPath));
+    cancelOptions.resume = true;
+    const auto interrupted = resumable.importPgnFile(cancelPath, cancelOptions);
+    check("the committed byte position is stored alongside the durable games",
+          !interrupted.fatalError && interrupted.cancelled && interrupted.gamesImported == 2 &&
+          interrupted.committedBytes > 0 &&
+          query(resumable, "SELECT count(*) FROM pgn_import_progress WHERE processed_games=2 AND completed=0", count) &&
+          count == 1);
+    resumable.close();
+    check("the interrupted collection reopens", !resumable.open(resumeDbPath));
+    cancelOptions.shouldCancel = {};
+    const auto resumed = resumable.importPgnFile(cancelPath, cancelOptions);
+    check("reopened import starts at the durable boundary and skips committed records",
+          !resumed.fatalError && !resumed.cancelled && resumed.resumedGames == 2 &&
+          resumed.gamesSeen > 0 && resumed.duplicates == 0 &&
+          resumed.committedBytes == std::filesystem::file_size(cancelPath));
+    const auto repeated = resumable.importPgnFile(cancelPath, cancelOptions);
+    check("an unchanged completed source does not import twice",
+          !repeated.fatalError && repeated.gamesSeen == 0 && repeated.resumedGames == 2 + resumed.gamesSeen);
 
     const auto longLinePath = temporary.path() / "long-line.pgn";
     const auto longLineDbPath = temporary.path() / "long-line.sqlite";

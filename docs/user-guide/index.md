@@ -10,7 +10,9 @@ Wähle eine Figur und ihr Zielfeld mit der Maus oder ziehe sie. Wenn das Brett d
 
 ## Ansicht und Bedienung
 
-Unter **Ansicht → Einstellungen…** speicherst du Anwendungsthema, Figurensätze und Brettfarben. Wähle das Profil für Hauptpartie, Doppelansicht, Trainingsstudio, Eröffnungsberater oder Stellungseditor und prüfe es in der Vorschau. Wenn Qt Multimedia eingebaut ist, kannst du Signaltöne für Zug, Schach und Schachmatt einschalten. **Ansicht → Sprache** wechselt zwischen Deutsch, Englisch und Systemsprache.
+Unter **Ansicht → Einstellungen…** speicherst du Anwendungsthema, Figurensätze und Brettfarben. Wähle das Profil für Hauptpartie, Doppelansicht, Trainingsstudio, Eröffnungsberater oder Stellungseditor und prüfe es in der Vorschau. **Ansicht → Sprache** wechselt zwischen Deutsch, Englisch und Systemsprache.
+
+Mit Qt Multimedia findest du im selben Dialog die **Spielsignale** für Zug, Schlagen, Schach und Schachmatt. Neue Profile starten stumm. Wähle die Lautstärke und höre dir die Töne einzeln an. **Speichern** übernimmt die Auswahl für laufende und zukünftige Partien.
 
 Mit Tab und Umschalt+Tab wechselst du den Fokus zwischen Bedienelementen. Strg+Umschalt+M maximiert den aktiven Dialog oder stellt seine normale Größe wieder her. Für größere Darstellung nutze die Anzeige-Skalierung der Linux-Sitzung. Ein Start mit `QT_SCALE_FACTOR=2 zelyrachess` verdoppelt die Qt-Skalierung für diesen Prozess. [Arbeitsbereiche und Tastenkürzel](workspaces.md)
 
@@ -42,7 +44,9 @@ Click a piece and its destination or drag it to the destination. With focus on t
 
 ## Appearance and navigation
 
-Use **View → Settings…** for the application theme and board appearance. Choose the main game, dual view, training studio, opening advisor, or position editor profile and check it in the preview. Builds with Qt Multimedia offer optional sounds for moves, check and checkmate. Use **View → Language** to switch between English, German and the system language.
+Use **View → Settings…** for the application theme and board appearance. Choose the main game, dual view, training studio, opening advisor, or position editor profile and check it in the preview. Use **View → Language** to switch between English, German and the system language.
+
+With Qt Multimedia, **Game sounds** in the same dialog offers move, capture, check and checkmate sounds. New profiles start muted. Set the volume and preview each sound individually. **Save** applies the selection to current and future games.
 
 Use Tab and Shift+Tab to move between controls. Ctrl+Shift+M maximizes or restores the active dialog. Use the Linux desktop display scale for larger controls. Start with `QT_SCALE_FACTOR=2 zelyrachess` to double Qt scaling for one process. [Workspaces and keyboard shortcuts](workspaces.md)
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "database/database.h"
+#include "database/pgn_import.h"
 #include "ui/widgets/dialog_window.h"
 
 #include <QCheckBox>
@@ -10,10 +11,12 @@
 #include <QDialogButtonBox>
 #include <QFile>
 #include <QFileInfo>
+#include <QFormLayout>
 #include <QFutureWatcher>
 #include <QHeaderView>
 #include <QLineEdit>
 #include <QLocale>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
 #include <QTableWidget>
@@ -21,6 +24,8 @@
 #include <QtConcurrentRun>
 
 namespace zelyrachess::ui {
+
+inline constexpr auto registryMetadataKey = "database/registryMetadata_v1";
 
 class DatabaseRegistryDialog final : public QDialog {
     Q_DECLARE_TR_FUNCTIONS(DatabaseRegistryDialog)
@@ -46,11 +51,11 @@ public:
         table_->setSelectionMode(QAbstractItemView::SingleSelection);
         table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
         layout->addWidget(table_, 1);
-        const auto metadata = settings_ ? settings_->value(metadataKey()).toMap() : QVariantMap{};
+        metadata_ = settings_ ? settings_->value(QLatin1String(registryMetadataKey)).toMap() : QVariantMap{};
         int selectedRow = -1;
         for (int row = 0; row < paths.size(); ++row) {
             const auto& path = paths.at(row);
-            const auto record = metadata.value(path).toMap();
+            const auto record = metadata_.value(path).toMap();
             table_->setItem(row, Path, new QTableWidgetItem(path));
             table_->setItem(row, Format, new QTableWidgetItem(tr("Reading…")));
             auto* role = new QComboBox(table_);
@@ -78,6 +83,8 @@ public:
         auto* use = buttons->addButton(tr("Save and use selected"), QDialogButtonBox::ActionRole);
         use->setObjectName(QStringLiteral("useRegistryDatabase"));
         use->setEnabled(false);
+        auto* provenance = buttons->addButton(tr("Provenance…"), QDialogButtonBox::ActionRole);
+        provenance->setEnabled(!paths.isEmpty());
         layout->addWidget(buttons);
         connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
         connect(buttons, &QDialogButtonBox::accepted, this, [this] { save(); accept(); });
@@ -88,6 +95,7 @@ public:
             accept();
         });
         connect(table_, &QTableWidget::itemSelectionChanged, this, [this, use] { use->setEnabled(canUseSelection()); });
+        connect(provenance, &QPushButton::clicked, this, [this] { editProvenance(); });
 
         auto* watcher = new QFutureWatcher<std::vector<FileDetails>>(this);
         connect(watcher, &QFutureWatcher<std::vector<FileDetails>>::finished, this, [this, watcher, use] {
@@ -98,6 +106,7 @@ public:
                 const auto& item = results.at(static_cast<std::size_t>(row));
                 auto* format = table_->item(row, Format);
                 format->setData(Qt::UserRole, item.valid);
+                format->setData(Qt::UserRole + 1, item.importHistory);
                 format->setText(item.valid ? tr("ZelyraChess SQLite v%1").arg(item.schema) : tr("Unavailable"));
                 format->setToolTip(item.error);
                 if (!item.modified.isValid()) continue;
@@ -129,9 +138,8 @@ private:
         QDateTime modified;
         bool writable = false;
         QString error;
+        QString importHistory;
     };
-
-    static QString metadataKey() { return QStringLiteral("database/registryMetadata_v1"); }
 
     static FileDetails readDetails(const QString& path) {
         FileDetails details;
@@ -152,6 +160,14 @@ private:
         details.valid = true;
         details.schema = db.schemaVersion();
         details.games = count;
+        const auto imports = db.recentPgnImportSources();
+        QStringList history;
+        for (const auto& entry : imports.sources) {
+            history.append(tr("%1 · %2\n%3\nSHA-256 %4")
+                .arg(QString::fromStdString(entry.importedAt), entry.complete ? tr("Completed") : tr("In progress"),
+                     QFile::decodeName(entry.path.c_str()), QString::fromStdString(entry.sha256)));
+        }
+        details.importHistory = history.join(QStringLiteral("\n\n"));
         return details;
     }
 
@@ -162,20 +178,66 @@ private:
 
     void save() {
         if (!settings_) return;
-        auto metadata = settings_->value(metadataKey()).toMap();
+        const auto key = QLatin1String(registryMetadataKey);
+        auto current = settings_->value(key).toMap();
         for (int row = 0; row < table_->rowCount(); ++row) {
             const auto* role = qobject_cast<QComboBox*>(table_->cellWidget(row, Role));
             const auto* tags = qobject_cast<QLineEdit*>(table_->cellWidget(row, Tags));
             const auto* favorite = qobject_cast<QCheckBox*>(table_->cellWidget(row, Favorite));
-            metadata.insert(table_->item(row, Path)->text(), QVariantMap{
-                {QStringLiteral("role"), role->currentData()},
-                {QStringLiteral("tags"), tags->text().trimmed()},
-                {QStringLiteral("favorite"), favorite->isChecked()}});
+            const auto path = table_->item(row, Path)->text();
+            auto record = current.value(path).toMap();
+            if (editedProvenance_.contains(path)) {
+                const auto edited = metadata_.value(path).toMap();
+                record.insert(QStringLiteral("source"), edited.value(QStringLiteral("source")));
+                record.insert(QStringLiteral("license"), edited.value(QStringLiteral("license")));
+            }
+            record.insert(QStringLiteral("role"), role->currentData());
+            record.insert(QStringLiteral("tags"), tags->text().trimmed());
+            record.insert(QStringLiteral("favorite"), favorite->isChecked());
+            current.insert(path, record);
         }
-        settings_->setValue(metadataKey(), metadata);
+        settings_->setValue(key, current);
+    }
+
+    void editProvenance() {
+        const int row = table_->currentRow();
+        if (row < 0) return;
+        const auto path = table_->item(row, Path)->text();
+        auto record = metadata_.value(path).toMap();
+        QDialog dialog(this);
+        dialog.setWindowTitle(tr("Collection provenance"));
+        dialog.resize(640, 380);
+        auto* layout = new QFormLayout(&dialog);
+        auto* source = new QLineEdit(record.value(QStringLiteral("source")).toString(), &dialog);
+        auto* license = new QLineEdit(record.value(QStringLiteral("license")).toString(), &dialog);
+        source->setMaxLength(2048);
+        license->setMaxLength(512);
+        layout->addRow(tr("Source"), source);
+        layout->addRow(tr("License"), license);
+        QStringList entries;
+        for (const auto& key : {QStringLiteral("retrievedAt"), QStringLiteral("checksum")}) {
+            const auto value = record.value(key).toString();
+            if (!value.isEmpty()) entries.append(value);
+        }
+        const auto imports = table_->item(row, Format)->data(Qt::UserRole + 1).toString();
+        if (!imports.isEmpty()) entries.append(imports);
+        auto* history = new QPlainTextEdit(entries.join(QStringLiteral("\n\n")), &dialog);
+        history->setReadOnly(true);
+        layout->addRow(tr("Recent imports and checksums"), history);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+        connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        layout->addRow(buttons);
+        if (dialog.exec() != QDialog::Accepted) return;
+        record.insert(QStringLiteral("source"), source->text().trimmed());
+        record.insert(QStringLiteral("license"), license->text().trimmed());
+        metadata_.insert(path, record);
+        editedProvenance_.append(path);
     }
 
     QSettings* settings_ = nullptr;
+    QVariantMap metadata_;
+    QStringList editedProvenance_;
     QTableWidget* table_ = nullptr;
     QString selectedDatabase_;
 };

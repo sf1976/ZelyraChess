@@ -90,13 +90,15 @@ set(ZELYRACHESS_DB_MIGRATION_FILES
   "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0002_import_lookup_indexes.sql"
   "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0003_position_index.sql"
   "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0004_saved_filters.sql"
-  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0005_pending_position_index.sql")
+  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0005_pending_position_index.sql"
+  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0006_pgn_import_progress.sql")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ZELYRACHESS_DB_MIGRATION_FILES})
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0001_initial.sql" ZELYRACHESS_DB_MIGRATION_0001)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0002_import_lookup_indexes.sql" ZELYRACHESS_DB_MIGRATION_0002)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0003_position_index.sql" ZELYRACHESS_DB_MIGRATION_0003)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0004_saved_filters.sql" ZELYRACHESS_DB_MIGRATION_0004)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0005_pending_position_index.sql" ZELYRACHESS_DB_MIGRATION_0005)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0006_pgn_import_progress.sql" ZELYRACHESS_DB_MIGRATION_0006)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
 configure_file(cmake/database_migrations.h.in
   "${CMAKE_CURRENT_BINARY_DIR}/generated/database_migrations.h" @ONLY)
@@ -248,7 +250,7 @@ if(ZELYRACHESS_BUILD_GUI)
       FILES "${CMAKE_CURRENT_SOURCE_DIR}/config/data-sources.json")
   endfunction()
   add_executable(zelyrachess src/app/main.cpp)
-  target_sources(zelyrachess PRIVATE src/ui/library/game_search_dialog.cpp)
+  target_sources(zelyrachess PRIVATE src/ui/library/game_search_dialog.cpp src/ui/library/position_search_dialog.cpp)
   zelyrachess_add_piece_resources(zelyrachess)
   zelyrachess_add_opening_resources(zelyrachess)
   zelyrachess_add_default_layout_resource(zelyrachess)
@@ -270,7 +272,8 @@ if(ZELYRACHESS_BUILD_GUI)
     target_link_libraries(zelyrachess PRIVATE Qt6::Multimedia)
     qt_add_resources(zelyrachess zelyrachess_sounds PREFIX "/zelyrachess/sounds"
       BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/sounds"
-      FILES resources/sounds/move.wav resources/sounds/check.wav resources/sounds/checkmate.wav)
+      FILES resources/sounds/move.wav resources/sounds/capture.wav
+            resources/sounds/check.wav resources/sounds/checkmate.wav)
   else()
     message(STATUS "Qt Multimedia not found. The build omits game sounds.")
   endif()
@@ -494,7 +497,7 @@ if(BUILD_TESTING)
     set_tests_properties(database_batch_analyzer_tests PROPERTIES TIMEOUT 90)
     add_executable(board_tests tests/integration/board_tests.cpp)
     target_sources(board_tests PRIVATE src/ui/board/position_tests_dialog.cpp src/ui/board/workspace_controller.cpp)
-    target_sources(board_tests PRIVATE src/ui/library/game_search_dialog.cpp)
+    target_sources(board_tests PRIVATE src/ui/library/game_search_dialog.cpp src/ui/library/position_search_dialog.cpp)
     target_compile_definitions(board_tests PRIVATE ZELYRACHESS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     target_compile_definitions(board_tests PRIVATE ZELYRACHESS_BUILTIN_SYZYGY_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/resources/tablebases/syzygy-3-4")
     add_dependencies(board_tests fake_uci_engine)

@@ -146,7 +146,7 @@ Die verbindliche Datenbankreihenfolge und die Source-basierte Scid-vs.-PC-Matrix
 ## 18. Open-Source-Infrastruktur
 
 - **Bereits verbindlich:** GPL-3.0-or-later für eigene Programmteile, öffentlicher Quellcode, Offlinekern, offene Schnittstellen und Dateiformate mit dokumentiertem Versionsstand.
-- **0.1–1.0:** automatisierte Tests, Regression, Dokumentation, reproduzierbare Buildanleitung, Debian-/Flatpak-/AppImage-Pakete und Lizenzinventar.
+- **0.1–1.0:** automatisierte Tests, Regression, Dokumentation, reproduzierbare Buildanleitung, DEB- und AppImage-Pakete und Lizenzinventar.
 - **1.x–2.x:** RPM/Arch-Pakete, stabiler SDK- und Übersetzungsprozess, Community-Beiträge und signierte Releases nach eingerichteter Schlüsselverwaltung.
 - **2.x–3.0:** Nightly Builds/LTS nur mit Wartungskapazität und Supportpolitik; vollständige SBOM, Drittanbieterhinweise und reproduzierbare Paketnachweise.
 - Keine Lizenz- oder Drittanbieterkomponente wird durch die Projektlizenz pauschal umetikettiert.

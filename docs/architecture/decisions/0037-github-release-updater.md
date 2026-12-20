@@ -9,7 +9,6 @@ Die gewünschte Anwendung soll neue Versionen direkt aus dem offiziellen GitHub-
 ## Entscheidung
 
 - Für Quellcodeinstallationen fragt das Hilfe-Menü die GitHub-API für `sf1976/ZelyraChess` nach dem neuesten veröffentlichten stabilen Release ab. Tags haben die Form `vMAJOR.MINOR.PATCH` mit einem optionalen vierten numerischen Bestandteil für Bugfixes. Die GitHub-Release-URL muss exakt zum Tag passen.
-- Für Flatpak-Installationen verweist das Hilfe-Menü auf das Softwarecenter und `flatpak update eu.zelyra.ZelyraChess`. Das verfügbare Update richtet sich nach der Paketquelle der Installation.
 - Der Download und Build startet erst nach ausdrücklicher Auswahl von „Bauen und installieren“. Der Quellcode wird vom genauen Release-Tag geklont und im Nutzerkontext gebaut.
 - Das Update unterstützt zunächst die Installation unter `~/.local`; erforderliche Werkzeuge und Entwicklungsabhängigkeiten müssen bereits lokal verfügbar sein. Es werden keine Systempakete und keine Root-Rechte verwendet.
 - Build und Zwischeninstallation erfolgen unter `~/.local/share/zelyrachess/update-staging`. Installationsdateien werden nach erfolgreichem Build einzeln atomar verschoben; vorhandene Dateien werden gesichert und bei Fehlern bestmöglich wiederhergestellt.

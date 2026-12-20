@@ -246,9 +246,9 @@ DescriptorResult parseDescriptor(const QByteArray& descriptorJson, const QByteAr
     descriptor.archiveBytes = static_cast<quint64>(object.value(QStringLiteral("archiveBytes")).toInteger());
     descriptor.archiveSha256 = object.value(QStringLiteral("archiveSha256")).toString().toLatin1().toLower();
     descriptor.uncompressedBytes = static_cast<quint64>(object.value(QStringLiteral("uncompressedBytes")).toInteger());
-    if (descriptor.version.isEmpty() || descriptor.title.isEmpty() || !safeHttps(descriptor.archiveUrl) ||
-        descriptor.archiveUrl.host() != QStringLiteral("github.com") ||
-        !descriptor.archiveUrl.path().startsWith(QStringLiteral("/sf1976/ZelyraChess/releases/download/v%1/").arg(descriptor.version)) ||
+    const QUrl officialArchive(QStringLiteral("https://zelyra.eu/downloads/zelyrachess-library/packages/"
+        "zelyrachess-syzygy-5piece-%1.zip").arg(descriptor.version), QUrl::StrictMode);
+    if (descriptor.title.isEmpty() || !safeHttps(descriptor.archiveUrl) || descriptor.archiveUrl != officialArchive ||
         !QRegularExpression(QStringLiteral("^[0-9]+\\.[0-9]+\\.[0-9]+$")).match(descriptor.version).hasMatch() ||
         descriptor.archiveBytes == 0 || descriptor.archiveBytes >= kMaximumArchiveBytes ||
         !validHash(descriptor.archiveSha256) || descriptor.uncompressedBytes == 0 ||

@@ -135,4 +135,22 @@ struct PgnVisitReport {
     std::optional<DatabaseError> error;
 };
 
+struct DatabaseComparisonMatch {
+    std::int64_t leftId;
+    std::int64_t rightId;
+    bool identicalPgn;
+};
+
+struct DatabaseComparisonReport {
+    std::vector<DatabaseComparisonMatch> matches;
+    std::int64_t leftGames = 0;
+    std::int64_t rightGames = 0;
+    bool truncated = false;
+    bool cancelled = false;
+    std::optional<DatabaseError> error;
+};
+
+[[nodiscard]] DatabaseComparisonReport compareGameDatabases(const std::filesystem::path& left,
+    const std::filesystem::path& right, const std::atomic_bool& stop);
+
 } // namespace zelyrachess::database

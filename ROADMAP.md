@@ -143,7 +143,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [x] 0.8.4 PGN-/CSV-Berichte, Engine-Versionsvergleich und CECP-v2-Adapter für Standardschach ([Arbeitspaket](docs/development/issues/0.8.4.md))
 - [x] 0.8.5 Turnierablauf mit Partienzahl, Farben, Eröffnungsdateien, Tabellen, Autosave und Wiederaufnahme; [Auto232-Machbarkeitsprüfung](docs/protocols/auto232-feasibility.md) ([Arbeitspaket](docs/development/issues/0.8.5.md))
 
-**Release-Gate 0.8 (lokal erfüllt):** Turnier nach Abbruch ohne doppelte bestätigte Partien fortsetzen; Paarungen validieren; Statistik gegen Referenzdaten; CPU-/Adressraumbudget einhalten. In Debug und Release geprüft. Remote-CI läuft für den Release-Kandidaten; Hardware-/Auto232-Prüfungen bleiben als Grenzen dokumentiert.
+**Release-Gate 0.8 (lokal erfüllt):** Turnier nach Abbruch ohne doppelte bestätigte Partien fortsetzen; Paarungen validieren; Statistik gegen Referenzdaten; CPU-/Adressraumbudget einhalten. In Debug und Release geprüft; [GitHub Actions Run 50559526829](https://github.com/sf1976/ZelyraChess/actions/runs/50559526829) bestanden. Hardware-/Auto232-Prüfungen bleiben als Grenzen dokumentiert.
 
 ### 0.9 – Training Studio
 
@@ -157,7 +157,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [x] 0.9.5 Spieltrainer: Fehlerwarnung und bessere Züge optional anzeigen, automatische Engine-Stärkenanpassung und explizite Elo-Zielstufe ([Arbeitspaket](docs/development/issues/0.9.5.md))
 - [x] 0.9.6 Vorgabetraining und simulierte menschliche Profile, nur mit dokumentierten Engine-Optionen und ohne zugesicherte Spielstärkegenauigkeit ([Arbeitspaket](docs/development/issues/0.9.6.md))
 
-**Release-Gate 0.9 (lokal erfüllt):** Aufgabenlösungen sind legal und enginegeprüft; alternative Lösungen und gespeicherter Fortschritt sind getestet; interne Stärkestufen werden nicht als FIDE-Elo ausgegeben. Debug und Release geprüft. Remote-CI läuft für den Release-Kandidaten; reale Desktop-Abnahme steht aus. [Bedienung](docs/training-studio.md)
+**Release-Gate 0.9 (lokal erfüllt):** Aufgabenlösungen sind legal und enginegeprüft; alternative Lösungen und gespeicherter Fortschritt sind getestet; interne Stärkestufen werden nicht als FIDE-Elo ausgegeben. Debug und Release geprüft; [GitHub Actions Run 50559526829](https://github.com/sf1976/ZelyraChess/actions/runs/50559526829) bestanden. Reale Desktop-Abnahme steht aus. [Bedienung](docs/training-studio.md)
 
 ### 1.0 – Professional Release
 

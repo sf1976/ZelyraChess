@@ -6,8 +6,6 @@
 - Der Eröffnungsberater bietet ein eigenes Brett für Varianten, Buchgewichte und farbige Balken für Partiestatistiken. Das Lichess-Token lässt sich im Desktop-Schlüsselbund speichern und entfernen.
 - Optionale Syzygy-Tabellen bis fünf Figuren können im Tablebase-Dialog installiert und entfernt werden. Download, Archiv und einzelne Dateien werden anhand festgelegter SHA-256-Werte geprüft; abgebrochene Downloads lassen sich fortsetzen.
 - Die Veröffentlichung eines Releases wird nur durch einen manuellen Workflow-Aufruf mit ausdrücklicher Freigabe ausgelöst. Pushes und Merge in einen Release-Branch allein erzeugen keinen GitHub-Release.
-- Optionale Syzygy-Tabellen bis fünf Figuren können im Tablebase-Dialog installiert und entfernt werden. Download, Archiv und einzelne Dateien werden anhand festgelegter SHA-256-Werte geprüft; abgebrochene Downloads lassen sich fortsetzen.
-- Der Release-Workflow wartet auf eine manuelle Veröffentlichung. Pushes und Merge in den Release-Branch allein erzeugen keinen GitHub-Release.
 
 ## [1.1.0] - 2026-12-20
 

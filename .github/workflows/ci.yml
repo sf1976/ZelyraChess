@@ -43,7 +43,7 @@ jobs:
       - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-session.sh
       - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-pgn.sh
   publish:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true && startsWith(github.ref, 'refs/heads/release/v')
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/v'))
     needs: [linux, fuzz]
     runs-on: ubuntu-latest
     permissions:
@@ -51,15 +51,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify release version
-        env:
-          RELEASE_REF: ${{ github.ref_name }}
+        id: verify
         run: |
           set -euo pipefail
-          version="${RELEASE_REF#release/v}"
-          test "$version" = "$(cat VERSION)"
+          version="$(tr -d '\r\n' < VERSION)"
+          test -n "$version"
           test -f docs/releases/v${version}.md
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build and verify optional five-piece Syzygy package
-        if: github.ref_name == 'release/v1.2.0'
+        if: steps.verify.outputs.version == '1.2.0'
         run: |
           set -euo pipefail
           cache="$RUNNER_TEMP/syzygy-five-piece"
@@ -75,10 +75,10 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_REF: ${{ github.ref_name }}
+          RELEASE_VERSION: ${{ steps.verify.outputs.version }}
         run: |
           set -euo pipefail
-          version="v${RELEASE_REF#release/v}"
+          version="v${RELEASE_VERSION}"
           if gh release view "$version" >/dev/null 2>&1; then
             echo "Release $version already exists; no second release will be created."
             if [ "$version" = "v1.2.0" ]; then

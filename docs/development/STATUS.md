@@ -1,10 +1,12 @@
 # Entwicklungsstand
 
-Stand: 2026-12-20. **Aktueller veröffentlichter Release [v0.9.8](https://github.com/sf1976/ZelyraChess/releases/tag/v0.9.8).** Pull Request [#32](https://github.com/sf1976/ZelyraChess/pull/32) führte den Release-Stand in `main` zusammen (`c8ef160`). Die kumulierte Version enthält auch die vorbereiteten Arbeitsstände 0.7.10–0.7.12 und 0.8.0–0.9.6.
+Stand vom 20. Dezember 2026 · **Release-Stand [v1.1.0](../releases/v1.1.0.md)**
 
-## Entwicklungsstand – 1.1
+## Release v1.1.0
 
 - Studio-Layout, Brettfokus und Partieanalyse sind im Ansichtsmenü abrufbar. Benannte Sitzungsprofile speichern Dockpositionen, Fenstergeometrie, Analyseregister, Anzeigeeinstellungen und Tastenkürzel. Eröffnung, Endspiel und Training haben eigene Register. [Arbeitspaket](issues/1.1.md) · [Bedienung DE/EN](../user-guide/workspaces.md)
+- Pull Request #34 integrierte die Arbeitsstände 1.0.4 bis 1.1 auf Basis von v0.9.8 in `main`. GitHub Actions prüfte Debug, Release, Core- und GUI-Sanitizer, Fuzzing und den Wayland-Smoke-Test. [Pull Request #34](https://github.com/sf1976/ZelyraChess/pull/34) · [CI-Lauf](https://github.com/sf1976/ZelyraChess/actions/runs/50582820284)
+- Die Veröffentlichung umfasst den Quellcode. Die Roadmap führt Distributionspakete und die externe Testphase als offene Aufgaben. [GitHub-Release](https://github.com/sf1976/ZelyraChess/releases/tag/v1.1.0)
 
 ## Integration von 0.9.8 mit 1.0.4 bis 1.0.6
 
@@ -26,6 +28,7 @@ Stand: 2026-12-20. **Aktueller veröffentlichter Release [v0.9.8](https://github
 
 ## Verifizierter Stand – Release v0.9.8
 
+- Der Release-Merge `c8ef160` enthält auch die vorbereiteten Arbeitsstände 0.7.10–0.7.12 und 0.8.0–0.9.6. [Pull Request #32](https://github.com/sf1976/ZelyraChess/pull/32)
 - Das Standard-Polyglot-Buch wird deterministisch aus 3.865 gepinnten CC0-Lichess-Referenzlinien gebaut. Es enthält 8.192 Records; seine Gewichte sind Linienüberlappungen, keine Partiestatistik. Beim ersten Öffnen der Buchverwaltung wird die Datei atomar in den beschreibbaren Benutzerbereich kopiert. Ein vorher gewähltes Buch bleibt unangetastet.
 - Die Standarddistribution enthält 35 Syzygy-WDL- und 35 DTZ-Dateien für Standardschach mit drei oder vier Figuren. Die automatische Standardpfadwahl respektiert gespeicherte Nutzerpfade, einschließlich einer bewusst leeren Liste.
 - Herkunft, Rechtehinweis, Bytezahlen und SHA-256-Werte sind für jeden Datenbestand dokumentiert. Die Datendateien werden nicht als GPL-Code gekennzeichnet.

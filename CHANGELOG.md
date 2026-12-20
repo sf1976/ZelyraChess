@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## [1.1.0] - 2026-12-20
 
 - Arbeitsbereiche und benannte Sitzungsprofile ergänzen die Ansicht. Tastenkürzel lassen sich ändern, auf Konflikte prüfen und in Profilen speichern. Hauptfenster und Analyse-Dock können für getrennte Bildschirme angeordnet werden.
 - Die Analyseleiste zeigt Eröffnung, Endspiel und Training in eigenen Registern.

@@ -1,8 +1,10 @@
-# ZelyraChess 0.9.8
+# ZelyraChess 1.1.0
 
 **Native, offline nutzbare Schachsoftware für Linux – mit Eröffnungsdaten, Analyse und Partievorbereitung.**
 
 Quellcode, veröffentlichte Versionen und Installationshinweise findest du im [GitHub-Projekt](https://github.com/sf1976/ZelyraChess). Die fortlaufende Entwicklung folgt der [Roadmap](ROADMAP.md), der [Mindest-Featureliste](docs/FEATURE_ROADMAP.md) und dem [erweiterten Zielkatalog bis 3.0](docs/ADVANCED_FEATURE_ROADMAP.md).
+
+Version 1.1.0 ergänzt Arbeitsbereiche, benannte Sitzungsprofile, anpassbare Tastenkürzel und eigene Register für Eröffnung, Endspiel und Training. Partien lassen sich pro Tab pausieren. Gespeicherte Startstellungen und Zugfolgen stehen als Partievorgaben zur Verfügung. Stellungstests lassen sich als EPD importieren und als EPD oder CSV exportieren. [Release-Hinweise](docs/releases/v1.1.0.md)
 
 Der Paketmanager aus der 0.6.5-Entwicklung ist in `main` enthalten: lokale signierte Pakete, Offlineinstallation, nutzerkonfigurierbare HTTPS-Kataloge, geprüfte Downloads und Versionsverwaltung. Ein offizieller ZelyraChess-Katalog, Publisher-Schlüssel und verteilbare Erstanbieter-Datenpakete fehlen noch; die Oberfläche kontaktiert keinen Dienst automatisch. Die Anwendung steht unter GPL-3.0-or-later; die vendorten Lichess-Eröffnungsdaten sind getrennt als CC0-1.0 gekennzeichnet. Externe Datensätze behalten ihre belegte Originallizenz.
 
@@ -10,7 +12,7 @@ ZelyraChess verbindet ein Qt-6-Desktopfenster mit einem von der Oberfläche unab
 
 Chess960, Variantenbaum, Partietabs, automatische Wiederherstellung, FEN-Editor und Qt-freier PGN-Kern bleiben integriert. Die Zugliste richtet die Hauptvariante bündig aus; Nebenvarianten bleiben erkennbar. Deutsch und Englisch verwenden jeweils passende Beschriftungen sowie Zahlen- und Datumsformate. Die [Roadmap](ROADMAP.md) beschreibt die langfristigen Ziele und der [Entwicklungsstand](docs/development/STATUS.md) nennt offene Arbeiten.
 
-Weitere Details stehen im [Eröffnungs- und Endspielhandbuch](docs/opening-and-endgame.md), im [Engine-Labor-Handbuch](docs/tournament-lab.md), im [Trainingsstudio-Handbuch](docs/training-studio.md), im [Entwicklungsstand](docs/development/STATUS.md) und in den [Release-Hinweisen](docs/releases/v0.9.8.md).
+Weitere Details stehen im [Eröffnungs- und Endspielhandbuch](docs/opening-and-endgame.md), im [Engine-Labor-Handbuch](docs/tournament-lab.md), im [Trainingsstudio-Handbuch](docs/training-studio.md) und im [Entwicklungsstand](docs/development/STATUS.md).
 
 ## Screenshot
 

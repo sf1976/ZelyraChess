@@ -14,7 +14,7 @@ Die Lernroadmap plant auf Basis des lokalen Trainingsstudios ein Lernzentrum, op
 - Die zentralen Einstellungen bieten drei Figurensätze, zwei konfigurierbare Feldfarben und eine Vorschau je Brettprofil. Das Anwendungsthema ist appweit. [Arbeitspaket](issues/1.3-appearance.md)
 
 - Die lokale Bibliothek aktiviert fertig abgelegte Bücher, Tablebases und Spielarchive. PGN-Sammlungen lassen sich im Hintergrund ganz oder als Stichprobe in eine lokale Datenbank übernehmen. [Bedienung](../local-data-library.md)
-- Schema v5 führt eine dauerhafte Warteschlange für ausstehende Stellungsindizes ein. Ein abgebrochener Durchlauf übernimmt bereits bestätigte Batches. Der blockweise PGN-Import und die Datenbankintegration sind lokal verifiziert. Der synthetische Kurzpartien-Benchmark zeigt weiterhin einen Durchsatzrückgang gegenüber 1.2.0. [Arbeitspaket](issues/1.2.md) · [Messung](../../PERFORMANCE.md)
+- Schema v5 führt eine dauerhafte Warteschlange für ausstehende Stellungsindizes ein. Ein abgebrochener Durchlauf übernimmt bereits bestätigte Batches. Der blockweise PGN-Import und die Datenbankintegration sind lokal verifiziert. Fünf gepaarte Läufe zeigen auf 25.000 synthetischen Zweizugpartien eine um 27,0 % kürzere Importzeit gegenüber v1.2.0; reale große Archive bleiben separat zu messen. [Arbeitspaket](issues/1.2.md) · [Messung](../../PERFORMANCE.md)
 
 ## Release v1.2.0
 

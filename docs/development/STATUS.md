@@ -1,6 +1,14 @@
 # Entwicklungsstand
 
-Stand: 2026-12-20. **Letzter veröffentlichter Release: [0.7.9](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.9).** Release-CI [50554180376](https://github.com/sf1976/ZelyraChess/actions/runs/50554180376) und PR-CI [50554184981](https://github.com/sf1976/ZelyraChess/actions/runs/50554184981) bestanden Debug, Release, Sanitizer, Fuzzing und Wayland; PR [#28](https://github.com/sf1976/ZelyraChess/pull/28) enthält den Release für `main`. Release 0.7.9 ist bereits veröffentlicht; GitHub stellt Quellcodearchive bereit, keine vorgebauten Binärpakete.
+Stand: 2026-12-20. **Release-Kandidat: 0.9.6.** Die Remote-Zweige für 0.7.10–0.7.12 und 0.8.0–0.9.6 wurden in einem gemeinsamen Stand auf Basis von `main` integriert. Diese Unterversionen lagen nicht als veröffentlichte Releases vor; der kumulative Stand wird als v0.9.6 ausgeliefert.
+
+## Verifizierter Stand – Release-Kandidat 0.9.6
+
+- Enthält die Polyglot-Buchverwaltung, Eröffnungs- und Endspielberater, das Engine-Labor (Turnierplanung, begrenzte parallele UCI-/CECP-Partien, Autosave/Fortsetzen, Statistik/Export) sowie das lokale Trainingsstudio mit Aufgaben, Wiederholungen und enginegestützten Übungspartien.
+- Debug: kompletter CTest-Lauf **52/52 bestanden** (Linux Mint 22.3, GCC 13.3, Qt 6.4.2; 162,67 s). Der optionale `python-chess`-SAN-Differentialtest war nicht registriert; Stockfish-Differentialtest bestand.
+- Release: vollständiger Build und CTest-Lauf **53/53 bestanden** (104,86 s, einschließlich `perft_deep`). Übersetzungskatalog: 1.088 fertige deutsche Einträge. `git diff --check` ist sauber.
+- GitHub Actions, Release-Veröffentlichung und lokale Installation dieses Kandidaten: noch ausstehend.
+- Hardware-/GUI-Abnahme auf realem Desktop, Auto232-Gerätetest und Performance-Benchmarks sind nicht Teil dieses lokalen Tests und bleiben dokumentierte Folgeprüfungen.
 
 ## Verifizierter Stand – Release 0.7.9
 
@@ -324,4 +332,22 @@ Wayland-Test (2026-12-16): Weston 13 wurde als lokales Testwerkzeug installiert.
   - Mehrstündiges Langzeit-Fuzzing und sanitizer-instrumentierter GUI-Build.
   - Reproduzierbare Performance-Benchmarks (Kaltstart, FPS, Latenz mit >= 5 Wiederholungen).
   - Distributionspakete (DEB/AppImage/Flatpak) und abschließende Drittanbieter-Lizenzprüfung einer fertigen Binärdistribution.
-- Alle Änderungen seit GitHub-Commit `d1fac23` sind weiterhin ausschließlich lokal und nicht gepusht.
+
+
+## Integrierte Pakete 0.7.10–0.7.12
+
+- Die [Buchverwaltung und Analyseberater](../opening-and-endgame.md) sind auf Basis von 0.7.8 integriert. Die parallel bearbeitete Datenpaketversion 0.7.9 ist ein eigener Arbeitsschritt.
+- Der externe Lichess-Parser, das Tokenformat, Fehlerpfade und die Auswertung sind lokal prüfbar. Die authentifizierte Live-Abfrage benötigt einen persönlichen Lichess-Token. Die Lizenz- und Formatprüfung für Nalimov und Shredderbases steht in der Bedienungsdokumentation.
+
+## Integrierte Pakete 0.8 – Engine Laboratory
+
+- ZC-0.8.0 bis ZC-0.8.5 sind lokal integriert. Das Engine-Labor verbindet Turnierplanung, parallele Partien im CPU-/Adressraumbudget, Fischer-Uhr oder feste Tiefe, gepaarte Eröffnungen, Autosave, Wiederaufnahme, Ergebnisregeln, Vergleich und Export.
+- Der lokale Prozessabbruchtest erhielt einen bestätigten Datensatz und setzte nur die verbleibende Begegnung fort. UCI-/CECP-v2-Farbwechselspiele mit Stockfish 17.1 und GNU Chess 6.2.9 bestanden. Die PGN- und CSV-Ausgabe sowie statistische Referenzfälle sind geprüft.
+- Debug und Release: vier einschlägige CTest-Targets und Qt-Offscreen-Paarungsvorschau. ASan/UBSan: Turnierplanung und Statistik. Umgebung: Debian 13, GCC 14.2, Qt 6.8.2, CMake 3.31 und Ninja 1.12.
+- Im Release-Kandidaten 0.9.6 integriert und lokal im Debug-Lauf geprüft. GitHub CI, reale Desktop-/Hardware-Abnahme und ein Auto232-Gerätetest stehen aus. Bedienung und Grenzen: [Engine-Labor](../tournament-lab.md).
+
+## Integrierte Pakete 0.9 – Training Studio
+
+- ZC-0.9.0 bis ZC-0.9.6 sind im nativen Trainingsstudio integriert. Aufgaben, Eröffnungs-PGN, Partiezuganalyse, Wiederholungen und Vorgabepartien verwenden das gemeinsame Regelmodell.
+- Das lokale Profil speichert Wissensstand, Lernzeiten und Wiederholungen in einer versionierten, atomar geschriebenen Datei. Die Aufgabenbibliothek enthält legale Stellungen und Antworten. Der UCI-Trainer trennt Bewertung und begrenzte Spielstärke.
+- Die Bedienung ist in [Trainingsstudio](../training-studio.md), die Testabdeckung in [TESTING.md](../../TESTING.md) beschrieben. Der Release-Kandidat besteht lokal Debug; Release-Build, GitHub CI und reale Desktop-Abnahme stehen noch aus.

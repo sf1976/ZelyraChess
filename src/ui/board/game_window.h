@@ -27,6 +27,11 @@
 #include "opening/opening_catalog.h"
 #include "opening/repertoire.h"
 #include "tablebase/syzygy.h"
+
+#include "ui/opening/opening_dialog.h"
+#include "ui/tablebase/endgame_dialog.h"
+#include "ui/tournament/lab_dialog.h"
+#include "ui/training/training_dialog.h"
 #include <QtConcurrent/QtConcurrentRun>
 #include <QFutureWatcher>
 #include <QJsonDocument>
@@ -562,11 +567,55 @@ public:
         databaseMenu_->setObjectName("databaseMenu");
         updateDatabaseMenu();
         engineMenu_ = menuBar()->addMenu(QObject::tr("Engine"));
+        openingBookAction_ = engineMenu_->addAction(QObject::tr("Manage opening book…"), this,
+            [this] { showOpeningWorkspace(false); });
+        openingBookAction_->setObjectName("actionManageOpeningBook");
+        openingAdvisorAction_ = engineMenu_->addAction(QObject::tr("Opening advisor…"), this,
+            [this] { showOpeningWorkspace(true); });
+        openingAdvisorAction_->setObjectName("actionOpeningAdvisor");
+        endgameAction_ = engineMenu_->addAction(QObject::tr("Endgame explorer…"), this,
+            [this] { showEndgameExplorer(); });
+        endgameAction_->setObjectName("actionEndgameExplorer");
         playEngineAction_ = engineMenu_->addAction(QObject::tr("Play against engine…"), this, [this] { startEngineGame(); });
         playEngineAction_->setObjectName("actionPlayAgainstEngine");
         playEngineAction_->setEnabled(true);
         engineMatchAction_ = engineMenu_->addAction(QObject::tr("Engine vs. engine…"), this, [this] { chooseEngineMatch(); });
         engineMatchAction_->setObjectName("actionEngineMatch");
+        tournamentLabAction_ = engineMenu_->addAction(QObject::tr("Engine laboratory…"), this, [this] {
+            if (auto* existing = findChild<zelyrachess::ui::LabDialog*>()) {
+                existing->showNormal();
+                existing->raise();
+                existing->activateWindow();
+                return;
+            }
+            auto* dialog = new zelyrachess::ui::LabDialog(availableEngineProfiles(), this);
+            dialog->setAttribute(Qt::WA_DeleteOnClose);
+            dialog->show();
+        });
+        tournamentLabAction_->setObjectName("actionEngineLaboratory");
+        trainingStudioAction_ = engineMenu_->addAction(QObject::tr("Training studio…"), this, [this] {
+            using zelyrachess::ui::TrainingDialog;
+            const auto& game = board_->game();
+            std::optional<TrainingDialog::PlayedMove> selectedMove;
+            if (const auto parent = game.parentNodeId()) {
+                const auto before = game.positionAt(*parent);
+                const auto move = game.lastMove();
+                if (before && move && !before->isChess960())
+                    selectedMove = TrainingDialog::PlayedMove{*before, *move,
+                        static_cast<unsigned>(game.currentIndex() - 1)};
+            }
+            if (auto* existing = findChild<TrainingDialog*>()) {
+                existing->setCurrentMove(selectedMove);
+                existing->showNormal();
+                existing->raise();
+                existing->activateWindow();
+                return;
+            }
+            auto* dialog = new TrainingDialog(availableEngineProfiles(), selectedMove, board_->isDark(), this);
+            dialog->setAttribute(Qt::WA_DeleteOnClose);
+            dialog->show();
+        });
+        trainingStudioAction_->setObjectName("actionTrainingStudio");
         stopEngineMatchAction_ = engineMenu_->addAction(QObject::tr("Stop engine match"), this, [this] { stopEngineMatch(); });
         stopEngineMatchAction_->setObjectName("actionStopEngineMatch");
         stopEngineMatchAction_->setEnabled(false);
@@ -1578,6 +1627,12 @@ public:
         aboutAction_->setText(QObject::tr("About ZelyraChess"));
         toolbar_->setWindowTitle(QObject::tr("Game"));
         engineMenu_->setTitle(QObject::tr("Engine"));
+
+        openingBookAction_->setText(QObject::tr("Manage opening book…"));
+        openingAdvisorAction_->setText(QObject::tr("Opening advisor…"));
+        endgameAction_->setText(QObject::tr("Endgame explorer…"));
+        tournamentLabAction_->setText(QObject::tr("Engine laboratory…"));
+        trainingStudioAction_->setText(QObject::tr("Training studio…"));
         databaseMenu_->setTitle(QObject::tr("Database"));
         updateDatabaseMenu();
         engineDock_->setWindowTitle(QObject::tr("Engine analysis"));
@@ -2141,6 +2196,28 @@ private:
         board_->setPremoveIntent(std::nullopt);
         board_->setPremoveInputEnabled(false, humanSide_);
     }
+    void showOpeningWorkspace(bool advisor) {
+        if (!board_) return;
+        if (!openingWorkspace_) {
+            openingWorkspace_ = new zelyrachess::ui::OpeningDialog(settings_,
+                [this]() -> const zelyrachess::game::Game& { return board_->game(); },
+                [this] { return selectedDatabasePath_; }, this);
+            openingWorkspace_->setAttribute(Qt::WA_DeleteOnClose);
+        }
+        openingWorkspace_->updatePosition(board_->currentPosition());
+        openingWorkspace_->showAdvisor(advisor);
+    }
+    void showEndgameExplorer() {
+        if (!board_) return;
+        if (!endgameExplorer_) {
+            endgameExplorer_ = new zelyrachess::ui::EndgameDialog(this);
+            endgameExplorer_->setAttribute(Qt::WA_DeleteOnClose);
+        }
+        endgameExplorer_->showNormal();
+        endgameExplorer_->raise();
+        endgameExplorer_->activateWindow();
+        probeCurrentPosition();
+    }
     void updateTablebaseStatus() {
         if (!tablebaseStatus_) return;
         tablebaseStatus_->setText(tablebasePaths_.isEmpty()
@@ -2195,14 +2272,20 @@ private:
         ++tablebaseGeneration_;
         const auto position = board_->game().position();
         tablebaseFen_ = QString::fromStdString(position.toFen());
-        if (tablebasePaths_.isEmpty()) {
+        tablebaseProbePending_ = false;
+        if (endgameExplorer_) endgameExplorer_->showPosition(position, board_->game().status());
+        if (tablebasePaths_.isEmpty() && !endgameExplorer_) {
             updateTablebaseStatus();
             return;
         }
         tablebaseStatus_->setText(QObject::tr("Checking local Syzygy tablebases…"));
         tablebaseStatus_->setProperty("tablebaseResult", false);
+        if (tablebaseProbeRunning_) {
+            tablebaseProbePending_ = true;
+            return;
+        }
+        tablebaseProbeRunning_ = true;
         const auto paths = tablebasePaths_;
-        (void)tablebaseGeneration_;
         tablebaseWatcher_->setFuture(QtConcurrent::run([paths, position, generation = tablebaseGeneration_] {
             std::vector<std::string> directories;
             directories.reserve(static_cast<std::size_t>(paths.size()));
@@ -2211,9 +2294,16 @@ private:
         }));
     }
     void finishTablebaseProbe() {
+        tablebaseProbeRunning_ = false;
+        if (tablebaseProbePending_) {
+            probeCurrentPosition();
+            return;
+        }
         if (!board_ || !tablebaseWatcher_ || tablebaseFen_ != QString::fromStdString(board_->game().position().toFen())) return;
         const auto [generation, result] = tablebaseWatcher_->result();
         if (generation != tablebaseGeneration_) return;
+        if (endgameExplorer_) endgameExplorer_->showPosition(board_->currentPosition(), board_->game().status(), &result);
+        if (tablebasePaths_.isEmpty()) { updateTablebaseStatus(); return; }
         if (!result.whiteWdl) {
             QString message;
             switch (result.status) {
@@ -2864,6 +2954,7 @@ private:
     }
     void updateOpeningLabel() {
         if (!openingLabel_ || !board_) return;
+        if (openingWorkspace_) openingWorkspace_->updatePosition(board_->currentPosition());
         std::vector<zelyrachess::chess::Move> moves;
         auto node = board_->game().currentNodeId();
         while (node != 0) {
@@ -5424,12 +5515,19 @@ private:
     QMenu* fileMenu_ = nullptr;
     QMenu* engineMenu_;
     QAction* manageTablebasesAction_ = nullptr;
+    QAction* openingBookAction_ = nullptr;
+    QAction* openingAdvisorAction_ = nullptr;
+    QAction* endgameAction_ = nullptr;
+    QPointer<zelyrachess::ui::OpeningDialog> openingWorkspace_;
+    QPointer<zelyrachess::ui::EndgameDialog> endgameExplorer_;
     QMenu* databaseMenu_ = nullptr;
     QStringList databaseCatalog_;
     QString selectedDatabasePath_;
     QAction* playEngineAction_;
     QAction* manageEnginesAction_ = nullptr;
     QAction* engineMatchAction_ = nullptr;
+    QAction* tournamentLabAction_ = nullptr;
+    QAction* trainingStudioAction_ = nullptr;
     QAction* stopEngineMatchAction_ = nullptr;
     QLabel* engineMatchPaceLabel_ = nullptr;
     QComboBox* engineMatchPace_ = nullptr;
@@ -5446,6 +5544,8 @@ private:
     QStringList tablebasePaths_;
     QString tablebaseFen_;
     quint64 tablebaseGeneration_ = 0;
+    bool tablebaseProbeRunning_ = false;
+    bool tablebaseProbePending_ = false;
     zelyrachess::ui::EvaluationGraph* evaluationGraph_ = nullptr;
     QPlainTextEdit* engineOutput_;
     QTreeWidget* analysisTree_ = nullptr;

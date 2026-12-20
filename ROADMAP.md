@@ -114,10 +114,11 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [x] 0.7.7 Premove gegen Engine, lokale Bibliothek geteilter Partien, automatische ECO/Eröffnungs-/Varianten-Tags samt Chess960-X-FEN, Bewertungsgraph-Zugmarkierungen, kompakter Partie-Setup-Dialog mit Spielernamen, sichtbare Schachuhr, robustes FEN-Einfügen und stabile Fensterleisten nach Minimieren/Wiederherstellen (PR [#26](https://github.com/sf1976/ZelyraChess/pull/26); [v0.7.7 veröffentlicht](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.7); Release-CI [50544300802](https://github.com/sf1976/ZelyraChess/actions/runs/50544300802) vollständig bestanden)
 - [x] 0.7.8 Korrektur der Qt-Übersetzungskontexte; „Partie → Shared games…“ erscheint in Deutsch als „Geteilte Partien …“ ([Arbeitspaket](docs/development/issues/0.7.8.md); [PR #27](https://github.com/sf1976/ZelyraChess/pull/27); [v0.7.8](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.8), GitHub Actions [50548520004](https://github.com/sf1976/ZelyraChess/actions/runs/50548520004) bestanden)
 - [x] 0.7.9 DualView für lokale Partien, einheitliche Feldmaße und Beschriftungen im Dialog „Neue Partie“ sowie überarbeitete Partie-Bewertungskurve ([Arbeitspaket](docs/development/issues/0.7.9.md); [PR #28](https://github.com/sf1976/ZelyraChess/pull/28); [v0.7.9](https://github.com/sf1976/ZelyraChess/releases/tag/v0.7.9); Release-CI [50554180376](https://github.com/sf1976/ZelyraChess/actions/runs/50554180376) mit Debug, Release, Sanitizern, Fuzzing, Wayland und Publish bestanden)
-- [ ] 0.7.10 Offizieller Datenpaketkatalog, Publisher-Schlüsselverwaltung und erstes verteilbares CC0-Partienpaket; HTTPS-Ende-zu-Ende-Installation und Offline-Installationspfad ([Arbeitspaket](docs/development/issues/0.7.10.md), bisher Issue #16)
-- [ ] 0.7.11 Polyglot-Buchauswahl und -verwaltung in der GUI: laden, erstellen, bearbeiten, importieren/exportieren, bereinigen/optimieren und Partien übernehmen
-- [ ] 0.7.12 Eröffnungsberater mit Buchzugwahrscheinlichkeiten und W/D/L-Statistiken; optionale Onlinequelle nach API-/Lizenzprüfung
-- [ ] 0.7.13 Erweiterte Endspielanzeige; zusätzliche Shredderbases/Nalimov-Formate nur nach dokumentierter Lizenz- und Formatprüfung
+- [x] 0.7.10 Polyglot-Buchverwaltung in der GUI: laden, erstellen, bearbeiten, importieren/exportieren, bereinigen/optimieren und Partien übernehmen ([Arbeitspaket](docs/development/issues/0.7.10.md); integriert und mit Debug/Release verifiziert in v0.9.6)
+- [x] 0.7.11 Eröffnungsberater mit Buchzugwahrscheinlichkeiten und W/D/L-Statistiken; optionale Onlinequelle nach API-/Lizenzprüfung ([Arbeitspaket](docs/development/issues/0.7.11.md); integriert und mit Debug/Release verifiziert in v0.9.6)
+- [x] 0.7.12 Erweiterte Syzygy-Fortsetzungen mit WDL/DTZ, Zugkontext und legalen Zügen ([Arbeitspaket](docs/development/issues/0.7.12.md); integriert und mit Debug/Release verifiziert in v0.9.6)
+- [ ] 0.7.13 Offizieller Datenpaketkatalog, Publisher-Schlüsselverwaltung und erstes verteilbares CC0-Partienpaket; HTTPS-Installation und Offlinepfad ([Arbeitspaket](docs/development/issues/0.7.13.md), GitHub-Issue #16)
+
 
 **Release-Gate 0.7.3:** Engine-Aktionen bleiben bei schmalen und breiten Dockgrößen lesbar; responsive Größenwechsel und deutsche/englische Beschriftungen bestehen GUI-Tests; der Editor setzt Figuren, passt FEN-Metadaten an und übernimmt nur strukturell gültige Stellungen; hell/dunkel GUI-Tests und Screenshots bestehen.
 
@@ -135,28 +136,28 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 
 **Abhängigkeiten:** 0.3, 0.5, 0.7.
 
-- [ ] 0.8.0 Turnierplanung: Round Robin, Gauntlet, K.-o., Schweizer System
-- [ ] 0.8.1 parallele Partien, CPU/RAM-Budget, gepaarte Eröffnungen
-- [ ] 0.8.2 persistente Turniere, Absturzregeln, konfigurierbare Adjudikation
-- [ ] 0.8.3 Elo-Schätzung, Konfidenzintervalle, LOS, SPRT mit dokumentierten Annahmen
-- [ ] 0.8.4 PGN/CSV-Berichte, Engine-Versionsvergleich, CECP-Adapter
-- [ ] 0.8.5 Turnierablauf vervollständigen: Partienanzahl, Paarungen/Farbwechsel, Eröffnungsdateien, Ergebnisse/Tabellen, Autosave und Wiederaufnahme; Auto232 zunächst Machbarkeitsprüfung statt zugesagter Implementierung
+- [x] 0.8.0 Turnierplanung für Rundenturnier, Gauntlet, K.-o. und Schweizer System mit Desktop-Vorschau ([Arbeitspaket](docs/development/issues/0.8.0.md))
+- [x] 0.8.1 Parallele Partien, CPU-/Adressraumbudget und gepaarte Eröffnungen ([Arbeitspaket](docs/development/issues/0.8.1.md))
+- [x] 0.8.2 Persistente Turniere, Absturzregeln und konfigurierbare Adjudikation ([Arbeitspaket](docs/development/issues/0.8.2.md))
+- [x] 0.8.3 Elo-Schätzung, Konfidenzintervall, LOS und sequenzieller SPRT mit dokumentierten Annahmen ([Arbeitspaket](docs/development/issues/0.8.3.md))
+- [x] 0.8.4 PGN-/CSV-Berichte, Engine-Versionsvergleich und CECP-v2-Adapter für Standardschach ([Arbeitspaket](docs/development/issues/0.8.4.md))
+- [x] 0.8.5 Turnierablauf mit Partienzahl, Farben, Eröffnungsdateien, Tabellen, Autosave und Wiederaufnahme; [Auto232-Machbarkeitsprüfung](docs/protocols/auto232-feasibility.md) ([Arbeitspaket](docs/development/issues/0.8.5.md))
 
-**Release-Gate:** Turnier nach Absturz ohne doppelte Partien fortsetzen; Paarungen validieren; Statistik gegen Referenzdaten; keine Ressourcenüberbuchung ohne explizite Freigabe.
+**Release-Gate 0.8 (lokal erfüllt):** Turnier nach Abbruch ohne doppelte bestätigte Partien fortsetzen; Paarungen validieren; Statistik gegen Referenzdaten; CPU-/Adressraumbudget einhalten. In Debug und Release geprüft. Remote-CI läuft für den Release-Kandidaten; Hardware-/Auto232-Prüfungen bleiben als Grenzen dokumentiert.
 
 ### 0.9 – Training Studio
 
 **Abhängigkeiten:** 0.5, 0.7.
 
-- [ ] 0.9.0 Taktik- und Mattaufgaben, alternative korrekte Lösungen
-- [ ] 0.9.1 Eröffnungs- und Endspieltraining, Wiederholungsplanung
-- [ ] 0.9.2 Aufgaben aus eigenen Partien, Qualitätssicherung durch Engine
-- [ ] 0.9.3 Spielerprofil, Fehler nach Phase, Zeitmanagement, Fortschritt
-- [ ] 0.9.4 adaptive Trainingspläne, lokale Lernhistorie
-- [ ] 0.9.5 Spieltrainer: Fehlerwarnung und bessere Züge optional anzeigen, automatische Engine-Stärkenanpassung und explizite Elo-Zielstufe
-- [ ] 0.9.6 Vorgabetraining und simulierte menschliche Profile, nur mit dokumentierten Engine-Optionen und ohne zugesicherte Spielstärkegenauigkeit
+- [x] 0.9.0 Taktik- und Mattaufgaben, alternative korrekte Lösungen ([Arbeitspaket](docs/development/issues/0.9.0.md))
+- [x] 0.9.1 Eröffnungs- und Endspieltraining, Wiederholungsplanung ([Arbeitspaket](docs/development/issues/0.9.1.md))
+- [x] 0.9.2 Aufgaben aus eigenen Partien, Qualitätssicherung durch Engine ([Arbeitspaket](docs/development/issues/0.9.2.md))
+- [x] 0.9.3 Spielerprofil, Fehler nach Phase, Zeitmanagement, Fortschritt ([Arbeitspaket](docs/development/issues/0.9.3.md))
+- [x] 0.9.4 adaptive Trainingspläne, lokale Lernhistorie ([Arbeitspaket](docs/development/issues/0.9.4.md))
+- [x] 0.9.5 Spieltrainer: Fehlerwarnung und bessere Züge optional anzeigen, automatische Engine-Stärkenanpassung und explizite Elo-Zielstufe ([Arbeitspaket](docs/development/issues/0.9.5.md))
+- [x] 0.9.6 Vorgabetraining und simulierte menschliche Profile, nur mit dokumentierten Engine-Optionen und ohne zugesicherte Spielstärkegenauigkeit ([Arbeitspaket](docs/development/issues/0.9.6.md))
 
-**Release-Gate:** Aufgabenlösungen legal und überprüft; alternative Lösungen akzeptiert; Fortschritt bleibt nach Neustart erhalten; keine Gleichsetzung interner Ratings mit FIDE-Elo.
+**Release-Gate 0.9 (lokal erfüllt):** Aufgabenlösungen sind legal und enginegeprüft; alternative Lösungen und gespeicherter Fortschritt sind getestet; interne Stärkestufen werden nicht als FIDE-Elo ausgegeben. Debug und Release geprüft. Remote-CI läuft für den Release-Kandidaten; reale Desktop-Abnahme steht aus. [Bedienung](docs/training-studio.md)
 
 ### 1.0 – Professional Release
 

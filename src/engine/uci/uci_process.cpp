@@ -61,6 +61,13 @@ UciProcess::~UciProcess() {
     process_.kill();
     process_.waitForFinished(500);
 }
+void UciProcess::setChildProcessModifier(const std::function<void()>& modifier) {
+#ifdef Q_OS_UNIX
+    if (process_.state() == QProcess::NotRunning) process_.setChildProcessModifier(modifier);
+#else
+    Q_UNUSED(modifier);
+#endif
+}
 bool UciProcess::start(const QString& program, const QStringList& arguments, int timeoutMs) {
     if (program.isEmpty() || process_.state() != QProcess::NotRunning || timeoutMs <= 0) return false;
     timeoutMs_ = timeoutMs;

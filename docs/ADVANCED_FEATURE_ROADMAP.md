@@ -20,7 +20,7 @@ Diese Roadmap ordnet den erweiterten Wunschkatalog des Projektverantwortlichen i
 
 ## 3. Intelligentes Schachtraining
 
-- **0.9:** lokales Profil, Taktik/Matt/Eröffnung/Endspiel, Aufgaben aus eigenen Partien, Wiederholung, Fortschritt, adaptive Schwierigkeit und Trainingspläne.
+- **0.9:** lokales Profil, Taktik/Matt/Eröffnung/Endspiel, Aufgaben aus eigenen Partien, Wiederholung, Fortschritt, adaptive Schwierigkeit und Trainingspläne. Siehe das [Trainingsstudio](training-studio.md) im Entwicklungszweig 0.9.
 - **1.5:** Strategie, Blindschach, Visualisierung, Koordinaten, Zeitmanagement, Variantenberechnung, Verteidigung, Angriff, Bauernstruktur, Positionsspiel und Opfer als getrennte Trainingsmodule.
 - **2.4:** Trainer-/Schülerbibliotheken, individuelle Profile, Aufgabenpakete und lokale Verwaltung.
 - **2.x–3.0:** tägliche Aufgaben, Spaced Repetition, Ziele/Abzeichen, Fortschrittsdiagramme und Elo-Prognosen mit expliziter Kennzeichnung als Schätzung. Aufgaben aus Meisterpartien benötigen nachgewiesene Nutzungsrechte.

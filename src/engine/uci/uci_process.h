@@ -4,6 +4,7 @@
 #include <QTimer>
 #include <QStringList>
 #include <QMap>
+#include <functional>
 
 namespace zelyrachess::engine {
 struct UciOption {
@@ -33,6 +34,8 @@ public:
     [[nodiscard]] QString errorString() const { return error_; }
     [[nodiscard]] QString recentLog() const { return log_; }
     [[nodiscard]] const QMap<QString,UciOption>& options() const { return options_; }
+    // Set only while stopped. Called in the child immediately before exec on Unix.
+    void setChildProcessModifier(const std::function<void()>& modifier);
     bool start(const QString& program, const QStringList& arguments = {}, int timeoutMs = 5000);
     bool isReady(int timeoutMs = 5000);
     bool sendPosition(const QString& fen, const QStringList& moves = {});

@@ -1,0 +1,27 @@
+# Eröffnungsbuch, Eröffnungsberater und Endspiele
+
+Die drei Werkzeuge befinden sich im Menü **Engine** und folgen der Stellung des ausgewählten Partie-Tabs.
+
+## 0.7.10 · Polyglot-Bücher
+
+**Eröffnungsbuch verwalten…** öffnet oder erstellt ein lokales Polyglot-Buch (`.bin`). Die Tabelle zeigt legale Züge zur Brettstellung. Wähle einen Zug, um sein Gewicht zu setzen oder ihn aus dem Buch zu entfernen. **Aktuelle Zugfolge übernehmen** übernimmt bis zu 40 Halbzüge bis zum ausgewählten Zug, einschließlich einer ausgewählten Nebenvariante. PGN-Import übernimmt die ersten 40 Halbzüge der jeweiligen Hauptvariante mit einem zusätzlichen Gewichtspunkt pro Vorkommen. Der Import akzeptiert lokale PGNs mit bis zu 64 MiB und 10.000 Partien und zählt nicht verwendete Partien separat.
+
+**Buch zusammenführen…** fügt Gewichte gleicher Schlüssel und Züge zusammen. Die Addition sättigt beim Polyglot-Maximalwert 65.535. Die Bereinigung fasst doppelte Datensätze zusammen und entfernt Nullgewichte. Änderungen werden erst beim Speichern wirksam. **Speichern unter / exportieren…** schreibt eine kompatible Polyglot-Datei. Geänderte Quelldateien bleiben beim normalen Speichern erhalten, sodass sich die eigene Fassung unter einem anderen Namen ablegen lässt. Das Desktopwerkzeug unterstützt lokale Bücher bis 64 MiB. Bei der Rochade schreibt es den standardisierten Zug zum Turmfeld und liest auch die in älteren ZelyraChess-Ständen verwendete Schreibweise zum Königsziel.
+
+## 0.7.11 · Eröffnungsberater
+
+Der Berater zeigt die relative Auswahlchance bezogen auf die Summe der Gewichte aller legalen Buchzüge. Eine Stellung mit ausschließlich Nullgewichten hat keine berechenbare Verteilung. Buchwahrscheinlichkeit, Gewinnquote und Enginebewertung sind unterschiedliche Größen.
+
+Die lokale Auswertung liest die ausgewählte ZelyraChess-Datenbank oder eine bewusst ausgewählte Datei im Nur-Lese-Modus. Sie durchsucht bis zu 20.000 gespeicherte Partien nach der Stellung, einschließlich Zugumstellungen. Jede Partie zählt höchstens einmal. Angezeigt werden gespielte Züge sowie Siege, Remis, Niederlagen und unbekannte Ergebnisse aus Sicht der ziehenden Seite. Quellenname und Stichprobengröße stehen bei der Tabelle.
+
+**Lichess abfragen** verwendet die dokumentierte HTTPS-Schnittstelle für gewertete Lichess-Partien. Lichess verlangt ein Zugriffstoken. Ein [persönliches Token](https://lichess.org/account/oauth/token) ohne Zusatzrechte genügt laut [API-Spezifikation](https://github.com/lichess-org/api/blob/master/doc/specs/tags/openingexplorer/lichess.yaml). Der Token bleibt im Arbeitsspeicher des Dialogs und wird nur als Autorisierungsheader an den offiziellen Explorer-Host gesendet. Die Abfrage übermittelt nach Nutzeraktion die FEN und benötigt weder ein lokales ZelyraChess-Konto noch eine PGN oder Spielernamen. Für Status 429 gilt eine Minute Wartezeit nach den [Lichess-API-Hinweisen](https://lichess.org/page/api-tips). Die API liefert aggregierte Daten aus gewerteten Partien. Lichess veröffentlicht die zugrunde liegenden Partieexporte unter [CC0](https://database.lichess.org/). ZelyraChess bündelt aus diesem Dienst weder Daten noch Servercode.
+
+## 0.7.12 · Endspielberater
+
+Konfiguriere lokale Syzygy-Verzeichnisse über **Syzygy-Tablebases verwalten…**. Der **Endspielberater** zeigt die legal geprüften Fortsetzungen, ihre Ergebnisse aus Sicht von Weiß, DTZ und Züge, die den Halbzugzähler zurücksetzen. Der von Syzygy empfohlene Zug steht zuerst. Sind für die Stellung nur WDL-Dateien verfügbar, bleibt DTZ leer. Die Anzeige trennt theoretisches Ergebnis, aktuelle Halbzugzahl, beanspruchbares Remis und automatische Partieenden. Die ermittelte Figurenobergrenze bezeichnet verfügbare Dateien und kann von der konkreten Materialabdeckung abweichen.
+
+### Prüfung weiterer Formate
+
+- **Nalimov.** Das Format liefert Distanzen bis zum Matt (DTM). Der historische Probe-Code hat eigene Rechtebedingungen. Arasan führt diesen Code und seinen Decoder getrennt von seiner Lizenz auf und verteilt beide Quellen nicht mit dem Projekt. Eine unabhängig veröffentlichte Rust-Implementierung gibt MIT an. Für eine Aufnahme fehlen hier ein geprüfter Satz verteilter Testdaten, die Verifikation der Formatvarianten und die Entscheidung zur zusätzlichen Laufzeit- oder Build-Schnittstelle. [Arasan-Lizenzhinweise](https://arasanchess.org/license.shtml) · [Unabhängige Implementierung](https://docs.rs/crate/nalimov/latest)
+- **Shredderbases.** Das Herstellerhandbuch beschreibt ihre Verwendung im Produkt. Es enthält keine verifizierbare öffentliche Schreib-/Lesespezifikation oder Freigabe zur Übernahme des Readers oder der Dateien. [Shredder-Handbuch](https://download.shredderchess.com/pc/sc2/manual/ShredderManual.pdf#page=37)
+- **Syzygy.** Dieser Stand verwendet den bereits eingebundenen [Fathom-Reader](https://github.com/jdart1/Fathom) und die dokumentierten lokalen Syzygy-Formate.

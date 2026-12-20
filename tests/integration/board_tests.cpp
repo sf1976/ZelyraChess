@@ -55,6 +55,96 @@ static void startNewGameAsBlackSoon() {
 class BoardTests : public QObject {
     Q_OBJECT
 private slots:
+
+    void openingAndEndgameActionsInGerman() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("advisors.ini"), QSettings::IniFormat);
+        settings.setValue("appearance/language_v1", "de");
+        settings.setValue("tablebase/syzygyPaths", QStringList{QStringLiteral(ZELYRACHESS_SOURCE_DIR "/tests/fixtures/syzygy/KQvK")});
+        zelyrachess::ui::LanguageController language(*qApp, settings, QCoreApplication::applicationDirPath());
+        GameWindow window(&settings, {});
+        auto* book = window.findChild<QAction*>("actionManageOpeningBook");
+        auto* advisor = window.findChild<QAction*>("actionOpeningAdvisor");
+        auto* endgame = window.findChild<QAction*>("actionEndgameExplorer");
+        QVERIFY(book && advisor && endgame);
+        QCOMPARE(book->text(), QStringLiteral("Eröffnungsbuch verwalten…"));
+        QCOMPARE(advisor->text(), QStringLiteral("Eröffnungsberater…"));
+        QCOMPARE(endgame->text(), QStringLiteral("Endspielberater…"));
+        book->trigger();
+        advisor->trigger();
+        QCOMPARE(window.findChildren<zelyrachess::ui::OpeningDialog*>().size(), 1);
+        auto* opening = window.findChild<zelyrachess::ui::OpeningDialog*>();
+        QVERIFY(opening && opening->isVisible());
+        QCOMPARE(opening->windowTitle(), QStringLiteral("Eröffnungsanalyse"));
+        opening->close();
+        const auto position = Position::fromValidatedFen("7k/8/5KQ1/8/8/8/8/8 w - - 0 1");
+        QVERIFY(position);
+        window.board()->loadPosition(*position);
+        endgame->trigger();
+        auto* dialog = window.findChild<zelyrachess::ui::EndgameDialog*>();
+        QVERIFY(dialog && dialog->isVisible());
+        QCOMPARE(dialog->windowTitle(), QStringLiteral("Endspielberater"));
+        auto* summary = dialog->findChild<QLabel*>("endgameSummary");
+        QVERIFY(summary);
+        QTRY_VERIFY(summary->text().contains("DTZ"));
+        dialog->close();
+    }
+    void trainingStudioOpensFromGermanMenu() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("training.ini"), QSettings::IniFormat);
+        settings.setValue("appearance/language_v1", "de");
+        zelyrachess::ui::LanguageController controller(*qApp, settings, QCoreApplication::applicationDirPath());
+        GameWindow window(&settings, {});
+        auto* menu = window.findChild<QAction*>("actionTrainingStudio");
+        QVERIFY(menu);
+        QCOMPARE(menu->text(), QStringLiteral("Trainingsstudio…"));
+        const auto initial = window.board()->currentPosition().toFen();
+        menu->trigger();
+        auto* dialog = window.findChild<zelyrachess::ui::TrainingDialog*>();
+        QVERIFY(dialog && dialog->isVisible());
+        QCOMPARE(dialog->windowTitle(), QStringLiteral("Trainingsstudio"));
+        menu->trigger();
+        QCOMPARE(window.findChildren<zelyrachess::ui::TrainingDialog*>().size(), 1);
+        QCOMPARE(window.board()->currentPosition().toFen(), initial);
+        dialog->close();
+        QTRY_VERIFY(!window.findChild<zelyrachess::ui::TrainingDialog*>());
+    }
+    void engineLaboratoryPreviewsTournament() {
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("laboratory.ini"), QSettings::IniFormat);
+        zelyrachess::engine::saveProfiles(settings, {{QStringLiteral("Laboratory fixture"), program, {}, false}});
+        GameWindow window(&settings, {});
+        auto* action = window.findChild<QAction*>(QStringLiteral("actionEngineLaboratory"));
+        QVERIFY(action);
+        action->trigger();
+        auto* dialog = window.findChild<zelyrachess::ui::LabDialog*>();
+        QVERIFY(dialog && dialog->isVisible());
+        auto* profiles = dialog->findChild<QComboBox*>(QStringLiteral("labEngineProfiles"));
+        auto* add = dialog->findChild<QPushButton*>(QStringLiteral("labAddProfile"));
+        auto* engines = dialog->findChild<QTableWidget*>(QStringLiteral("labEngineTable"));
+        auto* preview = dialog->findChild<QPushButton*>(QStringLiteral("previewTournament"));
+        auto* fixtures = dialog->findChild<QTableWidget*>(QStringLiteral("tournamentFixtures"));
+        QVERIFY(profiles && add && engines && preview && fixtures);
+        const auto index = profiles->findText(QStringLiteral("Laboratory fixture"));
+        QVERIFY(index >= 0);
+        profiles->setCurrentIndex(index);
+        add->click();
+        add->click();
+        QCOMPARE(engines->rowCount(), 2);
+        engines->item(1, 0)->setText(QStringLiteral("Laboratory version B"));
+        preview->click();
+        QTRY_COMPARE_WITH_TIMEOUT(fixtures->rowCount(), 2, 4000);
+        QCOMPARE(fixtures->item(0, 2)->text(), fixtures->item(1, 3)->text());
+        engines->item(1, 0)->setText(QStringLiteral("Updated laboratory version"));
+        QCOMPARE(fixtures->rowCount(), 0);
+        QVERIFY(dialog->close());
+    }
+
     void themes() {
         QTemporaryDir directory; QVERIFY(directory.isValid());
         QSettings settings(directory.filePath("settings.ini"),QSettings::IniFormat);

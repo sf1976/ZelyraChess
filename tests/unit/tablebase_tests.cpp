@@ -1,5 +1,6 @@
 #include "tablebase/syzygy.h"
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <iostream>
@@ -50,6 +51,11 @@ int main() {
         expect(result.whiteWdl == tablebase::Wdl::Win, "winning WDL is normalized to White's perspective");
         expect(result.distanceToZero.has_value(), "root probe returns a DTZ distance");
         expect(result.bestMove.has_value(), "root probe returns a best move");
+        expect(result.continuations.size() == whiteWinPosition->legalMoves().size(),
+               "DTZ covers every legal continuation");
+        expect(std::ranges::all_of(result.continuations, [&](const auto& move) {
+            return move.distanceToZero.has_value() && whiteWinPosition->played(move.move).has_value();
+        }), "DTZ continuation moves are legal and carry verified distances");
         if (result.bestMove) expect(whiteWinPosition->played(*result.bestMove).has_value(), "recommended move is legal in ZelyraChess core");
     }
 
@@ -94,6 +100,9 @@ int main() {
     expect(wdlOnly.status == tablebase::ProbeStatus::WdlOnly, "WDL-only directories produce a clearly typed fallback");
     expect(wdlOnly.whiteWdl == tablebase::Wdl::Win, "WDL-only fallback identifies the same theoretical result");
     expect(!wdlOnly.distanceToZero, "WDL-only fallback never fabricates DTZ");
+    expect(wdlOnly.continuations.size() == whiteWinPosition->legalMoves().size() &&
+           std::ranges::none_of(wdlOnly.continuations, [](const auto& move) { return move.distanceToZero.has_value(); }),
+           "WDL-only reports legal continuations without fabricating move distances");
 
     const auto noTablesPath = temporaryDirectory("empty");
     RemoveDirectory noTablesCleanup{noTablesPath};

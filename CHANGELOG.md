@@ -1,16 +1,22 @@
 # Changelog
 
+## [0.9.6] - 2026-12-20
+
+- Polyglot-Buchverwaltung, lokaler Eröffnungsberater mit optionaler Lichess-Abfrage und erweiterte Syzygy-Fortsetzungen.
+- Engine-Labor mit Turnierplanung, begrenzten parallelen UCI-/CECP-Partien, Autosave, Wiederaufnahme, Ergebnisstatistik und Export.
+- Lokales Trainingsstudio mit legal geprüften Aufgaben, Wiederholungsplan, Fortschrittsprofil und enginegestützten Übungspartien.
+- Die zugrunde liegenden Feature-Branches werden hier erstmals zusammengeführt; die Zwischenversionen 0.7.10–0.9.6 wurden nicht separat veröffentlicht.
+
 ## [0.7.9] - 2026-12-20
 
-- Lokale Mensch-gegen-Mensch-Partien können in DualView auf zwei synchronisierten Brettern gespielt werden: Weiß zieht links, Schwarz rechts. Linke und rechte Leisten werden temporär ausgeblendet und danach in ihren vorherigen Sichtbarkeitszustand zurückgesetzt.
-- Der Dialog „Neue Partie“ vereinheitlicht die Maße und Typografie sämtlicher Kombinationsfelder, Namensfelder und Positionsauswahl über lokale, Engine- und Engine-Match-Modi hinweg. Deutsche Labels verwenden „Spieler Weiß“, „Spieler Schwarz“ und „Zeiteinstellung“.
-- Partieprofil erhält eine ruhige verbundene Bewertungsfläche, Zugmarken, aktuelle Positionsanzeige und eine symmetrische Skala von +5 bis −5.
+- Lokale Mensch-gegen-Mensch-Partien können in DualView auf zwei synchronisierten Brettern gespielt werden: Weiß zieht links, Schwarz rechts.
+- Der Dialog „Neue Partie“ vereinheitlicht Feldmaße und Typografie über lokale, Engine- und Engine-Match-Modi. Deutsche Labels verwenden „Spieler Weiß“, „Spieler Schwarz“ und „Zeiteinstellung“.
+- Partieprofil erhält eine verbundene Bewertungskurve mit Zugmarken, Positionsanzeige und symmetrischer +5/−5-Skala.
 
 ## [0.7.8] - 2026-12-19
 
 - Behebt falsche Qt-Übersetzungskontexte für „Partie → Geteilte Partien …“ und das Fenster geteilter Partien. Menü, Dialogtitel, Tabellenköpfe und Aktionen erscheinen in Deutsch; der GUI-Test prüft die tatsächliche Menübeschriftung.
 - Erhöht das Zeitlimit der GUI-Integrationstests für CI-Läufe mit Sanitizern.
-
 ## [0.7.7] - 2026-12-19
 
 - Engine-Partien unterstützen sichere Premove-Züge: Eingaben können während der Engine-Suche vorgemerkt und abgebrochen werden; nach der Engineantwort wird ausschließlich ein auf der neuen Stellung legaler Zug ausgeführt. Ungültige Vormerkungen werden verworfen.

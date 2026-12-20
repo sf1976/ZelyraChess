@@ -12,7 +12,7 @@ Stand vom 20. Dezember 2026 · **v1.2.0 ist veröffentlicht; v1.2.1 ist als unve
 
 - Optionales 5-Steine-Syzygy-Paket: 220 einzeln geprüfte Dateien, fortsetzbarer Download, Staging, Rollback und Entfernen. Das reproduzierbare ZIP ist lokal gebaut (979.637.822 Byte, SHA-256 `6b2df8c5f1c243f44151b0f79206436697e147f65dfa851623b86e98e79f36c7`). Das Asset v1.2.1 ist noch nicht veröffentlicht. [Arbeitspaket](issues/1.2.1-syzygy-package.md) · [Architekturentscheidung ADR 0045](../architecture/decisions/0045-optional-syzygy-package.md)
 - Auf Linux Mint 22.3 mit GCC 13.3.0, CMake 3.28.3, Qt 6.4.2, SQLite 3.45.1 und libzip 1.7.3 bestanden auf dem v1.2.1-Arbeitsstand Debug CTest **56/56** und Release CTest **57/57** (einschließlich `perft_deep`). `python-chess` war nicht verfügbar; der optionale SAN-Differentialtest wurde lokal nicht registriert.
-- GitHub Actions PR-Lauf [50588531619](https://github.com/sf1976/ZelyraChess/actions/runs/50588531619) bestand Debug, Release, Sanitizer, Fuzzing und Wayland. Der Lauf prüfte den vorherigen Commit, bevor das Paket auf v1.2.1 umgestellt wurde; die erneute CI-Prüfung dieses Versionsupdates läuft noch.
+- GitHub Actions PR-Lauf [50590370026](https://github.com/sf1976/ZelyraChess/actions/runs/50590370026) bestand Debug, Release, Sanitizer, Fuzzing, GUI-Sanitizer und Wayland. Der Publish-Job wurde im PR-Lauf übersprungen; es wurde kein Release erstellt.
 - Die Veröffentlichung bleibt auf manuelles `workflow_dispatch` mit `publish_release=true` begrenzt. Merge und Push veröffentlichen weder Release noch Tag. Für diese Arbeit wird kein Release ausgelöst.
 
 ## Release v1.1.0

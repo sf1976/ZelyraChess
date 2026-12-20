@@ -229,6 +229,8 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 
 **Spielsignale und Linux-Pakete:** Die Einstellungen bieten standardmäßig deaktivierte Spielsignale mit Lautstärke und Hörprobe. Neue Linux-Pakete sind DEB für Debian 13 und AppImage für kompatible x86-64-Systeme. [Arbeitspaket](docs/development/issues/1.3-sound.md)
 
+**Release-Zuschnitt v1.3.6:** Der PGN- und EPD-Export aus 1.3.6 ist Teil des Releases. Das Wartungsrelease ergänzt kompatiblen PGN-Import, fortsetzbare Bibliotheksdownloads, kumulative Update-Hinweise, zentrale Einstellungen, Trainingsaufgaben und weitere Engine-Profile. [Arbeitspaket](docs/development/issues/1.3.6.md)
+
 #### 1.4 – Analyse, Repertoire und Spielablauf
 
 **Abhängigkeiten:** 1.3-Suche, verlässliche Spielindizes, Engineverwaltung und Variantenbaum.

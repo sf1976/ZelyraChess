@@ -51,7 +51,7 @@ struct DatabaseError {
 
 class Database final {
 public:
-    static constexpr int kSchemaVersion = 6;
+    static constexpr int kSchemaVersion = 7;
 
     Database() = default;
     ~Database();

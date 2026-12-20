@@ -53,7 +53,7 @@ jobs:
       - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-fen.sh
       - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-session.sh
       - run: ZELYRACHESS_FUZZ_CXX=clang++ scripts/fuzz-pgn.sh
-      - run: sudo apt-get install -y --no-install-recommends pkg-config libsqlite3-dev libssl-dev libzip-dev qt6-base-dev qt6-svg-dev qt6-l10n-tools libxkbcommon-dev
+      - run: sudo apt-get install -y --no-install-recommends pkg-config libsqlite3-dev libssl-dev libzip-dev qt6-base-dev qt6-svg-dev qt6-multimedia-dev qt6-l10n-tools libxkbcommon-dev
       - name: Fuzz the package catalog parser
         run: |
           cmake -S . -B build/fuzz-packages -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=OFF -DZELYRACHESS_BUILD_FUZZERS=ON

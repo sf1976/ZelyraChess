@@ -630,6 +630,9 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>The local update script could not be found. Reinstall this application from a complete package.</source><translation>Das lokale Aktualisierungsskript wurde nicht gefunden. Installiere die Anwendung erneut aus einem vollständigen Paket.</translation></message>
     <message><source>Updating ZelyraChess</source><translation>ZelyraChess wird aktualisiert</translation></message>
     <message><source>Update installed. Close and reopen ZelyraChess to use it.</source><translation>Aktualisierung installiert. Schließe ZelyraChess und starte es erneut, um die neue Version zu verwenden.</translation></message>
+    <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
+    <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
+    <message><source>Later</source><translation>Später</translation></message>
     <message><source>Update installed</source><translation>Aktualisierung installiert</translation></message>
     <message><source>ZelyraChess was updated. Close and reopen the application to use the new version.</source><translation>ZelyraChess wurde aktualisiert. Schließe die Anwendung und starte sie erneut, um die neue Version zu verwenden.</translation></message>
     <message><source>Update failed. The previous installation was restored when possible.</source><translation>Die Aktualisierung ist fehlgeschlagen. Die vorherige Installation wurde soweit möglich wiederhergestellt.</translation></message>
@@ -1956,6 +1959,10 @@ SHA-256 %4</translation></message>
     <message><source>Neural-network chess engine. Requires a compatible network file and a CPU or GPU backend.</source><translation>Schach-Engine mit neuronalem Netz. Benötigt eine kompatible Netzdatei und ein CPU- oder GPU-Backend.</translation></message>
     <message><source>Variant engine for local analysis. ZelyraChess uses the supported chess rules.</source><translation>Varianten-Engine für lokale Analysen. ZelyraChess verwendet die unterstützten Schachregeln.</translation></message>
     <message><source>%1&lt;br&gt;License: %2 · &lt;a href="%3"&gt;Official project&lt;/a&gt;</source><translation>%1&lt;br&gt;Lizenz %2 · &lt;a href="%3"&gt;Offizielles Projekt&lt;/a&gt;</translation></message>
+    <message><source>Human-like play. Use Lc0 0.32 or newer and a Maia network file.</source><translation>Menschenähnliches Spiel mit Lc0 ab Version 0.32 und einer Maia-Netzdatei.</translation></message>
+    <message><source>Select the build for your CPU from the official releases.</source><translation>Wähle den zur CPU passenden Build aus den offiziellen Releases.</translation></message>
+    <message><source>Remove a saved profile before adding another engine.</source><translation>Entferne ein gespeichertes Profil, um eine weitere Engine hinzuzufügen.</translation></message>
+    <message><source>Engine profile saved. Use the UCI test to check this installation.</source><translation>Engine-Profil gespeichert. Mit dem UCI-Test kannst du die Installation prüfen.</translation></message>
     <message><source>Engine test timed out.</source><translation>Die Zeit für den Engine-Test ist abgelaufen.</translation></message>
     <message><source>Engine test failed: %1</source><translation>Der Engine-Test ist fehlgeschlagen. %1</translation></message>
     <message><source>The engine could not search the test position.</source><translation>Die Engine konnte die Teststellung nicht durchsuchen.</translation></message>
@@ -2051,5 +2058,15 @@ Stichprobe: %3 gültig, %4 abgelehnt, %5 Duplikate. Import starten oder fortsetz
     <message><source>Side to move</source><translation>Zugrecht</translation></message>
     <message><source>Variation</source><translation>Variante</translation></message>
     <message><source>White</source><translation>Weiß</translation></message>
+  </context>
+  <context>
+    <name>EngineInstallDialog</name>
+    <message><source>Set up %1</source><translation>%1 einrichten</translation></message>
+    <message><source>Download and extract the Linux build from the &lt;a href="%1"&gt;official project&lt;/a&gt;. Select its executable below.</source><translation>Lade den Linux-Build vom &lt;a href="%1"&gt;offiziellen Projekt&lt;/a&gt; herunter, entpacke ihn und wähle die ausführbare Datei aus.</translation></message>
+    <message><source>Download a &lt;a href="%1"&gt;Maia network&lt;/a&gt; and select an executable from &lt;a href="https://github.com/LeelaChessZero/lc0/releases"&gt;Lc0 0.32 or newer&lt;/a&gt;.</source><translation>Lade ein &lt;a href="%1"&gt;Maia-Netz&lt;/a&gt; herunter und wähle eine ausführbare Datei von &lt;a href="https://github.com/LeelaChessZero/lc0/releases"&gt;Lc0 ab Version 0.32&lt;/a&gt;.</translation></message>
+    <message><source>Executable</source><translation>Ausführbare Datei</translation></message>
+    <message><source>Network file</source><translation>Netzdatei</translation></message>
+    <message><source>Additional arguments</source><translation>Zusätzliche Argumente</translation></message>
+    <message><source>Browse…</source><translation>Durchsuchen…</translation></message>
   </context>
 </TS>

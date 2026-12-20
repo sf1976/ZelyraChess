@@ -6,13 +6,13 @@ Quellcode, veröffentlichte Versionen und Installationshinweise findest du im [G
 
 ## Herunterladen und installieren
 
-**ZelyraChess 1.3.5** ergänzt Spielsignale, den fortsetzbaren PGN-Import und die Suche nach Stellungen, Material und Zugfolgen. Der Syzygy-Installer lädt den Fünf-Figuren-Satz von zelyra.eu. [Release 1.3.5](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.5) · [Datenbibliothek](https://zelyra.eu/downloads/zelyrachess-library/index.html)
+**ZelyraChess 1.3.6** behebt PGN-Importe mit ausgeschriebenen Startfeldern und lädt große Lichess-Archive fortsetzbar. Spielsignale stehen unter **Datei → Einstellungen…**. Das Trainingsstudio enthält 500 zusätzliche Offline-Aufgaben. [Release 1.3.6](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.6) · [Datenbibliothek](https://zelyra.eu/downloads/zelyrachess-library/index.html)
 
 ### Linux-Pakete (x86-64)
 
-- **DEB für Debian 13.** Installiere die heruntergeladene Datei aus ihrem Ordner mit `sudo apt install ./zelyrachess_1.3.5_amd64.deb`. [DEB herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.5/zelyrachess_1.3.5_amd64.deb)
-- **AppImage.** Mache die Datei ausführbar und starte sie direkt. Der Build setzt eine zu Debian 13 kompatible glibc voraus. [AppImage herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.5/ZelyraChess-1.3.5-x86_64.AppImage)
-- [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.5/SHA256SUMS-v1.3.5.txt)
+- **DEB für Debian 13.** Installiere die heruntergeladene Datei aus ihrem Ordner mit `sudo apt install ./zelyrachess_1.3.6_amd64.deb`. [DEB herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.6/zelyrachess_1.3.6_amd64.deb)
+- **AppImage.** Mache die Datei ausführbar und starte sie direkt. Der Build setzt eine zu Debian 13 kompatible glibc voraus. [AppImage herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.6/ZelyraChess-1.3.6-x86_64.AppImage)
+- [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.6/SHA256SUMS-v1.3.6.txt)
 
 Unter **Datenbank → Lokale Datenbibliothek…** lassen sich lokale Bücher, Tablebases und Partiensammlungen öffnen. [Bedienung der lokalen Bibliothek](docs/local-data-library.md)
 
@@ -73,7 +73,7 @@ Das [Benutzerhandbuch DE/EN](docs/user-guide/index.md) beschreibt Spiel, Tastatu
 
 ## Voraussetzungen
 
-Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets, Qt SVG, Qt Concurrent und Qt Network ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3, eine lokal installierte Stockfish-Engine und python-chess sind optionale Testabhängigkeiten für unabhängige Zug- und SAN-Vergleiche; sie sind für die Anwendung nicht erforderlich. Für den Build werden SQLite 3.35 oder neuer (`libsqlite3-dev`), OpenSSL 3 (`libssl-dev`), pkg-config und libzip 1.7+ (`libzip-dev`) benötigt. ZelyraChess 0.6.4 enthält versionierte Datenbankschemata, Backup/Restore, PGN-Import und -Export, Metadaten- und Stellungssuche sowie gespeicherte Engine-Analysen als Qt-freie APIs. Die Oberfläche bietet Datenbankauswahl und Batchanalyse; ein vollständiger GUI-Datenbankbrowser ist noch nicht integriert.
+Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets, Qt SVG, Qt Concurrent, Qt Network und Qt Multimedia ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3, eine lokal installierte Stockfish-Engine und python-chess sind optionale Testabhängigkeiten für unabhängige Zug- und SAN-Vergleiche; sie sind für die Anwendung nicht erforderlich. Für den Build werden SQLite 3.35 oder neuer (`libsqlite3-dev`), OpenSSL 3 (`libssl-dev`), pkg-config und libzip 1.7+ (`libzip-dev`) benötigt. ZelyraChess 0.6.4 enthält versionierte Datenbankschemata, Backup/Restore, PGN-Import und -Export, Metadaten- und Stellungssuche sowie gespeicherte Engine-Analysen als Qt-freie APIs. Die Oberfläche bietet Datenbankauswahl und Batchanalyse; ein vollständiger GUI-Datenbankbrowser ist noch nicht integriert.
 
 Unter Debian und Ubuntu prüft das Bootstrap-Skript die benötigten Entwicklungspakete:
 
@@ -81,7 +81,7 @@ Unter Debian und Ubuntu prüft das Bootstrap-Skript die benötigten Entwicklungs
 ./scripts/bootstrap-debian.sh --check
 ```
 
-Mit `qt6-multimedia-dev` stehen Spielsignale für Zug, Schlagen, Schach und Schachmatt zur Verfügung. Unter **Ansicht → Einstellungen… → Spielsignale** lassen sie sich aktivieren, in der Lautstärke einstellen und einzeln anhören. Neue Profile starten stumm.
+Unter **Datei → Einstellungen… → Spielsignale** lassen sich Zug-, Schlag-, Schach- und Mattgeräusche aktivieren, in der Lautstärke einstellen und einzeln anhören. Neue Profile starten stumm.
 
 Falls Pakete fehlen, installiert der ausdrücklich aufgerufene Installationsmodus sie systemweit über `sudo`:
 

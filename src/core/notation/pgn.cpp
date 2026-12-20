@@ -335,7 +335,7 @@ private:
             if (totalPlies_ >= kMaxPlies) return lineFailure(position, token->offset, "PGN exceeds the 250,000-ply limit");
             std::string san = token->first;
             const auto nag = annotationSuffix(san);
-            const auto move = parseSan(position, san);
+            const auto move = parseSan(position, san, true);
             if (!move) return lineFailure(position, token->offset, "Illegal or invalid SAN move: " + token->first);
             const auto next = position.played(*move);
             if (!next) return lineFailure(position, token->offset, "SAN move could not be applied");

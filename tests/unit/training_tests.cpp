@@ -14,7 +14,10 @@ using namespace training;
 
 int main() {
     const auto exercises = builtInExercises();
-    CHECK(exercises.size() == 7);
+    CHECK(exercises.size() == 507);
+    CHECK(std::ranges::count_if(exercises, [](const auto& entry) {
+        return entry.id.starts_with("lichess-") && entry.topic == Topic::Tactics;
+    }) == 500);
     CHECK(std::ranges::all_of(exercises, validExercise));
     const auto mate = std::ranges::find(exercises, "mate-two", &Exercise::id);
     CHECK(mate != exercises.end());
@@ -65,6 +68,10 @@ int main() {
     CHECK(reviewDue(history, "first-pawn").nextUtc == start + 600);
     const auto plan = studyPlan(exercises, history, Topic::Opening, start + 600, 1);
     CHECK(plan == std::vector<std::string>{"first-pawn"});
+    const auto filled = studyPlan(exercises, history, Topic::Mate, start + 2 * 86400, 6, 6, start + 2 * 86400);
+    CHECK(filled == (std::vector<std::string>{"mate-corner", "mate-two"}));
+    const auto withoutRepeat = studyPlan(exercises, history, Topic::Mate, start + 86401, 6, 6, start + 86400);
+    CHECK(withoutRepeat == std::vector<std::string>{"mate-corner"});
     const auto results = summarize(history, Phase::Endgame);
     CHECK(results.correct == 2 && results.total == 2 && results.averageSeconds == 15.5);
     for (int i = 0; i < 8; ++i) history.push_back({"open-bishop", Topic::Opening, Phase::Opening,

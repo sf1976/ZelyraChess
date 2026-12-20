@@ -249,6 +249,23 @@ int main() {
     check("an unchanged completed source does not import twice",
           !repeated.fatalError && repeated.gamesSeen == 0 && repeated.resumedGames == 2 + resumed.gamesSeen);
 
+    const auto revisedPath = temporary.path() / "new-san.pgn";
+    const std::string revisedPgn = "[Event \"Valid\"]\n\n1. e4 *\n\n[Event \"Long SAN\"]\n\n1. Ng1f3 *\n";
+    Database revised;
+    check("prepare an import that was completed by the old parser",
+          writeFile(revisedPath, revisedPgn) && !revised.open(temporary.path() / "revised.sqlite"));
+    PgnImportOptions revisedOptions;
+    revisedOptions.resume = true;
+    revisedOptions.maximumGames = 1;
+    const auto firstOnly = revised.importPgnFile(revisedPath, revisedOptions);
+    check("record the old parser checkpoint with the second game omitted", firstOnly.gamesImported == 1 &&
+          !revised.executeSql("UPDATE pgn_import_progress SET record_limit=0,next_offset=source_size,processed_games=2,parser_revision=1"));
+    revisedOptions.maximumGames = 0;
+    const auto recovered = revised.importPgnFile(revisedPath, revisedOptions);
+    check("import recovers old rejections without duplicating stored games",
+          !recovered.fatalError && recovered.gamesImported == 1 && recovered.duplicates == 1 && recovered.gamesRejected == 0);
+    check("the new checkpoint is reusable", revised.importPgnFile(revisedPath, revisedOptions).resumedGames == 2);
+
     const auto longLinePath = temporary.path() / "long-line.pgn";
     const auto longLineDbPath = temporary.path() / "long-line.sqlite";
     const bool longLineWritten = writeFile(longLinePath, std::string(1024U * 1024U, 'x'));

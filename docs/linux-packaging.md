@@ -4,7 +4,7 @@ Die folgenden Befehle erstellen lokale Artefakte. Verwende einen sauberen Quells
 
 ## Debian 13
 
-Installiere die Entwicklungsabhängigkeiten aus der [Build-Anleitung](../README.md#voraussetzungen). Für die Spielsignale wird zusätzlich `qt6-multimedia-dev` benötigt. Die DEB-Laufzeitabhängigkeiten werden für Debian 13 deklariert.
+Installiere die Entwicklungsabhängigkeiten aus der [Build-Anleitung](../README.md#voraussetzungen). Qt Multimedia gehört mit `qt6-multimedia-dev` zu den Build-Abhängigkeiten. Die DEB-Laufzeitabhängigkeiten werden für Debian 13 deklariert.
 
 ```bash
 cmake --preset release

@@ -11,6 +11,7 @@
 #include <QSaveFile>
 #include <QTimer>
 
+#include <algorithm>
 #include <filesystem>
 #include <limits>
 #include <utility>
@@ -159,12 +160,20 @@ PackageDownloadResult downloadCatalogPackage(const CatalogPackage& package, cons
 
     QNetworkAccessManager manager;
     QUrl url = package.archiveUrl;
-    for (int redirect = 0; received < package.archiveSize; ++redirect) {
+    int redirects = 0;
+    int retries = 0;
+    while (received < package.archiveSize) {
         if (cancelled && cancelled()) return fail(QStringLiteral("package download canceled"));
         auto request = requestFor(url);
         request.setRawHeader("Accept-Encoding", "identity");
         const auto offset = received;
-        if (offset > 0) request.setRawHeader("Range", "bytes=" + QByteArray::number(offset) + '-');
+        const auto rangeEnd = options.rangeChunkBytes == 0 ? package.archiveSize - 1
+            : offset + std::min(options.rangeChunkBytes, package.archiveSize - offset) - 1;
+        if (offset > 0 || options.rangeChunkBytes > 0) {
+            auto range = "bytes=" + QByteArray::number(offset) + '-';
+            if (options.rangeChunkBytes > 0) range += QByteArray::number(rangeEnd);
+            request.setRawHeader("Range", range);
+        }
         auto* reply = manager.get(request);
         reply->setReadBufferSize(256 * 1024);
         QEventLoop loop;
@@ -176,6 +185,7 @@ PackageDownloadResult downloadCatalogPackage(const CatalogPackage& package, cons
 
         QString transferError;
         bool checkedRange = false;
+        quint64 responseEnd = rangeEnd;
         const auto consume = [&] {
             const auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
             if (!reply->isOpen() || !transferError.isEmpty()) return;
@@ -185,10 +195,13 @@ PackageDownloadResult downloadCatalogPackage(const CatalogPackage& package, cons
                 checkedRange = true;
                 if (status == 206) {
                     const auto range = "bytes " + QByteArray::number(offset) + '-' +
-                        QByteArray::number(package.archiveSize - 1) + '/' + QByteArray::number(package.archiveSize);
-                    if (offset == 0 || reply->rawHeader("Content-Range") != range)
+                        QByteArray::number(rangeEnd) + '/' + QByteArray::number(package.archiveSize);
+                    if ((offset == 0 && options.rangeChunkBytes == 0) || reply->rawHeader("Content-Range") != range)
                         transferError = QStringLiteral("package server sent an unexpected Content-Range");
+                } else if (options.rangeChunkBytes > 0) {
+                    transferError = QStringLiteral("package server ignored the requested byte range");
                 } else if (offset > 0) {
+                    responseEnd = package.archiveSize - 1;
                     if (!partial.resize(0) || !partial.seek(0))
                         transferError = QStringLiteral("could not restart the package download");
                     else if (!hasSpaceFor(package.archiveSize))
@@ -197,7 +210,7 @@ PackageDownloadResult downloadCatalogPackage(const CatalogPackage& package, cons
                     hash.reset();
                 }
             }
-            if (transferError.isEmpty() && static_cast<quint64>(bytes.size()) > package.archiveSize - received)
+            if (transferError.isEmpty() && static_cast<quint64>(bytes.size()) > responseEnd + 1 - received)
                 transferError = QStringLiteral("download exceeded the catalog-declared size");
             if (transferError.isEmpty() && !bytes.isEmpty()) {
                 if (file.write(bytes) != bytes.size()) {
@@ -224,15 +237,29 @@ PackageDownloadResult downloadCatalogPackage(const CatalogPackage& package, cons
         if (cancelled && cancelled()) return fail(QStringLiteral("package download canceled"));
         if (redirectTarget.isValid()) {
             if (!options.allowRedirects) return fail(QStringLiteral("redirects are disabled for this download"));
-            if (redirect == kMaximumRedirects) return fail(QStringLiteral("too many package redirects"));
+            if (redirects++ == kMaximumRedirects) return fail(QStringLiteral("too many package redirects"));
             const auto targetUrl = url.resolved(redirectTarget.toUrl());
             if (!safeHttpsUrl(targetUrl)) return fail(QStringLiteral("package redirect must remain on HTTPS"));
             url = targetUrl;
             continue;
         }
-        if ((status != 200 && status != 206) || !networkError.isEmpty())
-            return fail(QStringLiteral("package download failed: ") + networkError);
-        break;
+        const bool ok = (status == 200 || status == 206) && networkError.isEmpty() && received == responseEnd + 1;
+        if (ok) {
+            retries = 0;
+            continue;
+        }
+        const bool retryable = status == 0 || status == 206 || (status >= 500 && status < 600);
+        if (options.rangeChunkBytes > 0 && retryable && retries < 2) {
+            QEventLoop delay;
+            QTimer::singleShot(500 * ++retries, &delay, &QEventLoop::quit);
+            delay.exec();
+            continue;
+        }
+        if (status == 200 || status == 206) {
+            if (networkError.isEmpty()) return fail(QStringLiteral("download size does not match the catalog"));
+        }
+        const auto statusText = status > 0 ? QStringLiteral("HTTP %1: ").arg(status) : QString{};
+        return fail(QStringLiteral("package download failed: ") + statusText + networkError);
     }
     if (cancelled && cancelled()) return fail(QStringLiteral("package download canceled"));
     if (received != package.archiveSize) return fail(QStringLiteral("download size does not match the catalog"));

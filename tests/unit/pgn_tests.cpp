@@ -50,6 +50,12 @@ int main() {
     if (!roundtrip || roundtrip.game->initialPosition.toFen() != parsed.game->initialPosition.toFen() ||
         roundtrip.game->result != parsed.game->result || roundtrip.game->tags != parsed.game->tags ||
         !sameLine(roundtrip.game->mainline, parsed.game->mainline)) return 7;
+    const auto longMoves = parsePgn("1. Ng1f3 $1 {long form} (1. Nb1c3) Nb8c6 2. e4 d5 3. Bf1b5 *");
+    if (!longMoves || !rejected("1. Ng8f3 *") || !rejected("1. Ng1xf3 *")) return 24;
+    const auto normalized = formatPgn(*longMoves.game);
+    const auto reparsed = normalized ? parsePgn(*normalized) : PgnParseResult{};
+    if (!reparsed || normalized->contains("Ng1f3") ||
+        !sameLine(longMoves.game->mainline, reparsed.game->mainline)) return 25;
     const auto comments = parsePgn("1. e4 ; semicolon comment\n e5 *");
     if (!comments || comments.game->mainline.plies[0].comments != std::vector<std::string>{" semicolon comment"}) return 15;
     const auto castle = parsePgn("1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 *");

@@ -6,6 +6,7 @@
 #include "ui/board/position_tests_dialog.h"
 #include "ui/board/session_store.h"
 #include "ui/board/update_prompt.h"
+#include "ui/board/engine_install_dialog.h"
 #include "ui/board/workspace_controller.h"
 #include "ui/widgets/dialog_window.h"
 #include "ui/donations/support_dialog.h"
@@ -1415,6 +1416,8 @@ public:
     [[nodiscard]] Board* board() const { return board_; }
     [[nodiscard]] QTabWidget* gameTabs() const { return tabs_; }
     [[nodiscard]] QMenu* viewMenu() const { return viewMenu_; }
+    [[nodiscard]] QMenu* fileMenu() const { return fileMenu_; }
+    [[nodiscard]] QAction* exitAction() const { return exitAction_; }
     void setGameSoundHandler(std::function<void(zelyrachess::ui::GameSound)> handler) {
         gameSoundHandler_ = std::move(handler);
     }
@@ -2150,10 +2153,16 @@ private:
         if (engineVisibilityAction_) engineVisibilityAction_->setEnabled(!dualViewActive_);
     }
     void checkForUpdates() {
-        if (!updateNetwork_ || !updateAction_ || updateProcess_) return;
+        if (!updateNetwork_ || !updateAction_ || updateProcess_ || !updateAction_->isEnabled()) return;
         updateAction_->setEnabled(false);
         statusBar()->showMessage(QObject::tr("Checking GitHub for updates…"));
-        QNetworkRequest request(QUrl(QStringLiteral("https://api.github.com/repos/sf1976/ZelyraChess/releases/latest")));
+        fetchUpdateReleases(1, {});
+    }
+    void fetchUpdateReleases(int page, QJsonArray releases) {
+        constexpr int perPage = 50;
+        constexpr qsizetype maxResponse = 4 * 1024 * 1024;
+        QNetworkRequest request(QUrl(QStringLiteral("https://api.github.com/repos/sf1976/ZelyraChess/releases?per_page=%1&page=%2")
+                                        .arg(perPage).arg(page)));
         request.setHeader(QNetworkRequest::UserAgentHeader,
                           QStringLiteral("ZelyraChess/") + QCoreApplication::applicationVersion());
         request.setRawHeader("Accept", "application/vnd.github+json");
@@ -2163,56 +2172,71 @@ private:
         auto response = std::make_shared<QByteArray>();
         QObject::connect(reply, &QNetworkReply::readyRead, this, [reply, response] {
             const auto part = reply->readAll();
-            if (part.size() > 1024 * 1024 - std::min<qsizetype>(response->size(), 1024 * 1024)) {
-                reply->abort();
-                return;
-            }
-            response->append(part);
+            if (part.size() > maxResponse - response->size()) reply->abort();
+            else response->append(part);
         });
-        QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, response] {
+        QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, response, page, releases = std::move(releases)]() mutable {
             reply->deleteLater();
+            if (closing_) return;
+            const auto document = QJsonDocument::fromJson(*response);
+            const bool success = reply->error() == QNetworkReply::NoError &&
+                reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200;
+            if (success && document.isArray()) {
+                const auto entries = document.array();
+                for (const auto& release : entries) releases.append(release);
+                if (entries.size() == perPage && page < 20) {
+                    fetchUpdateReleases(page + 1, std::move(releases));
+                    return;
+                }
+                if (entries.size() < perPage) {
+                    updateAction_->setEnabled(true);
+                    statusBar()->clearMessage();
+                    showUpdateReleases(releases);
+                    return;
+                }
+            }
             updateAction_->setEnabled(true);
             statusBar()->clearMessage();
-            if (reply->error() != QNetworkReply::NoError ||
-                reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200) {
-                QMessageBox::warning(this, QObject::tr("Update check failed"),
-                    QObject::tr("GitHub could not be reached or returned invalid release data: %1").arg(reply->errorString()));
-                return;
-            }
-            const auto document = QJsonDocument::fromJson(*response);
-            if (!document.isObject()) {
-                QMessageBox::warning(this, QObject::tr("Update check failed"), QObject::tr("GitHub returned invalid release data."));
-                return;
-            }
-            const auto release = document.object();
-            const auto tag = release.value(QStringLiteral("tag_name")).toString();
-            const auto url = release.value(QStringLiteral("html_url")).toString();
-            const auto versionText = tag.startsWith(QLatin1Char('v')) ? tag.mid(1) : QString{};
-            const auto candidate = zelyrachess::ui::parseUpdateVersion(versionText);
-            const auto current = zelyrachess::ui::parseUpdateVersion(QCoreApplication::applicationVersion());
-            if (release.value(QStringLiteral("draft")).toBool(true) ||
-                release.value(QStringLiteral("prerelease")).toBool(true) ||
-                candidate.isNull() || current.isNull() ||
-                url != QStringLiteral("https://github.com/sf1976/ZelyraChess/releases/tag/") + tag) {
-                QMessageBox::warning(this, QObject::tr("Update check failed"), QObject::tr("GitHub returned an unsupported release entry."));
-                return;
-            }
-            if (QVersionNumber::compare(candidate.normalized(), current.normalized()) <= 0) {
-                QMessageBox::information(this, QObject::tr("No update available"),
-                    QObject::tr("ZelyraChess is already up to date (version %1).")
-                        .arg(QCoreApplication::applicationVersion()));
-                return;
-            }
-            auto notes = release.value(QStringLiteral("body")).toString();
-            if (notes.size() > 2400) notes = notes.left(2400) + QStringLiteral("…");
-            QString promptText = QObject::tr("Version %1 is available on GitHub.").arg(tag);
-            promptText += QStringLiteral("\n\n") + (notes.isEmpty()
-                ? QObject::tr("Release notes are not available.") : notes);
-            promptText += QStringLiteral("\n\n") + QObject::tr("It will be built and installed under %1.")
-                .arg(QDir::homePath() + QStringLiteral("/.local"));
-            zelyrachess::ui::UpdatePromptDialog prompt(QObject::tr("A new version is available"), promptText, this);
-            if (prompt.exec() == QDialog::Accepted) startGithubUpdate(tag);
+            QMessageBox::warning(this, QObject::tr("Update check failed"), success
+                ? QObject::tr("GitHub returned invalid release data.")
+                : QObject::tr("GitHub could not be reached or returned invalid release data: %1").arg(reply->errorString()));
         });
+    }
+    void showUpdateReleases(const QJsonArray& releases) {
+        const auto current = zelyrachess::ui::parseUpdateVersion(QCoreApplication::applicationVersion());
+        if (current.isNull()) {
+            QMessageBox::warning(this, QObject::tr("Update check failed"), QObject::tr("The installed version could not be determined."));
+            return;
+        }
+        const auto updates = zelyrachess::ui::availableUpdateReleases(releases, current);
+        if (updates.empty()) {
+            QMessageBox::information(this, QObject::tr("No update available"),
+                QObject::tr("ZelyraChess is already up to date (version %1).").arg(QCoreApplication::applicationVersion()));
+            return;
+        }
+        const auto tag = updates.front().tag;
+        auto text = QObject::tr("Version %1 is available on GitHub.").arg(tag);
+        for (const auto& update : updates) {
+            text += QStringLiteral("\n\n%1\n%2").arg(update.tag, update.notes.trimmed().isEmpty()
+                ? QObject::tr("Release notes are not available.") : update.notes.trimmed());
+        }
+        text += QStringLiteral("\n\n") + QObject::tr("It will be built and installed under %1.")
+            .arg(QDir::homePath() + QStringLiteral("/.local"));
+        zelyrachess::ui::UpdatePromptDialog prompt(QObject::tr("A new version is available"), text, this);
+        if (prompt.exec() == QDialog::Accepted) startGithubUpdate(tag);
+    }
+    void showUpdateInstalled() {
+        hide();
+        QMessageBox prompt(QMessageBox::Information, QObject::tr("Update installed"),
+            QObject::tr("ZelyraChess was updated. Close and reopen the application to use the new version."));
+        prompt.setAttribute(Qt::WA_QuitOnClose, false);
+        auto* quit = prompt.addButton(QObject::tr("Close ZelyraChess"), QMessageBox::AcceptRole);
+        auto* later = prompt.addButton(QObject::tr("Later"), QMessageBox::RejectRole);
+        prompt.setDefaultButton(quit);
+        prompt.setEscapeButton(later);
+        prompt.exec();
+        show();
+        if (prompt.clickedButton() == quit) close();
     }
     void startGithubUpdate(const QString& tag) {
         QString script = QStandardPaths::locate(QStandardPaths::GenericDataLocation,
@@ -2226,7 +2250,7 @@ private:
                 QObject::tr("The local update script could not be found. Reinstall this application from a complete package."));
             return;
         }
-        auto* dialog = new QDialog(this);
+        auto* dialog = new zelyrachess::ui::UpdateProgressDialog(this);
         zelyrachess::ui::enableDialogMaximizing(*dialog);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->setWindowTitle(QObject::tr("Updating ZelyraChess"));
@@ -2263,24 +2287,24 @@ private:
             [this, dialog, buttons, process = updateProcess_](int exitCode, QProcess::ExitStatus exitStatus) {
                 if (updateProcess_ != process) return;
                 const bool success = exitStatus == QProcess::NormalExit && exitCode == 0;
-                buttons->button(QDialogButtonBox::Close)->setEnabled(true);
-                if (success) {
-                    if (updateLog_) updateLog_->appendPlainText(QObject::tr("Update installed. Close and reopen ZelyraChess to use it."));
-                    QMessageBox::information(this, QObject::tr("Update installed"),
-                        QObject::tr("ZelyraChess was updated. Close and reopen the application to use the new version."));
-                } else if (updateLog_) {
-                    updateLog_->appendPlainText(QObject::tr("Update failed. The previous installation was restored when possible."));
-                }
-                updateAction_->setEnabled(true);
-                updateProcess_->deleteLater();
+                process->deleteLater();
                 updateProcess_ = nullptr;
-                (void)dialog;
+                updateAction_->setEnabled(true);
+                dialog->finish();
+                if (success) {
+                    dialog->accept();
+                    QTimer::singleShot(0, this, [this] { showUpdateInstalled(); });
+                    return;
+                }
+                buttons->button(QDialogButtonBox::Close)->setEnabled(true);
+                logUpdateFailure();
             });
         QObject::connect(updateProcess_, &QProcess::errorOccurred, this,
-            [this, buttons, process = updateProcess_](QProcess::ProcessError error) {
+            [this, dialog, buttons, process = updateProcess_](QProcess::ProcessError error) {
                 if (error != QProcess::FailedToStart || updateProcess_ != process) return;
+                dialog->finish();
                 if (updateLog_) updateLog_->appendPlainText(process->errorString());
-                updateLog_->appendPlainText(QObject::tr("Update failed. The previous installation was restored when possible."));
+                logUpdateFailure();
                 buttons->button(QDialogButtonBox::Close)->setEnabled(true);
                 updateAction_->setEnabled(true);
                 process->deleteLater();
@@ -2291,6 +2315,10 @@ private:
         updateProgressDialog_->show();
         updateProcess_->start(QStringLiteral("/bin/bash"),
             {script, tag, QDir::homePath() + QStringLiteral("/.local")});
+    }
+    void logUpdateFailure() {
+        if (updateLog_) updateLog_->appendPlainText(
+            QObject::tr("Update failed. The previous installation was restored when possible."));
     }
     void closeGameTab(int index) {
         if (index < 0 || closing_ || recoveryLoading_) return;
@@ -3111,7 +3139,8 @@ private:
                     return info.canonicalFilePath().isEmpty() ? info.absoluteFilePath() : info.canonicalFilePath();
                 };
                 const auto duplicate = std::find_if(profiles.begin(), profiles.end(), [&](const auto& profile) {
-                    return canonicalPath(profile.program) == canonicalPath(saved.program);
+                    return canonicalPath(profile.program) == canonicalPath(saved.program) &&
+                           profile.arguments == saved.arguments;
                 });
                 if (duplicate == profiles.end()) profiles.push_back(saved);
                 else *duplicate = saved;
@@ -3123,11 +3152,10 @@ private:
             const auto active = std::find_if(profiles.begin(), profiles.end(), [&](const auto& profile) {
                 const QFileInfo candidate(profile.program);
                 const auto path = candidate.canonicalFilePath().isEmpty() ? candidate.absoluteFilePath() : candidate.canonicalFilePath();
-                return path == canonical;
+                return path == canonical && profile.arguments == engineArguments_;
             });
             if (active == profiles.end())
                 profiles.push_back({info.completeBaseName(), canonical, engineArguments_, false});
-            else active->arguments = engineArguments_;
         }
         return profiles;
     }
@@ -3213,22 +3241,16 @@ private:
             if (!list->currentItem()) list->setCurrentRow(0);
         };
         refresh();
-        const auto updateCatalog = [this, catalog, about, install, uninstall] {
-            const auto& entry = zelyrachess::engine::engineCatalog.at(static_cast<std::size_t>(catalog->currentIndex()));
-            const QStringList descriptions{
-                tr("Classical chess and Chess960. Runs locally on a CPU."),
-                tr("Classical chess via its UCI mode. Runs locally on a CPU."),
-                tr("Neural-network chess engine. Requires a compatible network file and a CPU or GPU backend."),
-                tr("Variant engine for local analysis. ZelyraChess uses the supported chess rules.")
-            };
-            const auto index = catalog->currentIndex();
-            about->setText(tr("%1<br>License: %2 · <a href=\"%3\">Official project</a>")
-                .arg(descriptions.at(index).toHtmlEscaped(), QString::fromLatin1(entry.license), QString::fromLatin1(entry.projectUrl)));
-            const bool canManage = *entry.aptPackage && !engineInstallerProcess_ &&
-                QFileInfo(QStringLiteral("/usr/bin/pkexec")).isExecutable() &&
+        const auto canManagePackage = [](const auto& entry) {
+            return *entry.aptPackage && QFileInfo(QStringLiteral("/usr/bin/pkexec")).isExecutable() &&
                 QFileInfo(QStringLiteral("/usr/bin/apt-get")).isExecutable();
-            install->setEnabled(canManage);
-            uninstall->setEnabled(canManage);
+        };
+        const auto updateCatalog = [this, catalog, about, install, uninstall, canManagePackage] {
+            const auto& entry = zelyrachess::engine::engineCatalog.at(static_cast<std::size_t>(catalog->currentIndex()));
+            about->setText(tr("%1<br>License: %2 · <a href=\"%3\">Official project</a>")
+                .arg(tr(entry.description).toHtmlEscaped(), QString::fromLatin1(entry.license), QString::fromLatin1(entry.projectUrl)));
+            install->setEnabled(!engineInstallerProcess_ && (settings_ || canManagePackage(entry)));
+            uninstall->setEnabled(!engineInstallerProcess_ && canManagePackage(entry));
         };
         QObject::connect(catalog, &QComboBox::currentIndexChanged, &dialog, updateCatalog);
         updateCatalog();
@@ -3247,7 +3269,7 @@ private:
             const auto saved = settings_ ? zelyrachess::engine::loadSavedProfiles(*settings_)
                                          : QVector<zelyrachess::engine::EngineProfile>{};
             forget->setEnabled(profile && std::ranges::any_of(saved, [&](const auto& entry) {
-                return entry.program == profile->program;
+                return entry.name == profile->name && entry.program == profile->program && entry.arguments == profile->arguments;
             }));
         };
         QObject::connect(list, &QListWidget::currentItemChanged, &dialog, updateSelection);
@@ -3262,7 +3284,9 @@ private:
             const auto profile = selectedProfile();
             if (!settings_ || !profile) return;
             auto saved = zelyrachess::engine::loadSavedProfiles(*settings_);
-            saved.removeIf([&](const auto& entry) { return entry.program == profile->program; });
+            saved.removeIf([&](const auto& entry) {
+                return entry.name == profile->name && entry.program == profile->program && entry.arguments == profile->arguments;
+            });
             zelyrachess::engine::saveProfiles(*settings_, saved);
             refresh();
         });
@@ -3342,8 +3366,7 @@ private:
             if (settings_) {
                 auto profiles = zelyrachess::engine::loadSavedProfiles(*settings_);
                 profiles.erase(std::remove_if(profiles.begin(), profiles.end(), [&](const auto& profile) {
-                    return QFileInfo(profile.program).canonicalFilePath() == QFileInfo(program).canonicalFilePath() ||
-                           profile.name.compare(name.trimmed(), Qt::CaseInsensitive) == 0;
+                    return profile.name.compare(name.trimmed(), Qt::CaseInsensitive) == 0;
                 }), profiles.end());
                 if (profiles.size() < 64)
                     profiles.push_back({name.trimmed().isEmpty() ? QFileInfo(program).completeBaseName() : name.trimmed(),
@@ -3422,7 +3445,25 @@ private:
             });
             preview->start(QStringLiteral("/usr/bin/apt-get"), {QStringLiteral("--simulate"), operation, package});
         };
-        QObject::connect(install, &QPushButton::clicked, &dialog, [managePackage] { managePackage(false); });
+        QObject::connect(install, &QPushButton::clicked, &dialog,
+            [this, &dialog, catalog, status, refresh, managePackage, canManagePackage] {
+                const auto& entry = zelyrachess::engine::engineCatalog.at(static_cast<std::size_t>(catalog->currentIndex()));
+                if (canManagePackage(entry)) { managePackage(false); return; }
+                if (!settings_) return;
+                zelyrachess::ui::EngineInstallDialog installer(entry, &dialog);
+                if (installer.exec() != QDialog::Accepted) return;
+                auto profile = installer.profile();
+                auto saved = zelyrachess::engine::loadSavedProfiles(*settings_);
+                saved.removeIf([&](const auto& existing) { return existing.name == profile.name; });
+                if (saved.size() >= 64) {
+                    status->setText(tr("Remove a saved profile before adding another engine."));
+                    return;
+                }
+                saved.push_back(std::move(profile));
+                zelyrachess::engine::saveProfiles(*settings_, saved);
+                refresh();
+                status->setText(tr("Engine profile saved. Use the UCI test to check this installation."));
+            });
         QObject::connect(uninstall, &QPushButton::clicked, &dialog, [managePackage] { managePackage(true); });
         dialog.exec();
     }
@@ -4118,7 +4159,7 @@ private:
                     const QFileInfo profileInfo(profiles.at(profileIndex).program);
                     const auto profileProgram = profileInfo.canonicalFilePath().isEmpty()
                         ? profileInfo.absoluteFilePath() : profileInfo.canonicalFilePath();
-                    if (profileProgram == activeProgram) {
+                    if (profileProgram == activeProgram && profiles.at(profileIndex).arguments == engineArguments_) {
                         combo->setCurrentIndex(i);
                         break;
                     }
@@ -4278,6 +4319,7 @@ private:
         updateSections();
 
         if (modeGroup->button(static_cast<int>(initialMode))) modeGroup->button(static_cast<int>(initialMode))->setChecked(true);
+        dialog.setWindowState(dialog.windowState() | Qt::WindowFullScreen);
         if (dialog.exec() != QDialog::Accepted) return;
         if (!board_->confirmDiscard()) return;
         clearPendingPremove();

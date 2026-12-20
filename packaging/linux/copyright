@@ -11,7 +11,7 @@ Files: resources/pieces/cburnett/* resources/pieces/merida/*
 Copyright: Colin M. L. Burnett and Armando Hernandez Marroquin
 License: GPL-2+
 
-Files: resources/openings/lichess/* resources/openings/default.bin
+Files: resources/training/lichess-500-tactics.epd resources/openings/lichess/* resources/openings/default.bin
 Copyright: Dedicated to the public domain by the Lichess contributors
 License: CC0-1.0
  The CC0 legal code is installed in /usr/share/licenses/zelyrachess/COPYING.txt.

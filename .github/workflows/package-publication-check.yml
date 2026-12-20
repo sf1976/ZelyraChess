@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ pkg-config libsqlite3-dev libssl-dev libzip-dev qt6-base-dev qt6-svg-dev qt6-l10n-tools libxkbcommon-dev
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ pkg-config libsqlite3-dev libssl-dev libzip-dev qt6-base-dev qt6-svg-dev qt6-multimedia-dev qt6-l10n-tools libxkbcommon-dev
       - run: cmake --preset release
       - run: cmake --build --preset release --parallel 2 --target package_download_tests
       - name: Verify the published signature, archive, and offline installation

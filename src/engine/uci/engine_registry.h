@@ -20,19 +20,35 @@ struct EngineProfile {
     bool operator==(const EngineProfile&) const = default;
 };
 
+enum class EngineNetwork { None, Optional, Maia };
+
 struct EngineCatalogEntry {
     const char* name;
     const char* binary;
     const char* license;
     const char* projectUrl;
     const char* aptPackage;
+    const char* description;
+    EngineNetwork network = EngineNetwork::None;
 };
 
 inline constexpr std::array engineCatalog{
-    EngineCatalogEntry{"Stockfish", "stockfish", "GPL-3.0", "https://github.com/official-stockfish/Stockfish", "stockfish"},
-    EngineCatalogEntry{"GNU Chess", "gnuchess", "GPL-3.0-or-later", "https://www.gnu.org/software/chess/", "gnuchess"},
-    EngineCatalogEntry{"Leela Chess Zero", "lc0", "GPL-3.0", "https://github.com/LeelaChessZero/lc0", ""},
-    EngineCatalogEntry{"Fairy-Stockfish", "fairy-stockfish", "GPL-3.0", "https://github.com/fairy-stockfish/Fairy-Stockfish", "fairy-stockfish"}
+    EngineCatalogEntry{"Stockfish", "stockfish", "GPL-3.0", "https://github.com/official-stockfish/Stockfish/releases", "stockfish",
+        "Classical chess and Chess960. Runs locally on a CPU."},
+    EngineCatalogEntry{"GNU Chess", "gnuchess", "GPL-3.0-or-later", "https://www.gnu.org/software/chess/", "gnuchess",
+        "Classical chess via its UCI mode. Runs locally on a CPU."},
+    EngineCatalogEntry{"Leela Chess Zero", "lc0", "GPL-3.0", "https://github.com/LeelaChessZero/lc0/releases", "",
+        "Neural-network chess engine. Requires a compatible network file and a CPU or GPU backend.", EngineNetwork::Optional},
+    EngineCatalogEntry{"Fairy-Stockfish", "fairy-stockfish", "GPL-3.0", "https://github.com/fairy-stockfish/Fairy-Stockfish/releases", "fairy-stockfish",
+        "Variant engine for local analysis. ZelyraChess uses the supported chess rules."},
+    EngineCatalogEntry{"Maia Chess", "lc0", "GPL-3.0", "https://github.com/CSSLab/maia-chess#how-to-run-maia", "",
+        "Human-like play. Use Lc0 0.32 or newer and a Maia network file.", EngineNetwork::Maia},
+    EngineCatalogEntry{"Berserk", "berserk", "GPL-3.0", "https://github.com/jhonnold/berserk/releases", "",
+        "Select the build for your CPU from the official releases."},
+    EngineCatalogEntry{"PlentyChess", "plentychess", "GPL-3.0", "https://github.com/Yoshie2000/PlentyChess/releases", "",
+        "Select the build for your CPU from the official releases."},
+    EngineCatalogEntry{"RubiChess", "rubichess", "GPL-3.0", "https://github.com/Matthies/RubiChess/releases", "",
+        "Select the build for your CPU from the official releases."}
 };
 
 struct ResourceLimits {
@@ -73,6 +89,7 @@ inline QVector<EngineProfile> detectInstalledEngines(const QStringList& extraSea
         {"GNU Chess (UCI)", "gnuchess", {QStringLiteral("--uci")}},
         {"Leela Chess Zero", "lc0", {}},
         {"Berserk", "berserk", {}},
+        {"PlentyChess", "plentychess", {}},
         {"Ethereal", "ethereal", {}},
         {"Koivisto", "koivisto", {}},
         {"RubiChess", "rubichess", {}},

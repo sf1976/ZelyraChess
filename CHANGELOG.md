@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.6] – 2026-12-21
+
+- Das Datenbankregister verdoppelt Breite und Höhe der Rollenauswahl. Gefilterte und ausgewählte Partien lassen sich als PGN exportieren. Der EPD-Export übernimmt ausgewählte Standardstellungen.
+- Der PGN-Import liest legale Züge mit ausgeschriebenem Startfeld. Ein erneuter Import prüft alte Importstände einmal ab Dateianfang und speichert bereits vorhandene Partien ohne Duplikate.
+- Der Online-Katalog lädt große Dateien in geprüften Bytebereichen und setzt unterbrochene Downloads beim erneuten Auswählen fort.
+- Die Update-Vorschau enthält die Änderungen aller übersprungenen stabilen Releases. Der Abschlussdialog bietet direkt die Aktion zum Beenden.
+- Einstellungen und Sprache stehen unter Datei. Die GUI-Pakete enthalten Spielsignale, und „Neue Partie“ startet im Vollbild.
+- Das Offline-Training liefert 500 Lichess-Taktikstellungen mit. Die Engine-Verwaltung führt durch die Einrichtung von Lc0, Maia Chess, Berserk, PlentyChess und RubiChess.
+
 ## [1.3.5] – 2026-12-20
 
 - Eigene Spielsignale für Zug, Schlagen, Schach und Matt. Neue Profile starten stumm. Die Einstellungen bieten Lautstärke und Hörproben.

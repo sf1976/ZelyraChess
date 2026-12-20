@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-Stand vom 20. Dezember 2026 · **[v1.3.5](../releases/v1.3.5.md)**
+Stand vom 21. Dezember 2026 · **[v1.3.6](../releases/v1.3.6.md)**
 
 ## Roadmap-Erweiterung für Lernen und Ausbildung
 
@@ -8,6 +8,7 @@ Die Lernroadmap plant auf Basis des lokalen Trainingsstudios ein Lernzentrum, op
 
 ## In Entwicklung nach 1.2.0
 
+- v1.3.6 behebt den Import langer PGN-Zugformen und prüft alte Importstände beim nächsten Import erneut. Der große Bibliotheksdownload ist fortsetzbar. Hinzu kommen Einstellungen unter Datei, kumulative Update-Hinweise, Vollbild für neue Partien, der erweiterte Engine-Dialog und 500 Offline-Aufgaben. [Abnahme](issues/1.3.6.md) · [Release-Hinweise](../releases/v1.3.6.md)
 - v1.3.2.1 behebt Probleme bei Turnierstart und Wiedergabe. Die Release-CI einschließlich Wayland-Smoke ist bestanden. [Release-CI](https://github.com/sf1976/ZelyraChess/actions/runs/50638701994) · [Arbeitspaket](issues/1.3.11.md)
 - v1.3.3 verbindet die gemeinsame Partiensuche aus Arbeitspunkt 1.3.3 mit der Updatekorrektur für drei und vier Versionsbestandteile. Die Suche liest bestehende SQLite-Schemata direkt und durchsucht bei Bedarf Kommentare, Varianten und PGN-Tags mit dem vorhandenen PGN-Parser. [Suche](issues/1.3.3.md) · [Updater](issues/update-version-components.md) · [Release-Hinweise](../releases/v1.3.3.md)
 - v1.3.4 behebt das Schließen und Wiederherstellen mehrerer Partie-Tabs. Nach dem Schließen des letzten Tabs erscheint die Grundstellung. Die Partiensuche erhält Seiten, Sortierung, Spaltenauswahl, Mehrfachauswahl, gespeicherte Abfragen, Verlauf und logische Filterregeln. [Abnahme](issues/1.3.4.md) · [Release-Hinweise](../releases/v1.3.4.md)

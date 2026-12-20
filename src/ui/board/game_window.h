@@ -1,6 +1,7 @@
 #pragma once
 #include "ui/board/board.h"
 #include "ui/board/evaluation_graph.h"
+#include "ui/board/game_preset_dialog.h"
 #include "ui/board/position_editor_dialog.h"
 #include "ui/board/session_store.h"
 #include "ui/board/update_prompt.h"
@@ -1391,13 +1392,14 @@ public:
     }
     bool startEngineMatchProgram(const QString& whiteProgram, const QString& blackProgram,
                                  const QStringList& whiteArguments = {}, const QStringList& blackArguments = {},
-                                 bool confirmDiscard = true) {
+                                 bool confirmDiscard = true, std::optional<zelyrachess::game::Game> preset = std::nullopt) {
         if (whiteProgram.isEmpty() || blackProgram.isEmpty() || pendingEngineMatchStart_ ||
             (confirmDiscard && !board_->confirmDiscard())) return false;
         pendingEngineMatchWhiteProgram_ = whiteProgram;
         pendingEngineMatchBlackProgram_ = blackProgram;
         pendingEngineMatchWhiteArguments_ = whiteArguments;
         pendingEngineMatchBlackArguments_ = blackArguments;
+        pendingEngineMatchGame_ = std::move(preset);
         pendingEngineMatchStart_ = true;
         engineDock_->show();
         board_->setEnabled(false);
@@ -1972,7 +1974,7 @@ private:
     enum class SetupMode { Local, HumanVsEngine, EngineMatch };
     struct PendingGameSetup final {
         zelyrachess::engine::EngineProfile profile;
-        zelyrachess::chess::Position position;
+        zelyrachess::game::Game game;
         char humanSide = 'w';
         int difficulty = 4;
         std::string whitePlayer;
@@ -3490,6 +3492,31 @@ private:
         variantLayout->addWidget(new QLabel(QObject::tr("Position"), variantRow));
         variantLayout->addWidget(chess960Index);
         generalForm->addRow(QObject::tr("Variant"), variantRow);
+        std::optional<zelyrachess::ui::GamePreset> chosenPreset;
+        const auto initialPreset = [&] {
+            if (variant->currentData().toBool()) {
+                if (const auto position = zelyrachess::chess::Position::chess960Start(chess960Index->value()))
+                    return zelyrachess::ui::GamePreset{QString::fromStdString(position->toFen()), {}};
+            }
+            return zelyrachess::ui::GamePreset{QString::fromLatin1(zelyrachess::game::standardStartFen.data()), {}};
+        };
+        auto* presetButton = new QPushButton(QObject::tr("Set up game preset…"), general);
+        presetButton->setObjectName("newGamePreset");
+        generalForm->addRow(QObject::tr("Starting position"), presetButton);
+        QObject::connect(presetButton, &QPushButton::clicked, &dialog, [&] {
+            const auto base = initialPreset();
+            zelyrachess::ui::GamePresetDialog editor(base, chosenPreset.value_or(base),
+                variant->currentData().toBool(), settings_, &dialog);
+            if (editor.exec() != QDialog::Accepted) return;
+            chosenPreset = editor.preset();
+            presetButton->setText(QObject::tr("Edit game preset…"));
+        });
+        const auto clearPreset = [&] {
+            chosenPreset.reset();
+            presetButton->setText(QObject::tr("Set up game preset…"));
+        };
+        QObject::connect(variant, &QComboBox::currentIndexChanged, &dialog, clearPreset);
+        QObject::connect(chess960Index, &QSpinBox::valueChanged, &dialog, clearPreset);
         auto* timeControl = new QComboBox(general);
         timeControl->setObjectName(QStringLiteral("newGameTimeControl"));
         prepareSetupSelection(timeControl);
@@ -3708,11 +3735,10 @@ private:
 
         const auto selectedMode = static_cast<SetupMode>(modeGroup->checkedId());
         if (selectedMode != SetupMode::Local) setDualViewEnabled(false);
-        const bool chess960 = variant->currentData().toBool();
-        const auto startPosition = chess960
-            ? zelyrachess::chess::Position::chess960Start(static_cast<unsigned>(chess960Index->value()))
-            : zelyrachess::chess::Position::fromValidatedFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-        if (!startPosition) return;
+        const auto preset = chosenPreset.value_or(initialPreset());
+        auto initialGame = zelyrachess::game::buildPresetGame(preset.fen.toStdString(),
+            variant->currentData().toBool(), preset.moves.toStdString());
+        if (!initialGame) return;
         const int timeIndex = timeControl->currentIndex();
         applyTimeControlPreset(timeIndex);
         if (settings_) settings_->setValue(QStringLiteral("game/time_control_preset_v1"), timeIndex);
@@ -3730,8 +3756,7 @@ private:
             (void)engine_.stopSearch();
             mode_ = Mode::Local;
             board_->setEnabled(true);
-            if (chess960) board_->loadPosition(*startPosition);
-            else board_->reset();
+            board_->loadGame(std::move(*initialGame));
             if (!board_->setPlayerNames((whitePlayerName.isEmpty() ? tr("White") : whitePlayerName).toStdString(),
                                         (blackPlayerName.isEmpty() ? tr("Black") : blackPlayerName).toStdString())) return;
             if (settings_) {
@@ -3762,7 +3787,8 @@ private:
                 settings_->setValue(QStringLiteral("game/player_name_black_v1"), blackPlayerName);
             }
             (void)startEngineMatchProgram(profiles.at(whiteIndex).program, profiles.at(blackIndex).program,
-                                          profiles.at(whiteIndex).arguments, profiles.at(blackIndex).arguments, false);
+                                          profiles.at(whiteIndex).arguments, profiles.at(blackIndex).arguments,
+                                          false, std::move(*initialGame));
             return;
         }
 
@@ -3778,7 +3804,7 @@ private:
             settings_->setValue(QStringLiteral("game/player_name_white_v1"), whitePlayerName);
             settings_->setValue(QStringLiteral("game/player_name_black_v1"), blackPlayerName);
         }
-        pendingNewGameSetup_ = PendingGameSetup{profiles.at(profileIndex), *startPosition, humanSide, difficulty,
+        pendingNewGameSetup_ = PendingGameSetup{profiles.at(profileIndex), std::move(*initialGame), humanSide, difficulty,
                                                 whitePlayerName.toStdString(), blackPlayerName.toStdString()};
         pendingEngineMatchStart_ = false;
         engineMatch_.stop();
@@ -3803,7 +3829,7 @@ private:
         if (!pendingNewGameSetup_ || engine_.state() != zelyrachess::engine::UciProcess::State::Ready) return;
         auto setup = std::move(*pendingNewGameSetup_);
         pendingNewGameSetup_.reset();
-        if (setup.position.isChess960() && !engine_.options().contains(QStringLiteral("UCI_Chess960"))) {
+        if (setup.game.initialPosition().isChess960() && !engine_.options().contains(QStringLiteral("UCI_Chess960"))) {
             mode_ = Mode::Local;
             board_->setEnabled(true);
             QMessageBox::information(this, QObject::tr("Chess960 is not supported"),
@@ -3820,7 +3846,7 @@ private:
         }
         mode_ = Mode::Engine;
         board_->setEnabled(true);
-        board_->loadPosition(std::move(setup.position));
+        board_->loadGame(std::move(setup.game));
         (void)board_->setPlayerNames(std::move(setup.whitePlayer), std::move(setup.blackPlayer));
         updateModeLabel();
         updateActions();
@@ -3961,7 +3987,9 @@ private:
         mode_ = Mode::EngineMatch;
         engineMatchTurnTimer_.stop();
         board_->setEnabled(false);
-        board_->reset();
+        if (auto preset = std::exchange(pendingEngineMatchGame_, std::nullopt)) board_->loadGame(std::move(*preset));
+        else board_->loadGame(zelyrachess::game::Game(*zelyrachess::chess::Position::fromValidatedFen(
+            zelyrachess::game::standardStartFen)));
         (void)board_->setPlayerNames(pendingEngineMatchWhiteName_, pendingEngineMatchBlackName_);
         engineMatchTurnTimer_.stop();
         updateModeLabel(); updateActions();
@@ -3989,20 +4017,7 @@ private:
             clock_.resume(clockNow());
             clockTimer_.start();
         }
-        auto position = board_->game().initialPosition();
-        QStringList moves;
-        const auto history = board_->game().allMoves();
-        for (std::size_t i = 0; i < board_->game().currentIndex(); ++i) {
-            const auto encoded = zelyrachess::notation::formatUci(position, history[i]);
-            const auto next = position.played(history[i]);
-            if (!encoded || !next) {
-                engineMatch_.stop();
-                statusBar()->showMessage(tr("Engine match stopped because the saved game history is invalid."), 8000);
-                return;
-            }
-            moves.push_back(QString::fromStdString(*encoded));
-            position = *next;
-        }
+        const auto& position = board_->game().position();
         zelyrachess::engine::EngineMatch::SearchLimits limits;
         limits.depth = gameSearchDepth_;
         limits.useClock = clock_.control().enabled();
@@ -4029,7 +4044,7 @@ private:
                 else limits.blackTimeMs = std::min(limits.blackTimeMs, cap);
             }
         }
-        if (!engineMatch_.search(position.sideToMove(), position, moves, limits)) {
+        if (!engineMatch_.search(position.sideToMove(), board_->game().initialPosition(), board_->game().allMoves(), limits)) {
             engineMatch_.stop();
             mode_ = Mode::Local;
             board_->setEnabled(true);
@@ -6365,6 +6380,7 @@ private:
     bool closeAfterDatabaseAnalysis_ = false;
     bool engineConfigurationInitialized_ = false;
     bool pendingEngineMatchStart_ = false;
+    std::optional<zelyrachess::game::Game> pendingEngineMatchGame_;
     std::optional<zelyrachess::game::PremoveIntent> pendingPremove_;
     bool restoredGeometry_ = false;
     zelyrachess::game::TimeControl selectedTimeControl_;

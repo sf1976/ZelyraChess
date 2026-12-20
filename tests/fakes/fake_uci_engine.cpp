@@ -36,6 +36,7 @@ int main(int argc,char** argv) {
         } else if(line.rfind("position ",0)==0) {
             positionCommand=line;
             if(mode=="report-position") std::cout<<"info string position accepted\n"<<std::flush;
+            if(mode=="match-clock") std::cout<<"info string received "<<line<<"\n"<<std::flush;
         } else if(line.rfind("setoption ",0)==0) {
             std::cout<<"info string accepted "<<line<<"\n"<<std::flush;
         } else if(line.rfind("go ponder ",0)==0) {

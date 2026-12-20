@@ -2,6 +2,31 @@
 <TS version="2.1" language="de_DE" sourcelanguage="en">
   <context>
     <name>QObject</name>
+    <message><source>A preset can contain at most %1 half-moves.</source><translation>Eine Vorgabe darf höchstens %1 Halbzüge enthalten.</translation></message>
+    <message><source>Built-in presets</source><translation>Mitgelieferte Vorgaben</translation></message>
+    <message><source>Delete preset</source><translation>Vorgabe löschen</translation></message>
+    <message><source>Edit game preset…</source><translation>Partievorgabe bearbeiten…</translation></message>
+    <message><source>Edit position…</source><translation>Stellung bearbeiten…</translation></message>
+    <message><source>Enter a valid FEN for the selected chess variant.</source><translation>Gib eine gültige FEN für die gewählte Schachvariante ein.</translation></message>
+    <message><source>Game preset</source><translation>Partievorgabe</translation></message>
+    <message><source>Preset move %1 is invalid or illegal.</source><translation>Vorgabezug %1 ist ungültig oder illegal.</translation></message>
+    <message><source>Preset moves</source><translation>Vorgabezüge</translation></message>
+    <message><source>Preset name:</source><translation>Name der Vorgabe:</translation></message>
+    <message><source>Replace preset?</source><translation>Vorgabe ersetzen?</translation></message>
+    <message><source>Rook and pawns vs. pawn</source><translation>Turm und Bauern gegen Bauer</translation></message>
+    <message><source>Replace the saved preset “%1”?</source><translation>Die gespeicherte Vorgabe „%1“ ersetzen?</translation></message>
+    <message><source>Save preset</source><translation>Vorgabe speichern</translation></message>
+    <message><source>Save preset…</source><translation>Vorgabe speichern…</translation></message>
+    <message><source>Saved presets</source><translation>Gespeicherte Vorgaben</translation></message>
+    <message><source>Separate SAN or UCI moves with spaces. Omit move numbers.</source><translation>Trenne SAN- oder UCI-Züge durch Leerzeichen. Lass Zugnummern weg.</translation></message>
+    <message><source>Set up game preset…</source><translation>Partievorgabe einrichten…</translation></message>
+    <message><source>Starting position</source><translation>Startstellung</translation></message>
+    <message><source>The preset library already contains %1 entries.</source><translation>Die Vorgabenbibliothek enthält bereits %1 Einträge.</translation></message>
+    <message><source>The preset library could not be saved.</source><translation>Die Vorgabenbibliothek konnte nicht gespeichert werden.</translation></message>
+    <message><source>The preset must end in a playable position.</source><translation>Die Vorgabe muss mit einer spielbaren Stellung enden.</translation></message>
+    <message><source>Use a preset name between 1 and 80 characters.</source><translation>Verwende einen Vorgabenamen mit 1 bis 80 Zeichen.</translation></message>
+    <message><source>White without queen</source><translation>Weiß ohne Dame</translation></message>
+    <message><source>White without queenside rook</source><translation>Weiß ohne Damenturm</translation></message>
 
     <message><source>Manage opening book…</source><translation>Eröffnungsbuch verwalten…</translation></message>
     <message><source>Opening advisor…</source><translation>Eröffnungsberater…</translation></message>

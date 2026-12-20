@@ -272,7 +272,9 @@ private slots:
             QTRY_COMPARE(window.dockWidgetArea(engineDock), Qt::RightDockWidgetArea);
             QCOMPARE(window.dockWidgetArea(dock), Qt::LeftDockWidgetArea);
             QCOMPARE(window.dockWidgetArea(outputDock), Qt::BottomDockWidgetArea);
-            QVERIFY(window.close()); settings.sync(); QCOMPARE(settings.status(),QSettings::NoError);
+            window.close();
+            QTRY_VERIFY(!window.isVisible());
+            settings.sync(); QCOMPARE(settings.status(),QSettings::NoError);
             QVERIFY(!settings.value("window/geometry_v1").toByteArray().isEmpty());
             QVERIFY(!settings.value("window/docks_v2").toByteArray().isEmpty());
         }
@@ -1392,6 +1394,100 @@ private slots:
         window.close(); QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
         answer.stop();
     }
+    void startsAndReusesSavedGamePreset() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto path = directory.filePath("presets.ini");
+        {
+            QSettings settings(path, QSettings::IniFormat);
+            GameWindow window(&settings, {});
+            QTimer::singleShot(0, [] {
+                auto* setup = QApplication::activeModalWidget(); QVERIFY(setup);
+                QTimer::singleShot(0, [] {
+                    auto* preset = QApplication::activeModalWidget(); QVERIFY(preset);
+                    auto* builtIn = preset->findChild<QComboBox*>("gamePresetBuiltIn"); QVERIFY(builtIn);
+                    builtIn->setCurrentIndex(1);
+                    builtIn->activated(1);
+                    auto* moves = preset->findChild<QLineEdit*>("gamePresetMoves"); QVERIFY(moves);
+                    auto* apply = preset->findChild<QPushButton*>("gamePresetApply"); QVERIFY(apply);
+                    moves->setText(QStringLiteral("Qh5"));
+                    apply->click();
+                    QVERIFY(preset->isVisible());
+                    QVERIFY(preset->findChild<QLabel*>("gamePresetStatus")->text().contains("illegal"));
+                    moves->setText(QStringLiteral("e4 e7e5 Nf3"));
+                    QTimer::singleShot(0, [] {
+                        auto* name = qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(name);
+                        name->setTextValue(QStringLiteral("Queen odds"));
+                        name->accept();
+                    });
+                    preset->findChild<QPushButton*>("gamePresetSave")->click();
+                    apply->click();
+                });
+                setup->findChild<QPushButton*>("newGamePreset")->click();
+                setup->findChild<QComboBox*>("newGameTimeControl")->setCurrentIndex(1);
+                setup->findChild<QPushButton*>("startGameButton")->click();
+            });
+            window.findChild<QAction*>("actionNewGame")->trigger();
+            QCOMPARE(window.board()->game().currentIndex(), std::size_t(3));
+            QCOMPARE(window.board()->game().initialPosition().at(3, 0), '\0');
+            QCOMPARE(window.board()->game().position().sideToMove(), 'b');
+            QCOMPARE(window.findChild<QLabel*>("blackClock")->text(), QStringLiteral("Black: 03:00"));
+            QVERIFY(window.findChild<QLabel*>("blackClock")->property("clockActive").toBool());
+        }
+        QSettings settings(path, QSettings::IniFormat);
+        GameWindow window(&settings, {});
+        QTimer::singleShot(0, [] {
+            auto* setup = QApplication::activeModalWidget(); QVERIFY(setup);
+            QTimer::singleShot(0, [] {
+                auto* preset = QApplication::activeModalWidget(); QVERIFY(preset);
+                auto* library = preset->findChild<QComboBox*>("gamePresetLibrary"); QVERIFY(library);
+                QCOMPARE(library->itemText(1), QStringLiteral("Queen odds"));
+                library->setCurrentIndex(1);
+                preset->findChild<QPushButton*>("gamePresetApply")->click();
+            });
+            setup->findChild<QPushButton*>("newGamePreset")->click();
+            setup->findChild<QPushButton*>("startGameButton")->click();
+        });
+        window.findChild<QAction*>("actionNewGame")->trigger();
+        QCOMPARE(window.board()->game().currentIndex(), std::size_t(3));
+        QCOMPARE(window.board()->game().initialPosition().at(3, 0), '\0');
+    }
+
+    void startsEngineFromPresetMoveSequence() {
+        const auto program = qEnvironmentVariable("ZELYRACHESS_FAKE_UCI_ENGINE");
+        if (program.isEmpty()) QSKIP("fake UCI engine path is not configured");
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("engine-preset.ini"), QSettings::IniFormat);
+        zelyrachess::engine::saveProfiles(settings, {{QStringLiteral("Preset fixture"), program,
+            {QStringLiteral("alternating-moves")}, false}});
+        GameWindow window(&settings, {});
+        window.show();
+        QTimer::singleShot(0, [] {
+            auto* setup = QApplication::activeModalWidget(); QVERIFY(setup);
+            auto* engine = setup->findChild<QComboBox*>("humanEngineChoice"); QVERIFY(engine);
+            const auto index = engine->findText(QStringLiteral("Preset fixture"), Qt::MatchStartsWith);
+            QVERIFY(index >= 0);
+            engine->setCurrentIndex(index);
+            QTimer::singleShot(0, [] {
+                auto* preset = QApplication::activeModalWidget(); QVERIFY(preset);
+                preset->findChild<QLineEdit*>("gamePresetMoves")->setText(QStringLiteral("e4"));
+                preset->findChild<QPushButton*>("gamePresetApply")->click();
+            });
+            setup->findChild<QPushButton*>("newGamePreset")->click();
+            setup->findChild<QPushButton*>("startGameButton")->click();
+        });
+        window.findChild<QAction*>("actionPlayAgainstEngine")->trigger();
+        QTRY_COMPARE_WITH_TIMEOUT(window.board()->sanHistory().size(), std::size_t(2), 5000);
+        QCOMPARE(QString::fromStdString(window.board()->sanHistory().back()), QStringLiteral("e5"));
+        QTimer answer;
+        connect(&answer, &QTimer::timeout, &answer, [] {
+            if (auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                if (auto* yes = message->button(QMessageBox::Yes)) yes->click();
+        });
+        answer.start(10);
+        window.close();
+        QTRY_VERIFY(!window.isVisible());
+    }
+
     void boardStaysCenteredAndScalesWithItsAvailableArea() {
         Board board;
         board.resize(800, 600);

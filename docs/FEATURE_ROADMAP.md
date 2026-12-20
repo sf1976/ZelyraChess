@@ -33,7 +33,7 @@ Der erweiterte Zielkatalog – einschließlich KI-Assistent, Varianten, Wissensc
 - Brett und Notation: Brett drehen, Zugnavigation, ausgewählte Stellung anzeigen, Haupt- und Nebenvarianten, Kommentare, NAGs, Zwischenablage für Notation und FEN. Bedienung per Maus und Tastatur.
 - Stellungseingabe: Figuren setzen/entfernen, Brett leeren/Grundstellung herstellen, Zugrecht, Rochaderechte und en-passant-Feld prüfen; FEN importieren/exportieren und aus einer legalisierten Stellung eine Partie starten.
 - Zugvorschläge, Spielfehlerwarnungen und Premove im lokalen Spiel gegen Engine sind getrennte, abschaltbare Hilfen. Premove prüft den vorgemerkten Zug erst nach dem Enginezug gegen die neue Stellung und wird in [ZC-0.7.7](development/issues/0.7.7.md) umgesetzt.
-- Vorgabepartien: eigene Startstellungen, Figuren- oder Zugvorgaben und gespeicherte Vorgabenbibliothek; Spielmodus, Engine-Farbwahl und Elo-Behandlung müssen dabei eindeutig sein.
+- Vorgabepartien: eigene Startstellungen, Materialvorgaben, legale Vorgabezüge und lokale Bibliothek in [1.0.5](development/issues/1.0.5.md). Spielmodus, Engine-Farbe und Spielstärke können unabhängig gewählt werden.
 
 ## 0.5–0.7: Analyse, Datenbank, Eröffnungen und Endspiele
 

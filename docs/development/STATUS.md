@@ -2,6 +2,10 @@
 
 Stand: 2026-12-20. **Aktueller veröffentlichter Release: [v0.9.7](https://github.com/sf1976/ZelyraChess/releases/tag/v0.9.7).** Pull Request [#31](https://github.com/sf1976/ZelyraChess/pull/31) ist in `main` gemergt (Merge-Commit `4bd27218e0acaa803be1a4c8d92791850d9fe1ce`). GitHub Actions Release-Run [50572058138](https://github.com/sf1976/ZelyraChess/actions/runs/50572058138) und PR-Run [50573038393](https://github.com/sf1976/ZelyraChess/actions/runs/50573038393) bestanden; der Release-Run veröffentlichte v0.9.7. Die kumulierte Version integriert die vorbereiteten Arbeitszweige 0.7.10–0.7.12 und 0.8.0–0.9.6. Diese Zwischenstände wurden nicht separat veröffentlicht.
 
+## Lokaler Entwicklungsstand – 1.0.5
+
+- „Neue Partie“ unterstützt Materialvorgaben, benutzerdefinierte FEN, legale Zugfolgen und eine lokale Vorgabenbibliothek. Die Partie beginnt nach der Zugfolge mit der gewählten Uhr und Engine-Spielstärke. [Arbeitspaket](issues/1.0.5.md)
+
 ## Lokaler Entwicklungsstand – 1.0.4
 
 - Auf Basis von v0.9.7 unterstützen Partien im Hauptfenster eine tabbezogene Pause. Zeitlose Partien können ebenfalls unterbrochen werden. Ein Zug nach Flagfall wird vor einer Stellungsänderung abgefangen.

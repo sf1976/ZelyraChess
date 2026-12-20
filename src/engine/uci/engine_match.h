@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QStringList>
 #include <optional>
+#include <span>
 
 namespace zelyrachess::engine {
 
@@ -29,7 +30,7 @@ public:
     [[nodiscard]] bool canSearch() const;
     bool start(const QString& whiteProgram, const QStringList& whiteArguments,
                const QString& blackProgram, const QStringList& blackArguments);
-    bool search(char side, const chess::Position& position, const QStringList& moves,
+    bool search(char side, const chess::Position& initialPosition, std::span<const chess::Move> moves,
                 const SearchLimits& limits);
     void stop();
     void shutdown();

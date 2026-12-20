@@ -60,10 +60,19 @@ bool EngineMatch::start(const QString& whiteProgram, const QStringList& whiteArg
 
 UciProcess& EngineMatch::process(char side) { return side == 'w' ? white_ : black_; }
 
-bool EngineMatch::search(char side, const chess::Position& position, const QStringList& moves,
+bool EngineMatch::search(char side, const chess::Position& initialPosition, std::span<const chess::Move> moves,
                          const SearchLimits& limits) {
-    if (!canSearch() || (side != 'w' && side != 'b') ||
-        position.sideToMove() != side || limits.depth < 1) return false;
+    if (!canSearch() || limits.depth < 1) return false;
+    auto position = initialPosition;
+    QStringList encodedMoves;
+    for (const auto& move : moves) {
+        const auto token = notation::formatUci(position, move);
+        const auto next = position.played(move);
+        if (!token || !next) return false;
+        encodedMoves.push_back(QString::fromStdString(*token));
+        position = *next;
+    }
+    if (position.sideToMove() != side) return false;
 
     auto& engine = process(side);
     const QString chess960Option = QStringLiteral("UCI_Chess960");
@@ -74,8 +83,8 @@ bool EngineMatch::search(char side, const chess::Position& position, const QStri
     } else if (position.isChess960()) {
         return false;
     }
-    const auto fen = QString::fromStdString(position.toFen());
-    if (!engine.sendPosition(fen, moves)) return false;
+    const auto fen = QString::fromStdString(initialPosition.toFen());
+    if (!engine.sendPosition(fen, encodedMoves)) return false;
     searchedPosition_ = position;
     searchedSide_ = side;
     active_ = true;

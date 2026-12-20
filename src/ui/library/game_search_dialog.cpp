@@ -4,24 +4,46 @@
 
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QHeaderView>
 #include <QHBoxLayout>
+#include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QLocale>
+#include <QMenu>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSettings>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QTableWidget>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
 
+#include <algorithm>
+#include <array>
+#include <numeric>
+#include <utility>
+
 namespace zelyrachess::ui {
 namespace {
+
+using database::GameSearchField;
+using database::GameSearchJoin;
+using database::GameSearchSort;
+
+constexpr std::array columns{GameSearchSort::Source, GameSearchSort::Date, GameSearchSort::White,
+    GameSearchSort::Black, GameSearchSort::Result, GameSearchSort::Event, GameSearchSort::Site,
+    GameSearchSort::Round, GameSearchSort::Eco, GameSearchSort::Length};
+constexpr auto savedKey = "database/gameSearch/v1/saved";
+constexpr auto historyKey = "database/gameSearch/v1/history";
+constexpr auto columnsKey = "database/gameSearch/v1/columns";
+constexpr int maxRules = 16;
 
 std::optional<std::string> inputText(const QLineEdit* editor) {
     const auto text = editor->text().trimmed();
@@ -42,7 +64,12 @@ std::optional<bool> inputPresence(const QComboBox* editor) {
 } // namespace
 
 GameSearchDialog::GameSearchDialog(const QStringList& paths, const QString& ownGames,
-                                   const QString& activeDatabase, QWidget* parent) : QDialog(parent) {
+                                   const QString& activeDatabase, QSettings* settings, QWidget* parent)
+    : QDialog(parent), settings_(settings) {
+    if (settings_) {
+        savedQueries_ = settings_->value(QLatin1String(savedKey)).toList().mid(0, 40);
+        history_ = settings_->value(QLatin1String(historyKey)).toList().mid(0, 30);
+    }
     enableDialogMaximizing(*this);
     setObjectName(QStringLiteral("gameSearchDialog"));
     setWindowTitle(tr("Search games"));
@@ -141,14 +168,67 @@ GameSearchDialog::GameSearchDialog(const QStringList& paths, const QString& ownG
     tagValue_->setPlaceholderText(tr("Leave blank to match any value"));
     splitter->setStretchFactor(1, 1);
 
-    results_ = new QTableWidget(0, 9, this);
+    auto* controls = new QHBoxLayout;
+    auto* addRuleButton = new QPushButton(tr("Add filter rule"), this);
+    addRuleButton->setObjectName(QStringLiteral("gameSearchAddRule"));
+    removeRule_ = new QPushButton(tr("Remove rule"), this);
+    auto* queryButton = new QPushButton(tr("Saved searches"), this);
+    queryButton->setObjectName(QStringLiteral("gameSearchSaved"));
+    auto* historyButton = new QPushButton(tr("Search history"), this);
+    historyButton->setObjectName(QStringLiteral("gameSearchHistory"));
+    auto* columnButton = new QPushButton(tr("Columns"), this);
+    columnButton->setObjectName(QStringLiteral("gameSearchColumns"));
+    auto* savedMenu = new QMenu(queryButton);
+    auto* historyMenu = new QMenu(historyButton);
+    auto* columnMenu = new QMenu(columnButton);
+    queryButton->setMenu(savedMenu);
+    historyButton->setMenu(historyMenu);
+    columnButton->setMenu(columnMenu);
+    for (auto* button : {addRuleButton, removeRule_, queryButton, historyButton, columnButton}) controls->addWidget(button);
+    controls->addStretch(1);
+    layout->addLayout(controls);
+    rules_ = new QTableWidget(0, 3, this);
+    rules_->setObjectName(QStringLiteral("gameSearchRules"));
+    rules_->setHorizontalHeaderLabels({tr("Combine"), tr("Field"), tr("Value")});
+    rules_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    rules_->verticalHeader()->setSectionsClickable(true);
+    rules_->setMaximumHeight(140);
+    rules_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    rules_->setSelectionMode(QAbstractItemView::SingleSelection);
+    rules_->hide();
+    layout->addWidget(rules_);
+
+    results_ = new QTableWidget(0, static_cast<int>(columns.size()), this);
     results_->setObjectName(QStringLiteral("gameSearchResults"));
     results_->setHorizontalHeaderLabels({tr("Source"), tr("Date"), tr("White"), tr("Black"), tr("Result"),
-        tr("Event"), tr("Site"), tr("Round"), tr("ECO")});
+        tr("Event"), tr("Site"), tr("Round"), tr("ECO"), tr("Half-moves")});
     results_->setSelectionBehavior(QAbstractItemView::SelectRows);
-    results_->setSelectionMode(QAbstractItemView::SingleSelection);
+    results_->setSelectionMode(QAbstractItemView::ExtendedSelection);
     results_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     results_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    auto* header = results_->horizontalHeader();
+    header->setSectionsClickable(true);
+    header->setSectionsMovable(true);
+    if (settings_) header->restoreState(settings_->value(QLatin1String(columnsKey)).toByteArray());
+    header->setSortIndicator(1, Qt::DescendingOrder);
+    header->setSortIndicatorShown(true);
+    if (header->hiddenSectionCount() == results_->columnCount()) results_->showColumn(1);
+    for (int col = 0; col < results_->columnCount(); ++col) {
+        auto* action = columnMenu->addAction(results_->horizontalHeaderItem(col)->text());
+        action->setCheckable(true);
+        action->setChecked(!results_->isColumnHidden(col));
+        connect(action, &QAction::toggled, this, [this, action, col] (bool visible) {
+            if (!visible && results_->horizontalHeader()->hiddenSectionCount() == results_->columnCount() - 1) {
+                action->setChecked(true);
+                return;
+            }
+            results_->setColumnHidden(col, !visible);
+            if (settings_) settings_->setValue(QLatin1String(columnsKey), results_->horizontalHeader()->saveState());
+        });
+    }
+    connect(header, &QHeaderView::sectionMoved, this, [this, header] {
+        if (settings_) settings_->setValue(QLatin1String(columnsKey), header->saveState());
+    });
     layout->addWidget(results_, 1);
     status_ = new QLabel(this);
     status_->setObjectName(QStringLiteral("gameSearchStatus"));
@@ -167,14 +247,48 @@ GameSearchDialog::GameSearchDialog(const QStringList& paths, const QString& ownG
     search_->setObjectName(QStringLiteral("gameSearchStart"));
     search_->setDefault(true);
     cancelSearch_ = buttons->addButton(tr("Cancel search"), QDialogButtonBox::ActionRole);
+    previous_ = buttons->addButton(tr("Previous page"), QDialogButtonBox::ActionRole);
+    previous_->setObjectName(QStringLiteral("gameSearchPrevious"));
+    next_ = buttons->addButton(tr("Next page"), QDialogButtonBox::ActionRole);
+    next_->setObjectName(QStringLiteral("gameSearchNext"));
     load_ = buttons->addButton(tr("Load game"), QDialogButtonBox::AcceptRole);
     load_->setObjectName(QStringLiteral("gameSearchLoad"));
     layout->addWidget(buttons);
 
     connect(sources_, &QListWidget::itemChanged, this, &GameSearchDialog::updateActions);
+    connect(rules_, &QTableWidget::itemSelectionChanged, this, &GameSearchDialog::updateActions);
+    connect(rules_->verticalHeader(), &QHeaderView::sectionClicked, this, [this](int row) { rules_->setCurrentCell(row, 0); });
     connect(results_, &QTableWidget::itemSelectionChanged, this, &GameSearchDialog::updateActions);
     connect(results_, &QTableWidget::cellDoubleClicked, load_, &QPushButton::click);
     connect(search_, &QPushButton::clicked, this, &GameSearchDialog::startSearch);
+    connect(addRuleButton, &QPushButton::clicked, this, [this] { addRule(); });
+    connect(removeRule_, &QPushButton::clicked, this, [this] {
+        if (rules_->currentRow() < 0) return;
+        rules_->removeRow(rules_->currentRow());
+        rules_->setVisible(rules_->rowCount() > 0);
+        updateActions();
+    });
+    connect(savedMenu, &QMenu::aboutToShow, this, [this, savedMenu] { populateSavedMenu(savedMenu); });
+    connect(historyMenu, &QMenu::aboutToShow, this, [this, historyMenu] { populateHistoryMenu(historyMenu); });
+    connect(previous_, &QPushButton::clicked, this, [this] {
+        if (stop_ || options_.offset == 0) return;
+        options_.offset -= options_.limit;
+        runPage();
+    });
+    connect(next_, &QPushButton::clicked, this, [this] {
+        if (stop_ || static_cast<std::int64_t>(options_.offset + options_.limit) >= totalMatches_) return;
+        options_.offset += options_.limit;
+        runPage();
+    });
+    connect(header, &QHeaderView::sectionClicked, this, [this, header](int index) {
+        if (stop_ || index < 0 || index >= results_->columnCount()) return;
+        const auto sort = columns.at(index);
+        options_.descending = options_.sort == sort && !options_.descending;
+        options_.sort = sort;
+        header->setSortIndicator(index, options_.descending ? Qt::DescendingOrder : Qt::AscendingOrder);
+        options_.offset = 0;
+        if (hasResult_) runPage();
+    });
     connect(cancelSearch_, &QPushButton::clicked, this, [this] {
         if (!stop_) return;
         stop_->store(true, std::memory_order_relaxed);
@@ -191,10 +305,14 @@ GameSearchDialog::~GameSearchDialog() {
     if (stop_) stop_->store(true, std::memory_order_relaxed);
 }
 
-std::optional<GameSearchDialog::Selection> GameSearchDialog::selectedGame() const {
-    const auto row = results_->currentRow();
-    if (row < 0 || row >= selections_.size() || !results_->selectionModel()->hasSelection()) return std::nullopt;
-    return selections_.at(row);
+QVector<GameSearchDialog::Selection> GameSearchDialog::selectedGames() const {
+    auto selected = results_->selectionModel()->selectedRows();
+    std::ranges::sort(selected, {}, &QModelIndex::row);
+    QVector<Selection> games;
+    for (const auto& index : selected) {
+        if (index.row() < selections_.size()) games.append(selections_.at(index.row()));
+    }
+    return games;
 }
 
 void GameSearchDialog::updateActions() {
@@ -203,25 +321,32 @@ void GameSearchDialog::updateActions() {
         if (sources_->item(index)->checkState() == Qt::Checked) { hasSources = true; break; }
     search_->setEnabled(!stop_ && hasSources);
     cancelSearch_->setEnabled(stop_ && !stop_->load(std::memory_order_relaxed));
-    load_->setEnabled(!stop_ && selectedGame().has_value());
+    const auto count = selectedGames().size();
+    load_->setEnabled(!stop_ && count > 0);
+    load_->setText(count > 1 ? tr("Load selected games") : tr("Load game"));
+    previous_->setEnabled(!stop_ && hasResult_ && options_.offset > 0);
+    next_->setEnabled(!stop_ && hasResult_ && static_cast<std::int64_t>(options_.offset + options_.limit) < totalMatches_);
+    removeRule_->setEnabled(rules_->currentRow() >= 0);
+    results_->horizontalHeader()->setSectionsClickable(!stop_);
 }
 
 void GameSearchDialog::startSearch() {
     if (stop_) return;
-    std::vector<std::filesystem::path> paths;
-    searchedPaths_.clear();
-    searchedNames_.clear();
+    queryPaths_.clear();
+    queryNames_.clear();
     for (int index = 0; index < sources_->count(); ++index) {
         const auto* item = sources_->item(index);
         if (item->checkState() != Qt::Checked) continue;
         const auto path = item->data(Qt::UserRole).toString();
-        paths.emplace_back(QFile::encodeName(path).constData());
-        searchedPaths_.append(path);
-        searchedNames_.append(item->text());
+        queryPaths_.append(path);
+        queryNames_.append(item->text());
     }
-    if (paths.empty()) return;
+    if (queryPaths_.isEmpty()) return;
     database::GameSearchOptions options;
-    options.limit = 250;
+    options.limit = 100;
+    const auto* header = results_->horizontalHeader();
+    options.sort = columns.at(header->sortIndicatorSection());
+    options.descending = header->sortIndicatorOrder() == Qt::DescendingOrder;
     options.playerName = inputText(player_);
     options.eventName = inputText(event_);
     options.site = inputText(site_);
@@ -238,14 +363,40 @@ void GameSearchDialog::startSearch() {
     options.hasVariations = inputPresence(variations_);
     options.tagName = inputText(tagName_);
     if (!tagValue_->text().isEmpty()) options.tagValue = tagValue_->text().toStdString();
+    for (int row = 0; row < rules_->rowCount(); ++row) {
+        const auto* operation = static_cast<QComboBox*>(rules_->cellWidget(row, 0));
+        const auto* field = static_cast<QComboBox*>(rules_->cellWidget(row, 1));
+        const auto* value = static_cast<QLineEdit*>(rules_->cellWidget(row, 2));
+        options.rules.push_back({static_cast<GameSearchJoin>(operation->currentIndex()),
+            static_cast<GameSearchField>(field->currentIndex()), value->text().trimmed().toStdString()});
+    }
+    options_ = std::move(options);
+    pendingHistory_ = snapshot();
+    runPage();
+}
 
+void GameSearchDialog::runPage() {
+    std::vector<int> order(queryPaths_.size());
+    std::iota(order.begin(), order.end(), 0);
+    if (options_.sort == GameSearchSort::Source) std::ranges::stable_sort(order, [this](int a, int b) {
+        return QString::localeAwareCompare(queryNames_.at(a), queryNames_.at(b)) < 0;
+    });
+    searchedPaths_.clear();
+    searchedNames_.clear();
+    std::vector<std::filesystem::path> paths;
+    for (const auto index : order) {
+        searchedPaths_.append(queryPaths_.at(index));
+        searchedNames_.append(queryNames_.at(index));
+        paths.emplace_back(QFile::encodeName(queryPaths_.at(index)).constData());
+    }
     results_->setRowCount(0);
     selections_.clear();
+    hasResult_ = false;
     errors_->hide();
     status_->setText(tr("Searching the selected databases…"));
     stop_ = std::make_shared<std::atomic_bool>(false);
     updateActions();
-    watcher_.setFuture(QtConcurrent::run([paths = std::move(paths), options = std::move(options), stop = stop_] {
+    watcher_.setFuture(QtConcurrent::run([paths = std::move(paths), options = options_, stop = stop_] {
         return database::searchGameDatabases(paths, options, *stop);
     }));
 }
@@ -254,6 +405,7 @@ void GameSearchDialog::showResults() {
     auto report = watcher_.result();
     const bool cancelled = stop_ && stop_->load(std::memory_order_relaxed);
     stop_.reset();
+    auto query = std::exchange(pendingHistory_, std::nullopt);
     if (cancelled || report.cancelled) {
         status_->setText(tr("Search cancelled."));
         updateActions();
@@ -262,6 +414,14 @@ void GameSearchDialog::showResults() {
     if (report.error) {
         status_->setText(tr("Search failed: %1").arg(QString::fromStdString(report.error->message)));
         updateActions();
+        return;
+    }
+    hasResult_ = true;
+    totalMatches_ = report.totalMatches;
+    if (query && report.sourceErrors.size() < static_cast<std::size_t>(searchedPaths_.size())) rememberQuery(*query);
+    if (totalMatches_ > 0 && options_.offset >= static_cast<std::size_t>(totalMatches_)) {
+        options_.offset = ((static_cast<std::size_t>(totalMatches_) - 1) / options_.limit) * options_.limit;
+        runPage();
         return;
     }
     QStringList failures;
@@ -279,17 +439,219 @@ void GameSearchDialog::showResults() {
         const auto& game = hit.game;
         const auto path = searchedPaths_.at(hit.sourceIndex);
         const QStringList cells{searchedNames_.at(hit.sourceIndex), display(game.playedOn), display(game.white), display(game.black),
-            QString::fromStdString(game.result), display(game.event), display(game.site), display(game.round), display(game.eco)};
+            QString::fromStdString(game.result), display(game.event), display(game.site), display(game.round), display(game.eco),
+            QString::number(game.plyCount)};
         for (int column = 0; column < cells.size(); ++column)
             results_->setItem(row, column, new QTableWidgetItem(cells.at(column)));
         results_->item(row, 0)->setToolTip(path);
         selections_.append({path, game.id});
     }
-    auto summary = tr("Showing %1 of %2 matching games.").arg(results_->rowCount()).arg(report.totalMatches);
+    auto summary = results_->rowCount() == 0 ? tr("No matching games.") :
+        tr("Showing %1–%2 of %3 matching games.").arg(options_.offset + 1).arg(options_.offset + results_->rowCount()).arg(totalMatches_);
     if (!failures.isEmpty()) summary += QLatin1Char(' ') + tr("Some sources could not be searched.");
     status_->setText(summary);
     if (results_->rowCount() > 0) results_->selectRow(0);
     updateActions();
+}
+
+void GameSearchDialog::addRule(const database::GameSearchRule& rule) {
+    if (rules_->rowCount() >= maxRules) {
+        status_->setText(tr("A search can contain up to 16 additional rules."));
+        return;
+    }
+    const int row = rules_->rowCount();
+    rules_->insertRow(row);
+    auto* operation = new QComboBox(rules_);
+    operation->setAccessibleName(tr("Combine"));
+    operation->addItems({tr("AND"), tr("OR"), tr("AND NOT")});
+    operation->setCurrentIndex(static_cast<int>(rule.join));
+    auto* field = new QComboBox(rules_);
+    field->setAccessibleName(tr("Field"));
+    field->addItems({tr("Player (either color)"), tr("Minimum Elo"), tr("Maximum Elo"), tr("ECO"),
+        tr("Date from"), tr("Date to"), tr("Result"), tr("Event"), tr("Site"), tr("Round"),
+        tr("Minimum half-moves"), tr("Maximum half-moves"), tr("Comments"), tr("Variations"), tr("PGN tag")});
+    field->setCurrentIndex(static_cast<int>(rule.field));
+    auto* value = new QLineEdit(QString::fromStdString(rule.value), rules_);
+    value->setAccessibleName(tr("Value"));
+    value->setMaxLength(512);
+    const auto hint = [value](int index) {
+        using Field = database::GameSearchField;
+        switch (static_cast<Field>(index)) {
+        case Field::DateFrom: case Field::DateTo: value->setPlaceholderText(QStringLiteral("YYYY-MM-DD")); break;
+        case Field::Comments: case Field::Variations: value->setPlaceholderText(tr("1 for present, 0 for absent")); break;
+        case Field::Tag: value->setPlaceholderText(tr("Name or Name=value")); break;
+        default: value->setPlaceholderText({}); break;
+        }
+    };
+    connect(field, &QComboBox::currentIndexChanged, this, hint);
+    hint(field->currentIndex());
+    rules_->setCellWidget(row, 0, operation);
+    rules_->setCellWidget(row, 1, field);
+    rules_->setCellWidget(row, 2, value);
+    rules_->show();
+    rules_->setCurrentCell(row, 0);
+    updateActions();
+}
+
+QList<QLineEdit*> GameSearchDialog::textFilters() const {
+    return {player_, event_, site_, round_, dateFrom_, dateTo_, eco_, tagName_, tagValue_};
+}
+QList<QSpinBox*> GameSearchDialog::numericFilters() const {
+    return {minimumElo_, maximumElo_, minimumPlies_, maximumPlies_};
+}
+QList<QComboBox*> GameSearchDialog::choiceFilters() const {
+    return {result_, comments_, variations_};
+}
+
+QVariantMap GameSearchDialog::snapshot() const {
+    QStringList paths;
+    for (int i = 0; i < sources_->count(); ++i) {
+        const auto* item = sources_->item(i);
+        if (item->checkState() == Qt::Checked) paths.append(item->data(Qt::UserRole).toString());
+    }
+    QStringList texts;
+    for (const auto* editor : textFilters()) texts.append(editor->text());
+    QVariantList numbers;
+    for (const auto* editor : numericFilters()) numbers.append(editor->value());
+    QVariantList choices;
+    for (const auto* editor : choiceFilters()) choices.append(editor->currentIndex());
+    QVariantList rules;
+    for (int row = 0; row < rules_->rowCount(); ++row) {
+        rules.append(QVariant(QVariantList{static_cast<QComboBox*>(rules_->cellWidget(row, 0))->currentIndex(),
+            static_cast<QComboBox*>(rules_->cellWidget(row, 1))->currentIndex(),
+            static_cast<QLineEdit*>(rules_->cellWidget(row, 2))->text()}));
+    }
+    const auto* header = results_->horizontalHeader();
+    return {{QStringLiteral("paths"), paths}, {QStringLiteral("texts"), texts}, {QStringLiteral("numbers"), numbers},
+        {QStringLiteral("choices"), choices}, {QStringLiteral("rules"), rules},
+        {QStringLiteral("sort"), header->sortIndicatorSection()}, {QStringLiteral("descending"), header->sortIndicatorOrder() == Qt::DescendingOrder}};
+}
+
+void GameSearchDialog::restoreQuery(const QVariantMap& query) {
+    if (stop_) return;
+    const auto paths = query.value(QStringLiteral("paths")).toStringList();
+    QStringList present;
+    for (int i = 0; i < sources_->count(); ++i) {
+        auto* item = sources_->item(i);
+        const auto path = item->data(Qt::UserRole).toString();
+        present.append(path);
+        item->setCheckState(paths.contains(path) ? Qt::Checked : Qt::Unchecked);
+    }
+    const auto texts = query.value(QStringLiteral("texts")).toStringList();
+    const auto numbers = query.value(QStringLiteral("numbers")).toList();
+    const auto choices = query.value(QStringLiteral("choices")).toList();
+    const auto textEditors = textFilters();
+    const auto numberEditors = numericFilters();
+    const auto choiceEditors = choiceFilters();
+    for (qsizetype i = 0; i < textEditors.size(); ++i) textEditors.at(i)->setText(texts.value(i));
+    for (qsizetype i = 0; i < numberEditors.size(); ++i) numberEditors.at(i)->setValue(numbers.value(i, -1).toInt());
+    for (qsizetype i = 0; i < choiceEditors.size(); ++i) {
+        auto* editor = choiceEditors.at(i);
+        editor->setCurrentIndex(std::clamp(choices.value(i, 0).toInt(), 0, editor->count() - 1));
+    }
+    rules_->setRowCount(0);
+    rules_->hide();
+    for (const auto& entry : query.value(QStringLiteral("rules")).toList().mid(0, maxRules)) {
+        const auto rule = entry.toList();
+        if (rule.size() != 3) continue;
+        const int join = rule[0].toInt();
+        const int field = rule[1].toInt();
+        if (join < 0 || join > static_cast<int>(GameSearchJoin::AndNot) || field < 0 || field > static_cast<int>(GameSearchField::Tag)) continue;
+        addRule({static_cast<GameSearchJoin>(join), static_cast<GameSearchField>(field), rule[2].toString().left(512).toStdString()});
+    }
+    const int column = std::clamp(query.value(QStringLiteral("sort"), 1).toInt(), 0, results_->columnCount() - 1);
+    const bool desc = query.value(QStringLiteral("descending"), true).toBool();
+    results_->horizontalHeader()->setSortIndicator(column, desc ? Qt::DescendingOrder : Qt::AscendingOrder);
+    results_->setRowCount(0);
+    selections_.clear();
+    hasResult_ = false;
+    errors_->hide();
+    updateActions();
+    if (std::ranges::any_of(paths, [&](const auto& path) { return !present.contains(path); })) {
+        status_->setText(tr("Some saved sources are missing from the database registry. Review the selection before searching."));
+    } else if (search_->isEnabled()) {
+        startSearch();
+    }
+}
+
+void GameSearchDialog::saveQuery() {
+    if (stop_) return;
+    auto query = snapshot();
+    if (query.value(QStringLiteral("paths")).toStringList().isEmpty()) {
+        status_->setText(tr("Select the databases to search."));
+        return;
+    }
+    bool accepted = false;
+    const auto name = QInputDialog::getText(this, tr("Save search"), tr("Search name"), QLineEdit::Normal, {}, &accepted).trimmed().left(128);
+    if (!accepted || name.isEmpty()) return;
+    for (qsizetype index = 0; index < savedQueries_.size(); ++index) {
+        if (savedQueries_.at(index).toMap().value(QStringLiteral("name")).toString().compare(name, Qt::CaseInsensitive) == 0) {
+            savedQueries_.removeAt(index);
+            break;
+        }
+    }
+    if (savedQueries_.size() >= 40) {
+        status_->setText(tr("Remove a saved search before saving another one."));
+        return;
+    }
+    savedQueries_.prepend(QVariantMap{{QStringLiteral("name"), name}, {QStringLiteral("query"), query}});
+    if (settings_) settings_->setValue(QLatin1String(savedKey), savedQueries_);
+    status_->setText(tr("Search saved: %1").arg(name));
+}
+
+void GameSearchDialog::populateSavedMenu(QMenu* menu) {
+    menu->clear();
+    menu->addAction(tr("Save current search…"), this, [this] { saveQuery(); })->setEnabled(!stop_);
+    if (savedQueries_.isEmpty()) return;
+    menu->addSeparator();
+    for (const auto& entry : savedQueries_) {
+        const auto saved = entry.toMap();
+        auto* action = menu->addAction(saved.value(QStringLiteral("name")).toString(), this, [this, saved] {
+            restoreQuery(saved.value(QStringLiteral("query")).toMap());
+        });
+        action->setEnabled(!stop_);
+    }
+    auto* remove = menu->addMenu(tr("Remove saved search"));
+    for (qsizetype index = 0; index < savedQueries_.size(); ++index) {
+        remove->addAction(savedQueries_.at(index).toMap().value(QStringLiteral("name")).toString(), this, [this, index] {
+            savedQueries_.removeAt(index);
+            if (settings_) settings_->setValue(QLatin1String(savedKey), savedQueries_);
+        });
+    }
+}
+
+void GameSearchDialog::rememberQuery(const QVariantMap& query) {
+    for (qsizetype index = 0; index < history_.size(); ++index) {
+        if (history_.at(index).toMap().value(QStringLiteral("query")).toMap() == query) {
+            history_.removeAt(index);
+            break;
+        }
+    }
+    history_.prepend(QVariantMap{{QStringLiteral("query"), query}, {QStringLiteral("time"), QDateTime::currentDateTime()}});
+    if (history_.size() > 30) history_.removeLast();
+    if (settings_) settings_->setValue(QLatin1String(historyKey), history_);
+}
+
+void GameSearchDialog::populateHistoryMenu(QMenu* menu) {
+    menu->clear();
+    if (history_.isEmpty()) {
+        menu->addAction(tr("No searches yet"))->setEnabled(false);
+        return;
+    }
+    for (const auto& item : history_) {
+        const auto entry = item.toMap();
+        const auto query = entry.value(QStringLiteral("query")).toMap();
+        const auto texts = query.value(QStringLiteral("texts")).toStringList();
+        const auto time = QLocale().toString(entry.value(QStringLiteral("time")).toDateTime(), QLocale::ShortFormat);
+        auto summary = tr("%1 databases").arg(query.value(QStringLiteral("paths")).toStringList().size());
+        for (const auto& text : texts) if (!text.trimmed().isEmpty()) { summary = text.left(60); break; }
+        menu->addAction(QStringLiteral("%1 · %2").arg(time, summary), this, [this, query] { restoreQuery(query); })->setEnabled(!stop_);
+    }
+    menu->addSeparator();
+    menu->addAction(tr("Clear search history"), this, [this] {
+        history_.clear();
+        if (settings_) settings_->remove(QLatin1String(historyKey));
+    });
 }
 
 } // namespace zelyrachess::ui

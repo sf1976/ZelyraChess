@@ -6,6 +6,7 @@
 #include <QDialog>
 #include <QFutureWatcher>
 #include <QStringList>
+#include <QVariantMap>
 #include <QVector>
 
 #include <memory>
@@ -15,8 +16,10 @@ class QComboBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QMenu;
 class QPlainTextEdit;
 class QPushButton;
+class QSettings;
 class QSpinBox;
 class QTableWidget;
 
@@ -30,14 +33,26 @@ public:
         std::int64_t gameId;
     };
 
-    GameSearchDialog(const QStringList& paths, const QString& ownGames, const QString& activeDatabase, QWidget* parent);
+    GameSearchDialog(const QStringList& paths, const QString& ownGames, const QString& activeDatabase,
+                     QSettings* settings, QWidget* parent);
     ~GameSearchDialog() override;
-    [[nodiscard]] std::optional<Selection> selectedGame() const;
+    [[nodiscard]] QVector<Selection> selectedGames() const;
 
 private:
     void startSearch();
+    void runPage();
     void showResults();
     void updateActions();
+    void addRule(const database::GameSearchRule& rule = {});
+    [[nodiscard]] QVariantMap snapshot() const;
+    void restoreQuery(const QVariantMap& query);
+    void populateSavedMenu(QMenu* menu);
+    void populateHistoryMenu(QMenu* menu);
+    void saveQuery();
+    void rememberQuery(const QVariantMap& query);
+    [[nodiscard]] QList<QLineEdit*> textFilters() const;
+    [[nodiscard]] QList<QSpinBox*> numericFilters() const;
+    [[nodiscard]] QList<QComboBox*> choiceFilters() const;
 
     QListWidget* sources_;
     QLineEdit* player_;
@@ -62,8 +77,21 @@ private:
     QPushButton* search_;
     QPushButton* cancelSearch_;
     QPushButton* load_;
+    QPushButton* previous_;
+    QPushButton* next_;
+    QPushButton* removeRule_;
+    QTableWidget* rules_;
+    QSettings* settings_;
+    QVariantList savedQueries_;
+    QVariantList history_;
+    std::optional<QVariantMap> pendingHistory_;
+    database::GameSearchOptions options_;
+    QStringList queryPaths_;
+    QStringList queryNames_;
     QStringList searchedPaths_;
     QStringList searchedNames_;
+    std::int64_t totalMatches_ = 0;
+    bool hasResult_ = false;
     QVector<Selection> selections_;
     std::shared_ptr<std::atomic_bool> stop_;
     QFutureWatcher<database::MultiDatabaseGameSearchReport> watcher_;

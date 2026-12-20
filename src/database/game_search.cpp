@@ -7,11 +7,13 @@
 #include <atomic>
 #include <cctype>
 #include <cerrno>
+#include <charconv>
 #include <chrono>
 #include <cstdio>
 #include <fcntl.h>
 #include <limits>
 #include <new>
+#include <queue>
 #include <system_error>
 #include <string_view>
 #include <unistd.h>
@@ -119,8 +121,14 @@ struct StagedExport final {
     }
 };
 
-bool needsPgnFilter(const GameSearchOptions& options) {
+bool needsPgnFilter(const GameSearchCriteria& options) {
     return options.hasComments || options.hasVariations || options.tagName;
+}
+
+bool needsSiteDecoder(const GameSearchOptions& options) {
+    return options.site || options.sort == GameSearchSort::Site || std::ranges::any_of(options.rules, [](const auto& rule) {
+        return rule.field == GameSearchField::Site;
+    });
 }
 
 bool hasPgnComments(const notation::PgnLine& line) {
@@ -182,9 +190,11 @@ void pgnSite(sqlite3_context* context, int, sqlite3_value** arguments) noexcept 
 std::optional<DatabaseError> preparePgnFilter(sqlite3* db, const GameSearchOptions& options) {
     constexpr int flags = SQLITE_UTF8 | SQLITE_DETERMINISTIC | SQLITE_DIRECTONLY;
     int code = SQLITE_OK;
-    if (needsPgnFilter(options)) code = sqlite3_create_function_v2(db, "zelyra_matches_pgn", 5,
+    if (needsPgnFilter(options) || std::ranges::any_of(options.rules, [](const auto& rule) {
+            return rule.field == GameSearchField::Tag || rule.field == GameSearchField::Comments || rule.field == GameSearchField::Variations;
+        })) code = sqlite3_create_function_v2(db, "zelyra_matches_pgn", 5,
         flags, nullptr, matchesPgn, nullptr, nullptr, nullptr);
-    if (code == SQLITE_OK && options.site) code = sqlite3_create_function_v2(db, "zelyra_pgn_site", 1,
+    if (code == SQLITE_OK && needsSiteDecoder(options)) code = sqlite3_create_function_v2(db, "zelyra_pgn_site", 1,
         flags, nullptr, pgnSite, nullptr, nullptr, nullptr);
     if (code == SQLITE_OK) return std::nullopt;
     return DatabaseError{ErrorCode::Sqlite, code, "Could not initialize PGN search: " + std::string(sqlite3_errmsg(db))};
@@ -205,9 +215,7 @@ private:
     const std::atomic_bool* stop_;
 };
 
-std::optional<std::string> validate(const GameSearchOptions& options) {
-    if (options.limit == 0 || options.limit > 10'000 || options.offset > static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max()))
-        return "Search limit or offset is outside supported bounds.";
+std::optional<std::string> validateCriteria(const GameSearchCriteria& options) {
     if (options.playerName && (options.playerName->empty() || options.playerName->size() > 512))
         return "Player name must contain 1 to 512 bytes.";
     if (options.eventName && (options.eventName->empty() || options.eventName->size() > 512))
@@ -238,8 +246,65 @@ std::optional<std::string> validate(const GameSearchOptions& options) {
     return std::nullopt;
 }
 
-std::string makeWhere(const GameSearchOptions& options, std::vector<Parameter>& parameters) {
-    std::string where = " WHERE 1=1";
+std::optional<GameSearchCriteria> criteriaForRule(const GameSearchRule& rule) {
+    using Field = GameSearchField;
+    if (rule.value.empty() || rule.value.size() > 65536 || rule.value.find('\0') != std::string::npos) return std::nullopt;
+    GameSearchCriteria filter;
+    switch (rule.field) {
+    case Field::Player: filter.playerName = rule.value; break;
+    case Field::Event: filter.eventName = rule.value; break;
+    case Field::Site: filter.site = rule.value; break;
+    case Field::Round: filter.round = rule.value; break;
+    case Field::Eco: filter.eco = rule.value; break;
+    case Field::DateFrom: filter.dateFrom = rule.value; break;
+    case Field::DateTo: filter.dateTo = rule.value; break;
+    case Field::Result: filter.result = rule.value; break;
+    case Field::MinimumElo: case Field::MaximumElo: case Field::MinimumPlies: case Field::MaximumPlies: {
+        int number = 0;
+        const auto* end = rule.value.data() + rule.value.size();
+        const auto parsed = std::from_chars(rule.value.data(), end, number);
+        if (parsed.ec != std::errc{} || parsed.ptr != end) return std::nullopt;
+        if (rule.field == Field::MinimumElo) filter.minimumElo = number;
+        else if (rule.field == Field::MaximumElo) filter.maximumElo = number;
+        else if (rule.field == Field::MinimumPlies) filter.minimumPlies = number;
+        else filter.maximumPlies = number;
+        break;
+    }
+    case Field::Comments: case Field::Variations:
+        if (rule.value != "1" && rule.value != "0") return std::nullopt;
+        if (rule.field == Field::Comments) filter.hasComments = rule.value == "1";
+        else filter.hasVariations = rule.value == "1";
+        break;
+    case Field::Tag: {
+        const auto equals = rule.value.find('=');
+        filter.tagName = rule.value.substr(0, equals);
+        if (equals != std::string::npos) filter.tagValue = rule.value.substr(equals + 1);
+        break;
+    }
+    default: return std::nullopt;
+    }
+    return filter;
+}
+
+std::optional<std::string> validate(const GameSearchOptions& options) {
+    if (options.limit == 0 || options.limit > 10'000 || options.offset > static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max()))
+        return "Search limit or offset is outside supported bounds.";
+    if (options.rules.size() > 16 || options.sort < GameSearchSort::Source || options.sort > GameSearchSort::Length)
+        return "The sort column or number of filter rules is unsupported.";
+    if (const auto invalid = validateCriteria(options)) return invalid;
+    for (std::size_t index = 0; index < options.rules.size(); ++index) {
+        const auto& rule = options.rules[index];
+        const auto criteria = criteriaForRule(rule);
+        const auto prefix = "Rule " + std::to_string(index + 1) + ": ";
+        if (!criteria || rule.join < GameSearchJoin::And || rule.join > GameSearchJoin::AndNot)
+            return prefix + "invalid rule or value.";
+        if (const auto invalid = validateCriteria(*criteria)) return prefix + *invalid;
+    }
+    return std::nullopt;
+}
+
+std::string makePredicate(const GameSearchCriteria& options, std::vector<Parameter>& parameters) {
+    std::string where = "1=1";
     if (options.playerName) {
         where += " AND (g.white_player_id IN (SELECT p.id FROM players p WHERE p.name=? COLLATE NOCASE)"
                  " OR g.black_player_id IN (SELECT p.id FROM players p WHERE p.name=? COLLATE NOCASE))";
@@ -288,6 +353,58 @@ std::string makeWhere(const GameSearchOptions& options, std::vector<Parameter>& 
     return where;
 }
 
+std::string makeWhere(const GameSearchOptions& options, std::vector<Parameter>& parameters) {
+    auto expression = makePredicate(options, parameters);
+    for (const auto& rule : options.rules) {
+        // All callers validate the rules before compiling a predicate.
+        auto predicate = makePredicate(*criteriaForRule(rule), parameters);
+        if (rule.join == GameSearchJoin::AndNot) predicate = "NOT COALESCE((" + predicate + "),0)";
+        if (expression == "1=1") expression = std::move(predicate);
+        else expression = "(" + expression + ")" + (rule.join == GameSearchJoin::Or ? " OR (" : " AND (") + predicate + ")";
+        expression = "(" + expression + ")";
+    }
+    return " WHERE " + expression;
+}
+
+std::string sortColumn(GameSearchSort sort, const std::string& siteColumn) {
+    switch (sort) {
+    case GameSearchSort::White: return "wp.name";
+    case GameSearchSort::Black: return "bp.name";
+    case GameSearchSort::Result: return "g.result";
+    case GameSearchSort::Event: return "e.name";
+    case GameSearchSort::Site: return siteColumn;
+    case GameSearchSort::Round: return "g.round";
+    case GameSearchSort::Eco: return "g.eco";
+    case GameSearchSort::Length: return "g.ply_count";
+    case GameSearchSort::Source: case GameSearchSort::Date: return "g.played_on";
+    }
+    return "g.played_on";
+}
+
+template<class Value>
+int compareKnown(const std::optional<Value>& a, const std::optional<Value>& b, bool descending) {
+    if (!a || !b) return a.has_value() ? -1 : (b.has_value() ? 1 : 0);
+    if (*a == *b) return 0;
+    return (*a < *b) != descending ? -1 : 1;
+}
+
+int compareGames(const GameSummary& a, const GameSummary& b, const GameSearchOptions& options) {
+    const bool desc = options.descending;
+    switch (options.sort) {
+    case GameSearchSort::White: return compareKnown(a.white, b.white, desc);
+    case GameSearchSort::Black: return compareKnown(a.black, b.black, desc);
+    case GameSearchSort::Result: return a.result == b.result ? 0 : ((a.result < b.result) != desc ? -1 : 1);
+    case GameSearchSort::Event: return compareKnown(a.event, b.event, desc);
+    case GameSearchSort::Site: return compareKnown(a.site, b.site, desc);
+    case GameSearchSort::Round: return compareKnown(a.round, b.round, desc);
+    case GameSearchSort::Eco: return compareKnown(a.eco, b.eco, desc);
+    case GameSearchSort::Length: return a.plyCount == b.plyCount ? 0 : ((a.plyCount < b.plyCount) != desc ? -1 : 1);
+    case GameSearchSort::Source: return compareKnown(a.playedOn, b.playedOn, true);
+    case GameSearchSort::Date: return compareKnown(a.playedOn, b.playedOn, desc);
+    }
+    return 0;
+}
+
 } // namespace
 
 std::optional<DatabaseError> Database::saveGameFilter(std::string_view name, const GameSearchOptions& options) {
@@ -296,7 +413,7 @@ std::optional<DatabaseError> Database::saveGameFilter(std::string_view name, con
         return DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Filter name must contain 1 to 128 bytes."};
     if (const auto invalid = validate(options))
         return DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, *invalid};
-    if (needsPgnFilter(options) || options.site || options.round || options.minimumPlies || options.maximumPlies)
+    if (needsPgnFilter(options) || options.site || options.round || options.minimumPlies || options.maximumPlies || !options.rules.empty())
         return DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Saved filters do not yet support these criteria."};
     constexpr const char* sql =
         "INSERT INTO saved_game_filters(name,player_name,minimum_elo,maximum_elo,eco,date_from,date_to,result,event_name) "
@@ -567,7 +684,7 @@ PgnVisitReport Database::visitGamePgns(const GameSearchOptions& options,
     return report;
 }
 
-GameSearchReport Database::searchGames(const GameSearchOptions& options, const std::atomic_bool* stop) const {
+GameSearchReport Database::searchGames(const GameSearchOptions& options, const std::atomic_bool* stop, bool countMatches) const {
     GameSearchReport report;
     if (!handle_) {
         report.error = DatabaseError{ErrorCode::InvalidState, SQLITE_MISUSE, "Database is not open."};
@@ -582,20 +699,28 @@ GameSearchReport Database::searchGames(const GameSearchOptions& options, const s
 
     std::vector<Parameter> parameters;
     const auto where = makeWhere(options, parameters);
-    Statement count(handle_, "SELECT count(*) FROM games g" + where);
-    if (!count.ready()) { report.error = count.error("Could not prepare game count query"); return report; }
-    if (const auto failure = bindParameters(count, parameters)) { report.error = failure; return report; }
-    if (sqlite3_step(count.get()) != SQLITE_ROW) { report.error = count.error("Could not count matching games"); return report; }
-    report.totalMatches = sqlite3_column_int64(count.get(), 0);
+    std::optional<Statement> count;
+    if (countMatches) {
+        count.emplace(handle_, "SELECT count(*) FROM games g" + where);
+        if (!count->ready()) { report.error = count->error("Could not prepare game count query"); return report; }
+        if (const auto failure = bindParameters(*count, parameters)) { report.error = failure; return report; }
+        if (sqlite3_step(count->get()) != SQLITE_ROW) { report.error = count->error("Could not count matching games"); return report; }
+        report.totalMatches = sqlite3_column_int64(count->get(), 0);
+    }
 
-    const std::string siteColumn = options.site ? "COALESCE(e.site,zelyra_pgn_site(g.pgn))" : "e.site";
-    const std::string sql =
-        "WITH page AS MATERIALIZED (SELECT g.id FROM games g" + where +
-        " ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC LIMIT ? OFFSET ?) "
-        "SELECT g.id,g.played_on,wp.name,bp.name,g.white_elo,g.black_elo,g.eco,e.name,g.round,g.result," + siteColumn + ",g.ply_count "
-        "FROM page JOIN games g ON g.id=page.id LEFT JOIN players wp ON wp.id=g.white_player_id "
-        "LEFT JOIN players bp ON bp.id=g.black_player_id LEFT JOIN events e ON e.id=g.event_id "
-        "ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC";
+    const std::string siteColumn = needsSiteDecoder(options) ? "COALESCE(e.site,zelyra_pgn_site(g.pgn))" : "e.site";
+    const std::string select =
+        " SELECT g.id,g.played_on,wp.name,bp.name,g.white_elo,g.black_elo,g.eco,e.name,g.round,g.result," + siteColumn + ",g.ply_count";
+    const std::string joins = " LEFT JOIN players wp ON wp.id=g.white_player_id"
+        " LEFT JOIN players bp ON bp.id=g.black_player_id LEFT JOIN events e ON e.id=g.event_id";
+    const auto column = sortColumn(options.sort, siteColumn);
+    const bool desc = options.sort == GameSearchSort::Source || options.descending;
+    const auto order = " ORDER BY " + column + " IS NULL ASC," + column + (desc ? " DESC" : " ASC") + ",g.id DESC";
+    // Date and source order can select the page before looking up display metadata.
+    const std::string sql = options.sort == GameSearchSort::Date || options.sort == GameSearchSort::Source
+        ? "WITH page AS MATERIALIZED (SELECT g.id FROM games g" + where + order + " LIMIT ? OFFSET ?)" + select +
+            " FROM page JOIN games g ON g.id=page.id" + joins + order
+        : select + " FROM games g" + joins + where + order + " LIMIT ? OFFSET ?";
     Statement query(handle_, sql);
     if (!query.ready()) { report.error = query.error("Could not prepare game search"); return report; }
     if (const auto failure = bindParameters(query, parameters)) { report.error = failure; return report; }
@@ -634,35 +759,81 @@ MultiDatabaseGameSearchReport searchGameDatabases(const std::vector<std::filesys
         report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, *invalid};
         return report;
     }
-    if (paths.empty() || options.offset != 0) {
-        report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Select at least one source for the result preview."};
+    if (paths.empty()) {
+        report.error = DatabaseError{ErrorCode::InvalidArgument, SQLITE_MISUSE, "Select at least one search source."};
         return report;
     }
-    const auto newer = [](const GameSearchHit& a, const GameSearchHit& b) {
-        if (a.game.playedOn != b.game.playedOn) return a.game.playedOn > b.game.playedOn;
-        if (a.sourceIndex != b.sourceIndex) return a.sourceIndex < b.sourceIndex;
-        return a.game.id > b.game.id;
+    struct Cursor {
+        Database database;
+        std::size_t sourceIndex = 0;
+        std::size_t position = 0;
+        std::size_t fetched = 0;
+        std::int64_t total = 0;
+        std::vector<GameSummary> games;
     };
-    std::vector<std::filesystem::path> opened;
+    std::vector<Cursor> cursors;
+    auto batchOptions = options;
+    const bool single = paths.size() == 1;
+    if (!single) {
+        batchOptions.offset = 0;
+        batchOptions.limit = std::clamp(options.limit, std::size_t{50}, std::size_t{250});
+    }
     for (std::size_t index = 0; index < paths.size() && !stop.load(std::memory_order_relaxed); ++index) {
         const auto& path = paths[index];
-        if (std::ranges::any_of(opened, [&](const auto& previous) { return samePath(previous, path); })) continue;
+        if (std::ranges::any_of(cursors, [&](const auto& previous) { return samePath(previous.database.path(), path); })) continue;
         Database database;
         if (auto failure = database.openReadOnly(path)) {
             report.sourceErrors.push_back({index, std::move(*failure)});
             continue;
         }
-        opened.push_back(path);
-        auto source = database.searchGames(options, &stop);
+        auto source = database.searchGames(batchOptions, &stop);
         if (stop.load(std::memory_order_relaxed)) break;
         if (source.error) {
             report.sourceErrors.push_back({index, std::move(*source.error)});
             continue;
         }
         report.totalMatches += source.totalMatches;
-        for (auto& game : source.games) report.games.push_back({index, std::move(game)});
-        std::ranges::sort(report.games, newer);
-        if (report.games.size() > options.limit) report.games.resize(options.limit);
+        cursors.push_back({std::move(database), index, 0, batchOptions.offset + source.games.size(),
+                           source.totalMatches, std::move(source.games)});
+    }
+
+    // Merge sorted source batches. Deep pages may take longer, but memory is bounded by the batch size per source.
+    const auto later = [&](std::size_t left, std::size_t right) {
+        const auto& a = cursors[left];
+        const auto& b = cursors[right];
+        if (options.sort == GameSearchSort::Source && a.sourceIndex != b.sourceIndex)
+            return options.descending ? a.sourceIndex < b.sourceIndex : a.sourceIndex > b.sourceIndex;
+        const auto& leftGame = a.games[a.position];
+        const auto& rightGame = b.games[b.position];
+        const int cmp = compareGames(leftGame, rightGame, options);
+        if (cmp != 0) return cmp > 0;
+        if (a.sourceIndex != b.sourceIndex) return a.sourceIndex > b.sourceIndex;
+        return leftGame.id < rightGame.id;
+    };
+    std::priority_queue<std::size_t, std::vector<std::size_t>, decltype(later)> queue(later);
+    for (std::size_t index = 0; index < cursors.size(); ++index)
+        if (!cursors[index].games.empty()) queue.push(index);
+    std::size_t skip = single ? 0 : options.offset;
+    while (!queue.empty() && report.games.size() < options.limit && !stop.load(std::memory_order_relaxed)) {
+        const auto index = queue.top();
+        queue.pop();
+        auto& current = cursors[index];
+        if (skip > 0) --skip;
+        else report.games.push_back({current.sourceIndex, std::move(current.games[current.position])});
+        ++current.position;
+        if (report.games.size() == options.limit) break;
+        if (current.position == current.games.size() && current.fetched < static_cast<std::size_t>(current.total)) {
+            batchOptions.offset = current.fetched;
+            auto next = current.database.searchGames(batchOptions, &stop, false);
+            if (next.error) {
+                report.sourceErrors.push_back({current.sourceIndex, std::move(*next.error)});
+                continue;
+            }
+            current.games = std::move(next.games);
+            current.position = 0;
+            current.fetched += current.games.size();
+        }
+        if (current.position < current.games.size()) queue.push(index);
     }
     if (stop.load(std::memory_order_relaxed)) {
         report = {};

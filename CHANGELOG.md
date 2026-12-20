@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.4] – 2026-12-20
+
+- Aktive und inaktive Partie-Tabs lassen sich einzeln schließen. Wer die letzte Partie schließt, erhält ein frisches Brett. Ungespeicherte Änderungen erfordern eine Rückfrage. Beim Wiederherstellen mehrerer Tabs wird jede gesicherte Partie verarbeitet.
+- Partien lassen sich datenbankübergreifend sortieren und seitenweise durchsuchen. Spalten sind einstellbar. Mehrere Treffer können gemeinsam in Partie-Tabs geöffnet werden.
+- Benannte Abfragen, Suchverlauf und zusätzliche Filter mit UND, ODER und UND NICHT sind lokal verfügbar.
+
 ## [1.3.3] – 2026-12-20
 
 - „Datenbank → Partien suchen …“ durchsucht eigene und importierte Partien in ausgewählten lokalen Datenbanken. Treffer zeigen die Quelle und können im Partieeditor geöffnet werden.

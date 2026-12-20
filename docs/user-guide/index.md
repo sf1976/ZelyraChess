@@ -20,7 +20,11 @@ In der Engine-Verwaltung wählst du ein UCI-Profil aus. Starte die Analyse für 
 
 Öffne **Datenbank → Lokale Datenbibliothek…** für öffentliche Datensätze, signierte Pakete und eigene PGNs. Wähle im **Datenbankregister…** die aktive Sammlung. Für ein bereits gespeichertes signiertes Archiv steht **Datei → Datenpaket installieren…** zur Verfügung. Die installierten Bestände sind offline nutzbar. [Lokale Datenbibliothek](../local-data-library.md)
 
-Unter **Datenbank → Partien suchen …** wählst du die Sammlungen für eine gemeinsame Suche aus. Leere Felder lassen das jeweilige Kriterium offen. Datumsgrenzen verwenden `JJJJ-MM-TT`, und die Länge der Hauptvariante wird in Halbzügen angegeben. Beim PGN-Tag genügt der genaue Tag-Name, um nach seinem Vorhandensein zu suchen. Ein Doppelklick öffnet den gewählten Treffer im Partieeditor. Die Liste zeigt bis zu 250 Treffer, die Gesamtzahl und bei Bedarf Fehler einzelner Quellen.
+Unter **Datenbank → Partien suchen …** wählst du Sammlungen für eine gemeinsame Suche aus. Datumsgrenzen verwenden `JJJJ-MM-TT` und die Länge der Hauptvariante wird in Halbzügen angegeben. Ein Klick auf eine Überschrift sortiert alle Treffer, die Seitentasten zeigen weitere Ergebnisse. Über **Spalten** wählst du die sichtbaren Angaben. Mit Strg und Umschalt kannst du mehrere Treffer auswählen und in getrennten Tabs öffnen.
+
+**Filterregel hinzufügen** ergänzt die Grundfilter. Regeln werden von links nach rechts mit **UND**, **ODER** oder **UND NICHT** ausgewertet. Für Kommentar- und Variantenregeln steht `1` für vorhanden und `0` für nicht vorhanden. Ein genau geschriebener PGN-Tag-Name prüft die Anwesenheit, `Name=Wert` prüft den Wert. Gespeicherte Suchen und der Verlauf stellen Quellen, Filter und Sortierung wieder her. Fehlt eine Quelle im Register, überprüfe die Auswahl vor dem Neustart der Suche.
+
+Partie-Tabs schließt du über ihr Schließsymbol oder den Menüpunkt **Partie-Tab schließen**. Ungespeicherte Änderungen lösen eine Rückfrage aus. Nach der letzten Partie erscheint ein leeres Brett.
 
 ## Hilfe und Rückmeldungen
 
@@ -48,7 +52,11 @@ Choose a UCI profile in engine management, then analyze the current position or 
 
 Open **Database → Local data library…** for downloadable datasets, signed packages, and your own PGN files. Use the **Database registry…** to select an active collection and save labels or favorites. Use **File → Install data package…** to verify and install an existing signed archive offline. **Database → Database files** provides new collections, copies, backups and restoration into a new file.
 
-Open **Database → Search games…** and select the collections to search together. Leave filters blank to match any value. Dates use `YYYY-MM-DD` and main line lengths use half-moves. Enter a PGN tag name to match its presence. Double-click a result to open it in a game tab. The preview shows up to 250 results, the total count and any sources that could not be searched.
+Open **Database → Search games…** and select the collections to search together. Dates use `YYYY-MM-DD` and main line lengths use half-moves. Click a heading to sort all matches, or use the page buttons to move through them. Choose which fields appear under **Columns**. Select several results with Ctrl or Shift to open each in a game tab.
+
+**Add filter rule** combines additional rules from left to right with **AND**, **OR**, and **AND NOT**. Comment and variation rules use `1` for present and `0` for absent. A PGN tag name matches its presence, and `Name=value` matches its value. Saved searches and search history restore the sources, filters and sort order. Review the selection when a saved source is missing from the registry.
+
+Close a game tab with its close button or **Close game tab**. The app asks before discarding unsaved changes. Closing the final game returns to a fresh board.
 
 ## Help and feedback
 

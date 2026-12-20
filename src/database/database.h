@@ -79,7 +79,8 @@ public:
     [[nodiscard]] PgnImportReport importPgnFile(const std::filesystem::path& path,
                                                 const PgnImportOptions& options);
     [[nodiscard]] GameSearchReport searchGames(const GameSearchOptions& options,
-                                               const std::atomic_bool* stop = nullptr) const;
+                                               const std::atomic_bool* stop = nullptr,
+                                               bool countMatches = true) const;
     [[nodiscard]] GamePgnReport gamePgn(std::int64_t gameId) const;
     [[nodiscard]] std::optional<DatabaseError> saveGameFilter(std::string_view name, const GameSearchOptions& options);
     [[nodiscard]] SavedGameFilterReport savedGameFilters() const;

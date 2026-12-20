@@ -609,6 +609,10 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Help</source><translation>Hilfe</translation></message>
     <message><source>Check for updates…</source><translation>Nach Aktualisierungen suchen…</translation></message>
     <message><source>Search games…</source><translation>Partien suchen…</translation></message>
+    <message><source>Close game tab</source><translation>Partie-Tab schließen</translation></message>
+    <message><source>Stop the current engine game before closing its tab.</source><translation>Beende die laufende Engine-Partie, bevor du ihren Tab schließt.</translation></message>
+    <message><source>Close a game tab before loading more games.</source><translation>Schließe einen Partie-Tab, bevor du weitere Partien lädst.</translation></message>
+    <message><source>Opened %1 of %2 selected games.</source><translation>%1 von %2 ausgewählten Partien geöffnet.</translation></message>
     <message><source>Flatpak updates</source><translation>Flatpak-Aktualisierungen</translation></message>
     <message><source>Use your software center or run %1 to check for updates from your Flatpak source.</source><translation>Prüfe im Softwarecenter oder mit %1 auf Aktualisierungen aus deiner Flatpak-Quelle.</translation></message>
     <message><source>ZelyraChess Online</source><translation>ZelyraChess im Internet</translation></message>
@@ -1875,5 +1879,35 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Search failed: %1</source><translation>Suche fehlgeschlagen: %1</translation></message>
     <message><source>Showing %1 of %2 matching games.</source><translation>%1 von %2 gefundenen Partien werden angezeigt.</translation></message>
     <message><source>Some sources could not be searched.</source><translation>Einige Datenbanken konnten nicht durchsucht werden.</translation></message>
+    <message><source>Add filter rule</source><translation>Filterregel hinzufügen</translation></message>
+    <message><source>Remove rule</source><translation>Regel entfernen</translation></message>
+    <message><source>Saved searches</source><translation>Gespeicherte Suchen</translation></message>
+    <message><source>Search history</source><translation>Suchverlauf</translation></message>
+    <message><source>Columns</source><translation>Spalten</translation></message>
+    <message><source>Combine</source><translation>Verknüpfung</translation></message>
+    <message><source>Field</source><translation>Feld</translation></message>
+    <message><source>Value</source><translation>Wert</translation></message>
+    <message><source>Half-moves</source><translation>Halbzüge</translation></message>
+    <message><source>Previous page</source><translation>Vorherige Seite</translation></message>
+    <message><source>Next page</source><translation>Nächste Seite</translation></message>
+    <message><source>Load selected games</source><translation>Ausgewählte Partien laden</translation></message>
+    <message><source>No matching games.</source><translation>Keine passenden Partien gefunden.</translation></message>
+    <message><source>Showing %1–%2 of %3 matching games.</source><translation>Partien %1–%2 von %3 Treffern werden angezeigt.</translation></message>
+    <message><source>A search can contain up to 16 additional rules.</source><translation>Eine Suche kann bis zu 16 zusätzliche Regeln enthalten.</translation></message>
+    <message><source>AND</source><translation>UND</translation></message>
+    <message><source>OR</source><translation>ODER</translation></message>
+    <message><source>AND NOT</source><translation>UND NICHT</translation></message>
+    <message><source>1 for present, 0 for absent</source><translation>1 für vorhanden, 0 für nicht vorhanden</translation></message>
+    <message><source>Name or Name=value</source><translation>Name oder Name=Wert</translation></message>
+    <message><source>Some saved sources are missing from the database registry. Review the selection before searching.</source><translation>Einige gespeicherte Quellen fehlen im Datenbankregister. Prüfe vor der Suche die Auswahl.</translation></message>
+    <message><source>Save search</source><translation>Suche speichern</translation></message>
+    <message><source>Search name</source><translation>Name der Suche</translation></message>
+    <message><source>Remove a saved search before saving another one.</source><translation>Entferne eine gespeicherte Suche, bevor du eine weitere speicherst.</translation></message>
+    <message><source>Search saved: %1</source><translation>Suche gespeichert: %1</translation></message>
+    <message><source>Save current search…</source><translation>Aktuelle Suche speichern…</translation></message>
+    <message><source>Remove saved search</source><translation>Gespeicherte Suche entfernen</translation></message>
+    <message><source>No searches yet</source><translation>Noch keine Suchen</translation></message>
+    <message><source>%1 databases</source><translation>%1 Datenbanken</translation></message>
+    <message><source>Clear search history</source><translation>Suchverlauf löschen</translation></message>
   </context>
 </TS>

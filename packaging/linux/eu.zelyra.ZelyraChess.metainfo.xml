@@ -17,6 +17,12 @@
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
   <releases>
+    <release version="1.3.4" date="2026-12-20">
+      <description>
+        <p>Browse, sort, save and combine database searches, and close individual game tabs.</p>
+        <p xml:lang="de">Partiensuchen durchblättern, sortieren, speichern und verknüpfen, sowie einzelne Partie-Tabs schließen.</p>
+      </description>
+    </release>
     <release version="1.3.3" date="2026-12-20">
       <description>
         <p>Search several local game databases and use release versions with three or four components.</p>

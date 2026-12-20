@@ -3,6 +3,7 @@
 #include <QKeySequence>
 #include <QMap>
 #include <QObject>
+#include <QPointer>
 #include <QRect>
 #include <QVariantMap>
 
@@ -29,7 +30,7 @@ public:
 
 private:
     struct Shortcut {
-        QAction* action;
+        QPointer<QAction> action;
         QList<QKeySequence> defaults;
     };
 

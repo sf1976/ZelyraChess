@@ -338,9 +338,10 @@ QString WorkspaceController::shortcutError(const QVariantMap& values) const {
     struct Binding { const QAction* action; QKeySequence sequence; bool custom; };
     QList<Binding> bindings;
     for (auto it = shortcuts_.begin(); it != shortcuts_.end(); ++it) {
+        if (!it->action) continue;
         const auto value = values.constFind(it.key());
         if (value == values.cend()) {
-            for (const auto& sequence : it->defaults) bindings.push_back({it->action, sequence, false});
+            for (const auto& sequence : it->defaults) bindings.push_back({it->action.data(), sequence, false});
             continue;
         }
         const auto saved = value->toString();
@@ -348,7 +349,7 @@ QString WorkspaceController::shortcutError(const QVariantMap& values) const {
         const auto sequence = QKeySequence::fromString(saved, QKeySequence::PortableText);
         if (!safeSequence(sequence))
             return QObject::tr("Use a function key or combine the key with Ctrl, Alt or Meta.");
-        bindings.push_back({it->action, sequence, true});
+        bindings.push_back({it->action.data(), sequence, true});
     }
     for (qsizetype i = 0; i < bindings.size(); ++i) {
         const auto& a = bindings.at(i);
@@ -367,6 +368,7 @@ QString WorkspaceController::shortcutError(const QVariantMap& values) const {
 void WorkspaceController::setShortcuts(const QVariantMap& values) {
     overrides_ = values;
     for (auto it = shortcuts_.begin(); it != shortcuts_.end(); ++it) {
+        if (!it->action) continue;
         const auto saved = overrides_.constFind(it.key());
         if (saved == overrides_.cend()) it->action->setShortcuts(it->defaults);
         else if (saved->toString().isEmpty()) it->action->setShortcuts({});
@@ -387,6 +389,7 @@ void WorkspaceController::editShortcuts() {
     actions->setAccessibleName(QObject::tr("Commands"));
     layout->addWidget(actions, 1);
     for (auto it = shortcuts_.begin(); it != shortcuts_.end(); ++it) {
+        if (!it->action) continue;
         auto* item = new QListWidgetItem(actionName(*it->action), actions);
         item->setData(Qt::UserRole, it.key());
     }
@@ -419,6 +422,11 @@ void WorkspaceController::editShortcuts() {
             auto* item = actions->item(i);
             const QString id = item->data(Qt::UserRole).toString();
             const auto& binding = shortcuts_[id];
+            if (!binding.action) {
+                item->setText(QObject::tr("Command unavailable"));
+                item->setFlags(item->flags() & ~Qt::ItemIsEnabled);
+                continue;
+            }
             const auto sequence = staged.contains(id)
                 ? QKeySequence::fromString(staged.value(id).toString(), QKeySequence::PortableText)
                 : binding.defaults.value(0);

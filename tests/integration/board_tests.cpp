@@ -225,6 +225,67 @@ private slots:
         QVERIFY(!QFileInfo::exists(missing));
     }
 
+    void searchesOwnGamesAndRegisteredPgnImports() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto previousDataHome = qgetenv("XDG_DATA_HOME");
+        QVERIFY(qputenv("XDG_DATA_HOME", QFile::encodeName(directory.filePath("data"))));
+        const auto restoreDataHome = qScopeGuard([&] {
+            if (previousDataHome.isNull()) qunsetenv("XDG_DATA_HOME");
+            else qputenv("XDG_DATA_HOME", previousDataHome);
+        });
+        const QDir appData(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+        QVERIFY(appData.mkpath("."));
+        const auto own = appData.filePath("own-games.sqlite");
+        const auto reference = directory.filePath("reference.sqlite");
+        const auto missing = directory.filePath("missing.sqlite");
+        const auto import = [&](const QString& name, const QString& database, const QByteArray& pgn) {
+            QFile source(directory.filePath(name));
+            QVERIFY(source.open(QIODevice::WriteOnly));
+            QCOMPARE(source.write(pgn), pgn.size());
+            source.close();
+            zelyrachess::database::Database db;
+            QVERIFY(!db.open(database.toStdString()));
+            const auto imported = db.importPgnFile(source.fileName().toStdString(), {});
+            QCOMPARE(imported.gamesImported, std::size_t(1));
+        };
+        import("own.pgn", own, "[White \"Shared Player\"]\n[Date \"2024.01.01\"]\n\n1. e4 *\n");
+        import("reference.pgn", reference,
+            "[White \"Shared Player\"]\n[Date \"2024.02.01\"]\n[Site \"Berlin\"]\n[Topic \"Training\"]\n\n1. d4 *\n");
+        QSettings settings(directory.filePath("search.ini"), QSettings::IniFormat);
+        settings.setValue("database/catalog", QStringList{reference, missing, own});
+        settings.setValue("database/selectedPath", reference);
+        GameWindow window(&settings, {});
+        auto* action = window.findChild<QAction*>("actionSearchGames");
+        QVERIFY(action);
+        action->trigger();
+        auto* dialog = window.findChild<QDialog*>("gameSearchDialog");
+        QVERIFY(dialog && dialog->isVisible());
+        auto* results = dialog->findChild<QTableWidget*>("gameSearchResults");
+        auto* sources = dialog->findChild<QListWidget*>("gameSearchSources");
+        auto* search = dialog->findChild<QPushButton*>("gameSearchStart");
+        auto* load = dialog->findChild<QPushButton*>("gameSearchLoad");
+        auto* player = dialog->findChild<QLineEdit*>("gameSearchPlayer");
+        auto* site = dialog->findChild<QLineEdit*>("gameSearchSite");
+        auto* errors = dialog->findChild<QPlainTextEdit*>("gameSearchSourceErrors");
+        QVERIFY(results && sources && search && load && player && site && errors);
+        for (int i = 0; i < sources->count(); ++i) sources->item(i)->setCheckState(Qt::Checked);
+        player->setText("Shared Player");
+        search->click();
+        QTRY_COMPARE(results->rowCount(), 2);
+        QCOMPARE(results->item(0, 0)->text(), QStringLiteral("reference.sqlite"));
+        QCOMPARE(results->item(1, 0)->text(), QStringLiteral("Own games"));
+        QVERIFY(errors->toPlainText().contains(missing));
+        site->setText("Berlin");
+        search->click();
+        QTRY_COMPARE(results->rowCount(), 1);
+        QCOMPARE(results->item(0, 6)->text(), QStringLiteral("Berlin"));
+        QVERIFY(load->isEnabled());
+        load->click();
+        QTRY_COMPARE(window.board()->sanHistory().size(), std::size_t(1));
+        QCOMPARE(QString::fromStdString(window.board()->sanHistory().front()), QStringLiteral("d4"));
+    }
+
     void databaseFileOperationsPreserveExistingFiles() {
         using zelyrachess::ui::DatabaseFileOperation;
         using zelyrachess::ui::writeNewDatabaseFile;
@@ -3682,6 +3743,7 @@ private slots:
                 QVERIFY2(QObject::tr(qobjKey) != QString::fromUtf8(qobjKey) || QString::fromUtf8(qobjKey) == "ZelyraChess", qobjKey);
             }
             for (const char* qobjKey : {"Check for updates…", "Checking GitHub for updates…",
+                    "Flatpak updates", "Use your software center or run %1 to check for updates from your Flatpak source.",
                     "Update check failed", "GitHub could not be reached or returned invalid release data: %1",
                     "GitHub returned invalid release data.", "GitHub returned an unsupported release entry.",
                     "No update available", "ZelyraChess is already up to date (version %1).",
@@ -3799,6 +3861,18 @@ private slots:
             QVERIFY(!restored.germanActive());
         }
     }
+    void updateVersionsCompareThreeAndFourComponents() {
+        using zelyrachess::ui::parseUpdateVersion;
+        const auto stable = parseUpdateVersion(QStringLiteral("1.3.2"));
+        const auto bugfix = parseUpdateVersion(QStringLiteral("1.3.2.1"));
+        QVERIFY(stable < bugfix);
+        QVERIFY(bugfix < parseUpdateVersion(QStringLiteral("1.3.2.10")));
+        QVERIFY(bugfix < parseUpdateVersion(QStringLiteral("1.3.3")));
+        QCOMPARE(stable.normalized(), parseUpdateVersion(QStringLiteral("1.3.2.0")).normalized());
+        for (const auto* invalid : {"1.3", "1.3.2.1.1", "1.3.2-rc", "1.3.2\n", "1.3.2.2147483648"})
+            QVERIFY2(parseUpdateVersion(QString::fromLatin1(invalid)).isNull(), invalid);
+    }
+
     void updatePromptKeepsInstallButtonVisibleWithLongNotes() {
         QString notes;
         for (int line = 0; line < 100; ++line)

@@ -20,6 +20,12 @@ version=${version#ZelyraChess }
 export VERSION="$version"
 export APPIMAGE_EXTRACT_AND_RUN=1
 
+# QStandardPaths must see the updater and other data bundled under usr/share.
+mkdir -p "$appdir/apprun-hooks"
+cat > "$appdir/apprun-hooks/zelyrachess-data.sh" <<'HOOK'
+export XDG_DATA_DIRS="$APPDIR/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+HOOK
+
 qt_plugins=$("${QMAKE:-qmake6}" -query QT_INSTALL_PLUGINS)
 qt_prefixes=${QT_LICENSE_PREFIXES:-${QT_LICENSE_PREFIX:-$("${QMAKE:-qmake6}" -query QT_INSTALL_PREFIX)}}
 extra_plugins=()

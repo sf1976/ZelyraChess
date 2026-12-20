@@ -608,6 +608,9 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>New Chess960 game…</source><translation>Neue Chess960-Partie…</translation></message>
     <message><source>Help</source><translation>Hilfe</translation></message>
     <message><source>Check for updates…</source><translation>Nach Aktualisierungen suchen…</translation></message>
+    <message><source>Search games…</source><translation>Partien suchen…</translation></message>
+    <message><source>Flatpak updates</source><translation>Flatpak-Aktualisierungen</translation></message>
+    <message><source>Use your software center or run %1 to check for updates from your Flatpak source.</source><translation>Prüfe im Softwarecenter oder mit %1 auf Aktualisierungen aus deiner Flatpak-Quelle.</translation></message>
     <message><source>ZelyraChess Online</source><translation>ZelyraChess im Internet</translation></message>
     <message><source>Checking GitHub for updates…</source><translation>Suche auf GitHub nach Aktualisierungen…</translation></message>
     <message><source>Update check failed</source><translation>Suche nach Aktualisierungen fehlgeschlagen</translation></message>
@@ -1829,5 +1832,48 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Public domain</source><translation>Gemeinfrei</translation></message>
     <message><source>Download and use</source><translation>Herunterladen und verwenden</translation></message>
     <message><source>Source</source><translation>Quelle</translation></message>
+  </context>
+  <context>
+    <name>GameSearchDialog</name>
+    <message><source>Search games</source><translation>Partien suchen</translation></message>
+    <message><source>Search sources</source><translation>Datenbanken auswählen</translation></message>
+    <message><source>Own games</source><translation>Eigene Partien</translation></message>
+    <message><source>Any</source><translation>Beliebig</translation></message>
+    <message><source>Player (either color)</source><translation>Spieler (beide Farben)</translation></message>
+    <message><source>Event</source><translation>Turnier</translation></message>
+    <message><source>Site</source><translation>Ort</translation></message>
+    <message><source>Round</source><translation>Runde</translation></message>
+    <message><source>Minimum Elo</source><translation>Mindestens Elo</translation></message>
+    <message><source>Maximum Elo</source><translation>Höchstens Elo</translation></message>
+    <message><source>Elo range</source><translation>Elo-Bereich</translation></message>
+    <message><source>Date from</source><translation>Datum ab</translation></message>
+    <message><source>Date to</source><translation>Datum bis</translation></message>
+    <message><source>Result</source><translation>Ergebnis</translation></message>
+    <message><source>ECO</source><translation>ECO</translation></message>
+    <message><source>Minimum half-moves</source><translation>Mindestens Halbzüge</translation></message>
+    <message><source>Maximum half-moves</source><translation>Höchstens Halbzüge</translation></message>
+    <message><source>Main line half-moves</source><translation>Halbzüge der Hauptvariante</translation></message>
+    <message><source>Present</source><translation>Vorhanden</translation></message>
+    <message><source>Absent</source><translation>Nicht vorhanden</translation></message>
+    <message><source>Comments</source><translation>Kommentare</translation></message>
+    <message><source>Variations</source><translation>Varianten</translation></message>
+    <message><source>PGN tag</source><translation>PGN-Tag</translation></message>
+    <message><source>Tag value</source><translation>Tag-Wert</translation></message>
+    <message><source>Leave blank to match any value</source><translation>Leer lassen für beliebige Werte</translation></message>
+    <message><source>Source</source><translation>Quelle</translation></message>
+    <message><source>Date</source><translation>Datum</translation></message>
+    <message><source>White</source><translation>Weiß</translation></message>
+    <message><source>Black</source><translation>Schwarz</translation></message>
+    <message><source>Select the databases to search.</source><translation>Wähle die Datenbanken für die Suche aus.</translation></message>
+    <message><source>Add a database or import games to start searching.</source><translation>Füge eine Datenbank hinzu oder importiere Partien, um zu suchen.</translation></message>
+    <message><source>Search</source><translation>Suchen</translation></message>
+    <message><source>Cancel search</source><translation>Suche abbrechen</translation></message>
+    <message><source>Load game</source><translation>Partie laden</translation></message>
+    <message><source>Cancelling search…</source><translation>Suche wird abgebrochen…</translation></message>
+    <message><source>Searching the selected databases…</source><translation>Durchsuche die ausgewählten Datenbanken…</translation></message>
+    <message><source>Search cancelled.</source><translation>Suche abgebrochen.</translation></message>
+    <message><source>Search failed: %1</source><translation>Suche fehlgeschlagen: %1</translation></message>
+    <message><source>Showing %1 of %2 matching games.</source><translation>%1 von %2 gefundenen Partien werden angezeigt.</translation></message>
+    <message><source>Some sources could not be searched.</source><translation>Einige Datenbanken konnten nicht durchsucht werden.</translation></message>
   </context>
 </TS>

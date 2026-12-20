@@ -31,6 +31,7 @@
 #include "ui/board/game_sounds.h"
 #include "ui/library/database_file_operations.h"
 #include "ui/library/database_registry_dialog.h"
+#include "ui/library/game_search_dialog.h"
 #include "ui/library/local_library_dialog.h"
 #include "ui/library/online_library_dialog.h"
 #include "core/game/time_control.h"
@@ -2051,10 +2052,6 @@ private:
         zelyrachess::database::GameSearchReport report;
         QString error;
     };
-    struct OwnGameLoadResult final {
-        std::optional<zelyrachess::game::Game> game;
-        QString error;
-    };
     struct FullGamePosition {
         std::size_t nodeId = 0;
         std::size_t parentId = 0;
@@ -2154,6 +2151,12 @@ private:
     }
     void checkForUpdates() {
         if (!updateNetwork_ || !updateAction_ || updateProcess_) return;
+        if (QFileInfo::exists(QStringLiteral("/.flatpak-info"))) {
+            QMessageBox::information(this, QObject::tr("Flatpak updates"),
+                QObject::tr("Use your software center or run %1 to check for updates from your Flatpak source.")
+                    .arg(QStringLiteral("flatpak update eu.zelyra.ZelyraChess")));
+            return;
+        }
         updateAction_->setEnabled(false);
         statusBar()->showMessage(QObject::tr("Checking GitHub for updates…"));
         QNetworkRequest request(QUrl(QStringLiteral("https://api.github.com/repos/sf1976/ZelyraChess/releases/latest")));
@@ -2191,18 +2194,16 @@ private:
             const auto tag = release.value(QStringLiteral("tag_name")).toString();
             const auto url = release.value(QStringLiteral("html_url")).toString();
             const auto versionText = tag.startsWith(QLatin1Char('v')) ? tag.mid(1) : QString{};
-            qsizetype suffixIndex = -1;
-            const auto candidate = QVersionNumber::fromString(versionText, &suffixIndex);
-            const auto current = QVersionNumber::fromString(QCoreApplication::applicationVersion());
+            const auto candidate = zelyrachess::ui::parseUpdateVersion(versionText);
+            const auto current = zelyrachess::ui::parseUpdateVersion(QCoreApplication::applicationVersion());
             if (release.value(QStringLiteral("draft")).toBool(true) ||
                 release.value(QStringLiteral("prerelease")).toBool(true) ||
-                candidate.segmentCount() != 3 || suffixIndex != versionText.size() ||
-                current.segmentCount() != 3 ||
+                candidate.isNull() || current.isNull() ||
                 url != QStringLiteral("https://github.com/sf1976/ZelyraChess/releases/tag/") + tag) {
                 QMessageBox::warning(this, QObject::tr("Update check failed"), QObject::tr("GitHub returned an unsupported release entry."));
                 return;
             }
-            if (QVersionNumber::compare(candidate, current) <= 0) {
+            if (QVersionNumber::compare(candidate.normalized(), current.normalized()) <= 0) {
                 QMessageBox::information(this, QObject::tr("No update available"),
                     QObject::tr("ZelyraChess is already up to date (version %1).")
                         .arg(QCoreApplication::applicationVersion()));
@@ -5120,6 +5121,41 @@ private:
             return result;
         }));
     }
+    static PgnGameBuildResult readDatabaseGame(const QString& path, std::int64_t id) {
+        zelyrachess::database::Database database;
+        const auto encodedPath = QFile::encodeName(path);
+        if (const auto error = database.openReadOnly(std::filesystem::path(encodedPath.constData())))
+            return {std::nullopt, QString::fromStdString(error->message)};
+        auto pgn = database.gamePgn(id);
+        if (pgn.error) return {std::nullopt, QString::fromStdString(pgn.error->message)};
+        return buildGameFromPgn(pgn.pgn);
+    }
+
+    void showGameSearch() {
+        if (auto* existing = findChild<QDialog*>(QStringLiteral("gameSearchDialog"))) {
+            existing->raise();
+            existing->activateWindow();
+            return;
+        }
+        auto* dialog = new zelyrachess::ui::GameSearchDialog(databaseCatalog_, ownGamesDatabasePath(), selectedDatabasePath_, this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        connect(dialog, &QDialog::accepted, this, [this, dialog] {
+            const auto selected = dialog->selectedGame();
+            if (!selected) return;
+            auto* watcher = new QFutureWatcher<PgnGameBuildResult>(this);
+            connect(watcher, &QFutureWatcher<PgnGameBuildResult>::finished, this, [this, watcher] {
+                auto result = watcher->result();
+                watcher->deleteLater();
+                if (!result.game || !openGameInNewTab(std::move(*result.game), &result.error))
+                    QMessageBox::warning(this, tr("Could not load game"), result.error);
+            });
+            watcher->setFuture(QtConcurrent::run([selected = *selected] {
+                return readDatabaseGame(selected.path, selected.gameId);
+            }));
+        });
+        dialog->show();
+    }
+
     void showOwnGames() {
         const auto databasePath = ownGamesDatabasePath();
         auto* dialog = new QDialog(this);
@@ -5167,8 +5203,8 @@ private:
             if (id <= 0) return;
             table->setEnabled(false);
             load->setEnabled(false);
-            auto* watcher = new QFutureWatcher<OwnGameLoadResult>(dialog);
-            QObject::connect(watcher, &QFutureWatcher<OwnGameLoadResult>::finished, dialog,
+            auto* watcher = new QFutureWatcher<PgnGameBuildResult>(dialog);
+            QObject::connect(watcher, &QFutureWatcher<PgnGameBuildResult>::finished, dialog,
                 [this, dialog, table, load, watcher] {
                     auto result = watcher->result();
                     watcher->deleteLater();
@@ -5188,22 +5224,7 @@ private:
                     dialog->accept();
                 });
             watcher->setFuture(QtConcurrent::run([databasePath, id] {
-                OwnGameLoadResult result;
-                const auto encodedPath = QFile::encodeName(databasePath);
-                zelyrachess::database::Database database;
-                if (database.openReadOnly(std::filesystem::path(encodedPath.constData()))) {
-                    result.error = QWidget::tr("The selected game could not be read from Own Games.");
-                    return result;
-                }
-                const auto pgn = database.gamePgn(id);
-                if (pgn.error) {
-                    result.error = QWidget::tr("The selected game could not be read from Own Games.");
-                    return result;
-                }
-                auto parsed = GameWindow::buildGameFromPgn(pgn.pgn);
-                result.game = std::move(parsed.game);
-                result.error = std::move(parsed.error);
-                return result;
+                return readDatabaseGame(databasePath, id);
             }));
         });
         auto* listWatcher = new QFutureWatcher<OwnGameListResult>(dialog);
@@ -5279,6 +5300,8 @@ private:
         }
         ownGamesAction_->setText(QObject::tr("Own games…"));
         databaseMenu_->addAction(ownGamesAction_);
+        auto* search = databaseMenu_->addAction(QObject::tr("Search games…"), this, [this] { showGameSearch(); });
+        search->setObjectName(QStringLiteral("actionSearchGames"));
         localLibraryAction_->setText(QObject::tr("Local data library…"));
         databaseMenu_->addAction(localLibraryAction_);
         auto* registry = databaseMenu_->addAction(QObject::tr("Database registry…"), this, [this] {

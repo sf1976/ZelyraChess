@@ -1,10 +1,28 @@
-# ZelyraChess 1.2.1 – Entwicklungsstand
+# ZelyraChess
 
 **Native, offline nutzbare Schachsoftware für Linux – mit Eröffnungsdaten, Analyse und Partievorbereitung.**
 
 Quellcode, veröffentlichte Versionen und Installationshinweise findest du im [GitHub-Projekt](https://github.com/sf1976/ZelyraChess). Die fortlaufende Entwicklung folgt der [Roadmap](ROADMAP.md), der [Mindest-Featureliste](docs/FEATURE_ROADMAP.md) und dem [erweiterten Zielkatalog bis 3.0](docs/ADVANCED_FEATURE_ROADMAP.md).
 
-v1.2.0 ist die aktuelle veröffentlichte Version. Die unveröffentlichte 1.2.1-Entwicklung ergänzt einen optionalen, separat gehosteten Syzygy-Datensatz bis fünf Figuren. Das Asset wird erst bei ausdrücklicher manueller Veröffentlichung von v1.2.1 bereitgestellt. [Aktuelle Release-Hinweise](docs/releases/v1.2.0.md) · [Entwurf für 1.2.1](docs/releases/v1.2.1.md)
+## Herunterladen und installieren
+
+**ZelyraChess 1.3.3** bietet die gemeinsame Suche in lokalen Partiedatenbanken und akzeptiert beim GitHub-Update Versionen mit drei oder vier Bestandteilen. Quellcode und Linux-Pakete stehen auf der Release-Seite. [Release 1.3.3](https://github.com/sf1976/ZelyraChess/releases/tag/v1.3.3)
+
+### Flatpak für Linux (x86-64)
+
+Das Paket für Intel- und AMD-Rechner kannst du direkt herunterladen. [ZelyraChess 1.3.3 als Flatpak](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.3/ZelyraChess-1.3.3-x86_64.flatpak) · [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.3.3/SHA256SUMS-v1.3.3.txt)
+
+Richte bei Bedarf zuerst Flatpak und die Flathub-Quelle für die KDE-Laufzeit ein. [Anleitung für deine Linux-Distribution](https://flathub.org/setup)
+
+Öffne danach ein Terminal im Downloadordner und führe diese Befehle aus.
+
+```sh
+flatpak install --user flathub org.kde.Platform//6.10
+flatpak install --user --bundle ./ZelyraChess-1.3.3-x86_64.flatpak
+flatpak run --user eu.zelyra.ZelyraChess
+```
+
+Das ZelyraChess-Paket kommt von GitHub. Flathub liefert in dieser Anleitung die KDE-Laufzeit. Sobald ein neueres `.flatpak`-Paket auf GitHub bereitsteht, kannst du es ebenfalls lokal installieren. Für einen eigenen Flatpak-Build aus dem aktuellen Quellcode gibt es eine Bauanleitung. [Flatpak selbst bauen](docs/linux-packaging.md#flatpak)
 
 Unter **Datenbank → Lokale Datenbibliothek…** lassen sich lokale Bücher, Tablebases und Partiensammlungen öffnen. [Bedienung der lokalen Bibliothek](docs/local-data-library.md)
 
@@ -55,7 +73,7 @@ Die Zugliste zeigt Weiß und Schwarz pro Zugnummer nebeneinander. Der [grafische
 - DualView für lokale Partien zeigt dieselbe Position gleichzeitig aus Weiß- und Schwarzsicht. Der aktive Spieler zieht auf seinem Brett; Züge, Navigation und Rücknahmen bleiben synchron. Linke und rechte Seitenleisten werden temporär ausgeblendet und danach wiederhergestellt.
 - Chess960-Engines werden nur verwendet, wenn sie im UCI-Handshake eine boolesche `UCI_Chess960`-Option melden. Rochadezüge werden positionsabhängig in König-zu-Turm-UCI-Notation kodiert; Engines ohne Unterstützung erhalten keine irreführenden Standardzüge.
 - Ein eigener skalierbarer SVG-Figurensatz sowie helle und dunkle Brettfarbsätze sind enthalten. Das Anwendungsdesign (System/Hell/Dunkel) und die Sprache (System/English/Deutsch) lassen sich zur Laufzeit umstellen und werden lokal gespeichert. `--version` gibt die Programmversion aus.
-- Das Menü „Hilfe“ zeigt die Versionsnummer und den Lizenzhinweis. „Nach Aktualisierungen suchen…“ prüft den neuesten stabilen GitHub-Release-Tag; nach Bestätigung wird der Quellcode lokal gebaut und unter `~/.local` installiert. Dafür müssen Git, CMake, Ninja und die C++-/Qt-Entwicklungsabhängigkeiten vorhanden sein. Systempakete werden nicht automatisch installiert.
+- Das Menü „Hilfe“ zeigt die Versionsnummer und den Lizenzhinweis. Bei einer Quellcodeinstallation prüft „Nach Aktualisierungen suchen…“ den neuesten stabilen GitHub-Release-Tag. Nach Bestätigung wird der Quellcode lokal gebaut und unter `~/.local` installiert. Dafür werden Git, CMake, Ninja und die C++-/Qt-Entwicklungsabhängigkeiten benötigt. Flatpak-Installationen werden über ihre Paketquelle oder durch Installation eines neueren Bundles aktualisiert.
 
 ## Veröffentlicht und geprüft
 
@@ -110,7 +128,7 @@ Im Build-Verzeichnis muss `translations/zelyrachess_de.qm` neben dem Programm im
 # Alternativ: ./scripts/install.sh /pfad/zum/praefix
 ```
 
-Das Skript installiert Programm, Desktop-Eintrag, Icon, Übersetzung und Lizenzhinweise unter dem gewählten Präfix. Damit der Desktop-Eintrag das Programm findet, muss dessen `bin`-Verzeichnis im `PATH` der Desktop-Sitzung liegen. GitHub veröffentlicht derzeit Quellcodearchive ohne vorgebaute Binärpakete; Qt-Laufzeitbibliotheken müssen auf dem Zielsystem vorhanden sein.
+Das Skript installiert Programm, Desktop-Eintrag, Icon, Übersetzung und Lizenzhinweise unter dem gewählten Präfix. Damit der Desktop-Eintrag das Programm findet, muss dessen `bin`-Verzeichnis im `PATH` der Desktop-Sitzung liegen. Für diesen Installationsweg müssen die Qt-Laufzeitbibliotheken auf dem Zielsystem vorhanden sein. Vorgebaute Pakete findest du im Abschnitt [Herunterladen und installieren](#herunterladen-und-installieren).
 
 ## Qualitätsstand
 

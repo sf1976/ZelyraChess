@@ -29,6 +29,8 @@ APPIMAGE_EXTRACT_AND_RUN=1 build/dist/appimage/ZelyraChess-1.3.1-x86_64.AppImage
 
 Die lokal verwendeten Werkzeugversionen sind `linuxdeploy 1-alpha-20251107-1` und `linuxdeploy-plugin-qt 1-alpha-20250213-1`. Die Qt-Copyright-Dateien aus den Qt-Präfixen und der LGPL-3-Lizenztext werden zusätzlich in das AppImage kopiert. Bei umverpackten oder auf mehrere Präfixe verteilten Qt-Modulen kann `QT_LICENSE_PREFIXES` eine durch Doppelpunkte getrennte Präfixliste setzen. `LGPL_LICENSE_FILE` kann auf den passenden Text der Builddistribution zeigen. Die individuellen Copyright-Dateien der gebündelten Debian-Bibliotheken liegen unter `usr/share/doc`. [linuxdeploy](https://github.com/linuxdeploy/linuxdeploy/releases/tag/1-alpha-20251107-1) · [Qt-Plugin](https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/tag/1-alpha-20250213-1)
 
+Der AppImage-Starter ergänzt den eingebetteten Datenordner in `XDG_DATA_DIRS`. So findet die App ihr mitgeliefertes Update-Skript. Das Skript baut bei Bestätigung eine separate Quellcodeinstallation unter `~/.local`. Für ein Update des AppImage selbst ersetzt du die heruntergeladene Datei durch das neuere AppImage.
+
 ## Flatpak
 
 Installiere KDE SDK und Plattform 6.10 in einer Flatpak-Benutzerinstallation. Das Manifest enthält libzip 1.11.4 mit fester SHA-256. Die Anwendung nutzt Wayland oder X11, Netzwerk für die optionalen Onlinefunktionen und PulseAudio für Spielsignale. Die Dokumentauswahl erfolgt über die Desktop-Umgebung.
@@ -41,4 +43,4 @@ flatpak build-bundle build/dist/flatpak-repo \
   build/dist/ZelyraChess-1.3.1-x86_64.flatpak eu.zelyra.ZelyraChess master
 ```
 
-Ein lokal gebautes Bundle kann für die Prüfung in einer getrennten Flatpak-Benutzerinstallation installiert werden. Eine sandbox-lokal verfügbare UCI-Engine ist für Engine-Funktionen erforderlich. Der systemweite Quellcode-Updater ist kein Updatekanal für Flatpak. [Flatpak-Manifestreferenz](https://docs.flatpak.org/en/latest/flatpak-builder-command-reference.html)
+Ein lokal gebautes Bundle kann für die Prüfung in einer getrennten Flatpak-Benutzerinstallation installiert werden. Eine in der Sandbox verfügbare UCI-Engine ist für Engine-Funktionen erforderlich. `flatpak update eu.zelyra.ZelyraChess` lädt Aktualisierungen aus der Flatpak-Quelle der Installation. Ein GitHub-Tag steht dort erst zur Verfügung, wenn ein entsprechendes Flatpak in dieser Quelle liegt. [Flatpak-Manifestreferenz](https://docs.flatpak.org/en/latest/flatpak-builder-command-reference.html)

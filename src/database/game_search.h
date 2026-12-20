@@ -22,6 +22,15 @@ struct GameSearchOptions {
     std::optional<std::string> dateTo;
     std::optional<std::string> result;
     std::optional<std::string> eventName;
+    std::optional<std::string> site;
+    std::optional<std::string> round;
+    std::optional<int> minimumPlies;
+    std::optional<int> maximumPlies;
+    std::optional<bool> hasComments;
+    std::optional<bool> hasVariations;
+    // PGN tag names and values are matched exactly. A missing value checks presence only.
+    std::optional<std::string> tagName;
+    std::optional<std::string> tagValue;
     // Results are ordered by played-on date descending (unknown dates last), then ID descending.
     // The total count always describes the filtered set before pagination.
     std::size_t limit = 100;
@@ -39,6 +48,8 @@ struct GameSummary {
     std::optional<std::string> event;
     std::optional<std::string> round;
     std::string result;
+    std::optional<std::string> site;
+    std::int64_t plyCount = 0;
 };
 
 struct GameSearchReport {
@@ -46,6 +57,29 @@ struct GameSearchReport {
     std::int64_t totalMatches = 0;
     std::optional<DatabaseError> error;
 };
+
+struct GameSearchHit {
+    std::size_t sourceIndex = 0;
+    GameSummary game;
+};
+
+struct GameSearchSourceError {
+    std::size_t sourceIndex = 0;
+    DatabaseError error;
+};
+
+struct MultiDatabaseGameSearchReport {
+    std::vector<GameSearchHit> games;
+    std::vector<GameSearchSourceError> sourceErrors;
+    std::int64_t totalMatches = 0;
+    bool cancelled = false;
+    std::optional<DatabaseError> error;
+};
+
+// First page across existing read-only sources. Ties use source order, then descending game ID.
+[[nodiscard]] MultiDatabaseGameSearchReport searchGameDatabases(
+    const std::vector<std::filesystem::path>& paths, const GameSearchOptions& options,
+    const std::atomic_bool& stop);
 
 struct GamePgnReport {
     std::string pgn;

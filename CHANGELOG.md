@@ -1,6 +1,12 @@
 # Changelog
 
-## [1.3.2.1] – Patchrelease (lokal verifiziert, CI ausstehend)
+## [1.3.3] – 2026-12-20
+
+- „Datenbank → Partien suchen …“ durchsucht eigene und importierte Partien in ausgewählten lokalen Datenbanken. Treffer zeigen die Quelle und können im Partieeditor geöffnet werden.
+- Die Suche kombiniert Metadaten mit Filtern für Länge der Hauptvariante, Kommentare, Varianten und PGN-Tags. Sie läuft im Hintergrund und lässt sich abbrechen.
+- Die GitHub-Updateprüfung und das Installationsskript akzeptieren stabile Versionen mit drei oder vier numerischen Bestandteilen. Im Flatpak verweist die Aktion „Nach Aktualisierungen suchen …“ auf die Flatpak-Quelle.
+
+## [1.3.2.1] – 2026-12-20
 
 - Übernimmt die auf `main` zusammengeführten Bibliotheks- und optionalen Syzygy-Paketänderungen; der Download bleibt ausdrücklich und hashgeprüft.
 - Engine-Profile lösen ab zwei Teilnehmern automatisch eine Paarungsvorschau aus. Der Engine-Prozess startet weiterhin erst nach Startklick und Bestätigung.

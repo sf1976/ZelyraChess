@@ -16,5 +16,13 @@
   </description>
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
+  <releases>
+    <release version="1.3.3" date="2026-12-20">
+      <description>
+        <p>Search several local game databases and use release versions with three or four components.</p>
+        <p xml:lang="de">Durchsuche mehrere lokale Partiedatenbanken und nutze Release-Versionen mit drei oder vier Bestandteilen.</p>
+      </description>
+    </release>
+  </releases>
   <content_rating type="oars-1.1"/>
 </component>

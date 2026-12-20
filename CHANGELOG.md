@@ -7,6 +7,12 @@
 - Lokales Trainingsstudio mit legal geprüften Aufgaben, Wiederholungsplan, Fortschrittsprofil und enginegestützten Übungspartien.
 - Die zugrunde liegenden Feature-Branches werden hier erstmals zusammengeführt; die Zwischenversionen 0.7.10–0.9.6 wurden nicht separat veröffentlicht.
 
+## [0.7.9] - 2026-12-20
+
+- Lokale Mensch-gegen-Mensch-Partien können in DualView auf zwei synchronisierten Brettern gespielt werden: Weiß zieht links, Schwarz rechts.
+- Der Dialog „Neue Partie“ vereinheitlicht Feldmaße und Typografie über lokale, Engine- und Engine-Match-Modi. Deutsche Labels verwenden „Spieler Weiß“, „Spieler Schwarz“ und „Zeiteinstellung“.
+- Partieprofil erhält eine verbundene Bewertungskurve mit Zugmarken, Positionsanzeige und symmetrischer +5/−5-Skala.
+
 ## [0.7.8] - 2026-12-19
 
 - Behebt falsche Qt-Übersetzungskontexte für „Partie → Geteilte Partien …“ und das Fenster geteilter Partien. Menü, Dialogtitel, Tabellenköpfe und Aktionen erscheinen in Deutsch; der GUI-Test prüft die tatsächliche Menübeschriftung.

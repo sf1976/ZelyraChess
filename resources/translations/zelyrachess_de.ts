@@ -616,7 +616,7 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>Syzygy tablebases are not configured</source><translation>Syzygy-Tabellenbasen sind nicht eingerichtet</translation></message>
     <message><source>Syzygy tablebases configured (%1 directories)</source><translation>Syzygy-Tabellenbasen eingerichtet (%1 Verzeichnisse)</translation></message>
     <message><source>Syzygy tablebases</source><translation>Syzygy-Tabellenbasen</translation></message>
-    <message><source>Add local directories containing Syzygy .rtbw and .rtbz files. Tablebases are optional and are never downloaded automatically.</source><translation>Füge lokale Verzeichnisse mit Syzygy-.rtbw- und .rtbz-Dateien hinzu. Tabellenbasen sind optional und werden niemals automatisch heruntergeladen.</translation></message>
+    <message><source>ZelyraChess includes standard-chess Syzygy data for positions with three or four pieces. Add more local .rtbw/.rtbz directories here.</source><translation>ZelyraChess enthält Syzygy-Daten für Standardschachstellungen mit drei oder vier Figuren. Weitere lokale .rtbw- und .rtbz-Verzeichnisse kannst du hier hinzufügen.</translation></message>
     <message><source>Add directory…</source><translation>Verzeichnis hinzufügen…</translation></message>
     <message><source>Remove selected</source><translation>Auswahl entfernen</translation></message>
     <message><source>Select Syzygy directory</source><translation>Syzygy-Verzeichnis auswählen</translation></message>
@@ -1140,6 +1140,8 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
     <message><source>Open book…</source><translation>Buch öffnen…</translation></message>
     <message><source>Open or create a local Polyglot book.</source><translation>Öffne oder erstelle ein lokales Polyglot-Buch.</translation></message>
     <message><source>Opening Polyglot book…</source><translation>Polyglot-Buch wird geöffnet…</translation></message>
+    <message><source>The built-in opening book could not be copied to your user data directory.</source><translation>Das mitgelieferte Eröffnungsbuch konnte nicht in dein Benutzerverzeichnis kopiert werden.</translation></message>
+    <message><source>ZelyraChess standard opening book</source><translation>ZelyraChess-Standard-Eröffnungsbuch</translation></message>
     <message><source>Opening advisor</source><translation>Eröffnungsberater</translation></message>
     <message><source>Opening workspace</source><translation>Eröffnungsanalyse</translation></message>
     <message><source>Operation cancelled.</source><translation>Vorgang abgebrochen.</translation></message>

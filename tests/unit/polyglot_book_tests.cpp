@@ -50,6 +50,25 @@ int main() {
     const auto frc = chess::Position::chess960Start(0);
     check("Chess960 hash is rejected explicitly", frc && !opening::PolyglotBook::hash(*frc, &error) && !error.message.empty());
 
+    const auto bundled = opening::PolyglotBook::load(
+        std::filesystem::path(ZELYRACHESS_SOURCE_DIR) / "resources/openings/default.bin", &error);
+    check("bundled CC0 opening book loads and has the manifest-declared record count",
+          bundled && bundled->entries().size() == 8192, error.message);
+    if (bundled) {
+        const auto initialMoves = bundled->legalMoves(*start);
+        check("bundled opening book offers only legal moves from the initial position", initialMoves.size() == 20);
+        const auto e4 = std::find_if(initialMoves.begin(), initialMoves.end(), [](const auto& candidate) {
+            return candidate.first.from == 12 && candidate.first.to == 28;
+        });
+        check("bundled opening book includes the e2-e4 reference move", e4 != initialMoves.end());
+        if (e4 != initialMoves.end()) {
+            const auto afterE4Position = start->played(e4->first);
+            const auto continuations = afterE4Position ? bundled->legalMoves(*afterE4Position)
+                                                       : std::vector<std::pair<chess::Move, opening::PolyglotEntry>>{};
+            check("bundled opening book continues with legal replies", !continuations.empty());
+        }
+    }
+
     const auto root = std::filesystem::temp_directory_path() /
         ("zelyra-polyglot-" + std::to_string(static_cast<long long>(::getpid())));
     std::filesystem::create_directories(root);

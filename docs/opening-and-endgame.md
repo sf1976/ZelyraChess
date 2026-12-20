@@ -2,6 +2,14 @@
 
 Die drei Werkzeuge befinden sich im Menü **Engine** und folgen der Stellung des ausgewählten Partie-Tabs.
 
+## 0.9.8 · Mitgelieferte Standarddaten
+
+Das Polyglot-Standardbuch wird beim ersten Öffnen der Buchverwaltung automatisch aus der Anwendung in den beschreibbaren Benutzerbereich kopiert. Eigene Bücher und eine bereits ausgewählte Buchdatei bleiben erhalten. Die Startfassung basiert auf 3.865 benannten Referenzlinien aus `lichess-org/chess-openings` (CC0-1.0) und enthält 8.192 positionsbezogene Züge. Das Gewicht zählt, wie viele benannte Referenzlinien denselben Positionszug verwenden; es ist keine Häufigkeit aus gespielten Partien und keine Gewinnquote.
+
+Die Anwendung bringt außerdem alle Standard-Syzygy-WDL- und DTZ-Dateien für Stellungen mit drei oder vier Figuren mit. Sie werden beim ersten Start automatisch als lokaler Standardpfad registriert. Dadurch sind Endspielresultat, DTZ und bester legaler Zug ohne Download und ohne manuelle Pfadauswahl verfügbar. Eine bereits gespeicherte Syzygy-Pfadauswahl hat Vorrang. Chess960 wird von Syzygy weiterhin nicht unterstützt.
+
+Fünf- bis Sieben-Figuren-Tablebases werden wegen ihres Speicherbedarfs nicht in der normalen Anwendung gebündelt. Größere geprüfte Datenbestände sollen separat über GitHub Releases oder den Projektserver und einen Download-/Installationsdialog verfügbar gemacht werden. Die existierende Paketinstallation importiert derzeit PGN-Datenbanken; sie installiert noch keine Tablebase-Pakete.
+
 ## 0.7.10 · Polyglot-Bücher
 
 **Eröffnungsbuch verwalten…** öffnet oder erstellt ein lokales Polyglot-Buch (`.bin`). Die Tabelle zeigt legale Züge zur Brettstellung. Wähle einen Zug, um sein Gewicht zu setzen oder ihn aus dem Buch zu entfernen. **Aktuelle Zugfolge übernehmen** übernimmt bis zu 40 Halbzüge bis zum ausgewählten Zug, einschließlich einer ausgewählten Nebenvariante. PGN-Import übernimmt die ersten 40 Halbzüge der jeweiligen Hauptvariante mit einem zusätzlichen Gewichtspunkt pro Vorkommen. Der Import akzeptiert lokale PGNs mit bis zu 64 MiB und 10.000 Partien und zählt nicht verwendete Partien separat.

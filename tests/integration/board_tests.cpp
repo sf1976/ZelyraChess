@@ -1805,6 +1805,55 @@ private slots:
         QCOMPARE(screenshot.size(), window.size());
         QVERIFY(screenshot.save(outputPath, "PNG"));
     }
+    void captureLearningCenterScreenshot() {
+        using namespace zelyrachess::learning;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QSettings settings(dir.filePath(QStringLiteral("screenshot.ini")), QSettings::IniFormat);
+        ThemeController theme(*qApp, settings);
+        const bool darkTheme = qEnvironmentVariable("ZELYRACHESS_SCREENSHOT_THEME") == QStringLiteral("dark");
+        theme.apply(darkTheme ? ThemeController::Theme::Dark : ThemeController::Theme::Light);
+        zelyrachess::ui::LanguageController language(*qApp, settings, QCoreApplication::applicationDirPath());
+        QVERIFY(language.apply(zelyrachess::ui::LanguageController::Language::German));
+
+        LearnerProfileStore profiles(dir.filePath(QStringLiteral("profiles.json")));
+        QVERIFY(profiles.load());
+        const auto learnerId = profiles.createProfile(QStringLiteral("Stefan"), 2);
+        QVERIFY(learnerId.has_value());
+        LearningGoals goals;
+        goals.dailyEnabled = true;
+        goals.dailyTarget = 5;
+        goals.weeklyEnabled = true;
+        goals.weeklyTarget = 25;
+        QVERIFY(profiles.updateGoals(*learnerId, goals));
+        const auto now = QDateTime::currentDateTimeUtc();
+        (void)profiles.recordExerciseOutcome(*learnerId, QStringLiteral("draw"), 2, false, now);
+        (void)profiles.recordExerciseOutcome(*learnerId, QStringLiteral("checkmate"), 2, true, now);
+        (void)profiles.recordExerciseOutcome(*learnerId, QStringLiteral("special-moves"), 2, true, now);
+
+        LearningProgressStore progress(profiles.progressFilePathFor(*learnerId, dir.path()));
+        QVERIFY(progress.load());
+        const auto courses = builtInAllCourses(true);
+        (void)progress.recordAttempt(courses.front().id, QStringLiteral("lesson-backrank"), QStringLiteral("ex-backrank-1"), 1, true);
+
+        zelyrachess::ui::LearningCenterDialog dialog(courses, progress, {}, nullptr, &profiles, dir.path());
+        dialog.resize(1120, 680);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        if (auto* answerEdit = dialog.findChild<QLineEdit*>("learningAnswerEdit")) {
+            answerEdit->setText(QStringLiteral("e7e8q"));
+        }
+        if (auto* checkBtn = dialog.findChild<QPushButton*>("learningCheckButton")) {
+            checkBtn->click();
+        }
+        QTest::qWait(150);
+        auto outputPath = qEnvironmentVariable("ZELYRACHESS_SCREENSHOT_PATH");
+        if (outputPath.isEmpty()) outputPath = dir.filePath(QStringLiteral("zelyrachess-learning-center.png"));
+        QVERIFY(QDir().mkpath(QFileInfo(outputPath).absolutePath()));
+        const auto screenshot = dialog.grab();
+        QVERIFY(!screenshot.isNull());
+        QVERIFY(screenshot.save(outputPath, "PNG"));
+    }
     void toolbarActions() {
         GameWindow window; auto* board=window.board(); window.resize(800,720); window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));

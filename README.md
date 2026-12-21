@@ -6,14 +6,14 @@ Quellcode, veröffentlichte Versionen und Installationshinweise findest du im [G
 
 ## Herunterladen und installieren
 
-**ZelyraChess 1.5.0** startet die 1.5-Serie mit dem neuen **Lernzentrum**, einem versionierten, kerngeprüften Kurs- und Aufgabenmodell (inkl. Quelle, Lizenz und Datenversion), persistentem Lernfortschritt sowie barrierefreien Offline-Lernabläufen. [Release 1.5.0](https://github.com/sf1976/ZelyraChess/releases/tag/v1.5.0) · [Datenbibliothek](https://zelyra.eu/downloads/zelyrachess-library/index.html)
+**ZelyraChess 1.5.1** erweitert das neue **Lernzentrum** um interaktive, kerngeprüfte Grundlagenkurse (Brett, Koordinaten, legale Züge, Sonderzüge, Schachmatt, Remis, Notation, Uhr & Turnierregeln) sowie lokale Mehrbenutzer-Lernprofile mit Einstufung, optionalen Tages-/Wochenzielen, Schwächenanalyse nach Thema und nachvollziehbarer Schwierigkeitsanpassung. [Release 1.5.1](https://github.com/sf1976/ZelyraChess/releases/tag/v1.5.1) · [Datenbibliothek](https://zelyra.eu/downloads/zelyrachess-library/index.html)
 
 ### Linux-Pakete (x86-64)
 
 - **Debian-13-APT-Repository (automatische Updates).** Richte einmalig den signierten Schlüssel und `/etc/apt/sources.list.d/zelyra.sources` ein (Anleitung auf [zelyra.eu/software/zelyrachess](https://zelyra.eu/software/zelyrachess#installation)) und aktualisiere künftig einfach per `sudo apt update && sudo apt upgrade`.
-- **DEB für Debian 13 (Direktdownload).** Installiere die heruntergeladene Datei aus ihrem Ordner mit `sudo apt install ./zelyrachess_1.5.0_amd64.deb`. [DEB herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.5.0/zelyrachess_1.5.0_amd64.deb)
-- **AppImage.** Mache die Datei ausführbar und starte sie direkt. Der Build setzt eine zu Debian 13 kompatible glibc voraus. [AppImage herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.5.0/ZelyraChess-1.5.0-x86_64.AppImage)
-- [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.5.0/SHA256SUMS-v1.5.0.txt)
+- **DEB für Debian 13 (Direktdownload).** Installiere die heruntergeladene Datei aus ihrem Ordner mit `sudo apt install ./zelyrachess_1.5.1_amd64.deb`. [DEB herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.5.1/zelyrachess_1.5.1_amd64.deb)
+- **AppImage.** Mache die Datei ausführbar und starte sie direkt. Der Build setzt eine zu Debian 13 kompatible glibc voraus. [AppImage herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.5.1/ZelyraChess-1.5.1-x86_64.AppImage)
+- [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.5.1/SHA256SUMS-v1.5.1.txt)
 
 Unter **Datenbank → Lokale Datenbibliothek…** lassen sich lokale Bücher, Tablebases und Partiensammlungen öffnen. [Bedienung der lokalen Bibliothek](docs/local-data-library.md)
 
@@ -27,13 +27,17 @@ Chess960, Variantenbaum, Partietabs, automatische Wiederherstellung, FEN-Editor 
 
 Weitere Details stehen im [Eröffnungs- und Endspielhandbuch](docs/opening-and-endgame.md), im [Engine-Labor-Handbuch](docs/tournament-lab.md), im [Trainingsstudio-Handbuch](docs/training-studio.md) und im [Entwicklungsstand](docs/development/STATUS.md).
 
-## Screenshot
+## Screenshots
 
 | Helles Design | Dunkles Design |
 |---|---|
 | ![ZelyraChess im hellen Design](docs/screenshots/zelyrachess-main.png) | ![ZelyraChess im dunklen Design](docs/screenshots/zelyrachess-main-dark.png) |
 
-Die Zugliste zeigt Weiß und Schwarz pro Zugnummer nebeneinander. Der [grafische Stellungseditor](docs/screenshots/zelyrachess-position-editor.png) nutzt den eingebetteten SVG-Figurensatz. Bild- oder Fotoerkennung ist nicht Bestandteil von 0.7.3. Weitere Bilder werden in [`docs/screenshots`](docs/screenshots/) gesammelt.
+| Lernzentrum & Mehrbenutzer-Profile (ab 1.5) | Grafischer Stellungseditor |
+|---|---|
+| ![ZelyraChess Lernzentrum](docs/screenshots/zelyrachess-learning-center.png) | ![ZelyraChess Stellungseditor](docs/screenshots/zelyrachess-position-editor.png) |
+
+Die Zugliste zeigt Weiß und Schwarz pro Zugnummer nebeneinander. Das **Lernzentrum** vereint interaktive, gegen den Schachkern geprüfte Grundlagenkurse mit lokalen Mehrbenutzer-Profilen, Tages-/Wochenzielen und Schwächenanalyse. Der [grafische Stellungseditor](docs/screenshots/zelyrachess-position-editor.png) nutzt den eingebetteten SVG-Figurensatz. Weitere Bilder werden in [`docs/screenshots`](docs/screenshots/) gesammelt.
 
 ## Was heute funktioniert
 

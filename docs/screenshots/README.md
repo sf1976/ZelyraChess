@@ -20,5 +20,13 @@ Recreate the position editor capture:
 ```sh
 QT_QPA_PLATFORM=offscreen \
 ZELYRACHESS_SCREENSHOT_PATH="$PWD/docs/screenshots/zelyrachess-position-editor.png" \
-build/zelyra-debug/board_tests capturePositionEditorScreenshot
+build/zelyra-release/board_tests capturePositionEditorScreenshot
+```
+
+Recreate the Learning Center capture:
+
+```sh
+QT_QPA_PLATFORM=offscreen \
+ZELYRACHESS_SCREENSHOT_PATH="$PWD/docs/screenshots/zelyrachess-learning-center.png" \
+build/zelyra-release/board_tests captureLearningCenterScreenshot
 ```

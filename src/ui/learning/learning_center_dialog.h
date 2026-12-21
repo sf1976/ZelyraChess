@@ -117,7 +117,8 @@ public:
         tree_->setObjectName(QStringLiteral("learningCourseTree"));
         tree_->setAccessibleName(QObject::tr("Course and lesson navigation"));
         tree_->setHeaderLabels({QObject::tr("Course / Lesson"), QObject::tr("Status")});
-        tree_->setMinimumWidth(310);
+        tree_->setMinimumWidth(420);
+        tree_->setColumnWidth(0, 300);
 
         auto* detailPane = new QWidget(splitter);
         auto* detailLayout = new QVBoxLayout(detailPane);

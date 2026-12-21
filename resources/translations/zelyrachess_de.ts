@@ -720,6 +720,11 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Topic: %1 · Difficulty: %2/5 · Type: %3</source><translation>Thema: %1 · Stufe: %2/5 · Typ: %3</translation></message>
     <message><source>Load on board</source><translation>Auf Brett laden</translation></message>
     <message><source>Completed</source><translation>Abgeschlossen</translation></message>
+    <message><source>Open (%1/%2)</source><translation>Offen (%1/%2)</translation></message>
+    <message><source>%1 / %2 lessons completed (%p%)</source><translation>%1 / %2 Lektionen abgeschlossen (%p%)</translation></message>
+    <message><source>Position (FEN): %1</source><translation>Stellung (FEN): %1</translation></message>
+    <message><source>Source: %1 · License: %2 · Version: %3</source><translation>Quelle: %1 · Lizenz: %2 · Version: %3</translation></message>
+    <message><source>Correct! %1</source><translation>Richtig! %1</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>
@@ -885,6 +890,11 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Topic: %1 · Difficulty: %2/5 · Type: %3</source><translation>Thema: %1 · Stufe: %2/5 · Typ: %3</translation></message>
     <message><source>Load on board</source><translation>Auf Brett laden</translation></message>
     <message><source>Completed</source><translation>Abgeschlossen</translation></message>
+    <message><source>Open (%1/%2)</source><translation>Offen (%1/%2)</translation></message>
+    <message><source>%1 / %2 lessons completed (%p%)</source><translation>%1 / %2 Lektionen abgeschlossen (%p%)</translation></message>
+    <message><source>Position (FEN): %1</source><translation>Stellung (FEN): %1</translation></message>
+    <message><source>Source: %1 · License: %2 · Version: %3</source><translation>Quelle: %1 · Lizenz: %2 · Version: %3</translation></message>
+    <message><source>Correct! %1</source><translation>Richtig! %1</translation></message>
     <message><source>Select Syzygy directory</source><translation>Syzygy-Verzeichnis auswählen</translation></message>
     <message><source>Manage Syzygy tablebases…</source><translation>Syzygy-Tabellenbasen verwalten…</translation></message>
     <message><source>Checking local Syzygy tablebases…</source><translation>Lokale Syzygy-Tabellenbasen werden geprüft…</translation></message>
@@ -1338,6 +1348,11 @@ SHA-256 %4</source><translation>%1 · %2
 %3
 SHA-256 %4</translation></message>
     <message><source>Completed</source><translation>Abgeschlossen</translation></message>
+    <message><source>Open (%1/%2)</source><translation>Offen (%1/%2)</translation></message>
+    <message><source>%1 / %2 lessons completed (%p%)</source><translation>%1 / %2 Lektionen abgeschlossen (%p%)</translation></message>
+    <message><source>Position (FEN): %1</source><translation>Stellung (FEN): %1</translation></message>
+    <message><source>Source: %1 · License: %2 · Version: %3</source><translation>Quelle: %1 · Lizenz: %2 · Version: %3</translation></message>
+    <message><source>Correct! %1</source><translation>Richtig! %1</translation></message>
     <message><source>In progress</source><translation>In Bearbeitung</translation></message>
     <message><source>Collection provenance</source><translation>Herkunft der Sammlung</translation></message>
     <message><source>Source</source><translation>Quelle</translation></message>
@@ -1730,6 +1745,11 @@ SHA-256 %4</translation></message>
     <message><source>Topic: %1 · Difficulty: %2/5 · Type: %3</source><translation>Thema: %1 · Stufe: %2/5 · Typ: %3</translation></message>
     <message><source>Load on board</source><translation>Auf Brett laden</translation></message>
     <message><source>Completed</source><translation>Abgeschlossen</translation></message>
+    <message><source>Open (%1/%2)</source><translation>Offen (%1/%2)</translation></message>
+    <message><source>%1 / %2 lessons completed (%p%)</source><translation>%1 / %2 Lektionen abgeschlossen (%p%)</translation></message>
+    <message><source>Position (FEN): %1</source><translation>Stellung (FEN): %1</translation></message>
+    <message><source>Source: %1 · License: %2 · Version: %3</source><translation>Quelle: %1 · Lizenz: %2 · Version: %3</translation></message>
+    <message><source>Correct! %1</source><translation>Richtig! %1</translation></message>
     <message><source>Select a trusted chess engine</source><translation>Vertrauenswürdige Schach-Engine auswählen</translation></message>
     <message><source>Resources and adjudication</source><translation>Ressourcen und Ergebnisregeln</translation></message>
     <message><source>Pause tournament</source><translation>Turnier pausieren</translation></message>

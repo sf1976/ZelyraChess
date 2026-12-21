@@ -124,7 +124,16 @@ if(NOT ZELYRACHESS_PAYPAL_ME_URL STREQUAL "" AND
   message(FATAL_ERROR "ZELYRACHESS_PAYPAL_ME_URL must be empty or a single HTTPS PayPal.Me profile URL")
 endif()
 if(ZELYRACHESS_BUILD_GUI)
-  find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Svg Concurrent Network Multimedia)
+  find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Svg Concurrent Network)
+  find_package(Qt6 "${Qt6_VERSION}" EXACT QUIET COMPONENTS Multimedia)
+  if(NOT TARGET Qt6::Multimedia)
+    message(FATAL_ERROR
+      "Qt Multimedia for Qt ${Qt6_VERSION} is required for ZelyraChess game sounds.\n"
+      "On Debian or Ubuntu, install the development package before retrying the update:\n"
+      "  sudo apt update\n"
+      "  sudo apt install qt6-multimedia-dev\n"
+      "For a separate Qt SDK, install its matching Qt Multimedia module.")
+  endif()
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(LIBZIP REQUIRED IMPORTED_TARGET libzip>=1.7)
   set(ZELYRACHESS_OFFICIAL_KEY_FILE "${CMAKE_CURRENT_SOURCE_DIR}/config/zelyrachess-official-publisher.zkey")
@@ -521,8 +530,10 @@ if(BUILD_TESTING)
     set_tests_properties(board_tests PROPERTIES
       ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ZELYRACHESS_FAKE_UCI_ENGINE=$<TARGET_FILE:fake_uci_engine>;XDG_DATA_HOME=${CMAKE_CURRENT_BINARY_DIR}/board-test-data;XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/board-test-config"
       TIMEOUT 120)
-    # Both GUI suites acquire the per-user engine laboratory runtime lock.
-    set_tests_properties(board_tests engine_lab_tests PROPERTIES RESOURCE_LOCK zelyrachess_engine_lab)
+    if(TEST engine_lab_tests)
+      # Both GUI suites acquire the per-user engine laboratory runtime lock.
+      set_tests_properties(board_tests engine_lab_tests PROPERTIES RESOURCE_LOCK zelyrachess_engine_lab)
+    endif()
     add_test(NAME install_smoke COMMAND ${CMAKE_COMMAND}
       -DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}
       -DINSTALL_BINDIR=${CMAKE_INSTALL_BINDIR}

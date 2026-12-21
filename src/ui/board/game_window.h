@@ -2311,7 +2311,7 @@ private:
                 updateProcess_ = nullptr;
             });
         updateAction_->setEnabled(false);
-        log->setPlainText(QObject::tr("Source will be fetched from the official GitHub release tag %1. The application cannot be closed during replacement.").arg(tag));
+        log->setPlainText(QObject::tr("Source will be fetched from the official GitHub release tag %1. The application cannot be closed during replacement.").arg(tag) + QLatin1Char('\n'));
         updateProgressDialog_->show();
         updateProcess_->start(QStringLiteral("/bin/bash"),
             {script, tag, QDir::homePath() + QStringLiteral("/.local")});

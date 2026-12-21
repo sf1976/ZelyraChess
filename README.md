@@ -75,6 +75,8 @@ Das [Benutzerhandbuch DE/EN](docs/user-guide/index.md) beschreibt Spiel, Tastatu
 
 Linux, ein C++23-fähiger Compiler, CMake ab 3.25, Ninja und Qt 6 Widgets, Qt SVG, Qt Concurrent, Qt Network und Qt Multimedia ab 6.2 sowie Qt Linguist (`lrelease`) für die Übersetzungen. Für die automatisierten GUI-Tests wird zusätzlich Qt Test benötigt. Python 3, eine lokal installierte Stockfish-Engine und python-chess sind optionale Testabhängigkeiten für unabhängige Zug- und SAN-Vergleiche; sie sind für die Anwendung nicht erforderlich. Für den Build werden SQLite 3.35 oder neuer (`libsqlite3-dev`), OpenSSL 3 (`libssl-dev`), pkg-config und libzip 1.7+ (`libzip-dev`) benötigt. ZelyraChess 0.6.4 enthält versionierte Datenbankschemata, Backup/Restore, PGN-Import und -Export, Metadaten- und Stellungssuche sowie gespeicherte Engine-Analysen als Qt-freie APIs. Die Oberfläche bietet Datenbankauswahl und Batchanalyse; ein vollständiger GUI-Datenbankbrowser ist noch nicht integriert.
 
+Aktualisierst du eine bestehende Quellcodeinstallation auf 1.3.6 oder neuer, installiere bei fehlendem Qt Multimedia zuerst `qt6-multimedia-dev` und starte dann das Update erneut. [Update-Anleitung](docs/releases/v1.3.6.md#quellcode-update-auf-debian-und-ubuntu)
+
 Unter Debian und Ubuntu prüft das Bootstrap-Skript die benötigten Entwicklungspakete:
 
 ```sh

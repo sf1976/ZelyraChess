@@ -1,5 +1,6 @@
 #pragma once
 #include "ui/board/board.h"
+#include "ui/board/captured_material_bar.h"
 #include "ui/board/evaluation_graph.h"
 #include "ui/board/game_preset_dialog.h"
 #include "ui/board/position_editor_dialog.h"
@@ -295,6 +296,8 @@ public:
         whiteViewLabel_->hide();
         whiteViewStatus_->hide();
         whiteViewLayout->addWidget(whiteViewLabel_);
+        topCapturedBar_ = new zelyrachess::ui::CapturedMaterialBar(QStringLiteral("topCapturedMaterialBar"), whiteViewContainer_);
+        whiteViewLayout->addWidget(topCapturedBar_);
         tabs_ = new QTabWidget(whiteViewContainer_);
         tabs_->setObjectName("gameTabs");
         tabs_->setTabsClosable(true);
@@ -302,6 +305,8 @@ public:
         board_->setProperty("zelyraRecoveryId", 1);
         tabs_->addTab(board_, QWidget::tr("Game %1").arg(1));
         whiteViewLayout->addWidget(tabs_, 1);
+        bottomCapturedBar_ = new zelyrachess::ui::CapturedMaterialBar(QStringLiteral("bottomCapturedMaterialBar"), whiteViewContainer_);
+        whiteViewLayout->addWidget(bottomCapturedBar_);
         whiteViewLayout->addWidget(whiteViewStatus_);
         dualViewContainer_ = new QWidget(centralSplitter_);
         dualViewContainer_->setObjectName(QStringLiteral("dualViewBlackBoardPanel"));
@@ -1239,7 +1244,12 @@ public:
         viewMenu_ = menuBar()->addMenu(QObject::tr("View"));
         flip_ = viewMenu_->addAction(style()->standardIcon(QStyle::SP_BrowserReload), QObject::tr("Flip board"));
         flip_->setObjectName("actionFlipBoard");
-        QObject::connect(flip_, &QAction::triggered, this, [this] { if (board_ && !dualViewActive_) board_->flip(); });
+        QObject::connect(flip_, &QAction::triggered, this, [this] {
+            if (board_ && !dualViewActive_) {
+                board_->flip();
+                updateCapturedMaterialBars();
+            }
+        });
         dualViewAction_ = viewMenu_->addAction(QObject::tr("Dual view"));
         dualViewAction_->setObjectName(QStringLiteral("actionDualView"));
         dualViewAction_->setCheckable(true);
@@ -7631,6 +7641,7 @@ private:
     }
 
     void updateMoves() {
+        updateCapturedMaterialBars();
         rebuildingMoves_ = true;
         const QSignalBlocker blocker(moves_);
         moves_->clear();
@@ -7820,7 +7831,23 @@ private:
     QWidget* whiteViewContainer_ = nullptr;
     QWidget* dualViewContainer_ = nullptr;
     Board* dualViewBoard_ = nullptr;
+    void updateCapturedMaterialBars() {
+        if (!board_ || !topCapturedBar_ || !bottomCapturedBar_) return;
+        const auto snap = zelyrachess::ui::computeCapturedMaterial(board_->currentPosition());
+        const auto pieceSet = board_->boardAppearance().pieces;
+        const bool flipped = board_->isFlipped();
+        if (!flipped) {
+            topCapturedBar_->updateDisplay(false, snap.capturedByBlack, -snap.whiteAdvantage, pieceSet);
+            bottomCapturedBar_->updateDisplay(true, snap.capturedByWhite, snap.whiteAdvantage, pieceSet);
+        } else {
+            topCapturedBar_->updateDisplay(true, snap.capturedByWhite, snap.whiteAdvantage, pieceSet);
+            bottomCapturedBar_->updateDisplay(false, snap.capturedByBlack, -snap.whiteAdvantage, pieceSet);
+        }
+    }
+
     QLabel* whiteViewLabel_ = nullptr;
+    zelyrachess::ui::CapturedMaterialBar* topCapturedBar_ = nullptr;
+    zelyrachess::ui::CapturedMaterialBar* bottomCapturedBar_ = nullptr;
     QLabel* whiteViewStatus_ = nullptr;
     QLabel* dualViewLabel_ = nullptr;
     QLabel* dualViewStatus_ = nullptr;

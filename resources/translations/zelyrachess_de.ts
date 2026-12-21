@@ -777,6 +777,10 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Export Markdown (.md)…</source><translation>Markdown exportieren (.md)…</translation></message>
     <message><source>[Curated]</source><translation>[Kuratiert]</translation></message>
     <message><source>[Own]</source><translation>[Eigenes]</translation></message>
+    <message><source>● White</source><translation>● Weiß</translation></message>
+    <message><source>○ Black</source><translation>○ Schwarz</translation></message>
+    <message><source>Material captured by White</source><translation>Von Weiß geschlagenes Material</translation></message>
+    <message><source>Material captured by Black</source><translation>Von Schwarz geschlagenes Material</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>
@@ -999,6 +1003,10 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Export Markdown (.md)…</source><translation>Markdown exportieren (.md)…</translation></message>
     <message><source>[Curated]</source><translation>[Kuratiert]</translation></message>
     <message><source>[Own]</source><translation>[Eigenes]</translation></message>
+    <message><source>● White</source><translation>● Weiß</translation></message>
+    <message><source>○ Black</source><translation>○ Schwarz</translation></message>
+    <message><source>Material captured by White</source><translation>Von Weiß geschlagenes Material</translation></message>
+    <message><source>Material captured by Black</source><translation>Von Schwarz geschlagenes Material</translation></message>
     <message><source>Select Syzygy directory</source><translation>Syzygy-Verzeichnis auswählen</translation></message>
     <message><source>Manage Syzygy tablebases…</source><translation>Syzygy-Tabellenbasen verwalten…</translation></message>
     <message><source>Checking local Syzygy tablebases…</source><translation>Lokale Syzygy-Tabellenbasen werden geprüft…</translation></message>
@@ -1509,6 +1517,10 @@ SHA-256 %4</translation></message>
     <message><source>Export Markdown (.md)…</source><translation>Markdown exportieren (.md)…</translation></message>
     <message><source>[Curated]</source><translation>[Kuratiert]</translation></message>
     <message><source>[Own]</source><translation>[Eigenes]</translation></message>
+    <message><source>● White</source><translation>● Weiß</translation></message>
+    <message><source>○ Black</source><translation>○ Schwarz</translation></message>
+    <message><source>Material captured by White</source><translation>Von Weiß geschlagenes Material</translation></message>
+    <message><source>Material captured by Black</source><translation>Von Schwarz geschlagenes Material</translation></message>
     <message><source>In progress</source><translation>In Bearbeitung</translation></message>
     <message><source>Collection provenance</source><translation>Herkunft der Sammlung</translation></message>
     <message><source>Source</source><translation>Quelle</translation></message>
@@ -1958,6 +1970,10 @@ SHA-256 %4</translation></message>
     <message><source>Export Markdown (.md)…</source><translation>Markdown exportieren (.md)…</translation></message>
     <message><source>[Curated]</source><translation>[Kuratiert]</translation></message>
     <message><source>[Own]</source><translation>[Eigenes]</translation></message>
+    <message><source>● White</source><translation>● Weiß</translation></message>
+    <message><source>○ Black</source><translation>○ Schwarz</translation></message>
+    <message><source>Material captured by White</source><translation>Von Weiß geschlagenes Material</translation></message>
+    <message><source>Material captured by Black</source><translation>Von Schwarz geschlagenes Material</translation></message>
     <message><source>Select a trusted chess engine</source><translation>Vertrauenswürdige Schach-Engine auswählen</translation></message>
     <message><source>Resources and adjudication</source><translation>Ressourcen und Ergebnisregeln</translation></message>
     <message><source>Pause tournament</source><translation>Turnier pausieren</translation></message>

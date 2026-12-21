@@ -161,9 +161,17 @@ private:
             QLabel#gameSetupStatus, QLabel#engineInstallStatus { color: %10; padding: 5px 2px; }
             QListWidget#installedEngineList { background: %3; border: 1px solid %4; border-radius: 8px; padding: 5px; }
             QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox { background: %3; color: %1; border: 1px solid %4; border-radius: 6px; padding: 6px 8px; selection-background-color: %13; }
+            QSpinBox, QDoubleSpinBox { padding-right: 24px; }
             QDialog#newGameDialog QComboBox, QDialog#newGameDialog QLineEdit, QDialog#newGameDialog QSpinBox { font-size: 11pt; padding: 2px 9px; }
+            QDialog#newGameDialog QSpinBox { padding-right: 26px; }
             QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus { border: 1px solid %13; }
-            QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { width: 18px; border: none; background: %11; }
+            QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { subcontrol-origin: border; width: 22px; border-left: 1px solid %4; background: %11; }
+            QAbstractSpinBox::up-button { subcontrol-position: top right; border-top-right-radius: 5px; border-bottom: 1px solid %4; }
+            QAbstractSpinBox::down-button { subcontrol-position: bottom right; border-bottom-right-radius: 5px; }
+            QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover { background: %5; }
+            QAbstractSpinBox::up-button:pressed, QAbstractSpinBox::down-button:pressed { background: %8; }
+            QAbstractSpinBox::up-arrow { image: url(:/zelyrachess/icons/spin-up-ARROWTHEME.svg); width: 11px; height: 11px; }
+            QAbstractSpinBox::down-arrow { image: url(:/zelyrachess/icons/spin-down-ARROWTHEME.svg); width: 11px; height: 11px; }
             QComboBox QAbstractItemView { background: %7; color: %1; selection-background-color: %8; border: 1px solid %4; outline: 0; }
             QDialog#newGameDialog QComboBox QAbstractItemView { font-size: 11pt; }
             QDialog#newGameDialog QComboBox QAbstractItemView::item { min-height: 28px; padding: 5px 10px; }
@@ -202,6 +210,7 @@ private:
                                  dark ? QStringLiteral("#142019") : QStringLiteral("#ffffff"), accentHover, error};
         for (qsizetype i = colors.size(); i > 0; --i)
             css.replace(QStringLiteral("%") + QString::number(i), colors.at(i - 1));
+        css.replace(QStringLiteral("ARROWTHEME"), dark ? QStringLiteral("dark") : QStringLiteral("light"));
         return css;
     }
     QApplication& app_;

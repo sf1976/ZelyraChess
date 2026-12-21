@@ -5231,6 +5231,57 @@ private slots:
         solBtn->click();
         QVERIFY(feedbackLbl->text().contains(QStringLiteral("d1d8")));
     }
+
+    void spinBoxArrowsAreStyledAndCapturedMaterialBarsUpdateDuringPlay() {
+        using namespace zelyrachess::ui;
+        // 1. Verify QSpinBox up/down arrow SVG resources exist and are referenced in both light & dark QSS
+        for (const auto* res : {
+                 ":/zelyrachess/icons/spin-up-light.svg",
+                 ":/zelyrachess/icons/spin-down-light.svg",
+                 ":/zelyrachess/icons/spin-up-dark.svg",
+                 ":/zelyrachess/icons/spin-down-dark.svg"}) {
+            QVERIFY2(QSvgRenderer(QString::fromLatin1(res)).isValid(), res);
+        }
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QSettings settings(dir.filePath(QStringLiteral("theme.ini")), QSettings::IniFormat);
+        ThemeController theme(*qApp, settings);
+        const auto resetTheme = qScopeGuard([&theme] { theme.apply(ThemeController::Theme::System); });
+        theme.apply(ThemeController::Theme::Light);
+        QVERIFY(qApp->styleSheet().contains(QStringLiteral("spin-up-light.svg")));
+        QVERIFY(qApp->styleSheet().contains(QStringLiteral("spin-down-light.svg")));
+        theme.apply(ThemeController::Theme::Dark);
+        QVERIFY(qApp->styleSheet().contains(QStringLiteral("spin-up-dark.svg")));
+        QVERIFY(qApp->styleSheet().contains(QStringLiteral("spin-down-dark.svg")));
+
+        // 2. Verify live SVG captured-material bars update on captures & board flip
+        GameWindow window(&settings, {});
+        auto* topBar = dynamic_cast<CapturedMaterialBar*>(window.findChild<QWidget*>("topCapturedMaterialBar"));
+        auto* bottomBar = dynamic_cast<CapturedMaterialBar*>(window.findChild<QWidget*>("bottomCapturedMaterialBar"));
+        QVERIFY(topBar && bottomBar);
+        QCOMPARE(topBar->capturedCount(), 0);
+        QCOMPARE(bottomBar->capturedCount(), 0);
+
+        // Play 1. e4 d5 2. exd5 (White captures Black pawn -> bottomBar shows 1 captured pawn & +1)
+        const auto playUci = [&](const char* uci) {
+            const auto pos = window.board()->currentPosition();
+            const auto mv = zelyrachess::notation::parseUci(pos, uci);
+            QVERIFY(mv.has_value());
+            QVERIFY(window.board()->playMove(*mv));
+        };
+        playUci("e2e4");
+        playUci("d7d5");
+        playUci("e4d5");
+        QCOMPARE(bottomBar->capturedCount(), 1);
+        QCOMPARE(bottomBar->advantageText(), QStringLiteral("+1"));
+        QCOMPARE(topBar->capturedCount(), 0);
+
+        // Flip board -> White's captured pawn & +1 move to the top bar!
+        window.findChild<QAction*>("actionFlipBoard")->trigger();
+        QCOMPARE(topBar->capturedCount(), 1);
+        QCOMPARE(topBar->advantageText(), QStringLiteral("+1"));
+        QCOMPARE(bottomBar->capturedCount(), 0);
+    }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;
         QTemporaryDir directory;

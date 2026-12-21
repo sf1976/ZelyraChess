@@ -291,6 +291,10 @@ if(ZELYRACHESS_BUILD_GUI)
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons"
     FILES
       resources/icons/zelyrachess.svg
+      resources/icons/spin-up-light.svg
+      resources/icons/spin-down-light.svg
+      resources/icons/spin-up-dark.svg
+      resources/icons/spin-down-dark.svg
       resources/icons/hicolor/16x16/apps/zelyrachess.png
       resources/icons/hicolor/24x24/apps/zelyrachess.png
       resources/icons/hicolor/32x32/apps/zelyrachess.png
@@ -543,6 +547,13 @@ if(BUILD_TESTING)
     target_include_directories(board_tests PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
     target_link_libraries(board_tests PRIVATE zelyrachess_advisors zelyrachess_core zelyrachess_tablebase zelyrachess_opening zelyrachess_opening_analysis zelyrachess_engine zelyrachess_package_install zelyrachess_lab_ui zelyrachess_training_ui PkgConfig::LIBZIP Qt6::Widgets Qt6::Svg Qt6::Concurrent Qt6::Network Qt6::Test)
+    qt_add_resources(board_tests board_tests_spin_icons PREFIX "/zelyrachess/icons"
+      BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons"
+      FILES
+        resources/icons/spin-up-light.svg
+        resources/icons/spin-down-light.svg
+        resources/icons/spin-up-dark.svg
+        resources/icons/spin-down-dark.svg)
     target_compile_options(board_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME board_tests COMMAND board_tests)
     # This GUI integration suite runs under ASan/UBSan in CI too; keep a

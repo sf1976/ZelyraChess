@@ -4937,6 +4937,129 @@ private slots:
         startBtn->click();
         QCOMPARE(qList->count(), 5);
     }
+
+    void bookLibraryMultiFormatImportMetadataAndDuplicatesWork() {
+        using namespace zelyrachess::learning;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        // Helper to write a small ZIP file using libzip
+        auto writeZip = [](const QString& path, const std::vector<std::pair<QString, QByteArray>>& entries) -> bool {
+            int err = 0;
+            zip_t* z = zip_open(path.toUtf8().constData(), ZIP_CREATE | ZIP_TRUNCATE, &err);
+            if (!z) return false;
+            for (const auto& [name, content] : entries) {
+                zip_source_t* src = zip_source_buffer(z, content.constData(), static_cast<zip_uint64_t>(content.size()), 0);
+                if (!src || zip_file_add(z, name.toUtf8().constData(), src, ZIP_FL_OVERWRITE | ZIP_FL_ENC_UTF_8) < 0) {
+                    if (src) zip_source_free(src);
+                    zip_close(z);
+                    return false;
+                }
+            }
+            return zip_close(z) == 0;
+        };
+
+        const QString importDir = dir.filePath(QStringLiteral("incoming"));
+        QVERIFY(QDir().mkpath(importDir));
+
+        // 1. Valid EPUB 3 with metadata + embedded FEN & PGN
+        const QString epubPath = importDir + QStringLiteral("/endgame-guide.epub");
+        QVERIFY(writeZip(epubPath, {
+            {QStringLiteral("META-INF/container.xml"),
+             QByteArray("<container><rootfiles><rootfile full-path=\"OEBPS/content.opf\"/></rootfiles></container>")},
+            {QStringLiteral("OEBPS/content.opf"),
+             QByteArray("<package xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><metadata><dc:title>Endspiel-Leitfaden</dc:title><dc:creator>Max Muster</dc:creator>"
+                        "<dc:language>de</dc:language><dc:date>2025</dc:date></metadata>"
+                        "<manifest><item id=\"c1\" href=\"ch1.xhtml\"/></manifest>"
+                        "<spine><itemref idref=\"c1\"/></spine></package>")},
+            {QStringLiteral("OEBPS/ch1.xhtml"),
+             QByteArray("<html><body><h1>Opposition</h1><p>Stellung: 4k3/8/3K4/4P3/8/8/8/8 w - - 0 1</p>"
+                        "<p>1. e4 e5 2. Nf3 Nc6</p></body></html>")},
+        }));
+
+        // 2. DRM-protected EPUB -> must be strictly rejected
+        const QString drmEpubPath = importDir + QStringLiteral("/drm-book.epub");
+        QVERIFY(writeZip(drmEpubPath, {
+            {QStringLiteral("META-INF/encryption.xml"), QByteArray("<encryption/>")},
+            {QStringLiteral("META-INF/container.xml"), QByteArray("<container/>")},
+        }));
+
+        // 3. Markdown study file with FEN & PGN
+        const QString mdPath = importDir + QStringLiteral("/tactics.md");
+        {
+            QFile f(mdPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("# Taktik-Notizen\n\nGrundreihenmatt: 6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1\n\n1. e4 e5 2. Bc4 Nc6\n");
+        }
+
+        // 4. Encrypted PDF -> must be strictly rejected
+        const QString encPdfPath = importDir + QStringLiteral("/locked.pdf");
+        {
+            QFile f(encPdfPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("%PDF-1.7\n1 0 obj << /Encrypt 2 0 R >> endobj\n");
+        }
+
+        // Preview valid EPUB
+        const auto epubPrev = BookImporter::previewFile(epubPath);
+        QVERIFY2(epubPrev.ok, qPrintable(epubPrev.errorMessage));
+        QCOMPARE(epubPrev.detectedFormat, QStringLiteral("epub"));
+        QCOMPARE(epubPrev.document.metadata.title, QStringLiteral("Endspiel-Leitfaden"));
+        QCOMPARE(epubPrev.document.metadata.author, QStringLiteral("Max Muster"));
+        QCOMPARE(epubPrev.document.metadata.language, QStringLiteral("de"));
+        QVERIFY(!epubPrev.document.metadata.sha256Hex.isEmpty());
+        QCOMPARE(epubPrev.document.chapters.size(), std::size_t(1));
+        QCOMPARE(epubPrev.document.chapters.front().extractedFens.size(), 1);
+        QCOMPARE(epubPrev.document.chapters.front().extractedPgns.size(), 1);
+
+        // Preview DRM EPUB & encrypted PDF -> rejected without bypassing DRM
+        const auto drmPrev = BookImporter::previewFile(drmEpubPath);
+        QVERIFY(!drmPrev.ok);
+        QVERIFY(drmPrev.drmProtected);
+        const auto pdfPrev = BookImporter::previewFile(encPdfPath);
+        QVERIFY(!pdfPrev.ok);
+        QVERIFY(pdfPrev.drmProtected);
+
+        // 1.5.1.8: License status safety rule
+        BookMetadata unclearMeta = epubPrev.document.metadata;
+        unclearMeta.licenseStatus = LicenseStatus::UnclearNotRedistributable;
+        QVERIFY(!unclearMeta.isFreelyRedistributable());
+        unclearMeta.licenseStatus = LicenseStatus::OnlineOnlyNotRedistributable;
+        QVERIFY(!unclearMeta.isFreelyRedistributable());
+        unclearMeta.licenseStatus = LicenseStatus::PublicDomainVerified;
+        unclearMeta.licenseName = QStringLiteral("Public Domain");
+        QVERIFY(unclearMeta.isFreelyRedistributable());
+
+        // 1.5.1.9: Batch directory import + duplicate detection + persistence
+        LocalBookLibrary lib(dir.filePath(QStringLiteral("library")));
+        QVERIFY(lib.loadIndex());
+        const auto rep1 = lib.importDirectoryBatch(importDir, false);
+        QCOMPARE(rep1.imported, std::size_t(2)); // valid EPUB + Markdown
+        QCOMPARE(rep1.drmRejected, std::size_t(2)); // DRM EPUB + encrypted PDF
+        QCOMPARE(rep1.duplicatesSkipped, std::size_t(0));
+
+        // Second batch import skips both duplicates by SHA-256
+        const auto rep2 = lib.importDirectoryBatch(importDir, false);
+        QCOMPARE(rep2.imported, std::size_t(0));
+        QCOMPARE(rep2.duplicatesSkipped, std::size_t(2));
+
+        LocalBookLibrary reloaded(dir.filePath(QStringLiteral("library")));
+        QVERIFY(reloaded.loadIndex());
+        QCOMPARE(reloaded.books().size(), std::size_t(2));
+
+        // Verify LearningCenterDialog exposes all 5 tabs including Book Library
+        LearningProgressStore progress(dir.filePath(QStringLiteral("prog.json")));
+        IndexedTacticsLibrary tlib(dir.filePath(QStringLiteral("tlib.json")));
+        HistoricalLessonNoteStore hnotes(dir.filePath(QStringLiteral("hnotes.json")));
+        ExamHistoryStore ehist(dir.filePath(QStringLiteral("ehist.json")));
+        zelyrachess::ui::LearningCenterDialog dialog(
+            builtInCurriculumCourses(true), progress, {}, nullptr, nullptr, dir.path(), &tlib, &hnotes, {}, true, &ehist, &reloaded);
+        auto* tabs = dialog.findChild<QTabWidget*>("learningCenterTabs");
+        auto* bookList = dialog.findChild<QListWidget*>("bookLibraryList");
+        QVERIFY(tabs && bookList);
+        QCOMPARE(tabs->count(), 5);
+        QCOMPARE(bookList->count(), 2);
+    }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;
         QTemporaryDir directory;

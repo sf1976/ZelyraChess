@@ -1,5 +1,6 @@
 #pragma once
 
+#include "learning/book_library.h"
 #include "learning/exam_and_diploma.h"
 #include "learning/historical_lessons.h"
 #include "learning/learner_profile.h"
@@ -45,13 +46,14 @@ public:
                          learning::HistoricalLessonNoteStore* historicalNotes = nullptr,
                          std::function<void(const learning::HistoricalGameLesson&, int plyIndex)> onLoadHistoricalGame = {},
                          bool german = true,
-                         learning::ExamHistoryStore* examHistory = nullptr)
+                         learning::ExamHistoryStore* examHistory = nullptr,
+                         learning::LocalBookLibrary* bookLibrary = nullptr)
         : QDialog(parent), courses_(std::move(courses)), store_(store),
           onLoadPosition_(std::move(onLoadPosition)),
           profileStore_(profileStore), progressBaseDir_(std::move(progressBaseDir)),
           tacticsLibrary_(tacticsLibrary), historicalNotes_(historicalNotes),
           onLoadHistoricalGame_(std::move(onLoadHistoricalGame)), german_(german),
-          examHistory_(examHistory) {
+          examHistory_(examHistory), bookLibrary_(bookLibrary) {
         enableDialogMaximizing(*this);
         setObjectName(QStringLiteral("learningCenterDialog"));
         setWindowTitle(QObject::tr("Learning center"));
@@ -220,6 +222,11 @@ public:
         // ===== TAB 4: Versioned Exams & ZelyraChess Diploma Tiers (1.5.8 & 1.5.9) =====
         if (examHistory_) {
             buildExamsAndDiplomasTab();
+        }
+
+        // ===== TAB 5: Local Chess Book Library & Importer (1.5.1.0, 1.5.1.8, 1.5.1.9) =====
+        if (bookLibrary_) {
+            buildBookLibraryTab();
         }
 
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
@@ -672,6 +679,180 @@ private:
         (void)learning::exportCertificatePdf(pdfPath, html);
     }
 
+    void buildBookLibraryTab() {
+        auto* tab = new QWidget(tabs_);
+        auto* layout = new QVBoxLayout(tab);
+
+        auto* topRow = new QHBoxLayout();
+        auto* importFileBtn = new QPushButton(QObject::tr("Import book file…"), tab);
+        importFileBtn->setObjectName(QStringLiteral("bookImportFileButton"));
+        auto* importDirBtn = new QPushButton(QObject::tr("Batch import folder…"), tab);
+        importDirBtn->setObjectName(QStringLiteral("bookImportFolderButton"));
+        topRow->addWidget(importFileBtn);
+        topRow->addWidget(importDirBtn);
+        topRow->addStretch(1);
+        layout->addLayout(topRow);
+
+        bookStatusLabel_ = new QLabel(tab);
+        bookStatusLabel_->setObjectName(QStringLiteral("bookStatusLabel"));
+        bookStatusLabel_->setWordWrap(true);
+        layout->addWidget(bookStatusLabel_);
+
+        auto* splitter = new QSplitter(Qt::Horizontal, tab);
+        bookList_ = new QListWidget(splitter);
+        bookList_->setObjectName(QStringLiteral("bookLibraryList"));
+        bookList_->setMinimumWidth(280);
+
+        bookMetaLabel_ = new QLabel(splitter);
+        bookMetaLabel_->setObjectName(QStringLiteral("bookMetadataLabel"));
+        bookMetaLabel_->setWordWrap(true);
+        bookMetaLabel_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+        bookMetaLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+
+        splitter->addWidget(bookList_);
+        splitter->addWidget(bookMetaLabel_);
+        splitter->setStretchFactor(0, 1);
+        splitter->setStretchFactor(1, 2);
+        layout->addWidget(splitter, 1);
+
+        QObject::connect(importFileBtn, &QPushButton::clicked, this, [this] { importSingleBookWithPreview(); });
+        QObject::connect(importDirBtn, &QPushButton::clicked, this, [this] { importBookFolderBatch(); });
+        QObject::connect(bookList_, &QListWidget::currentRowChanged, this, [this](int row) { showBookMetadata(row); });
+
+        refreshBookLibraryList();
+        tabs_->addTab(tab, QObject::tr("Book Library"));
+    }
+
+    void refreshBookLibraryList() {
+        if (!bookLibrary_ || !bookList_) return;
+        bookList_->clear();
+        for (const auto& b : bookLibrary_->books()) {
+            bookList_->addItem(QStringLiteral("%1 (%2 · %3)")
+                .arg(b.title, b.originalFormat.toUpper(), b.language.isEmpty() ? QStringLiteral("–") : b.language));
+        }
+        if (bookLibrary_->books().empty()) {
+            bookMetaLabel_->setText(QObject::tr("No local books imported yet. Supported: EPUB, FB2, unencrypted MOBI/AZW3, PDF, HTML, Markdown, TXT, DOCX, ODT, PGN, FEN, EPD, and ZelyraChess JSON."));
+        } else {
+            bookList_->setCurrentRow(0);
+        }
+    }
+
+    void showBookMetadata(int row) {
+        if (!bookLibrary_ || !bookMetaLabel_) return;
+        const auto& all = bookLibrary_->books();
+        if (row < 0 || static_cast<std::size_t>(row) >= all.size()) return;
+        const auto& m = all[static_cast<std::size_t>(row)];
+        const auto loaded = bookLibrary_->loadBook(m.id);
+        int fenCount = 0;
+        int pgnCount = 0;
+        int chCount = 0;
+        if (loaded) {
+            chCount = static_cast<int>(loaded->chapters.size());
+            for (const auto& ch : loaded->chapters) {
+                fenCount += static_cast<int>(ch.extractedFens.size());
+                pgnCount += static_cast<int>(ch.extractedPgns.size());
+            }
+        }
+        const QString redistNote = m.isFreelyRedistributable()
+            ? QObject::tr("Freely redistributable (verified)")
+            : QObject::tr("Personal/local use only — NOT marked as freely redistributable");
+        bookMetaLabel_->setText(
+            QStringLiteral("<b>%1</b><br>"
+                           "Author: %2 · Translator: %3<br>"
+                           "Language: %4 · Year/Edition: %5 %6<br>"
+                           "Format: %7 · Chapters: %8 · Core-verified FENs: %9 · PGNs: %10<br>"
+                           "Source: %11<br>"
+                           "License: %12 (%13)<br>"
+                           "Imported (UTC): %14<br>"
+                           "SHA-256: <code>%15</code>")
+                .arg(m.title.toHtmlEscaped(),
+                     m.author.isEmpty() ? QStringLiteral("–") : m.author.toHtmlEscaped(),
+                     m.translator.isEmpty() ? QStringLiteral("–") : m.translator.toHtmlEscaped(),
+                     m.language.isEmpty() ? QStringLiteral("–") : m.language.toHtmlEscaped(),
+                     m.publicationYear.isEmpty() ? QStringLiteral("–") : m.publicationYear.toHtmlEscaped(),
+                     m.edition.toHtmlEscaped(),
+                     m.originalFormat.toUpper().toHtmlEscaped(),
+                     QString::number(chCount),
+                     QString::number(fenCount),
+                     QString::number(pgnCount),
+                     m.source.toHtmlEscaped(),
+                     m.licenseName.toHtmlEscaped(),
+                     redistNote.toHtmlEscaped(),
+                     m.importedUtc.toHtmlEscaped(),
+                     m.sha256Hex.toHtmlEscaped()));
+    }
+
+    void importSingleBookWithPreview() {
+        if (!bookLibrary_) return;
+        const auto path = QFileDialog::getOpenFileName(
+            this, QObject::tr("Import book or chess material"), QString(),
+            QObject::tr("Books & Chess (*.epub *.fb2 *.mobi *.azw3 *.pdf *.html *.htm *.md *.txt *.docx *.odt *.pgn *.fen *.epd *.json);;All files (*)"));
+        if (path.isEmpty()) return;
+
+        auto preview = learning::BookImporter::previewFile(path);
+        if (!preview.ok) {
+            bookStatusLabel_->setText(QObject::tr("Import rejected: %1").arg(preview.errorMessage));
+            return;
+        }
+        if (bookLibrary_->findDuplicateBySha256(preview.document.metadata.sha256Hex).has_value()) {
+            bookStatusLabel_->setText(QObject::tr("Duplicate detected (matching SHA-256); book is already in library."));
+            return;
+        }
+
+        // Metadata review & edit dialog before committing managed copy
+        QDialog dlg(this);
+        dlg.setWindowTitle(QObject::tr("Review book metadata before import"));
+        auto* lay = new QVBoxLayout(&dlg);
+        auto* form = new QFormLayout();
+        auto* titleEdit = new QLineEdit(preview.document.metadata.title, &dlg);
+        auto* authorEdit = new QLineEdit(preview.document.metadata.author, &dlg);
+        auto* transEdit = new QLineEdit(preview.document.metadata.translator, &dlg);
+        auto* langEdit = new QLineEdit(preview.document.metadata.language, &dlg);
+        auto* yearEdit = new QLineEdit(preview.document.metadata.publicationYear, &dlg);
+        auto* sourceEdit = new QLineEdit(preview.document.metadata.source, &dlg);
+        auto* licEdit = new QLineEdit(preview.document.metadata.licenseName, &dlg);
+        form->addRow(QObject::tr("Title:"), titleEdit);
+        form->addRow(QObject::tr("Author:"), authorEdit);
+        form->addRow(QObject::tr("Translator:"), transEdit);
+        form->addRow(QObject::tr("Language:"), langEdit);
+        form->addRow(QObject::tr("Year:"), yearEdit);
+        form->addRow(QObject::tr("Source:"), sourceEdit);
+        form->addRow(QObject::tr("License:"), licEdit);
+        lay->addLayout(form);
+        auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+        QObject::connect(box, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+        QObject::connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+        lay->addWidget(box);
+
+        if (dlg.exec() == QDialog::Accepted) {
+            preview.document.metadata.title = titleEdit->text().trimmed();
+            preview.document.metadata.author = authorEdit->text().trimmed();
+            preview.document.metadata.translator = transEdit->text().trimmed();
+            preview.document.metadata.language = langEdit->text().trimmed();
+            preview.document.metadata.publicationYear = yearEdit->text().trimmed();
+            preview.document.metadata.source = sourceEdit->text().trimmed();
+            preview.document.metadata.licenseName = licEdit->text().trimmed();
+            if (bookLibrary_->commitBook(std::move(preview.document), true).has_value()) {
+                bookStatusLabel_->setText(QObject::tr("Book imported into local library (original file untouched)."));
+                refreshBookLibraryList();
+            }
+        }
+    }
+
+    void importBookFolderBatch() {
+        if (!bookLibrary_) return;
+        const auto dir = QFileDialog::getExistingDirectory(this, QObject::tr("Select folder for batch book import"));
+        if (dir.isEmpty()) return;
+        const auto rep = bookLibrary_->importDirectoryBatch(dir, true);
+        bookStatusLabel_->setText(
+            QObject::tr("Batch import finished · Imported: %1 · Duplicates skipped: %2 · DRM rejected: %3 · Failed: %4")
+                .arg(static_cast<qulonglong>(rep.imported))
+                .arg(static_cast<qulonglong>(rep.duplicatesSkipped))
+                .arg(static_cast<qulonglong>(rep.drmRejected))
+                .arg(static_cast<qulonglong>(rep.failed)));
+        refreshBookLibraryList();
+    }
+
     void rebuildProfileCombo() {
         if (!profileStore_ || !profileCombo_) return;
         updatingProfileUi_ = true;
@@ -913,6 +1094,7 @@ private:
     std::function<void(const learning::HistoricalGameLesson&, int plyIndex)> onLoadHistoricalGame_;
     bool german_ = true;
     learning::ExamHistoryStore* examHistory_ = nullptr;
+    learning::LocalBookLibrary* bookLibrary_ = nullptr;
     bool updatingProfileUi_ = false;
     std::size_t activeCourseIdx_ = 0;
     std::size_t activeChapterIdx_ = 0;
@@ -970,6 +1152,10 @@ private:
     QLabel* examFenLabel_ = nullptr;
     QLineEdit* examAnswerEdit_ = nullptr;
     QLabel* examResultLabel_ = nullptr;
+
+    QLabel* bookStatusLabel_ = nullptr;
+    QListWidget* bookList_ = nullptr;
+    QLabel* bookMetaLabel_ = nullptr;
 };
 
 } // namespace zelyrachess::ui

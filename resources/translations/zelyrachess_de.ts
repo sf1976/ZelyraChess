@@ -749,6 +749,12 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Not yet passed</source><translation>Noch nicht bestanden</translation></message>
     <message><source>PASSED</source><translation>BESTANDEN</translation></message>
     <message><source>NOT PASSED (retake available)</source><translation>NICHT BESTANDEN (Wiederholung möglich)</translation></message>
+    <message><source>Book Library</source><translation>Schachbibliothek</translation></message>
+    <message><source>Import book file…</source><translation>Buchdatei importieren…</translation></message>
+    <message><source>Batch import folder…</source><translation>Ordner stapelweise importieren…</translation></message>
+    <message><source>Review book metadata before import</source><translation>Buch-Metadaten vor Übernahme prüfen</translation></message>
+    <message><source>Freely redistributable (verified)</source><translation>Frei weiterverteilbar (geprüft)</translation></message>
+    <message><source>Personal/local use only — NOT marked as freely redistributable</source><translation>Nur lokale/persönliche Nutzung – NICHT als frei weiterverteilbar gekennzeichnet</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>
@@ -943,6 +949,12 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Not yet passed</source><translation>Noch nicht bestanden</translation></message>
     <message><source>PASSED</source><translation>BESTANDEN</translation></message>
     <message><source>NOT PASSED (retake available)</source><translation>NICHT BESTANDEN (Wiederholung möglich)</translation></message>
+    <message><source>Book Library</source><translation>Schachbibliothek</translation></message>
+    <message><source>Import book file…</source><translation>Buchdatei importieren…</translation></message>
+    <message><source>Batch import folder…</source><translation>Ordner stapelweise importieren…</translation></message>
+    <message><source>Review book metadata before import</source><translation>Buch-Metadaten vor Übernahme prüfen</translation></message>
+    <message><source>Freely redistributable (verified)</source><translation>Frei weiterverteilbar (geprüft)</translation></message>
+    <message><source>Personal/local use only — NOT marked as freely redistributable</source><translation>Nur lokale/persönliche Nutzung – NICHT als frei weiterverteilbar gekennzeichnet</translation></message>
     <message><source>Select Syzygy directory</source><translation>Syzygy-Verzeichnis auswählen</translation></message>
     <message><source>Manage Syzygy tablebases…</source><translation>Syzygy-Tabellenbasen verwalten…</translation></message>
     <message><source>Checking local Syzygy tablebases…</source><translation>Lokale Syzygy-Tabellenbasen werden geprüft…</translation></message>
@@ -1425,6 +1437,12 @@ SHA-256 %4</translation></message>
     <message><source>Not yet passed</source><translation>Noch nicht bestanden</translation></message>
     <message><source>PASSED</source><translation>BESTANDEN</translation></message>
     <message><source>NOT PASSED (retake available)</source><translation>NICHT BESTANDEN (Wiederholung möglich)</translation></message>
+    <message><source>Book Library</source><translation>Schachbibliothek</translation></message>
+    <message><source>Import book file…</source><translation>Buchdatei importieren…</translation></message>
+    <message><source>Batch import folder…</source><translation>Ordner stapelweise importieren…</translation></message>
+    <message><source>Review book metadata before import</source><translation>Buch-Metadaten vor Übernahme prüfen</translation></message>
+    <message><source>Freely redistributable (verified)</source><translation>Frei weiterverteilbar (geprüft)</translation></message>
+    <message><source>Personal/local use only — NOT marked as freely redistributable</source><translation>Nur lokale/persönliche Nutzung – NICHT als frei weiterverteilbar gekennzeichnet</translation></message>
     <message><source>In progress</source><translation>In Bearbeitung</translation></message>
     <message><source>Collection provenance</source><translation>Herkunft der Sammlung</translation></message>
     <message><source>Source</source><translation>Quelle</translation></message>
@@ -1846,6 +1864,12 @@ SHA-256 %4</translation></message>
     <message><source>Not yet passed</source><translation>Noch nicht bestanden</translation></message>
     <message><source>PASSED</source><translation>BESTANDEN</translation></message>
     <message><source>NOT PASSED (retake available)</source><translation>NICHT BESTANDEN (Wiederholung möglich)</translation></message>
+    <message><source>Book Library</source><translation>Schachbibliothek</translation></message>
+    <message><source>Import book file…</source><translation>Buchdatei importieren…</translation></message>
+    <message><source>Batch import folder…</source><translation>Ordner stapelweise importieren…</translation></message>
+    <message><source>Review book metadata before import</source><translation>Buch-Metadaten vor Übernahme prüfen</translation></message>
+    <message><source>Freely redistributable (verified)</source><translation>Frei weiterverteilbar (geprüft)</translation></message>
+    <message><source>Personal/local use only — NOT marked as freely redistributable</source><translation>Nur lokale/persönliche Nutzung – NICHT als frei weiterverteilbar gekennzeichnet</translation></message>
     <message><source>Select a trusted chess engine</source><translation>Vertrauenswürdige Schach-Engine auswählen</translation></message>
     <message><source>Resources and adjudication</source><translation>Ressourcen und Ergebnisregeln</translation></message>
     <message><source>Pause tournament</source><translation>Turnier pausieren</translation></message>

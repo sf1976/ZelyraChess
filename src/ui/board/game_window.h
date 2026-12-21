@@ -52,6 +52,7 @@
 #include "tablebase/syzygy.h"
 #include "tablebase/optional_package.h"
 
+#include "learning/book_library.h"
 #include "learning/exam_and_diploma.h"
 #include "learning/fundamentals_courses.h"
 #include "learning/historical_lessons.h"
@@ -262,6 +263,7 @@ public:
           tacticsLibrary_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/tactics-library-v1.json")),
           historicalNoteStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/historical-lesson-notes-v1.json")),
           examHistoryStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/exam-history-v1.json")),
+          localBookLibrary_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/book-library")),
           sessionStore_(std::move(recoveryPath)),
           recoveryLease_(std::make_shared<zelyrachess::ui::RecoveryLease>(sessionStore_.filePath())), clockSource_(std::move(clockSource)) {
         databaseBatchAnalyzer_ = std::make_unique<zelyrachess::engine::DatabaseBatchAnalyzer>(analysisManager_, this);
@@ -7839,6 +7841,7 @@ private:
     zelyrachess::learning::IndexedTacticsLibrary tacticsLibrary_;
     zelyrachess::learning::HistoricalLessonNoteStore historicalNoteStore_;
     zelyrachess::learning::ExamHistoryStore examHistoryStore_;
+    zelyrachess::learning::LocalBookLibrary localBookLibrary_;
     zelyrachess::analysis::LocalChangeHistory changeHistory_;
     zelyrachess::engine::AnalysisJobConfig activeJobConfig_;
     zelyrachess::ui::SessionStore sessionStore_;
@@ -7925,6 +7928,7 @@ private:
         (void)tacticsLibrary_.load();
         (void)historicalNoteStore_.load();
         (void)examHistoryStore_.load();
+        (void)localBookLibrary_.loadIndex();
         const auto activeId = learnerProfileStore_.activeProfile().id;
         learningProgressStore_.setFilePath(learnerProfileStore_.progressFilePathFor(activeId, appDataDir));
         (void)learningProgressStore_.load();
@@ -7946,7 +7950,7 @@ private:
                     QString error;
                     (void)openGameInNewTab(std::move(g), &error);
                 }
-            }, isGerman, &examHistoryStore_);
+            }, isGerman, &examHistoryStore_, &localBookLibrary_);
         dialog.exec();
     }
 

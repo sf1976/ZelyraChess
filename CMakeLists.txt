@@ -280,7 +280,7 @@ if(ZELYRACHESS_BUILD_GUI)
   target_compile_definitions(zelyrachess PRIVATE ZELYRACHESS_UPDATE_SCRIPT_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/scripts/update-from-github.sh")
   target_compile_definitions(zelyrachess PRIVATE ZELYRACHESS_BUILTIN_SYZYGY_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/resources/tablebases/syzygy-3-4")
 
-  target_link_libraries(zelyrachess PRIVATE zelyrachess_advisors zelyrachess_core zelyrachess_tablebase zelyrachess_opening zelyrachess_opening_analysis zelyrachess_engine zelyrachess_packages zelyrachess_package_install zelyrachess_database Qt6::Widgets Qt6::Svg Qt6::Concurrent Qt6::Network)
+  target_link_libraries(zelyrachess PRIVATE zelyrachess_advisors zelyrachess_core zelyrachess_tablebase zelyrachess_opening zelyrachess_opening_analysis zelyrachess_engine zelyrachess_packages zelyrachess_package_install zelyrachess_database PkgConfig::LIBZIP Qt6::Widgets Qt6::Svg Qt6::Concurrent Qt6::Network)
   target_compile_definitions(zelyrachess PRIVATE ZELYRACHESS_GAME_AUDIO)
   target_link_libraries(zelyrachess PRIVATE Qt6::Multimedia)
   qt_add_resources(zelyrachess zelyrachess_sounds PREFIX "/zelyrachess/sounds"
@@ -542,7 +542,7 @@ if(BUILD_TESTING)
     add_dependencies(board_tests zelyrachess_translations)
     target_include_directories(board_tests PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
-    target_link_libraries(board_tests PRIVATE zelyrachess_advisors zelyrachess_core zelyrachess_tablebase zelyrachess_opening zelyrachess_opening_analysis zelyrachess_engine zelyrachess_package_install zelyrachess_lab_ui zelyrachess_training_ui Qt6::Widgets Qt6::Svg Qt6::Concurrent Qt6::Test)
+    target_link_libraries(board_tests PRIVATE zelyrachess_advisors zelyrachess_core zelyrachess_tablebase zelyrachess_opening zelyrachess_opening_analysis zelyrachess_engine zelyrachess_package_install zelyrachess_lab_ui zelyrachess_training_ui PkgConfig::LIBZIP Qt6::Widgets Qt6::Svg Qt6::Concurrent Qt6::Test)
     target_compile_options(board_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME board_tests COMMAND board_tests)
     # This GUI integration suite runs under ASan/UBSan in CI too; keep a

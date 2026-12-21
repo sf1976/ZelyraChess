@@ -64,10 +64,13 @@ protected:
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing, true);
 
-        const int margin = 34;
-        const double cellW = static_cast<double>(width() - 2 * margin) / (xiangqi::kCols - 1);
-        const double cellH = static_cast<double>(height() - 2 * margin) / (xiangqi::kRows - 1);
-        const double cell = std::max(24.0, std::min(cellW, cellH));
+        const int margin = 24;
+        const double availW = std::max(120.0, static_cast<double>(width() - 2 * margin));
+        const double availH = std::max(140.0, static_cast<double>(height() - 2 * margin));
+        // Account for outer wooden frame (+1.25 cells total) so the board never clips in fullscreen
+        const double cellW = availW / (static_cast<double>(xiangqi::kCols - 1) + 1.35);
+        const double cellH = availH / (static_cast<double>(xiangqi::kRows - 1) + 1.35);
+        const double cell = std::clamp(std::min(cellW, cellH), 24.0, 76.0);
         const double boardW = cell * (xiangqi::kCols - 1);
         const double boardH = cell * (xiangqi::kRows - 1);
         const double ox = (width() - boardW) * 0.5;
@@ -239,6 +242,7 @@ class XiangqiDialog : public QDialog {
 public:
     explicit XiangqiDialog(QWidget* parent = nullptr, std::function<void(GameSound)> playSound = {})
         : QDialog(parent), playSound_(std::move(playSound)) {
+        setWindowFlags(Qt::Window | Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint);
         setWindowTitle(QObject::tr("Xiangqi — Chinese Chess"));
         setObjectName(QStringLiteral("xiangqiDialog"));
         resize(960, 720);
@@ -266,8 +270,15 @@ public:
         connect(saveDbBtn, &QPushButton::clicked, this, [this] { saveToDatabase(); });
         connect(openDbBtn, &QPushButton::clicked, this, [this] { openDatabaseDialog(); });
         auto toggleFs = [this] {
-            if (isFullScreen()) showNormal();
-            else showFullScreen();
+            if (isFullScreen()) {
+                setWindowState(windowState() & ~Qt::WindowFullScreen);
+                showNormal();
+            } else {
+                setWindowState(windowState() | Qt::WindowFullScreen);
+                showFullScreen();
+            }
+            raise();
+            activateWindow();
         };
         connect(fullScreenBtn, &QPushButton::clicked, this, toggleFs);
         auto* f11 = new QShortcut(QKeySequence(Qt::Key_F11), this);

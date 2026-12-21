@@ -695,6 +695,13 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Update opening tree</source><translation>Eröffnungsbaum aktualisieren</translation></message>
     <message><source>Build report from selected local games</source><translation>Bericht aus ausgewählten lokalen Partien erstellen</translation></message>
     <message><source>Book depth (plies):</source><translation>Buchtiefe (Halbzüge):</translation></message>
+    <message><source>Learning center…</source><translation>Lernzentrum…</translation></message>
+    <message><source>Learning center</source><translation>Lernzentrum</translation></message>
+    <message><source>Next lesson</source><translation>Nächste Lektion</translation></message>
+    <message><source>Course / Lesson</source><translation>Kurs / Lektion</translation></message>
+    <message><source>Check move</source><translation>Zug prüfen</translation></message>
+    <message><source>Load on board</source><translation>Auf Brett laden</translation></message>
+    <message><source>Completed</source><translation>Abgeschlossen</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>
@@ -835,6 +842,13 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Update opening tree</source><translation>Eröffnungsbaum aktualisieren</translation></message>
     <message><source>Build report from selected local games</source><translation>Bericht aus ausgewählten lokalen Partien erstellen</translation></message>
     <message><source>Book depth (plies):</source><translation>Buchtiefe (Halbzüge):</translation></message>
+    <message><source>Learning center…</source><translation>Lernzentrum…</translation></message>
+    <message><source>Learning center</source><translation>Lernzentrum</translation></message>
+    <message><source>Next lesson</source><translation>Nächste Lektion</translation></message>
+    <message><source>Course / Lesson</source><translation>Kurs / Lektion</translation></message>
+    <message><source>Check move</source><translation>Zug prüfen</translation></message>
+    <message><source>Load on board</source><translation>Auf Brett laden</translation></message>
+    <message><source>Completed</source><translation>Abgeschlossen</translation></message>
     <message><source>Select Syzygy directory</source><translation>Syzygy-Verzeichnis auswählen</translation></message>
     <message><source>Manage Syzygy tablebases…</source><translation>Syzygy-Tabellenbasen verwalten…</translation></message>
     <message><source>Checking local Syzygy tablebases…</source><translation>Lokale Syzygy-Tabellenbasen werden geprüft…</translation></message>
@@ -1655,6 +1669,13 @@ SHA-256 %4</translation></message>
     <message><source>Update opening tree</source><translation>Eröffnungsbaum aktualisieren</translation></message>
     <message><source>Build report from selected local games</source><translation>Bericht aus ausgewählten lokalen Partien erstellen</translation></message>
     <message><source>Book depth (plies):</source><translation>Buchtiefe (Halbzüge):</translation></message>
+    <message><source>Learning center…</source><translation>Lernzentrum…</translation></message>
+    <message><source>Learning center</source><translation>Lernzentrum</translation></message>
+    <message><source>Next lesson</source><translation>Nächste Lektion</translation></message>
+    <message><source>Course / Lesson</source><translation>Kurs / Lektion</translation></message>
+    <message><source>Check move</source><translation>Zug prüfen</translation></message>
+    <message><source>Load on board</source><translation>Auf Brett laden</translation></message>
+    <message><source>Completed</source><translation>Abgeschlossen</translation></message>
     <message><source>Select a trusted chess engine</source><translation>Vertrauenswürdige Schach-Engine auswählen</translation></message>
     <message><source>Resources and adjudication</source><translation>Ressourcen und Ergebnisregeln</translation></message>
     <message><source>Pause tournament</source><translation>Turnier pausieren</translation></message>

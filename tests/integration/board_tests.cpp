@@ -4509,6 +4509,59 @@ private slots:
         QCOMPARE(stat->total(), std::size_t(2));
         QCOMPARE(stat->observedScore(), 0.75);
     }
+
+    void learningContentModelProgressPersistenceAndAccessibleCenterWork() {
+        using namespace zelyrachess::learning;
+        // 1.5.0: Built-in courses validate against core & roundtrip through JSON
+        const auto courses = builtInStarterCourses(true);
+        QVERIFY(!courses.empty());
+        QString err;
+        LearningCourse parsed;
+        QVERIFY2(LearningCourse::fromJson(courses.front().toJson(), parsed, &err), qPrintable(err));
+        QCOMPARE(parsed.id, courses.front().id);
+        QCOMPARE(parsed.license, QStringLiteral("CC-BY-SA-4.0"));
+        QVERIFY(!parsed.chapters.empty());
+
+        // Reject illegal moves in exercises
+        LearningExercise badEx = parsed.chapters.front().lessons.front().exercises.front();
+        badEx.acceptedMovesUci = {QStringLiteral("a1h8")};
+        QVERIFY(!badEx.validateAgainstCore(&err));
+
+        // 1.5.1: Progress store persists across restarts and recommends next lesson
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString progressPath = dir.filePath(QStringLiteral("learning-progress.json"));
+        LearningProgressStore store(progressPath);
+        QVERIFY(store.load());
+        const auto firstRec = store.nextRecommendedLesson(courses);
+        QVERIFY(firstRec.has_value());
+        QCOMPARE(firstRec->lessonId, QStringLiteral("lesson-backrank"));
+
+        // 1.5.1 & 1.5.10: Accessible LearningCenterDialog validates answer and persists progress
+        zelyrachess::ui::LearningCenterDialog dialog(courses, store);
+        QVERIFY(!dialog.accessibleName().isEmpty());
+        auto* answerEdit = dialog.findChild<QLineEdit*>("learningAnswerEdit");
+        auto* checkBtn = dialog.findChild<QPushButton*>("learningCheckButton");
+        auto* feedback = dialog.findChild<QLabel*>("learningFeedbackLabel");
+        auto* attribution = dialog.findChild<QLabel*>("learningAttributionLabel");
+        QVERIFY(answerEdit && checkBtn && feedback && attribution);
+        QVERIFY(!answerEdit->accessibleName().isEmpty());
+        QVERIFY(!checkBtn->accessibleName().isEmpty());
+        QVERIFY(attribution->text().contains(QStringLiteral("CC-BY-SA-4.0")));
+
+        answerEdit->setText(QStringLiteral("d1d8"));
+        checkBtn->click();
+        QVERIFY(feedback->text().contains(QStringLiteral("Correct")));
+
+        LearningProgressStore reloaded(progressPath);
+        QVERIFY(reloaded.load());
+        const auto lp = reloaded.lookup(courses.front().id, QStringLiteral("lesson-backrank"));
+        QVERIFY(lp.has_value());
+        QVERIFY(lp->completed());
+        const auto nextRec = reloaded.nextRecommendedLesson(courses);
+        QVERIFY(nextRec.has_value());
+        QCOMPARE(nextRec->lessonId, QStringLiteral("lesson-promotion"));
+    }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;
         QTemporaryDir directory;

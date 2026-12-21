@@ -52,6 +52,8 @@
 #include "tablebase/syzygy.h"
 #include "tablebase/optional_package.h"
 
+#include "learning/learning_model.h"
+#include "ui/learning/learning_center_dialog.h"
 #include "ui/opening/opening_dialog.h"
 #include "ui/opening/repertoire_report_dialog.h"
 #include "ui/tablebase/endgame_dialog.h"
@@ -249,6 +251,7 @@ public:
           analysisEvidenceStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/analysis-evidence-v1.json")),
           bookmarkStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/bookmarks-notes-v1.json")),
           bookLearner_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/opening-book-learning-v1.json")),
+          learningProgressStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/learning-progress-v1.json")),
           sessionStore_(std::move(recoveryPath)),
           recoveryLease_(std::make_shared<zelyrachess::ui::RecoveryLease>(sessionStore_.filePath())), clockSource_(std::move(clockSource)) {
         databaseBatchAnalyzer_ = std::make_unique<zelyrachess::engine::DatabaseBatchAnalyzer>(analysisManager_, this);
@@ -678,6 +681,8 @@ public:
             showTrainingStudio();
         });
         trainingStudioAction_->setObjectName("actionTrainingStudio");
+        learningCenterAction_ = enginePlayMenu_->addAction(QObject::tr("Learning center…"), this, [this] { showLearningCenter(); });
+        learningCenterAction_->setObjectName("actionLearningCenter");
         stopEngineMatchAction_ = enginePlayMenu_->addAction(QObject::tr("Stop engine match"), this, [this] { stopEngineMatch(); });
         stopEngineMatchAction_->setObjectName("actionStopEngineMatch");
         stopEngineMatchAction_->setEnabled(false);
@@ -779,6 +784,7 @@ public:
         assignShortcut(engineMatchAction_, "Ctrl+Shift+E");
         assignShortcut(tournamentLabAction_, "Ctrl+Alt+E");
         assignShortcut(trainingStudioAction_, "Ctrl+Shift+T");
+        assignShortcut(learningCenterAction_, "Ctrl+Shift+L");
         assignShortcut(stopEngineMatchAction_, "Ctrl+Shift+F9");
         assignShortcut(chooseEngineAction_, "F2");
         assignShortcut(manageEnginesAction_, "Ctrl+Shift+M");
@@ -1946,6 +1952,7 @@ public:
         engineMatchAction_->setText(QObject::tr("Engine vs. engine…"));
         tournamentLabAction_->setText(QObject::tr("Engine laboratory…"));
         trainingStudioAction_->setText(QObject::tr("Training studio…"));
+        if (learningCenterAction_) learningCenterAction_->setText(QObject::tr("Learning center…"));
         stopEngineMatchAction_->setText(QObject::tr("Stop engine match"));
         databaseMenu_->setTitle(QObject::tr("Database"));
         updateDatabaseMenu();
@@ -7817,6 +7824,7 @@ private:
     zelyrachess::analysis::AnalysisEvidenceStore analysisEvidenceStore_;
     zelyrachess::analysis::BookmarkAndNoteStore bookmarkStore_;
     zelyrachess::opening::OpeningBookLearner bookLearner_;
+    zelyrachess::learning::LearningProgressStore learningProgressStore_;
     zelyrachess::analysis::LocalChangeHistory changeHistory_;
     zelyrachess::engine::AnalysisJobConfig activeJobConfig_;
     zelyrachess::ui::SessionStore sessionStore_;
@@ -7897,7 +7905,23 @@ private:
     QAction* manageEnginesAction_ = nullptr;
     QAction* engineMatchAction_ = nullptr;
     QAction* tournamentLabAction_ = nullptr;
+    void showLearningCenter() {
+        (void)learningProgressStore_.load();
+        const bool isGerman = QLocale().language() == QLocale::German;
+        auto courses = zelyrachess::learning::builtInStarterCourses(isGerman);
+        zelyrachess::ui::LearningCenterDialog dialog(
+            std::move(courses), learningProgressStore_,
+            [this](const QString& fen) {
+                if (const auto pos = zelyrachess::chess::Position::fromFen(fen.toStdString())) {
+                    QString error;
+                    (void)openGameInNewTab(zelyrachess::game::Game(*pos), &error);
+                }
+            }, this);
+        dialog.exec();
+    }
+
     QAction* trainingStudioAction_ = nullptr;
+    QAction* learningCenterAction_ = nullptr;
     QAction* ownGamesAction_ = nullptr;
     QAction* prepareOpponentAction_ = nullptr;
     QAction* stopEngineMatchAction_ = nullptr;

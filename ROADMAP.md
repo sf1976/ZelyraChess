@@ -266,8 +266,8 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 
 **Abhängigkeiten:** überprüfbare Stellungsmerkmale und legale Varianten aus 1.4. Bestehende Trainingsstudio-, Profil-, PGN- und Spaced-Repetition-Funktionen aus 0.9 sind Grundlage; sie werden erweitert.
 
-- [ ] 1.5.0 gemeinsames Inhaltsmodell für Kurs, Lektion, Kapitel, Lernziel, Stellung, Antwort, Erklärung, Quelle, Lizenz, Sprache und Version festlegen.
-- [ ] 1.5.1 Lernzentrum mit Kursübersicht, Lernpfaden, Fortschritt, Wiederholungen und nächsten Lektionen in die bestehende GUI integrieren.
+- [x] 1.5.0 gemeinsames Inhaltsmodell für Kurs, Lektion, Kapitel, Lernziel, Stellung, Antwort, Erklärung, Quelle, Lizenz, Sprache und Version festlegen. ([Release 1.5.0](docs/releases/v1.5.0.md))
+- [x] 1.5.1 Lernzentrum mit Kursübersicht, Lernpfaden, Fortschritt, Wiederholungen und nächsten Lektionen in die bestehende GUI integrieren. ([Release 1.5.0](docs/releases/v1.5.0.md))
 - [ ] 1.5.2 interaktive Grundlagenkurse zu Brett, Koordinaten, legalen Zügen, Sonderzügen, Schachmatt, Remis, Notation, Uhr und Turnierregeln erstellen. Regeln gegen den bestehenden Schachkern prüfen.
 - [ ] 1.5.3 vorhandene Aufgabenprofile erweitern um mehrere lokale Lernende, Einstufung, optionale Tages-/Wochenziele, Schwächen nach Thema und nachvollziehbare Schwierigkeitsanpassung.
 - [ ] 1.5.4 Lichess-Taktikdaten selektiv oder vollständig in eine optionale, indexierte Aufgabenbibliothek importieren. Themen, Spielphase, Rating, Quelle und Antworten durch Engine/Kern prüfen.
@@ -276,7 +276,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 1.5.7 historische Partien und Lehrtexte als interaktive Lektionen aufnehmen. Kapitel, Varianten und Kommentare auf dem Brett abspielen, mit Lesezeichen und privaten Notizen versehen.
 - [ ] 1.5.8 Prüfungsgrundlage mit versionierten Fragearten für Regeln, Text, Stellung, Einzelzug und Zugfolge entwerfen. Zeitlimit, Gewicht, Teilpunkte, Bestehensgrenze, Wiederholung und reproduzierbare Auswahl festlegen.
 - [ ] 1.5.9 freie Diplomstufen als konfigurierbare lokale Lernpfade und Prüfungen modellieren. Ziele, Pflichtlektionen, Vorbereitung, Ergebnis und druckbare Urkunde kenntlich als ZelyraChess-eigene Lernnachweise ausweisen.
-- [ ] 1.5.10 barrierearme, übersetzbare und vollständig offline nutzbare Lernabläufe für Tastatur, Screenreader, skalierte Darstellung und mehrere Sprachen entwerfen.
+- [x] 1.5.10 barrierearme, übersetzbare und vollständig offline nutzbare Lernabläufe für Tastatur, Screenreader, skalierte Darstellung und mehrere Sprachen entwerfen. ([Release 1.5.0](docs/releases/v1.5.0.md))
 
 **Abnahmekriterien:** Jede Aufgabe speichert Quelle, Lizenz, Datenversion und geprüfte akzeptierte Züge. Lernpfadfortschritt und Prüfungswiederholung überstehen Neustart. Dieselbe Prüfungsrevision und derselbe Zufallsstart erzeugen dieselbe Auswahl. Keine lokale Prüfungsoberfläche behauptet Manipulationssicherheit gegen externe Hilfsmittel. Urkunden erwecken keinen Eindruck einer Verbands- oder FIDE-Anerkennung.
 

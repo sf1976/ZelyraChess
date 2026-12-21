@@ -352,6 +352,14 @@ public:
 
     [[nodiscard]] const QString& filePath() const { return filePath_; }
 
+    [[nodiscard]] std::size_t completedLessonCount() const {
+        std::size_t count = 0;
+        for (const auto& [_, lp] : progress_) {
+            if (lp.completed()) ++count;
+        }
+        return count;
+    }
+
     bool load() {
         progress_.clear();
         QFile file(filePath_);

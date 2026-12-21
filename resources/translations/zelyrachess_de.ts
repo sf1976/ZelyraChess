@@ -887,6 +887,40 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Mate &amp; threat context analysis</source><translation>Matt- &amp; Drohungskontext analysieren</translation></message>
     <message><source>Shootout mode (extended line verification)</source><translation>Shootout-Modus (erweiterte Variantenprüfung)</translation></message>
     <message><source>Current position is at ply %1.</source><translation>Aktuelle Stellung liegt bei Halbzug %1.</translation></message>
+    <message><source>Named opening continuations (double-click to play)</source><translation>Bekannte Eröffnungs-Fortsetzungen (Doppelklick spielt Zug)</translation></message>
+    <message><source>Opening / Variation</source><translation>Eröffnung / Variante</translation></message>
+    <message><source>Developed minors: White %1/4 · Black %2/4  |  Center pawns: %3 vs %4
+Castling rights: White %5 · Black %6</source><translation>Entwickelte Leichtfiguren: Weiß %1/4 · Schwarz %2/4  |  Zentrumsbauern: %3 vs %4
+Rochaderecht: Weiß %5 · Schwarz %6</translation></message>
+    <message><source>yes</source><translation>ja</translation></message>
+    <message><source>no</source><translation>nein</translation></message>
+    <message><source>50-move rule: %v / 100 half-moves</source><translation>50-Züge-Regel: %v / 100 Halbzüge</translation></message>
+    <message><source>Syzygy Tablebases</source><translation>Syzygy-Endspieldatenbanken</translation></message>
+    <message><source>Passed pawns: White %1 · Black %2
+Isolated: %3 vs %4  |  Doubled: %5 vs %6</source><translation>Freibauern: Weiß %1 · Schwarz %2
+Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
+    <message><source>King distance to center: White %1 · Black %2 (lower = more active)</source><translation>Königsabstand zum Zentrum: Weiß %1 · Schwarz %2 (kleiner = aktiver)</translation></message>
+    <message><source>Pawn endgame (%1 vs %2 pawns)</source><translation>Bauernendspiel (%1 gegen %2 Bauern)</translation></message>
+    <message><source>Bare kings (draw)</source><translation>Nur noch Könige (Remis)</translation></message>
+    <message><source>Rook endgame</source><translation>Turmendspiel</translation></message>
+    <message><source>Opposite-colored bishops endgame</source><translation>Endspiel mit ungleichfarbigen Läufern</translation></message>
+    <message><source>Bishop endgame</source><translation>Läuferendspiel</translation></message>
+    <message><source>Knight endgame</source><translation>Springerendspiel</translation></message>
+    <message><source>Minor-piece endgame (B &amp; N)</source><translation>Leichtfiguren-Endspiel (L &amp; S)</translation></message>
+    <message><source>Queen endgame</source><translation>Damenendspiel</translation></message>
+    <message><source>Complex endgame (%1 pieces on board)</source><translation>Komplexes Endspiel (%1 Figuren auf dem Brett)</translation></message>
+    <message><source>Opening / Middlegame (%1 pieces on board)</source><translation>Eröffnung / Mittelspiel (%1 Figuren auf dem Brett)</translation></message>
+    <message><source>Position Candidate-Move Radar (CCT)</source><translation>Kandidatenzug- &amp; Taktik-Radar (CCT)</translation></message>
+    <message><source>Practice current position in Training Studio</source><translation>Aktuelle Stellung im Trainingsstudio üben</translation></message>
+    <message><source>Learner: %1 · Level %2/5 · %3 completed lesson(s)</source><translation>Lernprofil: %1 · Stufe %2/5 · %3 abgeschlossene Lektion(en)</translation></message>
+    <message><source>Default</source><translation>Standard</translation></message>
+    <message><source>Daily goal progress: %1%</source><translation>Tagesziel-Fortschritt: %1%</translation></message>
+    <message><source>Legal moves: %1  |  Checks: %2  |  Captures: %3  |  Promotions: %4</source><translation>Legale Züge: %1  |  Schachgebote: %2  |  Schlagzüge: %3  |  Umwandlungen: %4</translation></message>
+    <message><source>Checkmate! Review the critical mistake before the mating net.</source><translation>Schachmatt! Prüfe den entscheidenden Fehler vor dem Mattnetz.</translation></message>
+    <message><source>Stalemate! Check whether the stronger side missed a winning tempo.</source><translation>Patt! Prüfe, ob die stärkere Seite ein Gewinn-Tempo verpasst hat.</translation></message>
+    <message><source>King is in check — compare all %1 legal evasions carefully.</source><translation>Der König steht im Schach — vergleiche alle %1 legalen Antworten sorgfältig.</translation></message>
+    <message><source>Candidate move check: inspect %1 check(s) and %2 capture(s) first (CCT method).</source><translation>Kandidatenzüge prüfen: Schaue zuerst die %1 Schachgebot(e) und %2 Schlagzüge an (CCT-Methode).</translation></message>
+    <message><source>Quiet position — look for piece improvement, center control, or a pawn break.</source><translation>Ruhige Stellung — suche nach Figurenverbesserung, Zentrumskontrolle oder einem Bauernhebel.</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1224,6 +1258,40 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Mate &amp; threat context analysis</source><translation>Matt- &amp; Drohungskontext analysieren</translation></message>
     <message><source>Shootout mode (extended line verification)</source><translation>Shootout-Modus (erweiterte Variantenprüfung)</translation></message>
     <message><source>Current position is at ply %1.</source><translation>Aktuelle Stellung liegt bei Halbzug %1.</translation></message>
+    <message><source>Named opening continuations (double-click to play)</source><translation>Bekannte Eröffnungs-Fortsetzungen (Doppelklick spielt Zug)</translation></message>
+    <message><source>Opening / Variation</source><translation>Eröffnung / Variante</translation></message>
+    <message><source>Developed minors: White %1/4 · Black %2/4  |  Center pawns: %3 vs %4
+Castling rights: White %5 · Black %6</source><translation>Entwickelte Leichtfiguren: Weiß %1/4 · Schwarz %2/4  |  Zentrumsbauern: %3 vs %4
+Rochaderecht: Weiß %5 · Schwarz %6</translation></message>
+    <message><source>yes</source><translation>ja</translation></message>
+    <message><source>no</source><translation>nein</translation></message>
+    <message><source>50-move rule: %v / 100 half-moves</source><translation>50-Züge-Regel: %v / 100 Halbzüge</translation></message>
+    <message><source>Syzygy Tablebases</source><translation>Syzygy-Endspieldatenbanken</translation></message>
+    <message><source>Passed pawns: White %1 · Black %2
+Isolated: %3 vs %4  |  Doubled: %5 vs %6</source><translation>Freibauern: Weiß %1 · Schwarz %2
+Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
+    <message><source>King distance to center: White %1 · Black %2 (lower = more active)</source><translation>Königsabstand zum Zentrum: Weiß %1 · Schwarz %2 (kleiner = aktiver)</translation></message>
+    <message><source>Pawn endgame (%1 vs %2 pawns)</source><translation>Bauernendspiel (%1 gegen %2 Bauern)</translation></message>
+    <message><source>Bare kings (draw)</source><translation>Nur noch Könige (Remis)</translation></message>
+    <message><source>Rook endgame</source><translation>Turmendspiel</translation></message>
+    <message><source>Opposite-colored bishops endgame</source><translation>Endspiel mit ungleichfarbigen Läufern</translation></message>
+    <message><source>Bishop endgame</source><translation>Läuferendspiel</translation></message>
+    <message><source>Knight endgame</source><translation>Springerendspiel</translation></message>
+    <message><source>Minor-piece endgame (B &amp; N)</source><translation>Leichtfiguren-Endspiel (L &amp; S)</translation></message>
+    <message><source>Queen endgame</source><translation>Damenendspiel</translation></message>
+    <message><source>Complex endgame (%1 pieces on board)</source><translation>Komplexes Endspiel (%1 Figuren auf dem Brett)</translation></message>
+    <message><source>Opening / Middlegame (%1 pieces on board)</source><translation>Eröffnung / Mittelspiel (%1 Figuren auf dem Brett)</translation></message>
+    <message><source>Position Candidate-Move Radar (CCT)</source><translation>Kandidatenzug- &amp; Taktik-Radar (CCT)</translation></message>
+    <message><source>Practice current position in Training Studio</source><translation>Aktuelle Stellung im Trainingsstudio üben</translation></message>
+    <message><source>Learner: %1 · Level %2/5 · %3 completed lesson(s)</source><translation>Lernprofil: %1 · Stufe %2/5 · %3 abgeschlossene Lektion(en)</translation></message>
+    <message><source>Default</source><translation>Standard</translation></message>
+    <message><source>Daily goal progress: %1%</source><translation>Tagesziel-Fortschritt: %1%</translation></message>
+    <message><source>Legal moves: %1  |  Checks: %2  |  Captures: %3  |  Promotions: %4</source><translation>Legale Züge: %1  |  Schachgebote: %2  |  Schlagzüge: %3  |  Umwandlungen: %4</translation></message>
+    <message><source>Checkmate! Review the critical mistake before the mating net.</source><translation>Schachmatt! Prüfe den entscheidenden Fehler vor dem Mattnetz.</translation></message>
+    <message><source>Stalemate! Check whether the stronger side missed a winning tempo.</source><translation>Patt! Prüfe, ob die stärkere Seite ein Gewinn-Tempo verpasst hat.</translation></message>
+    <message><source>King is in check — compare all %1 legal evasions carefully.</source><translation>Der König steht im Schach — vergleiche alle %1 legalen Antworten sorgfältig.</translation></message>
+    <message><source>Candidate move check: inspect %1 check(s) and %2 capture(s) first (CCT method).</source><translation>Kandidatenzüge prüfen: Schaue zuerst die %1 Schachgebot(e) und %2 Schlagzüge an (CCT-Methode).</translation></message>
+    <message><source>Quiet position — look for piece improvement, center control, or a pawn break.</source><translation>Ruhige Stellung — suche nach Figurenverbesserung, Zentrumskontrolle oder einem Bauernhebel.</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1849,6 +1917,40 @@ SHA-256 %4</translation></message>
     <message><source>Mate &amp; threat context analysis</source><translation>Matt- &amp; Drohungskontext analysieren</translation></message>
     <message><source>Shootout mode (extended line verification)</source><translation>Shootout-Modus (erweiterte Variantenprüfung)</translation></message>
     <message><source>Current position is at ply %1.</source><translation>Aktuelle Stellung liegt bei Halbzug %1.</translation></message>
+    <message><source>Named opening continuations (double-click to play)</source><translation>Bekannte Eröffnungs-Fortsetzungen (Doppelklick spielt Zug)</translation></message>
+    <message><source>Opening / Variation</source><translation>Eröffnung / Variante</translation></message>
+    <message><source>Developed minors: White %1/4 · Black %2/4  |  Center pawns: %3 vs %4
+Castling rights: White %5 · Black %6</source><translation>Entwickelte Leichtfiguren: Weiß %1/4 · Schwarz %2/4  |  Zentrumsbauern: %3 vs %4
+Rochaderecht: Weiß %5 · Schwarz %6</translation></message>
+    <message><source>yes</source><translation>ja</translation></message>
+    <message><source>no</source><translation>nein</translation></message>
+    <message><source>50-move rule: %v / 100 half-moves</source><translation>50-Züge-Regel: %v / 100 Halbzüge</translation></message>
+    <message><source>Syzygy Tablebases</source><translation>Syzygy-Endspieldatenbanken</translation></message>
+    <message><source>Passed pawns: White %1 · Black %2
+Isolated: %3 vs %4  |  Doubled: %5 vs %6</source><translation>Freibauern: Weiß %1 · Schwarz %2
+Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
+    <message><source>King distance to center: White %1 · Black %2 (lower = more active)</source><translation>Königsabstand zum Zentrum: Weiß %1 · Schwarz %2 (kleiner = aktiver)</translation></message>
+    <message><source>Pawn endgame (%1 vs %2 pawns)</source><translation>Bauernendspiel (%1 gegen %2 Bauern)</translation></message>
+    <message><source>Bare kings (draw)</source><translation>Nur noch Könige (Remis)</translation></message>
+    <message><source>Rook endgame</source><translation>Turmendspiel</translation></message>
+    <message><source>Opposite-colored bishops endgame</source><translation>Endspiel mit ungleichfarbigen Läufern</translation></message>
+    <message><source>Bishop endgame</source><translation>Läuferendspiel</translation></message>
+    <message><source>Knight endgame</source><translation>Springerendspiel</translation></message>
+    <message><source>Minor-piece endgame (B &amp; N)</source><translation>Leichtfiguren-Endspiel (L &amp; S)</translation></message>
+    <message><source>Queen endgame</source><translation>Damenendspiel</translation></message>
+    <message><source>Complex endgame (%1 pieces on board)</source><translation>Komplexes Endspiel (%1 Figuren auf dem Brett)</translation></message>
+    <message><source>Opening / Middlegame (%1 pieces on board)</source><translation>Eröffnung / Mittelspiel (%1 Figuren auf dem Brett)</translation></message>
+    <message><source>Position Candidate-Move Radar (CCT)</source><translation>Kandidatenzug- &amp; Taktik-Radar (CCT)</translation></message>
+    <message><source>Practice current position in Training Studio</source><translation>Aktuelle Stellung im Trainingsstudio üben</translation></message>
+    <message><source>Learner: %1 · Level %2/5 · %3 completed lesson(s)</source><translation>Lernprofil: %1 · Stufe %2/5 · %3 abgeschlossene Lektion(en)</translation></message>
+    <message><source>Default</source><translation>Standard</translation></message>
+    <message><source>Daily goal progress: %1%</source><translation>Tagesziel-Fortschritt: %1%</translation></message>
+    <message><source>Legal moves: %1  |  Checks: %2  |  Captures: %3  |  Promotions: %4</source><translation>Legale Züge: %1  |  Schachgebote: %2  |  Schlagzüge: %3  |  Umwandlungen: %4</translation></message>
+    <message><source>Checkmate! Review the critical mistake before the mating net.</source><translation>Schachmatt! Prüfe den entscheidenden Fehler vor dem Mattnetz.</translation></message>
+    <message><source>Stalemate! Check whether the stronger side missed a winning tempo.</source><translation>Patt! Prüfe, ob die stärkere Seite ein Gewinn-Tempo verpasst hat.</translation></message>
+    <message><source>King is in check — compare all %1 legal evasions carefully.</source><translation>Der König steht im Schach — vergleiche alle %1 legalen Antworten sorgfältig.</translation></message>
+    <message><source>Candidate move check: inspect %1 check(s) and %2 capture(s) first (CCT method).</source><translation>Kandidatenzüge prüfen: Schaue zuerst die %1 Schachgebot(e) und %2 Schlagzüge an (CCT-Methode).</translation></message>
+    <message><source>Quiet position — look for piece improvement, center control, or a pawn break.</source><translation>Ruhige Stellung — suche nach Figurenverbesserung, Zentrumskontrolle oder einem Bauernhebel.</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2413,6 +2515,40 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Mate &amp; threat context analysis</source><translation>Matt- &amp; Drohungskontext analysieren</translation></message>
     <message><source>Shootout mode (extended line verification)</source><translation>Shootout-Modus (erweiterte Variantenprüfung)</translation></message>
     <message><source>Current position is at ply %1.</source><translation>Aktuelle Stellung liegt bei Halbzug %1.</translation></message>
+    <message><source>Named opening continuations (double-click to play)</source><translation>Bekannte Eröffnungs-Fortsetzungen (Doppelklick spielt Zug)</translation></message>
+    <message><source>Opening / Variation</source><translation>Eröffnung / Variante</translation></message>
+    <message><source>Developed minors: White %1/4 · Black %2/4  |  Center pawns: %3 vs %4
+Castling rights: White %5 · Black %6</source><translation>Entwickelte Leichtfiguren: Weiß %1/4 · Schwarz %2/4  |  Zentrumsbauern: %3 vs %4
+Rochaderecht: Weiß %5 · Schwarz %6</translation></message>
+    <message><source>yes</source><translation>ja</translation></message>
+    <message><source>no</source><translation>nein</translation></message>
+    <message><source>50-move rule: %v / 100 half-moves</source><translation>50-Züge-Regel: %v / 100 Halbzüge</translation></message>
+    <message><source>Syzygy Tablebases</source><translation>Syzygy-Endspieldatenbanken</translation></message>
+    <message><source>Passed pawns: White %1 · Black %2
+Isolated: %3 vs %4  |  Doubled: %5 vs %6</source><translation>Freibauern: Weiß %1 · Schwarz %2
+Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
+    <message><source>King distance to center: White %1 · Black %2 (lower = more active)</source><translation>Königsabstand zum Zentrum: Weiß %1 · Schwarz %2 (kleiner = aktiver)</translation></message>
+    <message><source>Pawn endgame (%1 vs %2 pawns)</source><translation>Bauernendspiel (%1 gegen %2 Bauern)</translation></message>
+    <message><source>Bare kings (draw)</source><translation>Nur noch Könige (Remis)</translation></message>
+    <message><source>Rook endgame</source><translation>Turmendspiel</translation></message>
+    <message><source>Opposite-colored bishops endgame</source><translation>Endspiel mit ungleichfarbigen Läufern</translation></message>
+    <message><source>Bishop endgame</source><translation>Läuferendspiel</translation></message>
+    <message><source>Knight endgame</source><translation>Springerendspiel</translation></message>
+    <message><source>Minor-piece endgame (B &amp; N)</source><translation>Leichtfiguren-Endspiel (L &amp; S)</translation></message>
+    <message><source>Queen endgame</source><translation>Damenendspiel</translation></message>
+    <message><source>Complex endgame (%1 pieces on board)</source><translation>Komplexes Endspiel (%1 Figuren auf dem Brett)</translation></message>
+    <message><source>Opening / Middlegame (%1 pieces on board)</source><translation>Eröffnung / Mittelspiel (%1 Figuren auf dem Brett)</translation></message>
+    <message><source>Position Candidate-Move Radar (CCT)</source><translation>Kandidatenzug- &amp; Taktik-Radar (CCT)</translation></message>
+    <message><source>Practice current position in Training Studio</source><translation>Aktuelle Stellung im Trainingsstudio üben</translation></message>
+    <message><source>Learner: %1 · Level %2/5 · %3 completed lesson(s)</source><translation>Lernprofil: %1 · Stufe %2/5 · %3 abgeschlossene Lektion(en)</translation></message>
+    <message><source>Default</source><translation>Standard</translation></message>
+    <message><source>Daily goal progress: %1%</source><translation>Tagesziel-Fortschritt: %1%</translation></message>
+    <message><source>Legal moves: %1  |  Checks: %2  |  Captures: %3  |  Promotions: %4</source><translation>Legale Züge: %1  |  Schachgebote: %2  |  Schlagzüge: %3  |  Umwandlungen: %4</translation></message>
+    <message><source>Checkmate! Review the critical mistake before the mating net.</source><translation>Schachmatt! Prüfe den entscheidenden Fehler vor dem Mattnetz.</translation></message>
+    <message><source>Stalemate! Check whether the stronger side missed a winning tempo.</source><translation>Patt! Prüfe, ob die stärkere Seite ein Gewinn-Tempo verpasst hat.</translation></message>
+    <message><source>King is in check — compare all %1 legal evasions carefully.</source><translation>Der König steht im Schach — vergleiche alle %1 legalen Antworten sorgfältig.</translation></message>
+    <message><source>Candidate move check: inspect %1 check(s) and %2 capture(s) first (CCT method).</source><translation>Kandidatenzüge prüfen: Schaue zuerst die %1 Schachgebot(e) und %2 Schlagzüge an (CCT-Methode).</translation></message>
+    <message><source>Quiet position — look for piece improvement, center control, or a pawn break.</source><translation>Ruhige Stellung — suche nach Figurenverbesserung, Zentrumskontrolle oder einem Bauernhebel.</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.

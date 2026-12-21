@@ -5850,6 +5850,28 @@ private slots:
         QVERIFY(gameTab->findChild<QToolButton*>(QStringLiteral("analyzeWithEnginesButton")) == nullptr);
         QVERIFY(gameTab->findChild<QToolButton*>(QStringLiteral("analyzeFullGameButton")) != nullptr);
     }
+    void richOpeningEndgameTrainingTabsUpdateLiveWithPosition() {
+        GameWindow window;
+        auto* contTable = window.findChild<QTableWidget*>(QStringLiteral("openingContinuationsTable"));
+        QVERIFY(contTable != nullptr);
+        QVERIFY(contTable->rowCount() > 0); // Starting position has named ECO continuations (e4, d4, Nf3, c4...)
+
+        auto* endgameType = window.findChild<QLabel*>(QStringLiteral("endgameTypeLabel"));
+        auto* halfmoveBar = window.findChild<QProgressBar*>(QStringLiteral("endgameHalfmoveBar"));
+        auto* tacticalLbl = window.findChild<QLabel*>(QStringLiteral("trainingTacticalLabel"));
+        QVERIFY(endgameType != nullptr && !endgameType->text().isEmpty());
+        QVERIFY(halfmoveBar != nullptr && halfmoveBar->value() == 0);
+        QVERIFY(tacticalLbl != nullptr && tacticalLbl->text().contains(QStringLiteral("20")));
+
+        // Load a rook endgame FEN and verify classification & passed pawns update live
+        const auto rookPos = zelyrachess::chess::Position::fromFen("6k1/5ppp/8/8/8/8/P4PPP/R5K1 w - - 14 40");
+        QVERIFY(rookPos.has_value());
+        window.board()->loadPosition(*rookPos);
+        QCoreApplication::processEvents();
+        QVERIFY(endgameType->text().contains(QStringLiteral("Rook"), Qt::CaseInsensitive) ||
+                endgameType->text().contains(QStringLiteral("Turm"), Qt::CaseInsensitive));
+        QCOMPARE(halfmoveBar->value(), 14);
+    }
 };
 QTEST_MAIN(BoardTests)
 #include "board_tests.moc"

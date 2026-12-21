@@ -3,6 +3,7 @@
 #include "ui/board/captured_material_bar.h"
 #include "ui/board/evaluation_graph.h"
 #include "ui/board/position_insight_card.h"
+#include "ui/board/sidebar_insights.h"
 #include "ui/board/game_preset_dialog.h"
 #include "ui/board/position_editor_dialog.h"
 #include "ui/board/position_tests_dialog.h"
@@ -2986,37 +2987,184 @@ private:
             analysisWorkspace_->addTab(page, label);
             return layout;
         };
-        const auto addTool = [](QVBoxLayout* page, QAction* action, const char* name) {
-            auto* button = new QToolButton(page->parentWidget());
-            button->setObjectName(QString::fromLatin1(name));
-            button->setDefaultAction(action);
-            button->setToolButtonStyle(Qt::ToolButtonTextOnly);
-            page->addWidget(button, 0, Qt::AlignLeft);
-        };
-        const auto contextLabel = [](QVBoxLayout* page, const char* name) {
-            auto* label = new QLabel(page->parentWidget());
-            label->setObjectName(QString::fromLatin1(name));
-            label->setTextFormat(Qt::PlainText);
-            label->setTextInteractionFlags(Qt::TextSelectableByMouse);
-            label->setWordWrap(true);
-            page->addWidget(label);
-            return label;
-        };
         auto* openingPage = addPage("openingAnalysisTab", QObject::tr("Opening"));
-        openingContext_ = contextLabel(openingPage, "analysisOpeningContext");
-        addTool(openingPage, openingAdvisorAction_, "analysisOpenOpeningAdvisor");
-        addTool(openingPage, openingBookAction_, "analysisOpenOpeningBook");
-        openingPage->addStretch();
+        auto* openingCard = new QFrame(openingPage->parentWidget());
+        openingCard->setObjectName(QStringLiteral("openingSummaryCard"));
+        openingCard->setFrameShape(QFrame::StyledPanel);
+        auto* openingCardLayout = new QVBoxLayout(openingCard);
+        openingCardLayout->setContentsMargins(10, 8, 10, 8);
+        openingCardLayout->setSpacing(5);
+        openingContext_ = new QLabel(openingCard);
+        openingContext_->setObjectName(QStringLiteral("analysisOpeningContext"));
+        openingContext_->setTextFormat(Qt::PlainText);
+        openingContext_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        openingContext_->setWordWrap(true);
+        openingContext_->setStyleSheet(QStringLiteral("font-weight: 700; font-size: 10.5pt;"));
+        openingTelemetryLabel_ = new QLabel(openingCard);
+        openingTelemetryLabel_->setObjectName(QStringLiteral("openingTelemetryLabel"));
+        openingTelemetryLabel_->setWordWrap(true);
+        openingCardLayout->addWidget(openingContext_);
+        openingCardLayout->addWidget(openingTelemetryLabel_);
+        openingPage->addWidget(openingCard);
+
+        auto* openingContTitle = new QLabel(QObject::tr("Named opening continuations (double-click to play)"), openingPage->parentWidget());
+        openingContTitle->setStyleSheet(QStringLiteral("font-weight: 600; font-size: 9pt;"));
+        openingPage->addWidget(openingContTitle);
+        openingContinuationsTable_ = new QTableWidget(0, 3, openingPage->parentWidget());
+        openingContinuationsTable_->setObjectName(QStringLiteral("openingContinuationsTable"));
+        openingContinuationsTable_->setHorizontalHeaderLabels({QObject::tr("Move"), QObject::tr("ECO"), QObject::tr("Opening / Variation")});
+        openingContinuationsTable_->verticalHeader()->hide();
+        openingContinuationsTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+        openingContinuationsTable_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+        openingContinuationsTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+        openingContinuationsTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
+        openingContinuationsTable_->setSelectionMode(QAbstractItemView::SingleSelection);
+        openingContinuationsTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        openingContinuationsTable_->setMinimumHeight(170);
+        QObject::connect(openingContinuationsTable_, &QTableWidget::cellDoubleClicked, this, [this](int row, int) {
+            if (!board_ || !openingContinuationsTable_) return;
+            auto* item = openingContinuationsTable_->item(row, 0);
+            if (!item) return;
+            const QString uci = item->data(Qt::UserRole).toString();
+            if (uci.isEmpty()) return;
+            if (const auto move = zelyrachess::notation::parseUci(board_->currentPosition(), uci.toStdString())) {
+                (void)board_->playMove(*move);
+            }
+        });
+        openingPage->addWidget(openingContinuationsTable_, 1);
+
+        auto* openingActionsRow = new QHBoxLayout();
+        openingActionsRow->setSpacing(6);
+        auto* btnAdvisor = new QToolButton(openingPage->parentWidget());
+        btnAdvisor->setObjectName(QStringLiteral("analysisOpenOpeningAdvisor"));
+        btnAdvisor->setDefaultAction(openingAdvisorAction_);
+        btnAdvisor->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        auto* btnBook = new QToolButton(openingPage->parentWidget());
+        btnBook->setObjectName(QStringLiteral("analysisOpenOpeningBook"));
+        btnBook->setDefaultAction(openingBookAction_);
+        btnBook->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        openingActionsRow->addWidget(btnAdvisor, 1);
+        openingActionsRow->addWidget(btnBook, 1);
+        openingPage->addLayout(openingActionsRow);
 
         auto* endgamePage = addPage("endgameAnalysisTab", QObject::tr("Endgame"));
-        endgamePage->addWidget(tablebaseStatus_);
-        addTool(endgamePage, endgameAction_, "analysisOpenEndgameExplorer");
-        addTool(endgamePage, manageTablebasesAction_, "analysisManageTablebases");
+        auto* endgameCard = new QFrame(endgamePage->parentWidget());
+        endgameCard->setObjectName(QStringLiteral("endgameSummaryCard"));
+        endgameCard->setFrameShape(QFrame::StyledPanel);
+        auto* endgameCardLayout = new QVBoxLayout(endgameCard);
+        endgameCardLayout->setContentsMargins(10, 8, 10, 8);
+        endgameCardLayout->setSpacing(6);
+        endgameTypeLabel_ = new QLabel(endgameCard);
+        endgameTypeLabel_->setObjectName(QStringLiteral("endgameTypeLabel"));
+        endgameTypeLabel_->setWordWrap(true);
+        endgameTypeLabel_->setStyleSheet(QStringLiteral("font-weight: 700; font-size: 10.5pt;"));
+        endgamePawnLabel_ = new QLabel(endgameCard);
+        endgamePawnLabel_->setObjectName(QStringLiteral("endgamePawnLabel"));
+        endgamePawnLabel_->setWordWrap(true);
+        endgameKingLabel_ = new QLabel(endgameCard);
+        endgameKingLabel_->setObjectName(QStringLiteral("endgameKingLabel"));
+        endgameKingLabel_->setWordWrap(true);
+        endgameHalfmoveBar_ = new QProgressBar(endgameCard);
+        endgameHalfmoveBar_->setObjectName(QStringLiteral("endgameHalfmoveBar"));
+        endgameHalfmoveBar_->setRange(0, 100);
+        endgameHalfmoveBar_->setValue(0);
+        endgameHalfmoveBar_->setFormat(QObject::tr("50-move rule: %v / 100 half-moves"));
+        endgameCardLayout->addWidget(endgameTypeLabel_);
+        endgameCardLayout->addWidget(endgamePawnLabel_);
+        endgameCardLayout->addWidget(endgameKingLabel_);
+        endgameCardLayout->addWidget(endgameHalfmoveBar_);
+        endgamePage->addWidget(endgameCard);
+
+        auto* tbBox = new QGroupBox(QObject::tr("Syzygy Tablebases"), endgamePage->parentWidget());
+        auto* tbLayout = new QVBoxLayout(tbBox);
+        tbLayout->setContentsMargins(8, 6, 8, 6);
+        tbLayout->addWidget(tablebaseStatus_);
+        endgamePage->addWidget(tbBox);
+
+        auto* endgameActionsRow = new QHBoxLayout();
+        endgameActionsRow->setSpacing(6);
+        auto* btnEndgame = new QToolButton(endgamePage->parentWidget());
+        btnEndgame->setObjectName(QStringLiteral("analysisOpenEndgameExplorer"));
+        btnEndgame->setDefaultAction(endgameAction_);
+        btnEndgame->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        auto* btnTb = new QToolButton(endgamePage->parentWidget());
+        btnTb->setObjectName(QStringLiteral("analysisManageTablebases"));
+        btnTb->setDefaultAction(manageTablebasesAction_);
+        btnTb->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        endgameActionsRow->addWidget(btnEndgame, 1);
+        endgameActionsRow->addWidget(btnTb, 1);
+        endgamePage->addLayout(endgameActionsRow);
         endgamePage->addStretch();
 
         auto* trainingPage = addPage("trainingAnalysisTab", QObject::tr("Training"));
-        trainingContext_ = contextLabel(trainingPage, "analysisTrainingContext");
-        addTool(trainingPage, trainingStudioAction_, "analysisOpenTrainingStudio");
+        auto* trainingProfileCard = new QFrame(trainingPage->parentWidget());
+        trainingProfileCard->setObjectName(QStringLiteral("trainingProfileCard"));
+        trainingProfileCard->setFrameShape(QFrame::StyledPanel);
+        auto* trainingProfileLayout = new QVBoxLayout(trainingProfileCard);
+        trainingProfileLayout->setContentsMargins(10, 8, 10, 8);
+        trainingProfileLayout->setSpacing(5);
+        trainingProfileLabel_ = new QLabel(trainingProfileCard);
+        trainingProfileLabel_->setObjectName(QStringLiteral("trainingProfileLabel"));
+        trainingProfileLabel_->setWordWrap(true);
+        trainingProfileLabel_->setStyleSheet(QStringLiteral("font-weight: 600;"));
+        trainingGoalBar_ = new QProgressBar(trainingProfileCard);
+        trainingGoalBar_->setObjectName(QStringLiteral("trainingGoalBar"));
+        trainingGoalBar_->setRange(0, 100);
+        trainingGoalBar_->setValue(0);
+        trainingProfileLayout->addWidget(trainingProfileLabel_);
+        trainingProfileLayout->addWidget(trainingGoalBar_);
+        trainingPage->addWidget(trainingProfileCard);
+
+        auto* tacticalCard = new QFrame(trainingPage->parentWidget());
+        tacticalCard->setObjectName(QStringLiteral("trainingTacticalCard"));
+        tacticalCard->setFrameShape(QFrame::StyledPanel);
+        auto* tacticalLayout = new QVBoxLayout(tacticalCard);
+        tacticalLayout->setContentsMargins(10, 8, 10, 8);
+        tacticalLayout->setSpacing(5);
+        auto* tacticalTitle = new QLabel(QObject::tr("Position Candidate-Move Radar (CCT)"), tacticalCard);
+        tacticalTitle->setStyleSheet(QStringLiteral("font-weight: 700;"));
+        trainingTacticalLabel_ = new QLabel(tacticalCard);
+        trainingTacticalLabel_->setObjectName(QStringLiteral("trainingTacticalLabel"));
+        trainingTacticalLabel_->setWordWrap(true);
+        trainingHintLabel_ = new QLabel(tacticalCard);
+        trainingHintLabel_->setObjectName(QStringLiteral("trainingHintLabel"));
+        trainingHintLabel_->setWordWrap(true);
+        trainingContext_ = new QLabel(tacticalCard);
+        trainingContext_->setObjectName(QStringLiteral("analysisTrainingContext"));
+        trainingContext_->setTextFormat(Qt::PlainText);
+        trainingContext_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        trainingContext_->setWordWrap(true);
+        tacticalLayout->addWidget(tacticalTitle);
+        tacticalLayout->addWidget(trainingTacticalLabel_);
+        tacticalLayout->addWidget(trainingHintLabel_);
+        tacticalLayout->addWidget(trainingContext_);
+        trainingPage->addWidget(tacticalCard);
+
+        auto* trainingActionsRow = new QHBoxLayout();
+        trainingActionsRow->setSpacing(6);
+        auto* btnTraining = new QToolButton(trainingPage->parentWidget());
+        btnTraining->setObjectName(QStringLiteral("analysisOpenTrainingStudio"));
+        btnTraining->setDefaultAction(trainingStudioAction_);
+        btnTraining->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        auto* btnLearn = new QToolButton(trainingPage->parentWidget());
+        btnLearn->setObjectName(QStringLiteral("analysisOpenLearningCenter"));
+        btnLearn->setText(QObject::tr("Learning Center"));
+        btnLearn->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        QObject::connect(btnLearn, &QToolButton::clicked, this, [this] { showLearningCenter(); });
+        trainingActionsRow->addWidget(btnTraining, 1);
+        trainingActionsRow->addWidget(btnLearn, 1);
+        trainingPage->addLayout(trainingActionsRow);
+
+        auto* practiceHereBtn = new QToolButton(trainingPage->parentWidget());
+        practiceHereBtn->setObjectName(QStringLiteral("analysisPracticeCurrentPosition"));
+        practiceHereBtn->setText(QObject::tr("Practice current position in Training Studio"));
+        practiceHereBtn->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        practiceHereBtn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        QObject::connect(practiceHereBtn, &QToolButton::clicked, this, [this] {
+            if (!board_) return;
+            showTrainingStudio(QString::fromStdString(board_->currentPosition().toFen()));
+        });
+        trainingPage->addWidget(practiceHereBtn);
         trainingPage->addStretch();
     }
     void showTrainingStudio(const QString& positions = {}) {
@@ -4316,6 +4464,98 @@ private:
         openingContext_->setText(openingLabel_->text());
         openingContext_->setToolTip(openingLabel_->toolTip());
         updatePositionInsightCard();
+        updateRichWorkspaceTabs();
+    }
+    void updateRichWorkspaceTabs() {
+        if (!board_) return;
+        const auto pos = board_->currentPosition();
+
+        // 1. Opening tab: live development telemetry + named ECO continuations
+        if (openingTelemetryLabel_) {
+            const auto ot = zelyrachess::ui::computeOpeningTelemetry(pos);
+            openingTelemetryLabel_->setText(
+                QObject::tr("Developed minors: White %1/4 · Black %2/4  |  Center pawns: %3 vs %4\nCastling rights: White %5 · Black %6")
+                    .arg(ot.whiteDevelopedMinors).arg(ot.blackDevelopedMinors)
+                    .arg(ot.whiteCenterPawns).arg(ot.blackCenterPawns)
+                    .arg(ot.whiteCanCastle ? QObject::tr("yes") : QObject::tr("no"))
+                    .arg(ot.blackCanCastle ? QObject::tr("yes") : QObject::tr("no")));
+        }
+        if (openingContinuationsTable_) {
+            openingContinuationsTable_->setRowCount(0);
+            if (!pos.isChess960()) {
+                if (const auto catalog = builtinOpeningCatalog()) {
+                    struct ContinuationRow { QString san; QString uci; QString eco; QString name; };
+                    std::vector<ContinuationRow> rows;
+                    for (const auto& move : pos.legalMoves()) {
+                        const auto next = pos.played(move);
+                        if (!next) continue;
+                        if (const auto hit = catalog->find(*next)) {
+                            const auto san = zelyrachess::notation::formatSan(pos, move);
+                            const auto uci = zelyrachess::notation::formatUci(pos, move);
+                            if (san && uci) {
+                                rows.push_back({QString::fromStdString(*san), QString::fromStdString(*uci),
+                                                QString::fromStdString(hit->eco), QString::fromStdString(hit->name)});
+                            }
+                        }
+                    }
+                    std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) {
+                        return a.eco < b.eco || (a.eco == b.eco && a.san < b.san);
+                    });
+                    openingContinuationsTable_->setRowCount(static_cast<int>(rows.size()));
+                    for (int r = 0; r < static_cast<int>(rows.size()); ++r) {
+                        const auto& item = rows[static_cast<std::size_t>(r)];
+                        auto* moveItem = new QTableWidgetItem(item.san);
+                        moveItem->setData(Qt::UserRole, item.uci);
+                        openingContinuationsTable_->setItem(r, 0, moveItem);
+                        openingContinuationsTable_->setItem(r, 1, new QTableWidgetItem(item.eco));
+                        openingContinuationsTable_->setItem(r, 2, new QTableWidgetItem(item.name));
+                    }
+                }
+            }
+        }
+
+        // 2. Endgame tab: live classification, pawn structure, king centralization & 50-move clock
+        const auto et = zelyrachess::ui::computeEndgameTelemetry(pos);
+        if (endgameTypeLabel_) endgameTypeLabel_->setText(et.classification);
+        if (endgamePawnLabel_) {
+            endgamePawnLabel_->setText(
+                QObject::tr("Passed pawns: White %1 · Black %2\nIsolated: %3 vs %4  |  Doubled: %5 vs %6")
+                    .arg(et.whitePassedPawns).arg(et.blackPassedPawns)
+                    .arg(et.whiteIsolatedPawns).arg(et.blackIsolatedPawns)
+                    .arg(et.whiteDoubledPawns).arg(et.blackDoubledPawns));
+        }
+        if (endgameKingLabel_) {
+            endgameKingLabel_->setText(
+                QObject::tr("King distance to center: White %1 · Black %2 (lower = more active)")
+                    .arg(et.whiteKingCenterDist).arg(et.blackKingCenterDist));
+        }
+        if (endgameHalfmoveBar_) {
+            endgameHalfmoveBar_->setValue(static_cast<int>(std::min<unsigned>(100U, et.halfmoveClock)));
+        }
+
+        // 3. Training tab: active learner profile + live candidate-move radar (CCT)
+        if (trainingProfileLabel_ && trainingGoalBar_) {
+            const auto& prof = learnerProfileStore_.activeProfile();
+            const int completed = static_cast<int>(learningProgressStore_.completedLessonCount());
+            trainingProfileLabel_->setText(
+                QObject::tr("Learner: %1 · Level %2/5 · %3 completed lesson(s)")
+                    .arg(prof.displayName.isEmpty() ? QObject::tr("Default") : prof.displayName)
+                    .arg(prof.targetDifficulty)
+                    .arg(completed));
+            const int target = std::max(1, prof.goals.dailyTarget);
+            const int pct = std::clamp((completed * 100) / target, 0, 100);
+            trainingGoalBar_->setValue(pct);
+            trainingGoalBar_->setFormat(QObject::tr("Daily goal progress: %1%").arg(pct));
+        }
+        const auto tt = zelyrachess::ui::computeTrainingTelemetry(pos);
+        if (trainingTacticalLabel_) {
+            trainingTacticalLabel_->setText(
+                QObject::tr("Legal moves: %1  |  Checks: %2  |  Captures: %3  |  Promotions: %4")
+                    .arg(tt.legalMoves).arg(tt.checkingMoves).arg(tt.captureMoves).arg(tt.promotionMoves));
+        }
+        if (trainingHintLabel_) {
+            trainingHintLabel_->setText(tt.tacticalHint);
+        }
     }
     static QStringList gameDifficultyNames() {
         return {QObject::tr("Beginner"), QObject::tr("Casual"), QObject::tr("Club"),
@@ -8568,6 +8808,16 @@ private:
     QStringList rightPanelOrder_;
     QStringList rightPanelHidden_;
     bool pendingRestartPositionAnalysis_ = false;
+    QLabel* openingTelemetryLabel_ = nullptr;
+    QTableWidget* openingContinuationsTable_ = nullptr;
+    QLabel* endgameTypeLabel_ = nullptr;
+    QLabel* endgamePawnLabel_ = nullptr;
+    QLabel* endgameKingLabel_ = nullptr;
+    QProgressBar* endgameHalfmoveBar_ = nullptr;
+    QLabel* trainingProfileLabel_ = nullptr;
+    QProgressBar* trainingGoalBar_ = nullptr;
+    QLabel* trainingTacticalLabel_ = nullptr;
+    QLabel* trainingHintLabel_ = nullptr;
 
     QAction* trainingStudioAction_ = nullptr;
     QAction* learningCenterAction_ = nullptr;

@@ -1369,9 +1369,6 @@ public:
         compareGamesAction_->setObjectName("actionCompareGames");
         bookmarksNotesAction_ = gameMenu_->addAction(QObject::tr("Bookmarks & note templates…"), this, [this] { showBookmarksAndNotes(); });
         bookmarksNotesAction_->setObjectName("actionBookmarksAndNotes");
-        onlinePlayAction_ = gameMenu_->addAction(QObject::tr("Play online (FICS / Lichess)…"), this, [this] { showOnlinePlayDialog(); });
-        onlinePlayAction_->setObjectName("actionOnlinePlay");
-        onlinePlayAction_->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+O")));
         retryRecovery_ = gameMenu_->addAction(QObject::tr("Retry recovery"));
         retryRecovery_->setObjectName("actionRetryRecovery");
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
@@ -1462,6 +1459,14 @@ public:
         // Keep the familiar order: File, Game, View, Engine, Database, Help.
         menuBar()->insertMenu(helpMenu_->menuAction(), databaseMenu_);
         menuBar()->insertMenu(databaseMenu_->menuAction(), engineMenu_);
+        onlineMenu_ = menuBar()->addMenu(QObject::tr("Play Online"));
+        onlineMenu_->setObjectName(QStringLiteral("onlineMenu"));
+        onlinePlayAction_ = onlineMenu_->addAction(QObject::tr("FICS (freechess.org)…"), this, [this] { showOnlinePlayDialog(0); });
+        onlinePlayAction_->setObjectName(QStringLiteral("actionOnlinePlay"));
+        onlinePlayAction_->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+O")));
+        onlinePlayLichessAction_ = onlineMenu_->addAction(QObject::tr("Lichess (Board API)…"), this, [this] { showOnlinePlayDialog(1); });
+        onlinePlayLichessAction_->setObjectName(QStringLiteral("actionOnlinePlayLichess"));
+        menuBar()->insertMenu(helpMenu_->menuAction(), onlineMenu_);
 
         toolbar_ = addToolBar(QObject::tr("Game"));
         toolbar_->setObjectName("gameToolbar"); toolbar_->setMovable(true);
@@ -2090,7 +2095,9 @@ public:
         pauseGameAction_->setText(gamePaused_ ? QWidget::tr("Resume game") : QWidget::tr("Pause game"));
         if (compareGamesAction_) compareGamesAction_->setText(QObject::tr("Compare games & variations…"));
         if (bookmarksNotesAction_) bookmarksNotesAction_->setText(QObject::tr("Bookmarks & note templates…"));
-        if (onlinePlayAction_) onlinePlayAction_->setText(QObject::tr("Play online (FICS / Lichess)…"));
+        if (onlineMenu_) onlineMenu_->setTitle(QObject::tr("Play Online"));
+        if (onlinePlayAction_) onlinePlayAction_->setText(QObject::tr("FICS (freechess.org)…"));
+        if (onlinePlayLichessAction_) onlinePlayLichessAction_->setText(QObject::tr("Lichess (Board API)…"));
         if (customizeRightPanelButton_) customizeRightPanelButton_->setText(QObject::tr("Customize sidebar…"));
         retryRecovery_->setText(QObject::tr("Retry recovery"));
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
@@ -8620,9 +8627,10 @@ private:
 
     QPointer<zelyrachess::ui::LearningCenterDialog> learningCenterDialog_;
 
-    void showOnlinePlayDialog() {
+    void showOnlinePlayDialog(int tabIndex = 0) {
         if (onlinePlayDialog_) {
-            onlinePlayDialog_->showNormal();
+            onlinePlayDialog_->selectTab(tabIndex);
+            onlinePlayDialog_->showFullScreen();
             onlinePlayDialog_->raise();
             onlinePlayDialog_->activateWindow();
             return;
@@ -8637,11 +8645,12 @@ private:
                 this->activateWindow();
             },
             nullptr);
+        onlinePlayDialog_->selectTab(tabIndex);
         onlinePlayDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
         onlinePlayDialog_->setWindowModality(Qt::NonModal);
         onlinePlayDialog_->setWindowFlag(Qt::Window, true);
         QObject::connect(this, &QObject::destroyed, onlinePlayDialog_, &QWidget::close);
-        onlinePlayDialog_->show();
+        onlinePlayDialog_->showFullScreen();
         onlinePlayDialog_->raise();
         onlinePlayDialog_->activateWindow();
     }
@@ -8810,7 +8819,9 @@ private:
     QPointer<zelyrachess::ui::DatabaseManagerDialog> databaseManagerDialog_;
     QPointer<zelyrachess::ui::PlayerEncyclopediaDialog> playerEncyclopediaDialog_;
     QPointer<zelyrachess::ui::DuplicateCleanupDialog> duplicateCleanupDialog_;
+    QMenu* onlineMenu_ = nullptr;
     QAction* onlinePlayAction_ = nullptr;
+    QAction* onlinePlayLichessAction_ = nullptr;
     QVBoxLayout* positionLayout_ = nullptr;
     QToolButton* customizeRightPanelButton_ = nullptr;
     QFrame* engineSummaryCard_ = nullptr;

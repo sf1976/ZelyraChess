@@ -963,6 +963,10 @@ Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
     <message><source>L</source><translation>V</translation></message>
     <message><source>The local data library lists all chess files (opening books, Syzygy tablebases, PGN/EPD &amp; SQLite databases) stored inside your local library folder. Choosing "Use selected" on a SQLite database automatically registers it in the Database Registry.</source><translation>Die lokale Datenbibliothek zeigt alle Schachdateien (Eröffnungsbücher, Syzygy-Tablebases, PGN/EPD &amp; SQLite-Datenbanken) in deinem lokalen Bibliotheksordner. Klick auf „Auswahl verwenden“ bei einer SQLite-Datenbank trägt sie automatisch ins Datenbankregister ein.</translation></message>
     <message><source>Library folder: %1</source><translation>Bibliotheksordner: %1</translation></message>
+    <message><source>Play Online</source><translation>Online spielen</translation></message>
+    <message><source>FICS (freechess.org)…</source><translation>FICS (freechess.org)…</translation></message>
+    <message><source>Lichess (Board API)…</source><translation>Lichess (Board API)…</translation></message>
+    <message><source>Toggle fullscreen (F11)</source><translation>Vollbild umschalten (F11)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1376,6 +1380,10 @@ Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
     <message><source>L</source><translation>V</translation></message>
     <message><source>The local data library lists all chess files (opening books, Syzygy tablebases, PGN/EPD &amp; SQLite databases) stored inside your local library folder. Choosing "Use selected" on a SQLite database automatically registers it in the Database Registry.</source><translation>Die lokale Datenbibliothek zeigt alle Schachdateien (Eröffnungsbücher, Syzygy-Tablebases, PGN/EPD &amp; SQLite-Datenbanken) in deinem lokalen Bibliotheksordner. Klick auf „Auswahl verwenden“ bei einer SQLite-Datenbank trägt sie automatisch ins Datenbankregister ein.</translation></message>
     <message><source>Library folder: %1</source><translation>Bibliotheksordner: %1</translation></message>
+    <message><source>Play Online</source><translation>Online spielen</translation></message>
+    <message><source>FICS (freechess.org)…</source><translation>FICS (freechess.org)…</translation></message>
+    <message><source>Lichess (Board API)…</source><translation>Lichess (Board API)…</translation></message>
+    <message><source>Toggle fullscreen (F11)</source><translation>Vollbild umschalten (F11)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2078,6 +2086,10 @@ Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
     <message><source>L</source><translation>V</translation></message>
     <message><source>The local data library lists all chess files (opening books, Syzygy tablebases, PGN/EPD &amp; SQLite databases) stored inside your local library folder. Choosing "Use selected" on a SQLite database automatically registers it in the Database Registry.</source><translation>Die lokale Datenbibliothek zeigt alle Schachdateien (Eröffnungsbücher, Syzygy-Tablebases, PGN/EPD &amp; SQLite-Datenbanken) in deinem lokalen Bibliotheksordner. Klick auf „Auswahl verwenden“ bei einer SQLite-Datenbank trägt sie automatisch ins Datenbankregister ein.</translation></message>
     <message><source>Library folder: %1</source><translation>Bibliotheksordner: %1</translation></message>
+    <message><source>Play Online</source><translation>Online spielen</translation></message>
+    <message><source>FICS (freechess.org)…</source><translation>FICS (freechess.org)…</translation></message>
+    <message><source>Lichess (Board API)…</source><translation>Lichess (Board API)…</translation></message>
+    <message><source>Toggle fullscreen (F11)</source><translation>Vollbild umschalten (F11)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2718,6 +2730,10 @@ Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
     <message><source>L</source><translation>V</translation></message>
     <message><source>The local data library lists all chess files (opening books, Syzygy tablebases, PGN/EPD &amp; SQLite databases) stored inside your local library folder. Choosing "Use selected" on a SQLite database automatically registers it in the Database Registry.</source><translation>Die lokale Datenbibliothek zeigt alle Schachdateien (Eröffnungsbücher, Syzygy-Tablebases, PGN/EPD &amp; SQLite-Datenbanken) in deinem lokalen Bibliotheksordner. Klick auf „Auswahl verwenden“ bei einer SQLite-Datenbank trägt sie automatisch ins Datenbankregister ein.</translation></message>
     <message><source>Library folder: %1</source><translation>Bibliotheksordner: %1</translation></message>
+    <message><source>Play Online</source><translation>Online spielen</translation></message>
+    <message><source>FICS (freechess.org)…</source><translation>FICS (freechess.org)…</translation></message>
+    <message><source>Lichess (Board API)…</source><translation>Lichess (Board API)…</translation></message>
+    <message><source>Toggle fullscreen (F11)</source><translation>Vollbild umschalten (F11)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.

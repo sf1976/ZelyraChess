@@ -49,13 +49,23 @@ public:
         root->setContentsMargins(12, 12, 12, 12);
         root->setSpacing(8);
 
+        auto* topBar = new QHBoxLayout();
         auto* intro = new QLabel(
-            tr("Play online on FICS (freechess.org) or Lichess (Board API). "
-               "ZelyraChess stays strictly offline until you explicitly connect below."),
+            QObject::tr("Play online on FICS (freechess.org) or Lichess (Board API). "
+                        "ZelyraChess stays strictly offline until you explicitly connect below."),
             this);
         intro->setWordWrap(true);
         intro->setStyleSheet(QStringLiteral("font-weight: 500;"));
-        root->addWidget(intro);
+        auto* fullscreenBtn = new QPushButton(QObject::tr("Toggle fullscreen (F11)"), this);
+        fullscreenBtn->setObjectName(QStringLiteral("onlineToggleFullscreenBtn"));
+        fullscreenBtn->setShortcut(QKeySequence(Qt::Key_F11));
+        connect(fullscreenBtn, &QPushButton::clicked, this, [this] {
+            if (isFullScreen()) showNormal();
+            else showFullScreen();
+        });
+        topBar->addWidget(intro, 1);
+        topBar->addWidget(fullscreenBtn);
+        root->addLayout(topBar);
 
         tabs_ = new QTabWidget(this);
         tabs_->setObjectName(QStringLiteral("onlinePlayTabs"));
@@ -76,6 +86,10 @@ public:
         appearance_ = appearance;
         if (ficsBoard_) ficsBoard_->setBoardAppearance(appearance_);
         if (lichessBoard_) lichessBoard_->setBoardAppearance(appearance_);
+    }
+
+    void selectTab(int index) {
+        if (tabs_ && index >= 0 && index < tabs_->count()) tabs_->setCurrentIndex(index);
     }
 
     [[nodiscard]] bool isAnyNetworkActive() const {

@@ -4128,7 +4128,7 @@ private slots:
             QVERIFY(menuTitles().contains(QString::fromUtf8("Hilfe")));
             QCOMPARE(menuTitles(), QStringList({QString::fromUtf8("Datei"), QString::fromUtf8("Partie"),
                 QString::fromUtf8("Ansicht"), QString::fromUtf8("Engine"), QString::fromUtf8("Datenbank"),
-                QString::fromUtf8("Hilfe")}));
+                QString::fromUtf8("Online spielen"), QString::fromUtf8("Hilfe")}));
             auto* exitGerman = window.findChild<QAction*>("actionExit"); QVERIFY(exitGerman);
             QCOMPARE(exitGerman->text(), QString::fromUtf8("Beenden"));
             QCOMPARE(window.findChild<QAction*>("actionInstallDataPackage")->text(), QString::fromUtf8("Datenpaket installieren…"));
@@ -4193,7 +4193,7 @@ private slots:
             QVERIFY(menuTitles().contains(QString("Help")));
             QCOMPARE(menuTitles(), QStringList({QStringLiteral("File"), QStringLiteral("Game"),
                 QStringLiteral("View"), QStringLiteral("Engine"), QStringLiteral("Database"),
-                QStringLiteral("Help")}));
+                QStringLiteral("Play Online"), QStringLiteral("Help")}));
             auto* exitEnglish = window.findChild<QAction*>("actionExit"); QVERIFY(exitEnglish);
             QCOMPARE(exitEnglish->text(), QStringLiteral("Exit"));
             QCOMPARE(window.findChild<QAction*>("actionInstallDataPackage")->text(), QStringLiteral("Install data package…"));

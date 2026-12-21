@@ -312,6 +312,15 @@ public:
         whiteViewLabel_->hide();
         whiteViewStatus_->hide();
         whiteViewLayout->addWidget(whiteViewLabel_);
+        gameInfoBanner_ = new QLabel(whiteViewContainer_);
+        gameInfoBanner_->setObjectName(QStringLiteral("mainBoardGameInfoBanner"));
+        gameInfoBanner_->setWordWrap(true);
+        gameInfoBanner_->setAlignment(Qt::AlignCenter);
+        gameInfoBanner_->setStyleSheet(QStringLiteral(
+            "padding: 5px 10px; border-radius: 7px; background: rgba(15, 118, 110, 0.12); "
+            "border: 1px solid rgba(15, 118, 110, 0.25); font-size: 9pt;"));
+        gameInfoBanner_->hide();
+        whiteViewLayout->addWidget(gameInfoBanner_);
         topCapturedBar_ = new zelyrachess::ui::CapturedMaterialBar(QStringLiteral("topCapturedMaterialBar"), whiteViewContainer_);
         whiteViewLayout->addWidget(topCapturedBar_);
         tabs_ = new QTabWidget(whiteViewContainer_);
@@ -8989,12 +8998,30 @@ private:
         const auto snap = zelyrachess::ui::computeCapturedMaterial(board_->currentPosition());
         const auto pieceSet = board_->boardAppearance().pieces;
         const bool flipped = board_->isFlipped();
+        QString whiteName = board_->property("zelyraWhiteLabel").toString().trimmed();
+        if (whiteName.isEmpty()) {
+            whiteName = QString::fromStdString(board_->game().whitePlayerName());
+        }
+        QString blackName = board_->property("zelyraBlackLabel").toString().trimmed();
+        if (blackName.isEmpty()) {
+            blackName = QString::fromStdString(board_->game().blackPlayerName());
+        }
         if (!flipped) {
-            topCapturedBar_->updateDisplay(false, snap.capturedByBlack, -snap.whiteAdvantage, pieceSet);
-            bottomCapturedBar_->updateDisplay(true, snap.capturedByWhite, snap.whiteAdvantage, pieceSet);
+            topCapturedBar_->updateDisplay(false, snap.capturedByBlack, -snap.whiteAdvantage, pieceSet, blackName);
+            bottomCapturedBar_->updateDisplay(true, snap.capturedByWhite, snap.whiteAdvantage, pieceSet, whiteName);
         } else {
-            topCapturedBar_->updateDisplay(true, snap.capturedByWhite, snap.whiteAdvantage, pieceSet);
-            bottomCapturedBar_->updateDisplay(false, snap.capturedByBlack, -snap.whiteAdvantage, pieceSet);
+            topCapturedBar_->updateDisplay(true, snap.capturedByWhite, snap.whiteAdvantage, pieceSet, whiteName);
+            bottomCapturedBar_->updateDisplay(false, snap.capturedByBlack, -snap.whiteAdvantage, pieceSet, blackName);
+        }
+        if (gameInfoBanner_) {
+            const QString banner = board_->property("zelyraGameBanner").toString().trimmed();
+            if (banner.isEmpty()) {
+                gameInfoBanner_->clear();
+                gameInfoBanner_->hide();
+            } else {
+                gameInfoBanner_->setText(banner);
+                gameInfoBanner_->show();
+            }
         }
     }
 
@@ -9008,6 +9035,7 @@ private:
     }
 
     QLabel* whiteViewLabel_ = nullptr;
+    QLabel* gameInfoBanner_ = nullptr;
     zelyrachess::ui::PositionInsightCard* positionInsightCard_ = nullptr;
     zelyrachess::ui::CapturedMaterialBar* topCapturedBar_ = nullptr;
     zelyrachess::ui::CapturedMaterialBar* bottomCapturedBar_ = nullptr;
@@ -9152,8 +9180,33 @@ private:
                 zelyrachess::game::Game g(*zelyrachess::chess::Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
                 if (lesson.parseToGame(g)) {
                     (void)g.selectNode(static_cast<std::size_t>(std::max(0, plyIndex)));
+                    showStandardMainBoard();
                     QString error;
-                    (void)openGameInNewTab(std::move(g), &error);
+                    if (openGameInNewTab(std::move(g), &error) && board_) {
+                        QStringList parts;
+                        if (!lesson.title.trimmed().isEmpty()) {
+                            parts.push_back(QStringLiteral("<b>%1</b>").arg(lesson.title.toHtmlEscaped()));
+                        }
+                        QString eventYear = lesson.event.trimmed();
+                        if (lesson.year > 0) {
+                            eventYear = eventYear.isEmpty()
+                                ? QString::number(lesson.year)
+                                : QStringLiteral("%1 (%2)").arg(eventYear).arg(lesson.year);
+                        }
+                        if (!eventYear.isEmpty()) parts.push_back(eventYear.toHtmlEscaped());
+                        if (!lesson.summary.trimmed().isEmpty()) parts.push_back(lesson.summary.toHtmlEscaped());
+                        board_->setProperty("zelyraGameBanner", parts.join(QStringLiteral(" · ")));
+                        if (tabs_) {
+                            const int tabIdx = tabs_->indexOf(board_);
+                            if (tabIdx >= 0 && !lesson.title.trimmed().isEmpty()) {
+                                const QString shortTitle = lesson.title.size() > 34
+                                    ? lesson.title.left(31) + QStringLiteral("…")
+                                    : lesson.title;
+                                tabs_->setTabText(tabIdx, shortTitle);
+                            }
+                        }
+                        updateCapturedMaterialBars();
+                    }
                     this->raise();
                     this->activateWindow();
                 }

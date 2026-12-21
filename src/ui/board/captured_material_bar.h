@@ -103,8 +103,17 @@ public:
     void updateDisplay(bool isWhiteCapturer,
                        const std::vector<char>& capturedPieces,
                        int advantageForSide,
-                       PieceSet pieceSet) {
-        sideLabel_->setText(isWhiteCapturer ? QObject::tr("● White") : QObject::tr("○ Black"));
+                       PieceSet pieceSet,
+                       const QString& playerName = {}) {
+        const QString cleanName = playerName.trimmed();
+        const bool hasName = !cleanName.isEmpty() && cleanName != QStringLiteral("?");
+        if (hasName) {
+            sideLabel_->setText(QStringLiteral("%1 %2").arg(
+                isWhiteCapturer ? QStringLiteral("●") : QStringLiteral("○"),
+                cleanName));
+        } else {
+            sideLabel_->setText(isWhiteCapturer ? QObject::tr("● White") : QObject::tr("○ Black"));
+        }
         sideLabel_->setToolTip(isWhiteCapturer
             ? QObject::tr("Material captured by White")
             : QObject::tr("Material captured by Black"));

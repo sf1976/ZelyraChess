@@ -52,6 +52,14 @@ struct HistoricalGameLesson {
         const auto startPos = chess::Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
         if (!startPos) return false;
         game::Game g(*startPos);
+        std::string whiteTag, blackTag;
+        for (const auto& tag : parsed.game->tags) {
+            if (tag.name == "White") whiteTag = tag.value;
+            else if (tag.name == "Black") blackTag = tag.value;
+        }
+        if (!whiteTag.empty() || !blackTag.empty()) {
+            (void)g.setPlayerNames(whiteTag.empty() ? "?" : whiteTag, blackTag.empty() ? "?" : blackTag);
+        }
         for (const auto& ply : parsed.game->mainline.plies) {
             if (!g.play(ply.move)) {
                 if (errorOut) *errorOut = QStringLiteral("Historical lesson PGN contains an illegal move.");

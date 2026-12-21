@@ -4,6 +4,7 @@
 #include "core/notation/uci.h"
 #include "engine/uci/uci_info.h"
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
 #include <QFutureWatcher>
@@ -202,6 +203,48 @@ std::optional<quint64> AnalysisManager::addEngine(const AnalysisEngineProfile& p
     return id;
 }
 
+EngineCapabilities detectEngineCapabilities(const QMap<QString, UciOption>& options) {
+    EngineCapabilities caps;
+    for (auto it = options.cbegin(); it != options.cend(); ++it) {
+        const auto lowered = it.key().toLower();
+        if (lowered == QStringLiteral("multipv") && it->type == UciOption::Type::Spin) {
+            caps.supportsMultiPv = true;
+        } else if (lowered == QStringLiteral("uci_chess960") && it->type == UciOption::Type::Check) {
+            caps.supportsChess960 = true;
+        } else if (lowered == QStringLiteral("uci_showwdl") && it->type == UciOption::Type::Check) {
+            caps.supportsWdl = true;
+        } else if (lowered == QStringLiteral("uci_learn")
+                   || lowered == QStringLiteral("learn")
+                   || lowered == QStringLiteral("booklearn")
+                   || lowered == QStringLiteral("persisted learning")
+                   || lowered == QStringLiteral("experience file")
+                   || lowered == QStringLiteral("experience book")
+                   || lowered.contains(QStringLiteral("self-learning"))) {
+            caps.supportsLearning = true;
+            caps.learningOptions.push_back(it.key());
+        }
+    }
+    return caps;
+}
+
+std::optional<quint64> AnalysisManager::switchEngine(quint64 currentId, const AnalysisEngineProfile& replacement) {
+    if (shuttingDown_ || replacement.program.trimmed().isEmpty()) return std::nullopt;
+    if (find(currentId)) {
+        (void)removeEngine(currentId);
+    }
+    const auto added = addEngine(replacement);
+    if (added && pending_) {
+        startReadyEngines();
+    }
+    return added;
+}
+
+EngineCapabilities AnalysisManager::engineCapabilities(quint64 id) const {
+    const auto* entry = find(id);
+    if (!entry || !entry->process) return {};
+    return detectEngineCapabilities(entry->process->options());
+}
+
 bool AnalysisManager::removeEngine(quint64 id) {
     auto* entry = find(id);
     if (!entry || entry->removalRequested) return false;
@@ -263,6 +306,7 @@ quint64 AnalysisManager::currentRequestId() const {
 
 bool AnalysisManager::analyze(AnalysisRequest request) {
     if (shuttingDown_ || engines_.empty() || request.depth < 1 || request.depth > 256 ||
+        request.movetimeMs < 0 || request.movetimeMs > 3'600'000 ||
         request.multiPv < 1 || request.multiPv > 8 || request.fen.size() > static_cast<qsizetype>(chess::kMaxFenBytes)) return false;
     auto position = chess::Position::fromFen(request.fen.toStdString());
     if (!position || request.moves.size() > 20000) return false;
@@ -486,6 +530,7 @@ void AnalysisManager::configureAndStart(Entry& entry) {
             effectiveOptions.insert(chess960Name, *entry.appliedChess960);
         if (!multiPvName.isEmpty() && entry.appliedMultiPv > 0) effectiveOptions.insert(multiPvName, entry.appliedMultiPv);
         const int effectivePv = entry.appliedMultiPv > 0 ? entry.appliedMultiPv : 1;
+        const bool isTimed = request.movetimeMs > 0;
         entry.activeCacheProvenance = QJsonObject{
             {QStringLiteral("engineFingerprint"), entry.engineFingerprint},
             {QStringLiteral("engine"), entry.engineProvenance},
@@ -496,32 +541,40 @@ void AnalysisManager::configureAndStart(Entry& entry) {
             {QStringLiteral("moves"), moves},
             {QStringLiteral("chess960"), request.chess960},
             {QStringLiteral("depth"), request.depth},
+            {QStringLiteral("movetimeMs"), request.movetimeMs},
+            {QStringLiteral("budgetKind"), isTimed ? QStringLiteral("movetime_ms") : QStringLiteral("depth")},
+            {QStringLiteral("budgetValue"), isTimed ? request.movetimeMs : request.depth},
             {QStringLiteral("multiPv"), effectivePv},
             {QStringLiteral("scorePerspective"), QStringLiteral("side-to-move; normalized by consumer")}};
         const auto keyData = QJsonDocument(entry.activeCacheProvenance).toJson(QJsonDocument::Compact);
-        entry.activeCacheKey = QString::fromLatin1(QCryptographicHash::hash(keyData, QCryptographicHash::Sha256).toHex());
-        if (const auto hit = cache_.lookup(entry.activeCacheKey);
-            hit && validCachedInfo(hit->infoLines, request.depth, effectivePv)) {
-            entry.lastCompletedRequest = currentRequest;
-            entry.activeRequest = currentRequest;
-            QTimer::singleShot(0, this, [this, id = entry.id, currentRequest, hit = *hit] {
-                if (!pending_ || pending_->id != currentRequest) return;
-                auto* current = find(id);
-                if (!current || current->removalRequested || current->activeRequest != currentRequest) return;
-                emit analysisCacheHit(id, currentRequest, hit.provenance);
-                for (const auto& line : hit.infoLines) emit analysisInfo(id, currentRequest, line);
-                current->activeRequest = 0;
-                emit analysisFinished(id, currentRequest);
-                startReadyEngines();
-            });
-            return;
+        entry.activeCacheKey = isTimed ? QString()
+            : QString::fromLatin1(QCryptographicHash::hash(keyData, QCryptographicHash::Sha256).toHex());
+        if (!entry.activeCacheKey.isEmpty()) {
+            if (const auto hit = cache_.lookup(entry.activeCacheKey);
+                hit && validCachedInfo(hit->infoLines, request.depth, effectivePv)) {
+                entry.lastCompletedRequest = currentRequest;
+                entry.activeRequest = currentRequest;
+                QTimer::singleShot(0, this, [this, id = entry.id, currentRequest, hit = *hit] {
+                    if (!pending_ || pending_->id != currentRequest) return;
+                    auto* current = find(id);
+                    if (!current || current->removalRequested || current->activeRequest != currentRequest) return;
+                    emit analysisCacheHit(id, currentRequest, hit.provenance);
+                    for (const auto& line : hit.infoLines) emit analysisInfo(id, currentRequest, line);
+                    current->activeRequest = 0;
+                    emit analysisFinished(id, currentRequest);
+                    startReadyEngines();
+                });
+                return;
+            }
         }
     }
     if (!entry.process->sendPosition(request.fen, request.moves)) {
         rejectRequest(QStringLiteral("Engine rejected analysis position"));
         return;
     }
-    const bool started = request.infinite ? entry.process->goInfinite() : entry.process->goDepth(request.depth);
+    const bool started = request.infinite
+        ? entry.process->goInfinite()
+        : (request.movetimeMs > 0 ? entry.process->goMoveTime(request.movetimeMs) : entry.process->goDepth(request.depth));
     if (!started) {
         rejectRequest(QStringLiteral("Engine could not start analysis"));
         return;

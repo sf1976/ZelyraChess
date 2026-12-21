@@ -13,7 +13,7 @@
 
 namespace zelyrachess::engine {
 namespace {
-constexpr int kFormatVersion = 3;
+constexpr int kFormatVersion = 4;
 constexpr qsizetype kMaxQueueBytes = 32 * 1024 * 1024;
 constexpr std::size_t kMaxJobs = 100000;
 constexpr std::size_t kMaxMovesPerJob = 20000;
@@ -74,6 +74,21 @@ bool AnalysisQueue::load() {
         loadedDatabasePath = root.value(QStringLiteral("databasePath")).toString();
         if (loadedDatabasePath.size() > 4096) return false;
     }
+    AnalysisJobConfig loadedConfig;
+    if (formatVersion >= 4 && root.value(QStringLiteral("jobConfig")).isObject()) {
+        const auto cfg = root.value(QStringLiteral("jobConfig")).toObject();
+        const auto sideStr = cfg.value(QStringLiteral("side")).toString();
+        if (sideStr == QStringLiteral("white")) loadedConfig.side = AnalysisJobConfig::SideFilter::White;
+        else if (sideStr == QStringLiteral("black")) loadedConfig.side = AnalysisJobConfig::SideFilter::Black;
+        const auto budgetStr = cfg.value(QStringLiteral("budgetMode")).toString();
+        if (budgetStr == QStringLiteral("movetime_ms")) loadedConfig.budgetMode = AnalysisJobConfig::BudgetMode::TimeMs;
+        loadedConfig.depth = std::clamp(cfg.value(QStringLiteral("depth")).toInt(16), 1, 256);
+        loadedConfig.moveTimeMs = std::clamp(cfg.value(QStringLiteral("moveTimeMs")).toInt(1500), 100, 3'600'000);
+        loadedConfig.multiPv = std::clamp(cfg.value(QStringLiteral("multiPv")).toInt(1), 1, 8);
+        loadedConfig.startPly = static_cast<std::size_t>(std::max(0, cfg.value(QStringLiteral("startPly")).toInt(0)));
+        loadedConfig.endPly = static_cast<std::size_t>(std::max(0, cfg.value(QStringLiteral("endPly")).toInt(0)));
+        loadedConfig.engineName = cfg.value(QStringLiteral("engineName")).toString().left(256);
+    }
     const auto stateValue = root.value(QStringLiteral("state")).toString();
     State loadedState;
     if (stateValue == QStringLiteral("running")) loadedState = State::Paused;
@@ -127,6 +142,7 @@ bool AnalysisQueue::load() {
     }
     jobs_ = std::move(loaded);
     sourceDatabasePath_ = std::move(loadedDatabasePath);
+    jobConfig_ = std::move(loadedConfig);
     cursor_ = static_cast<std::size_t>(cursorValue);
     state_ = loadedState;
     return true;
@@ -198,9 +214,24 @@ bool AnalysisQueue::persist() const {
     if (!QDir().mkpath(directory)) return false;
     QSaveFile file(filePath_);
     if (!file.open(QIODevice::WriteOnly)) return false;
+    QString sideStr = QStringLiteral("both");
+    if (jobConfig_.side == AnalysisJobConfig::SideFilter::White) sideStr = QStringLiteral("white");
+    else if (jobConfig_.side == AnalysisJobConfig::SideFilter::Black) sideStr = QStringLiteral("black");
+    const QJsonObject cfgObj{
+        {QStringLiteral("side"), sideStr},
+        {QStringLiteral("budgetMode"), jobConfig_.budgetMode == AnalysisJobConfig::BudgetMode::TimeMs
+            ? QStringLiteral("movetime_ms") : QStringLiteral("depth")},
+        {QStringLiteral("depth"), jobConfig_.depth},
+        {QStringLiteral("moveTimeMs"), jobConfig_.moveTimeMs},
+        {QStringLiteral("multiPv"), jobConfig_.multiPv},
+        {QStringLiteral("startPly"), static_cast<int>(jobConfig_.startPly)},
+        {QStringLiteral("endPly"), static_cast<int>(jobConfig_.endPly)},
+        {QStringLiteral("engineName"), jobConfig_.engineName},
+    };
     const auto bytes = QJsonDocument(QJsonObject{
         {QStringLiteral("version"), kFormatVersion},
         {QStringLiteral("databasePath"), sourceDatabasePath_},
+        {QStringLiteral("jobConfig"), cfgObj},
         {QStringLiteral("state"), state},
         {QStringLiteral("cursor"), QString::number(static_cast<qulonglong>(cursor_))},
         {QStringLiteral("jobs"), jobs}}).toJson(QJsonDocument::Compact);

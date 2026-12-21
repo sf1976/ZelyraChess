@@ -651,6 +651,21 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Could not open PGN file</source><translation>PGN-Datei konnte nicht geöffnet werden</translation></message>
     <message><source>Failed to read %1: %2</source><translation>%1 konnte nicht gelesen werden: %2</translation></message>
     <message><source>The file is larger than 10 MiB. Use Database → Import PGN for large archives.</source><translation>Die Datei ist größer als 10 MiB. Nutze Datenbank → PGN importieren für große Archive.</translation></message>
+    <message><source>Configure analysis job…</source><translation>Analyseauftrag konfigurieren…</translation></message>
+    <message><source>Configure analysis job</source><translation>Analyseauftrag konfigurieren</translation></message>
+    <message><source>Switch analysis engine…</source><translation>Analyse-Engine wechseln…</translation></message>
+    <message><source>Switch analysis engine</source><translation>Analyse-Engine wechseln</translation></message>
+    <message><source>All active engines (%1)</source><translation>Alle aktiven Engines (%1)</translation></message>
+    <message><source>Both sides</source><translation>Beide Seiten</translation></message>
+    <message><source>White moves only</source><translation>Nur Weiß-Züge</translation></message>
+    <message><source>Black moves only</source><translation>Nur Schwarz-Züge</translation></message>
+    <message><source>Start ply:</source><translation>Start-Halbzug:</translation></message>
+    <message><source>End ply:</source><translation>End-Halbzug:</translation></message>
+    <message><source>Budget mode:</source><translation>Budget-Modus:</translation></message>
+    <message><source>Depth (plies)</source><translation>Tiefe (Halbzüge)</translation></message>
+    <message><source>Time per position (ms)</source><translation>Zeit pro Stellung (ms)</translation></message>
+    <message><source>Time limit:</source><translation>Zeitlimit:</translation></message>
+    <message><source>MultiPV:</source><translation>MultiPV:</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>

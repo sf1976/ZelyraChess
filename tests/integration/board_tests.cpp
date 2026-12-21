@@ -4233,6 +4233,93 @@ private slots:
         progress.close();
         QVERIFY(!progress.isVisible());
     }
+
+    void analysisJobConfigEvidenceStoreAndCapabilitiesWork() {
+        // 1.4.8: Separate analysis evidence store with full provenance
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString evidencePath = dir.filePath(QStringLiteral("evidence.json"));
+        zelyrachess::analysis::AnalysisEvidenceStore store(evidencePath);
+        QVERIFY(store.load());
+        zelyrachess::analysis::AnalysisEvidenceRecord rec;
+        rec.positionFen = QStringLiteral("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1");
+        rec.ply = 1;
+        rec.nodeId = 1;
+        rec.moveUci = QStringLiteral("e2e4");
+        rec.moveSan = QStringLiteral("e4");
+        rec.engineName = QStringLiteral("Stockfish 17");
+        rec.engineBinary = QStringLiteral("/usr/games/stockfish");
+        rec.engineSha256 = QString(64, QLatin1Char('a'));
+        rec.engineFingerprint = QString(64, QLatin1Char('b'));
+        rec.networkFile = QStringLiteral("nn-test.nnue");
+        rec.budgetKind = QStringLiteral("movetime_ms");
+        rec.budgetValue = 1500;
+        rec.multiPv = 2;
+        rec.sideFilter = QStringLiteral("white");
+        rec.scoreType = QStringLiteral("cp");
+        rec.scoreWhite = 32;
+        rec.depth = 18;
+        rec.autoComment = QStringLiteral("Solid opening move.");
+        QVERIFY(store.upsert(rec));
+
+        zelyrachess::analysis::AnalysisEvidenceStore reloaded(evidencePath);
+        QVERIFY(reloaded.load());
+        const auto found = reloaded.findForPosition(rec.positionFen);
+        QCOMPARE(found.size(), std::size_t(1));
+        QCOMPARE(found.front().engineName, QStringLiteral("Stockfish 17"));
+        QCOMPARE(found.front().budgetKind, QStringLiteral("movetime_ms"));
+        QCOMPARE(found.front().budgetValue, 1500);
+        QCOMPARE(found.front().autoComment, QStringLiteral("Solid opening move."));
+
+        // 1.4.0: Resumable AnalysisQueue persists jobConfig (range, side, budget, MultiPV)
+        const QString queuePath = dir.filePath(QStringLiteral("queue.json"));
+        zelyrachess::engine::AnalysisQueue queue(queuePath);
+        zelyrachess::engine::AnalysisJobConfig cfg;
+        cfg.side = zelyrachess::engine::AnalysisJobConfig::SideFilter::White;
+        cfg.budgetMode = zelyrachess::engine::AnalysisJobConfig::BudgetMode::TimeMs;
+        cfg.moveTimeMs = 2000;
+        cfg.multiPv = 3;
+        cfg.startPly = 1;
+        cfg.endPly = 10;
+        cfg.engineName = QStringLiteral("Stockfish");
+        queue.setJobConfig(cfg);
+        zelyrachess::engine::AnalysisQueueJob job;
+        job.nodeId = 1;
+        job.ply = 1;
+        job.rootFen = QStringLiteral("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        job.fen = rec.positionFen;
+        job.moves = {QStringLiteral("e2e4")};
+        QVERIFY(queue.replace({job}));
+        QVERIFY(queue.pause());
+
+        zelyrachess::engine::AnalysisQueue resumed(queuePath);
+        QVERIFY(resumed.load());
+        QCOMPARE(resumed.jobConfig().side, zelyrachess::engine::AnalysisJobConfig::SideFilter::White);
+        QCOMPARE(resumed.jobConfig().budgetMode, zelyrachess::engine::AnalysisJobConfig::BudgetMode::TimeMs);
+        QCOMPARE(resumed.jobConfig().moveTimeMs, 2000);
+        QCOMPARE(resumed.jobConfig().multiPv, 3);
+        QCOMPARE(resumed.jobConfig().startPly, std::size_t(1));
+        QCOMPARE(resumed.jobConfig().endPly, std::size_t(10));
+
+        // 1.4.0 GUI dialog
+        zelyrachess::ui::AnalysisJobDialog jobDialog(20, 4, {{1, QStringLiteral("Stockfish")}}, 18, 2);
+        QCOMPARE(jobDialog.jobConfig().depth, 18);
+        QCOMPARE(jobDialog.jobConfig().multiPv, 2);
+
+        // 1.4.2: Learning capabilities are ONLY enabled when explicitly advertised
+        QMap<QString, zelyrachess::engine::UciOption> plainOpts;
+        plainOpts.insert(QStringLiteral("MultiPV"), {QStringLiteral("MultiPV"), zelyrachess::engine::UciOption::Type::Spin, QStringLiteral("1"), QStringLiteral("1"), QStringLiteral("8"), {}});
+        plainOpts.insert(QStringLiteral("UCI_ShowWDL"), {QStringLiteral("UCI_ShowWDL"), zelyrachess::engine::UciOption::Type::Check, QStringLiteral("false"), {}, {}, {}});
+        const auto plainCaps = zelyrachess::engine::detectEngineCapabilities(plainOpts);
+        QVERIFY(plainCaps.supportsMultiPv);
+        QVERIFY(plainCaps.supportsWdl);
+        QVERIFY(!plainCaps.supportsLearning);
+
+        plainOpts.insert(QStringLiteral("Experience File"), {QStringLiteral("Experience File"), zelyrachess::engine::UciOption::Type::String, QStringLiteral("exp.bin"), {}, {}, {}});
+        const auto learnCaps = zelyrachess::engine::detectEngineCapabilities(plainOpts);
+        QVERIFY(learnCaps.supportsLearning);
+        QVERIFY(learnCaps.learningOptions.contains(QStringLiteral("Experience File")));
+    }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;
         QTemporaryDir directory;

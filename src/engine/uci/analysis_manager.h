@@ -23,9 +23,20 @@ struct AnalysisRequest {
     QStringList moves;
     bool chess960 = false;
     int depth = 16;
+    int movetimeMs = 0;
     int multiPv = 1;
     bool infinite = true;
 };
+
+struct EngineCapabilities {
+    bool supportsMultiPv = false;
+    bool supportsChess960 = false;
+    bool supportsWdl = false;
+    bool supportsLearning = false;
+    QStringList learningOptions;
+};
+
+[[nodiscard]] EngineCapabilities detectEngineCapabilities(const QMap<QString, UciOption>& options);
 
 class AnalysisManager final : public QObject {
     Q_OBJECT
@@ -35,10 +46,12 @@ public:
     ~AnalysisManager() override;
 
     [[nodiscard]] std::optional<quint64> addEngine(const AnalysisEngineProfile& profile);
+    [[nodiscard]] std::optional<quint64> switchEngine(quint64 currentId, const AnalysisEngineProfile& replacement);
     bool removeEngine(quint64 id);
     [[nodiscard]] std::vector<quint64> engineIds() const;
     [[nodiscard]] QString engineName(quint64 id) const;
     [[nodiscard]] QString engineFingerprint(quint64 id) const;
+    [[nodiscard]] EngineCapabilities engineCapabilities(quint64 id) const;
     [[nodiscard]] QJsonObject completedRequestProvenance(quint64 id, quint64 requestId) const;
     [[nodiscard]] UciProcess::State engineState(quint64 id) const;
     [[nodiscard]] bool engineReadyForAnalysis(quint64 id) const;

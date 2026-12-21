@@ -6,6 +6,7 @@
 #include "ui/board/position_tests_dialog.h"
 #include "ui/board/session_store.h"
 #include "ui/board/update_prompt.h"
+#include "ui/board/analysis_job_dialog.h"
 #include "ui/board/engine_install_dialog.h"
 #include "ui/board/workspace_controller.h"
 #include "ui/widgets/dialog_window.h"
@@ -19,6 +20,7 @@
 #include "engine/uci/database_batch_analyzer.h"
 #include "engine/uci/uci_info.h"
 #include "engine/uci/engine_registry.h"
+#include "analysis/analysis_evidence.h"
 #include "analysis/move_quality.h"
 #include "analysis/opponent_preparation.h"
 #include "core/notation/uci.h"
@@ -239,6 +241,7 @@ public:
           analysisQueue_(analysisQueuePath.isEmpty()
               ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/analysis-queue.json")
               : std::move(analysisQueuePath)),
+          analysisEvidenceStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/analysis-evidence-v1.json")),
           sessionStore_(std::move(recoveryPath)),
           recoveryLease_(std::make_shared<zelyrachess::ui::RecoveryLease>(sessionStore_.filePath())), clockSource_(std::move(clockSource)) {
         databaseBatchAnalyzer_ = std::make_unique<zelyrachess::engine::DatabaseBatchAnalyzer>(analysisManager_, this);
@@ -683,6 +686,12 @@ public:
         analyzeFullGameAction_ = engineAnalysisMenu_->addAction(QObject::tr("Analyze full game"), this,
             [this] { analyzeFullGame(); });
         analyzeFullGameAction_->setObjectName("actionAnalyzeFullGame");
+        configureAnalysisJobAction_ = engineAnalysisMenu_->addAction(QObject::tr("Configure analysis job…"), this,
+            [this] { configureAndStartAnalysisJob(); });
+        configureAnalysisJobAction_->setObjectName("actionConfigureAnalysisJob");
+        switchAnalysisEngineAction_ = engineAnalysisMenu_->addAction(QObject::tr("Switch analysis engine…"), this,
+            [this] { switchSelectedAnalysisEngine(); });
+        switchAnalysisEngineAction_->setObjectName("actionSwitchAnalysisEngine");
         pauseAnalysisAction_ = engineAnalysisMenu_->addAction(QObject::tr("Pause analysis"), this,
             [this] { stopMultiEngineAnalysis(); });
         pauseAnalysisAction_->setObjectName("actionPauseAnalysis");
@@ -768,6 +777,8 @@ public:
         assignShortcut(stopEngineAction_, "Shift+F4");
         assignShortcut(analyzeWithEnginesAction_, "Ctrl+Shift+F4");
         assignShortcut(analyzeFullGameAction_, "Ctrl+Alt+F4");
+        assignShortcut(configureAnalysisJobAction_, "Ctrl+Shift+J");
+        assignShortcut(switchAnalysisEngineAction_, "Ctrl+Alt+F2");
         assignShortcut(pauseAnalysisAction_, "Ctrl+Shift+F5");
         assignShortcut(resumeFullGameAnalysisAction_, "Ctrl+Alt+F5");
         assignShortcut(cancelAnalysisQueueAction_, "Ctrl+Shift+F6");
@@ -822,6 +833,8 @@ public:
             analyzeFullGame_->setEnabled(analysisManager_.engineCount() > 0);
             analyzeWithEnginesAction_->setEnabled(analysisManager_.engineCount() > 0);
             analyzeFullGameAction_->setEnabled(analysisManager_.engineCount() > 0);
+            if (configureAnalysisJobAction_) configureAnalysisJobAction_->setEnabled(analysisManager_.engineCount() > 0);
+            if (switchAnalysisEngineAction_) switchAnalysisEngineAction_->setEnabled(analysisManager_.engineCount() > 0);
             analyzeDatabaseAction_->setEnabled(analysisManager_.engineCount() > 0);
         });
         QObject::connect(&analysisManager_, &zelyrachess::engine::AnalysisManager::engineRemoved, this, [this](quint64 id) {
@@ -832,6 +845,8 @@ public:
             analyzeFullGame_->setEnabled(analysisManager_.engineCount() > 0);
             analyzeWithEnginesAction_->setEnabled(analysisManager_.engineCount() > 0);
             analyzeFullGameAction_->setEnabled(analysisManager_.engineCount() > 0);
+            if (configureAnalysisJobAction_) configureAnalysisJobAction_->setEnabled(analysisManager_.engineCount() > 0);
+            if (switchAnalysisEngineAction_) switchAnalysisEngineAction_->setEnabled(analysisManager_.engineCount() > 0);
             analyzeDatabaseAction_->setEnabled(analysisManager_.engineCount() > 0);
             std::erase(fullGameEngineIds_, id);
             if (fullGameAnalysisRunning_ && fullGamePendingEngines_.erase(id) > 0 && fullGamePendingEngines_.empty())
@@ -1946,6 +1961,8 @@ public:
         stopEngineAction_->setText(QObject::tr("Stop"));
         analyzeWithEnginesAction_->setText(QObject::tr("Analyze with engines"));
         analyzeFullGameAction_->setText(QObject::tr("Analyze full game"));
+        if (configureAnalysisJobAction_) configureAnalysisJobAction_->setText(QObject::tr("Configure analysis job…"));
+        if (switchAnalysisEngineAction_) switchAnalysisEngineAction_->setText(QObject::tr("Switch analysis engine…"));
         pauseAnalysisAction_->setText(QObject::tr("Pause analysis"));
         resumeFullGameAnalysisAction_->setText(QObject::tr("Resume full-game analysis"));
         engineOptionsAction_->setText(QObject::tr("Engine options…"));
@@ -6625,29 +6642,99 @@ private:
         syncAnalysisMenuActions();
         engineDock_->show();
     }
-    void analyzeFullGame() {
+    void switchSelectedAnalysisEngine() {
+        const auto ids = analysisManager_.engineIds();
+        if (ids.empty()) {
+            statusBar()->showMessage(tr("Add an analysis engine first."), 4000);
+            return;
+        }
+        quint64 targetId = ids.front();
+        if (auto* item = analysisTree_->currentItem()) {
+            if (item->parent()) item = item->parent();
+            const auto selectedId = item->data(0, Qt::UserRole).toULongLong();
+            if (selectedId != 0) targetId = selectedId;
+        }
+        const auto profiles = availableEngineProfiles();
+        if (profiles.isEmpty()) {
+            statusBar()->showMessage(tr("No saved or detected engine profiles available."), 5000);
+            return;
+        }
+        QStringList labels;
+        for (const auto& p : profiles) {
+            labels.push_back(p.name + QStringLiteral(" (") + QFileInfo(p.program).fileName() + QLatin1Char(')'));
+        }
+        bool ok = false;
+        const auto chosen = QInputDialog::getItem(this, tr("Switch analysis engine"),
+            tr("Select replacement engine profile for %1:").arg(analysisManager_.engineName(targetId)),
+            labels, 0, false, &ok);
+        if (!ok) return;
+        const int idx = labels.indexOf(chosen);
+        if (idx < 0 || idx >= profiles.size()) return;
+        const auto& p = profiles[idx];
+        const auto newId = analysisManager_.switchEngine(targetId, {p.program, p.arguments, p.name});
+        if (!newId) {
+            statusBar()->showMessage(tr("Could not switch to engine profile %1.").arg(p.name), 5000);
+            return;
+        }
+        const auto caps = analysisManager_.engineCapabilities(*newId);
+        const QString learnText = caps.supportsLearning
+            ? tr("Learning options advertised: %1").arg(caps.learningOptions.join(QStringLiteral(", ")))
+            : tr("Engine learning: not advertised by this engine (disabled).");
+        engineOutput_->appendPlainText(tr("Switched analysis engine to %1. %2").arg(p.name, learnText));
+        statusBar()->showMessage(tr("Switched analysis engine to %1.").arg(p.name), 5000);
+    }
+    void configureAndStartAnalysisJob() {
         if (fullGameAnalysisRunning_ || analysisManager_.engineCount() == 0) return;
-        const auto engineIds = analysisManager_.engineIds();
+        const auto ids = analysisManager_.engineIds();
+        std::vector<std::pair<quint64, QString>> engines;
+        engines.reserve(ids.size());
+        for (const auto id : ids) engines.emplace_back(id, analysisManager_.engineName(id));
+        const auto maxPly = board_->game().allMoves().size();
+        zelyrachess::ui::AnalysisJobDialog dialog(maxPly, board_->game().currentIndex(), engines,
+            depth_->value(), analysisMultiPv_->value(), this);
+        if (dialog.exec() != QDialog::Accepted) return;
+        analyzeGameWithConfig(dialog.jobConfig(), dialog.selectedEngineId());
+    }
+    void analyzeFullGame() {
+        zelyrachess::engine::AnalysisJobConfig cfg;
+        cfg.depth = depth_->value();
+        cfg.multiPv = 1;
+        cfg.side = zelyrachess::engine::AnalysisJobConfig::SideFilter::Both;
+        cfg.budgetMode = zelyrachess::engine::AnalysisJobConfig::BudgetMode::Depth;
+        cfg.startPly = 0;
+        cfg.endPly = 0;
+        analyzeGameWithConfig(cfg, 0);
+    }
+    void analyzeGameWithConfig(const zelyrachess::engine::AnalysisJobConfig& config, quint64 selectedEngineId) {
+        if (fullGameAnalysisRunning_ || analysisManager_.engineCount() == 0) return;
+        auto engineIds = analysisManager_.engineIds();
+        if (selectedEngineId != 0) {
+            engineIds.erase(std::remove_if(engineIds.begin(), engineIds.end(),
+                [selectedEngineId](quint64 id) { return id != selectedEngineId; }), engineIds.end());
+        }
+        if (engineIds.empty()) return;
         for (const auto id : engineIds) {
             if (analysisManager_.engineState(id) != zelyrachess::engine::UciProcess::State::Ready) {
                 statusBar()->showMessage(tr("Wait until every analysis engine is ready."), 5000);
                 return;
             }
         }
+        activeJobConfig_ = config;
         fullGamePositions_.clear();
         fullGameSamples_.clear();
         fullGameEngineIds_ = engineIds;
         const auto& game = board_->game();
+        std::vector<FullGamePosition> allPositions;
+        allPositions.reserve(game.nodeCount());
         FullGamePosition root;
         root.nodeId = 0;
         root.fen = QString::fromStdString(game.initialPosition().toFen());
-        fullGamePositions_.push_back(root);
+        allPositions.push_back(root);
         for (std::size_t node = 1; node < game.nodeCount(); ++node) {
             const auto parent = game.parentOf(node);
             const auto position = game.positionAt(node);
             if (!parent || !position) {
                 statusBar()->showMessage(tr("Could not read the complete game tree."), 6000);
-                fullGamePositions_.clear();
                 return;
             }
             const auto parentPosition = game.positionAt(*parent);
@@ -6657,18 +6744,34 @@ private:
             const auto next = parentPosition && move ? parentPosition->played(*move) : std::nullopt;
             if (*parent >= node || !parentPosition || !move || !uci || !next || next->toFen() != position->toFen()) {
                 statusBar()->showMessage(tr("Could not reconstruct a legal game-tree line."), 6000);
-                fullGamePositions_.clear();
                 return;
             }
             FullGamePosition entry;
             entry.nodeId = node;
             entry.parentId = *parent;
-            entry.ply = fullGamePositions_[*parent].ply + 1;
+            entry.ply = allPositions[*parent].ply + 1;
             entry.san = QString::fromStdString(game.sanAt(node).value_or("?"));
             entry.fen = QString::fromStdString(position->toFen());
             entry.moveUci = QString::fromStdString(*uci);
             entry.mover = parentPosition->sideToMove();
-            fullGamePositions_.push_back(std::move(entry));
+            allPositions.push_back(std::move(entry));
+        }
+        const bool isFilteredRange = config.startPly > 0 || config.endPly > 0
+            || config.side != zelyrachess::engine::AnalysisJobConfig::SideFilter::Both;
+        for (const auto& entry : allPositions) {
+            if (isFilteredRange) {
+                if (entry.ply < config.startPly) continue;
+                if (config.endPly > 0 && entry.ply > config.endPly) continue;
+                if (config.side == zelyrachess::engine::AnalysisJobConfig::SideFilter::White
+                    && entry.nodeId != 0 && entry.mover != 'w') continue;
+                if (config.side == zelyrachess::engine::AnalysisJobConfig::SideFilter::Black
+                    && entry.nodeId != 0 && entry.mover != 'b') continue;
+            }
+            fullGamePositions_.push_back(entry);
+        }
+        if (fullGamePositions_.empty()) {
+            statusBar()->showMessage(tr("No positions matched the selected analysis job range."), 5000);
+            return;
         }
         std::vector<zelyrachess::engine::AnalysisQueueJob> jobs;
         jobs.reserve(fullGamePositions_.size());
@@ -6688,17 +6791,18 @@ private:
             job.chess960 = target->isChess960();
             auto cursor = entry.nodeId;
             while (cursor != 0) {
-                if (cursor >= fullGamePositions_.size() || static_cast<std::size_t>(job.moves.size()) >= fullGamePositions_.size()) {
+                if (cursor >= allPositions.size() || static_cast<std::size_t>(job.moves.size()) >= allPositions.size()) {
                     fullGamePositions_.clear();
                     statusBar()->showMessage(tr("The game tree contains an invalid path."), 6000);
                     return;
                 }
-                job.moves.push_back(fullGamePositions_[cursor].moveUci);
-                cursor = fullGamePositions_[cursor].parentId;
+                job.moves.push_back(allPositions[cursor].moveUci);
+                cursor = allPositions[cursor].parentId;
             }
             std::reverse(job.moves.begin(), job.moves.end());
             jobs.push_back(std::move(job));
         }
+        analysisQueue_.setJobConfig(config);
         if (!analysisQueue_.replace(std::move(jobs))) {
             fullGamePositions_.clear();
             statusBar()->showMessage(tr("Could not save the analysis queue."), 6000);
@@ -6758,8 +6862,10 @@ private:
         request.fen = queuedJob->rootFen;
         request.moves = queuedJob->moves;
         request.chess960 = position->isChess960();
-        request.depth = depth_->value();
-        request.multiPv = 1;
+        request.depth = std::clamp(activeJobConfig_.depth, 1, 256);
+        request.movetimeMs = activeJobConfig_.budgetMode == zelyrachess::engine::AnalysisJobConfig::BudgetMode::TimeMs
+            ? std::clamp(activeJobConfig_.moveTimeMs, 100, 3'600'000) : 0;
+        request.multiPv = std::clamp(activeJobConfig_.multiPv, 1, 8);
         request.infinite = false;
         if (!analysisManager_.analyze(std::move(request))) {
             cancelFullGameAnalysis(tr("The analysis engine rejected a full-game analysis request."));
@@ -6774,7 +6880,43 @@ private:
     }
     void fullGameEngineFinished(quint64 id, quint64 requestId) {
         if (!fullGameAnalysisRunning_ || requestId != activeFullGameRequest_ ||
-            fullGamePendingEngines_.erase(id) == 0 || !fullGamePendingEngines_.empty()) return;
+            fullGamePendingEngines_.erase(id) == 0) return;
+        if (fullGameAnalysisIndex_ < fullGamePositions_.size()) {
+            const auto& entry = fullGamePositions_[fullGameAnalysisIndex_];
+            const auto prov = analysisManager_.completedRequestProvenance(id, requestId);
+            const auto sampleIt = fullGameSamples_.find({id, entry.nodeId});
+            if (sampleIt != fullGameSamples_.end()) {
+                zelyrachess::analysis::AnalysisEvidenceRecord rec;
+                rec.positionFen = entry.fen;
+                rec.ply = entry.ply;
+                rec.nodeId = entry.nodeId;
+                rec.moveUci = entry.moveUci;
+                rec.moveSan = entry.san;
+                rec.engineName = analysisManager_.engineName(id);
+                rec.engineAuthor = prov.value(QStringLiteral("engineAuthor")).toString();
+                const auto engineObj = prov.value(QStringLiteral("engine")).toObject();
+                rec.engineBinary = engineObj.value(QStringLiteral("binary")).toString();
+                rec.engineSha256 = engineObj.value(QStringLiteral("binarySha256")).toString();
+                rec.engineFingerprint = analysisManager_.engineFingerprint(id);
+                rec.effectiveOptions = prov.value(QStringLiteral("effectiveOptions")).toObject();
+                rec.budgetKind = activeJobConfig_.budgetMode == zelyrachess::engine::AnalysisJobConfig::BudgetMode::TimeMs
+                    ? QStringLiteral("movetime_ms") : QStringLiteral("depth");
+                rec.budgetValue = activeJobConfig_.budgetMode == zelyrachess::engine::AnalysisJobConfig::BudgetMode::TimeMs
+                    ? activeJobConfig_.moveTimeMs : activeJobConfig_.depth;
+                rec.multiPv = std::clamp(activeJobConfig_.multiPv, 1, 8);
+                rec.sideFilter = activeJobConfig_.side == zelyrachess::engine::AnalysisJobConfig::SideFilter::White
+                    ? QStringLiteral("white")
+                    : (activeJobConfig_.side == zelyrachess::engine::AnalysisJobConfig::SideFilter::Black
+                        ? QStringLiteral("black") : QStringLiteral("both"));
+                rec.scoreType = sampleIt->second.score.type == zelyrachess::analysis::EvaluationType::Mate
+                    ? QStringLiteral("mate") : QStringLiteral("cp");
+                rec.scoreWhite = sampleIt->second.score.whiteValue;
+                rec.depth = prov.value(QStringLiteral("depth")).toInt(activeJobConfig_.depth);
+                rec.recordedUtc = prov.value(QStringLiteral("recordedUtc")).toString();
+                (void)analysisEvidenceStore_.upsert(std::move(rec));
+            }
+        }
+        if (!fullGamePendingEngines_.empty()) return;
         if (!analysisQueue_.completeCurrent()) {
             pauseFullGameAnalysis(tr("Could not save analysis queue progress."));
             return;
@@ -6783,8 +6925,7 @@ private:
         QTimer::singleShot(0, this, [this] { advanceFullGameAnalysis(); });
     }
     bool fullGameSnapshotStillCurrent() const {
-        if (!board_ || board_->game().nodeCount() != fullGamePositions_.size()) return false;
-        if (QString::fromStdString(board_->game().initialPosition().toFen()) != fullGamePositions_.front().fen) return false;
+        if (!board_ || fullGamePositions_.empty() || fullGamePositions_.size() > board_->game().nodeCount()) return false;
         return fullGameAnalysisIndex_ >= fullGamePositions_.size() ||
             fullGameNodeStillCurrent(fullGamePositions_[fullGameAnalysisIndex_]);
     }
@@ -6888,6 +7029,7 @@ private:
             }
             snapshot.push_back(std::move(entry));
         }
+        activeJobConfig_ = analysisQueue_.jobConfig();
         fullGamePositions_ = std::move(snapshot);
         fullGameAnalysisIndex_ = analysisQueue_.cursor();
         resumeFullGame_->setEnabled(fullGameAnalysisIndex_ < fullGamePositions_.size());
@@ -7559,6 +7701,8 @@ private:
     bool rebuildingMoves_ = false;
     QSettings* settings_; // non-owning; must outlive the window
     zelyrachess::engine::AnalysisQueue analysisQueue_;
+    zelyrachess::analysis::AnalysisEvidenceStore analysisEvidenceStore_;
+    zelyrachess::engine::AnalysisJobConfig activeJobConfig_;
     zelyrachess::ui::SessionStore sessionStore_;
     std::shared_ptr<zelyrachess::ui::RecoveryLease> recoveryLease_;
     zelyrachess::ui::RecoveryQueue recoveryQueue_;
@@ -7749,6 +7893,8 @@ private:
     QAction* stopEngineAction_;
     QAction* analyzeWithEnginesAction_ = nullptr;
     QAction* analyzeFullGameAction_ = nullptr;
+    QAction* configureAnalysisJobAction_ = nullptr;
+    QAction* switchAnalysisEngineAction_ = nullptr;
     QAction* pauseAnalysisAction_ = nullptr;
     QAction* resumeFullGameAnalysisAction_ = nullptr;
     QAction* engineOptionsAction_;

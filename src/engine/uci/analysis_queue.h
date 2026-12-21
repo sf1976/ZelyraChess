@@ -8,6 +8,20 @@
 
 namespace zelyrachess::engine {
 
+struct AnalysisJobConfig {
+    enum class SideFilter { Both, White, Black };
+    enum class BudgetMode { Depth, TimeMs };
+
+    SideFilter side = SideFilter::Both;
+    BudgetMode budgetMode = BudgetMode::Depth;
+    int depth = 16;
+    int moveTimeMs = 1500;
+    int multiPv = 1;
+    std::size_t startPly = 0;
+    std::size_t endPly = 0; // 0 = full game
+    QString engineName;
+};
+
 struct AnalysisQueueJob {
     std::size_t nodeId = 0;
     std::size_t ply = 0;
@@ -25,6 +39,7 @@ public:
     explicit AnalysisQueue(QString filePath);
     bool replace(std::vector<AnalysisQueueJob> jobs);
     void setSourceDatabasePath(QString path) { sourceDatabasePath_ = std::move(path); }
+    void setJobConfig(AnalysisJobConfig config) { jobConfig_ = std::move(config); }
     bool load();
     bool pause();
     bool resume();
@@ -32,6 +47,7 @@ public:
     bool cancel();
     [[nodiscard]] const AnalysisQueueJob* current() const;
     [[nodiscard]] const std::vector<AnalysisQueueJob>& jobs() const { return jobs_; }
+    [[nodiscard]] const AnalysisJobConfig& jobConfig() const { return jobConfig_; }
     [[nodiscard]] std::size_t cursor() const { return cursor_; }
     [[nodiscard]] State state() const { return state_; }
     [[nodiscard]] const QString& filePath() const { return filePath_; }
@@ -41,6 +57,7 @@ private:
     bool persist() const;
     QString filePath_;
     QString sourceDatabasePath_;
+    AnalysisJobConfig jobConfig_;
     std::vector<AnalysisQueueJob> jobs_;
     std::size_t cursor_ = 0;
     State state_ = State::Empty;

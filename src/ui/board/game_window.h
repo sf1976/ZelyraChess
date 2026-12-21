@@ -47,11 +47,13 @@
 #include "packages/package_download.h"
 #include "packages/library_catalog.h"
 #include "opening/opening_catalog.h"
+#include "opening/opening_statistics.h"
 #include "opening/repertoire.h"
 #include "tablebase/syzygy.h"
 #include "tablebase/optional_package.h"
 
 #include "ui/opening/opening_dialog.h"
+#include "ui/opening/repertoire_report_dialog.h"
 #include "ui/tablebase/endgame_dialog.h"
 #include "ui/tournament/lab_dialog.h"
 #include "ui/training/training_dialog.h"
@@ -246,6 +248,7 @@ public:
               : std::move(analysisQueuePath)),
           analysisEvidenceStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/analysis-evidence-v1.json")),
           bookmarkStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/bookmarks-notes-v1.json")),
+          bookLearner_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/opening-book-learning-v1.json")),
           sessionStore_(std::move(recoveryPath)),
           recoveryLease_(std::make_shared<zelyrachess::ui::RecoveryLease>(sessionStore_.filePath())), clockSource_(std::move(clockSource)) {
         databaseBatchAnalyzer_ = std::make_unique<zelyrachess::engine::DatabaseBatchAnalyzer>(analysisManager_, this);
@@ -634,6 +637,8 @@ public:
         openingAdvisorAction_ = engineOpeningMenu_->addAction(QObject::tr("Opening advisor…"), this,
             [this] { showOpeningWorkspace(true); });
         openingAdvisorAction_->setObjectName("actionOpeningAdvisor");
+        openingResearchAction_ = engineOpeningMenu_->addAction(QObject::tr("Opening tree & repertoire reports…"), this, [this] { showOpeningResearch(); });
+        openingResearchAction_->setObjectName("actionOpeningResearch");
         endgameAction_ = engineOpeningMenu_->addAction(QObject::tr("Endgame explorer…"), this,
             [this] { showEndgameExplorer(); });
         endgameAction_->setObjectName("actionEndgameExplorer");
@@ -796,6 +801,7 @@ public:
         assignShortcut(engineLimitsAction_, "Ctrl+Alt+R");
         assignShortcut(openingBookAction_, "Ctrl+Shift+B");
         assignShortcut(openingAdvisorAction_, "Ctrl+B");
+        assignShortcut(openingResearchAction_, "Ctrl+Alt+O");
         assignShortcut(endgameAction_, "Ctrl+Shift+G");
         assignShortcut(manageTablebasesAction_, "Ctrl+Alt+G");
         QObject::connect(chooseEngine_,&QToolButton::clicked,this,[this] { chooseEngine(); });
@@ -1932,6 +1938,7 @@ public:
 
         openingBookAction_->setText(QObject::tr("Manage opening book…"));
         openingAdvisorAction_->setText(QObject::tr("Opening advisor…"));
+        if (openingResearchAction_) openingResearchAction_->setText(QObject::tr("Opening tree & repertoire reports…"));
         endgameAction_->setText(QObject::tr("Endgame explorer…"));
         manageTablebasesAction_->setText(QObject::tr("Manage Syzygy tablebases…"));
         playEngineAction_->setText(QObject::tr("Play against engine…"));
@@ -7809,6 +7816,7 @@ private:
     zelyrachess::engine::AnalysisQueue analysisQueue_;
     zelyrachess::analysis::AnalysisEvidenceStore analysisEvidenceStore_;
     zelyrachess::analysis::BookmarkAndNoteStore bookmarkStore_;
+    zelyrachess::opening::OpeningBookLearner bookLearner_;
     zelyrachess::analysis::LocalChangeHistory changeHistory_;
     zelyrachess::engine::AnalysisJobConfig activeJobConfig_;
     zelyrachess::ui::SessionStore sessionStore_;
@@ -7845,7 +7853,32 @@ private:
     QMenu* engineOpeningMenu_ = nullptr;
     QAction* manageTablebasesAction_ = nullptr;
     QAction* openingBookAction_ = nullptr;
+    void showOpeningResearch() {
+        if (!board_) return;
+        (void)bookLearner_.load();
+        std::vector<zelyrachess::opening::LocalGameSummary> localGames;
+        if (tabs_) {
+            for (int i = 0; i < tabs_->count(); ++i) {
+                auto* b = dynamic_cast<Board*>(tabs_->widget(i));
+                if (!b) continue;
+                const auto& g = b->game();
+                zelyrachess::opening::LocalGameSummary summary;
+                summary.sourceLabel = tr("Open tab: %1").arg(tabs_->tabText(i));
+                summary.white = QString::fromStdString(g.whitePlayerName());
+                summary.black = QString::fromStdString(g.blackPlayerName());
+                summary.result = QStringLiteral("*");
+                summary.pgn = QString::fromStdString(zelyrachess::notation::formatGamePgn(g).value_or(""));
+                localGames.push_back(std::move(summary));
+            }
+        }
+        zelyrachess::ui::OpeningResearchDialog dialog(
+            QString::fromStdString(board_->currentPosition().toFen()),
+            bookLearner_, localGames, this);
+        dialog.exec();
+    }
+
     QAction* openingAdvisorAction_ = nullptr;
+    QAction* openingResearchAction_ = nullptr;
     QAction* endgameAction_ = nullptr;
     QPointer<zelyrachess::ui::OpeningDialog> openingWorkspace_;
     QPointer<zelyrachess::ui::EndgameDialog> endgameExplorer_;

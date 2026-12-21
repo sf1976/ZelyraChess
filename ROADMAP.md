@@ -246,14 +246,14 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [x] 1.4.0 Analyseauftrag für Partien und ausgewählte Zugabschnitte mit Engine, Seite, Tiefe oder Zeitlimit und MultiPV erstellen und fortsetzen. ([Release 1.4.0](docs/releases/v1.4.0.md))
 - [x] 1.4.1 Multi-Stage-Zeitkontrollen, Anzeigen verbleibender und verbrauchter Zeit, Sound/Ansage, Animationssteuerung und Wiederherstellung von Spielpausen. ([Release 1.4.2](docs/releases/v1.4.2.md))
 - [x] 1.4.2 Enginewechsel während der Analyse und gespeicherte Engineprofile. Lernfunktionen nur unterstützen, wenn die gewählte Engine sie nachweislich bereitstellt. ([Release 1.4.0](docs/releases/v1.4.0.md))
-- [ ] 1.4.3 Eröffnungsbuchlernen, wählbare Buchtiefe und lokale Eröffnungs-/Endspielabfragen weiterentwickeln.
+- [x] 1.4.3 Eröffnungsbuchlernen, wählbare Buchtiefe und lokale Eröffnungs-/Endspielabfragen weiterentwickeln. ([Release 1.4.3](docs/releases/v1.4.3.md))
 - [x] 1.4.4 Analyseprofile für Züge, Abschnitte und Seiten; Zugausschlüsse, Shootout, Matt- und Drohungsanalyse, Rückwärtsanalyse sowie exportierbare Kommentare. ([Release 1.4.1](docs/releases/v1.4.1.md))
 - [x] 1.4.5 Partiehistorien vergleichen. Varianten zwischen Partien kopieren oder zusammenführen. Lesezeichen und Notizvorlagen hinzufügen. ([Release 1.4.2](docs/releases/v1.4.2.md))
-- [ ] 1.4.6 Repertoires aus eigenen Partien aufbauen und pflegen. Häufigkeiten, Resultate, Stichprobengröße und Quelle getrennt ausweisen.
-- [ ] 1.4.7 Gegnerberichte ausschließlich aus ausdrücklich ausgewählten lokalen Partien erstellen.
+- [x] 1.4.6 Repertoires aus eigenen Partien aufbauen und pflegen. Häufigkeiten, Resultate, Stichprobengröße und Quelle getrennt ausweisen. ([Release 1.4.3](docs/releases/v1.4.3.md))
+- [x] 1.4.7 Gegnerberichte ausschließlich aus ausdrücklich ausgewählten lokalen Partien erstellen. ([Release 1.4.3](docs/releases/v1.4.3.md))
 - [x] 1.4.8 Analysebefunde und automatisch erzeugte Kommentare getrennt von Original-PGN und Nutzerkommentaren speichern; Engine-Binary/Version, Netz, Optionen, Budget, Position und Zeit festhalten. ([Release 1.4.0](docs/releases/v1.4.0.md))
 - [x] 1.4.9 Partien und Varianten vergleichen, Differenzen vor Übernahme zeigen und lokale Änderungshistorie mit Rücknahme führen. ([Release 1.4.2](docs/releases/v1.4.2.md))
-- [ ] 1.4.10 Eröffnungsbaumstatistik nach Datenbank, Zeitraum, Elo und Bedenkzeit ausweisen; Stichprobe, Quelle und Datenbankstatistik klar von Enginewertung trennen.
+- [x] 1.4.10 Eröffnungsbaumstatistik nach Datenbank, Zeitraum, Elo und Bedenkzeit ausweisen; Stichprobe, Quelle und Datenbankstatistik klar von Enginewertung trennen. ([Release 1.4.3](docs/releases/v1.4.3.md))
 - [x] 1.4.11 Partiekommentierung anhand Bewertungskontext, Mattwert, Suchbudget und WDL-Kontext klassifizieren; Unsicherheit und alternative Engineurteile sichtbar halten. ([Release 1.4.1](docs/releases/v1.4.1.md))
 
 **Abnahmekriterien:** Jede Analyse zeigt Engine, Version, Parameter, Perspektive und Ergebnisart. Abbruch lässt bestätigte Analyse erhalten. Eröffnungsgewichte bleiben von beobachteten Resultaten unterscheidbar. Variantenänderungen überschreiben Originalpartien nicht ohne Nutzerentscheidung.

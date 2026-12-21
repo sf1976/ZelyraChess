@@ -688,6 +688,13 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Insert note template…</source><translation>Notizvorlage einfügen…</translation></message>
     <message><source>Add bookmark</source><translation>Lesezeichen hinzufügen</translation></message>
     <message><source>Remove selected</source><translation>Auswahl entfernen</translation></message>
+    <message><source>Opening tree &amp; repertoire reports…</source><translation>Eröffnungsbaum &amp; Repertoireberichte…</translation></message>
+    <message><source>Opening tree, repertoire &amp; local opponent reports</source><translation>Eröffnungsbaum, Repertoire &amp; lokale Gegnerberichte</translation></message>
+    <message><source>Opening tree</source><translation>Eröffnungsbaum</translation></message>
+    <message><source>Repertoire &amp; opponent report</source><translation>Repertoire &amp; Gegnerbericht</translation></message>
+    <message><source>Update opening tree</source><translation>Eröffnungsbaum aktualisieren</translation></message>
+    <message><source>Build report from selected local games</source><translation>Bericht aus ausgewählten lokalen Partien erstellen</translation></message>
+    <message><source>Book depth (plies):</source><translation>Buchtiefe (Halbzüge):</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>
@@ -821,6 +828,13 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>ZelyraChess includes standard-chess Syzygy data for positions with three or four pieces. Add more local .rtbw/.rtbz directories here.</source><translation>ZelyraChess enthält Syzygy-Daten für Standardschachstellungen mit drei oder vier Figuren. Weitere lokale .rtbw- und .rtbz-Verzeichnisse kannst du hier hinzufügen.</translation></message>
     <message><source>Add directory…</source><translation>Verzeichnis hinzufügen…</translation></message>
     <message><source>Remove selected</source><translation>Auswahl entfernen</translation></message>
+    <message><source>Opening tree &amp; repertoire reports…</source><translation>Eröffnungsbaum &amp; Repertoireberichte…</translation></message>
+    <message><source>Opening tree, repertoire &amp; local opponent reports</source><translation>Eröffnungsbaum, Repertoire &amp; lokale Gegnerberichte</translation></message>
+    <message><source>Opening tree</source><translation>Eröffnungsbaum</translation></message>
+    <message><source>Repertoire &amp; opponent report</source><translation>Repertoire &amp; Gegnerbericht</translation></message>
+    <message><source>Update opening tree</source><translation>Eröffnungsbaum aktualisieren</translation></message>
+    <message><source>Build report from selected local games</source><translation>Bericht aus ausgewählten lokalen Partien erstellen</translation></message>
+    <message><source>Book depth (plies):</source><translation>Buchtiefe (Halbzüge):</translation></message>
     <message><source>Select Syzygy directory</source><translation>Syzygy-Verzeichnis auswählen</translation></message>
     <message><source>Manage Syzygy tablebases…</source><translation>Syzygy-Tabellenbasen verwalten…</translation></message>
     <message><source>Checking local Syzygy tablebases…</source><translation>Lokale Syzygy-Tabellenbasen werden geprüft…</translation></message>
@@ -1634,6 +1648,13 @@ SHA-256 %4</translation></message>
     <message><source>Profile added. Pairings are being previewed; engines remain stopped until you start the tournament.</source><translation>Profil hinzugefügt. Die Paarungen werden angezeigt; die Engines bleiben aus, bis du das Turnier startest.</translation></message>
     <message><source>Add executable…</source><translation>Programmdatei hinzufügen…</translation></message>
     <message><source>Remove selected</source><translation>Auswahl entfernen</translation></message>
+    <message><source>Opening tree &amp; repertoire reports…</source><translation>Eröffnungsbaum &amp; Repertoireberichte…</translation></message>
+    <message><source>Opening tree, repertoire &amp; local opponent reports</source><translation>Eröffnungsbaum, Repertoire &amp; lokale Gegnerberichte</translation></message>
+    <message><source>Opening tree</source><translation>Eröffnungsbaum</translation></message>
+    <message><source>Repertoire &amp; opponent report</source><translation>Repertoire &amp; Gegnerbericht</translation></message>
+    <message><source>Update opening tree</source><translation>Eröffnungsbaum aktualisieren</translation></message>
+    <message><source>Build report from selected local games</source><translation>Bericht aus ausgewählten lokalen Partien erstellen</translation></message>
+    <message><source>Book depth (plies):</source><translation>Buchtiefe (Halbzüge):</translation></message>
     <message><source>Select a trusted chess engine</source><translation>Vertrauenswürdige Schach-Engine auswählen</translation></message>
     <message><source>Resources and adjudication</source><translation>Ressourcen und Ergebnisregeln</translation></message>
     <message><source>Pause tournament</source><translation>Turnier pausieren</translation></message>

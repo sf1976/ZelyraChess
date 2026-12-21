@@ -4442,6 +4442,73 @@ private slots:
         QCOMPARE(reloaded.bookmarks().size(), std::size_t(1));
         QCOMPARE(reloaded.bookmarks().front().label, QStringLiteral("Critical tabiya"));
     }
+
+    void openingBookLearningRepertoireTreeStatsAndExplicitOpponentReportWork() {
+        using namespace zelyrachess::opening;
+        const QString startFen = QStringLiteral("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        std::vector<LocalGameSummary> games = {
+            {QStringLiteral("ClubDB"), QStringLiteral("Stefan"), QStringLiteral("Alice"), QStringLiteral("1-0"),
+             QStringLiteral("2026.05.10"), 2100, 2050, QStringLiteral("600+0"),
+             QStringLiteral("[Event \"Club\"]\n\n1. e4 e5 2. Nf3 Nc6 1-0\n")},
+            {QStringLiteral("ClubDB"), QStringLiteral("Stefan"), QStringLiteral("Bob"), QStringLiteral("1/2-1/2"),
+             QStringLiteral("2026.06.12"), 2120, 2080, QStringLiteral("600+0"),
+             QStringLiteral("[Event \"Club\"]\n\n1. e4 c5 2. Nf3 d6 1/2-1/2\n")},
+            {QStringLiteral("BlitzDB"), QStringLiteral("Alice"), QStringLiteral("Stefan"), QStringLiteral("0-1"),
+             QStringLiteral("2025.01.03"), 1800, 1820, QStringLiteral("180+2"),
+             QStringLiteral("[Event \"Blitz\"]\n\n1. d4 Nf6 2. c4 e6 0-1\n")},
+        };
+
+        // 1.4.10: Opening tree filtered by database, period, Elo, and time control
+        OpeningTreeFilter filter;
+        filter.sourceFilter = QStringLiteral("ClubDB");
+        filter.dateFrom = QStringLiteral("2026-01-01");
+        filter.minElo = 2000;
+        filter.timeControlFilter = QStringLiteral("600+0");
+        const auto tree = buildOpeningTreeStats(games, startFen, filter);
+        QCOMPARE(tree.matchedGames, std::size_t(2));
+        QCOMPARE(tree.totalSampleSize, std::size_t(2));
+        QCOMPARE(tree.sourceAttribution, QStringLiteral("ClubDB"));
+        QCOMPARE(tree.moves.size(), std::size_t(1));
+        QCOMPARE(tree.moves.front().moveSan, QStringLiteral("e4"));
+        QCOMPARE(tree.moves.front().whiteWins, std::size_t(1));
+        QCOMPARE(tree.moves.front().draws, std::size_t(1));
+
+        // 1.4.6: Own repertoire from local games (frequency, results, sample size, source separated)
+        const auto rep = buildRepertoireFromOwnGames(games, QStringLiteral("Stefan"), 'w', 4);
+        QCOMPARE(rep.sampleSize, std::size_t(2));
+        QCOMPARE(rep.sourceAttribution, QStringLiteral("ClubDB"));
+        QVERIFY(!rep.entries.empty());
+        QCOMPARE(rep.entries.front().moveSan, QStringLiteral("e4"));
+        QCOMPARE(rep.entries.front().frequency, std::size_t(2));
+        QCOMPARE(rep.entries.front().wins, std::size_t(1));
+        QCOMPARE(rep.entries.front().draws, std::size_t(1));
+
+        // 1.4.7: Opponent report exclusively from explicitly selected local games
+        const auto opp = buildExplicitOpponentReport({games[0], games[2]}, QStringLiteral("Alice"), 4);
+        QCOMPARE(opp.explicitGamesProvided, std::size_t(2));
+        QCOMPARE(opp.asWhite.sampleSize, std::size_t(1));
+        QCOMPARE(opp.asBlack.sampleSize, std::size_t(1));
+        QVERIFY(opp.scopeNotice.contains(QStringLiteral("explicitly selected")));
+
+        // 1.4.3: Opening book learning & configurable book depth
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString learnPath = dir.filePath(QStringLiteral("book-learn.json"));
+        OpeningBookLearner learner(learnPath, 6);
+        QVERIFY(learner.withinBookDepth(6));
+        QVERIFY(!learner.withinBookDepth(7));
+        QVERIFY(learner.recordObservedOutcome(1, startFen, QStringLiteral("e2e4"), 1));
+        QVERIFY(learner.recordObservedOutcome(1, startFen, QStringLiteral("e2e4"), 0));
+        QVERIFY(!learner.recordObservedOutcome(10, startFen, QStringLiteral("e2e4"), 1)); // beyond book depth!
+
+        OpeningBookLearner reloaded(learnPath);
+        QVERIFY(reloaded.load());
+        QCOMPARE(reloaded.maxBookPly(), std::size_t(6));
+        const auto stat = reloaded.lookup(startFen, QStringLiteral("e2e4"));
+        QVERIFY(stat.has_value());
+        QCOMPARE(stat->total(), std::size_t(2));
+        QCOMPARE(stat->observedScore(), 0.75);
+    }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;
         QTemporaryDir directory;

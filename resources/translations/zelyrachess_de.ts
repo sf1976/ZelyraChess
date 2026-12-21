@@ -5696,6 +5696,30 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation>
             <source>&lt;b&gt;Xiangqi (Chinese Chess):&lt;/b&gt; Played on a 9×10 grid of intersections divided by a River. Generals &amp;amp; Advisors stay inside the 3×3 Palace (Flying General forbidden), Elephants cannot cross the River, Cannons capture by jumping over exactly one piece, and Soldiers gain sideways moves after crossing the River.</source>
             <translation>&lt;b&gt;Xiangqi (Chinesisches Schach):&lt;/b&gt; Gespielt auf 9×10 Schnittpunkten mit Fluss in der Mitte. General &amp;amp; Berater bleiben im 3×3-Palast (kein direkter Blickkontakt der Generäle), Elefanten überqueren den Fluss nicht, Kanonen schlagen per Sprung über genau eine Figur und Bauern dürfen nach dem Fluss auch seitwärts ziehen.</translation>
         </message>
+        <message>
+            <source>Load Wikipedia info</source>
+            <translation>Wikipedia-Info laden</translation>
+        </message>
+        <message>
+            <source>Opt-in: fetch background article summary from Wikipedia (DE/EN) for this chess topic</source>
+            <translation>Opt-in: Hintergrundartikel-Zusammenfassung von Wikipedia (DE/EN) zu diesem Schachthema laden</translation>
+        </message>
+        <message>
+            <source>Loading Wikipedia background for "%1"…</source>
+            <translation>Lade Wikipedia-Hintergrund zu „%1“…</translation>
+        </message>
+        <message>
+            <source>Open full Wikipedia article in browser</source>
+            <translation>Vollständigen Wikipedia-Artikel im Browser öffnen</translation>
+        </message>
+        <message>
+            <source>Wikipedia background loaded (CC-BY-SA-4.0).</source>
+            <translation>Wikipedia-Hintergrund geladen (CC-BY-SA-4.0).</translation>
+        </message>
+        <message>
+            <source>No matching Wikipedia article found for "%1".</source>
+            <translation>Kein passender Wikipedia-Artikel für „%1“ gefunden.</translation>
+        </message>
     </context>
     <context>
         <name>DatabaseRegistryDialog</name>

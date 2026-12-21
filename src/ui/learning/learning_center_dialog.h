@@ -1,7 +1,9 @@
 #pragma once
 
 #include "learning/book_library.h"
+#include "learning/book_reader_store.h"
 #include "learning/exam_and_diploma.h"
+#include "ui/learning/book_reader_dialog.h"
 #include "learning/historical_lessons.h"
 #include "learning/learner_profile.h"
 #include "learning/learning_model.h"
@@ -47,13 +49,14 @@ public:
                          std::function<void(const learning::HistoricalGameLesson&, int plyIndex)> onLoadHistoricalGame = {},
                          bool german = true,
                          learning::ExamHistoryStore* examHistory = nullptr,
-                         learning::LocalBookLibrary* bookLibrary = nullptr)
+                         learning::LocalBookLibrary* bookLibrary = nullptr,
+                         learning::BookReaderStore* bookReaderStore = nullptr)
         : QDialog(parent), courses_(std::move(courses)), store_(store),
           onLoadPosition_(std::move(onLoadPosition)),
           profileStore_(profileStore), progressBaseDir_(std::move(progressBaseDir)),
           tacticsLibrary_(tacticsLibrary), historicalNotes_(historicalNotes),
           onLoadHistoricalGame_(std::move(onLoadHistoricalGame)), german_(german),
-          examHistory_(examHistory), bookLibrary_(bookLibrary) {
+          examHistory_(examHistory), bookLibrary_(bookLibrary), bookReaderStore_(bookReaderStore) {
         enableDialogMaximizing(*this);
         setObjectName(QStringLiteral("learningCenterDialog"));
         setWindowTitle(QObject::tr("Learning center"));
@@ -688,8 +691,11 @@ private:
         importFileBtn->setObjectName(QStringLiteral("bookImportFileButton"));
         auto* importDirBtn = new QPushButton(QObject::tr("Batch import folder…"), tab);
         importDirBtn->setObjectName(QStringLiteral("bookImportFolderButton"));
+        auto* openReaderBtn = new QPushButton(QObject::tr("Open in Reader…"), tab);
+        openReaderBtn->setObjectName(QStringLiteral("bookOpenReaderButton"));
         topRow->addWidget(importFileBtn);
         topRow->addWidget(importDirBtn);
+        topRow->addWidget(openReaderBtn);
         topRow->addStretch(1);
         layout->addLayout(topRow);
 
@@ -717,6 +723,8 @@ private:
 
         QObject::connect(importFileBtn, &QPushButton::clicked, this, [this] { importSingleBookWithPreview(); });
         QObject::connect(importDirBtn, &QPushButton::clicked, this, [this] { importBookFolderBatch(); });
+        QObject::connect(openReaderBtn, &QPushButton::clicked, this, [this] { openSelectedBookInReader(); });
+        QObject::connect(bookList_, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem*) { openSelectedBookInReader(); });
         QObject::connect(bookList_, &QListWidget::currentRowChanged, this, [this](int row) { showBookMetadata(row); });
 
         refreshBookLibraryList();
@@ -851,6 +859,17 @@ private:
                 .arg(static_cast<qulonglong>(rep.drmRejected))
                 .arg(static_cast<qulonglong>(rep.failed)));
         refreshBookLibraryList();
+    }
+
+    void openSelectedBookInReader() {
+        if (!bookLibrary_ || !bookReaderStore_ || !bookList_) return;
+        const int row = bookList_->currentRow();
+        const auto& all = bookLibrary_->books();
+        if (row < 0 || static_cast<std::size_t>(row) >= all.size()) return;
+        const auto loaded = bookLibrary_->loadBook(all[static_cast<std::size_t>(row)].id);
+        if (!loaded) return;
+        BookReaderDialog reader(*loaded, *bookReaderStore_, onLoadPosition_, this);
+        reader.exec();
     }
 
     void rebuildProfileCombo() {
@@ -1095,6 +1114,7 @@ private:
     bool german_ = true;
     learning::ExamHistoryStore* examHistory_ = nullptr;
     learning::LocalBookLibrary* bookLibrary_ = nullptr;
+    learning::BookReaderStore* bookReaderStore_ = nullptr;
     bool updatingProfileUi_ = false;
     std::size_t activeCourseIdx_ = 0;
     std::size_t activeChapterIdx_ = 0;

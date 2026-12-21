@@ -339,6 +339,7 @@ public:
         const QString ext = fi.suffix().toLower();
 
         auto& meta = res.document.metadata;
+        meta.id = QStringLiteral("book-%1").arg(sha256.left(12));
         meta.title = fi.completeBaseName();
         meta.originalFileName = fi.fileName();
         meta.sha256Hex = sha256;

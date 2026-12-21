@@ -5060,6 +5060,86 @@ private slots:
         QCOMPARE(tabs->count(), 5);
         QCOMPARE(bookList->count(), 2);
     }
+
+    void bookReaderNavigationSearchNotesAndTrainingTransferWork() {
+        using namespace zelyrachess::learning;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        // Create a multi-chapter Markdown chess book with FEN diagrams & PGN variation
+        const QString mdPath = dir.filePath(QStringLiteral("endgames.md"));
+        {
+            QFile f(mdPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("# Kapitel 1: Opposition\n\nDie direkte Opposition entscheidet Bauernendspiele.\n"
+                    "Diagramm: 4k3/8/3K4/4P3/8/8/8/8 w - - 0 1\n\n"
+                    "# Kapitel 2: Italienische Partie\n\nKlassische Entwicklung im Zentrum:\n"
+                    "1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5\n");
+        }
+
+        const auto prev = BookImporter::previewFile(mdPath);
+        QVERIFY2(prev.ok, qPrintable(prev.errorMessage));
+        QCOMPARE(prev.document.chapters.size(), std::size_t(2));
+
+        // 1.5.1.2: Full-text search finds the exact chapter & snippet
+        const auto hits = BookReaderStore::searchFullText(prev.document, QStringLiteral("Opposition"));
+        QCOMPARE(hits.size(), std::size_t(1));
+        QCOMPARE(hits.front().chapterIndex, std::size_t(0));
+        QVERIFY(hits.front().snippet.contains(QStringLiteral("Opposition")));
+
+        // 1.5.1.1, 1.5.1.2, 1.5.1.3 & 1.5.1.7: BookReaderDialog with coupled board, scalable font,
+        // separate bookmarks/private notes, reading progress, analyze callback & training adoption
+        const QString notesPath = dir.filePath(QStringLiteral("book-notes.json"));
+        BookReaderStore store(notesPath);
+        QVERIFY(store.load());
+
+        QString analyzedFen;
+        zelyrachess::ui::BookReaderDialog reader(
+            prev.document, store,
+            [&](const QString& fen) { analyzedFen = fen; });
+
+        auto* fontInc = reader.findChild<QPushButton*>("bookFontLargerButton");
+        auto* nextBtn = reader.findChild<QPushButton*>("bookNextChapterButton");
+        auto* bookmarkCheck = reader.findChild<QCheckBox*>("bookBookmarkCheck");
+        auto* noteEdit = reader.findChild<QPlainTextEdit*>("bookPrivateNoteEdit");
+        auto* saveNoteBtn = reader.findChild<QPushButton*>("bookSaveNoteButton");
+        auto* analyzeBtn = reader.findChild<QPushButton*>("bookAnalyzePositionButton");
+        auto* adoptBtn = reader.findChild<QPushButton*>("bookAdoptTrainingButton");
+        auto* stepFwdBtn = reader.findChild<QPushButton*>("bookStepForwardButton");
+        auto* board = dynamic_cast<Board*>(reader.findChild<QWidget*>("bookReaderBoard"));
+        QVERIFY(fontInc && nextBtn && bookmarkCheck && noteEdit && saveNoteBtn && analyzeBtn && adoptBtn && stepFwdBtn && board);
+
+        // Chapter 1: verify coupled board loaded the FEN diagram
+        QCOMPARE(QString::fromStdString(board->currentPosition().toFen()),
+                 QStringLiteral("4k3/8/3K4/4P3/8/8/8/8 w - - 0 1"));
+
+        // Save separate bookmark & private note, increase font, analyze & adopt into training
+        fontInc->click();
+        bookmarkCheck->setChecked(true);
+        noteEdit->setPlainText(QStringLiteral("Ke6! nimmt die direkte Opposition."));
+        saveNoteBtn->click();
+        analyzeBtn->click();
+        QCOMPARE(analyzedFen, QStringLiteral("4k3/8/3K4/4P3/8/8/8/8 w - - 0 1"));
+        adoptBtn->click();
+
+        // Navigate to Chapter 2 (PGN) and step forward on the coupled board
+        nextBtn->click();
+        stepFwdBtn->click();
+        QCOMPARE(QString::fromStdString(board->currentPosition().toFen()),
+                 QStringLiteral("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"));
+
+        // Reload BookReaderStore from disk and verify separate persistence
+        BookReaderStore reloaded(notesPath);
+        QVERIFY(reloaded.load());
+        const auto ann = reloaded.lookupAnnotation(prev.document.metadata.id, prev.document.chapters[0].id);
+        QVERIFY(ann.has_value());
+        QVERIFY(ann->bookmarked);
+        QCOMPARE(ann->privateNote, QStringLiteral("Ke6! nimmt die direkte Opposition."));
+        const auto prog = reloaded.readingProgress(prev.document.metadata.id);
+        QCOMPARE(prog.fontPointSize, 14);
+        QCOMPARE(prog.completionPercent(2), 100);
+        QCOMPARE(reloaded.adoptedTrainingExercises().size(), std::size_t(1));
+    }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;
         QTemporaryDir directory;

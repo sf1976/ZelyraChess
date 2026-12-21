@@ -755,6 +755,12 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Review book metadata before import</source><translation>Buch-Metadaten vor Übernahme prüfen</translation></message>
     <message><source>Freely redistributable (verified)</source><translation>Frei weiterverteilbar (geprüft)</translation></message>
     <message><source>Personal/local use only — NOT marked as freely redistributable</source><translation>Nur lokale/persönliche Nutzung – NICHT als frei weiterverteilbar gekennzeichnet</translation></message>
+    <message><source>Open in Reader…</source><translation>Im Lesebereich öffnen…</translation></message>
+    <message><source>Full-text search in book…</source><translation>Volltextsuche im Buch…</translation></message>
+    <message><source>Analyze on main board</source><translation>Auf Hauptbrett analysieren</translation></message>
+    <message><source>Adopt into training</source><translation>Ins Training übernehmen</translation></message>
+    <message><source>Progress: %1%</source><translation>Lesefortschritt: %1%</translation></message>
+    <message><source>Bookmark &amp; private note saved separately.</source><translation>Lesezeichen &amp; private Notiz getrennt gespeichert.</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>
@@ -955,6 +961,12 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Review book metadata before import</source><translation>Buch-Metadaten vor Übernahme prüfen</translation></message>
     <message><source>Freely redistributable (verified)</source><translation>Frei weiterverteilbar (geprüft)</translation></message>
     <message><source>Personal/local use only — NOT marked as freely redistributable</source><translation>Nur lokale/persönliche Nutzung – NICHT als frei weiterverteilbar gekennzeichnet</translation></message>
+    <message><source>Open in Reader…</source><translation>Im Lesebereich öffnen…</translation></message>
+    <message><source>Full-text search in book…</source><translation>Volltextsuche im Buch…</translation></message>
+    <message><source>Analyze on main board</source><translation>Auf Hauptbrett analysieren</translation></message>
+    <message><source>Adopt into training</source><translation>Ins Training übernehmen</translation></message>
+    <message><source>Progress: %1%</source><translation>Lesefortschritt: %1%</translation></message>
+    <message><source>Bookmark &amp; private note saved separately.</source><translation>Lesezeichen &amp; private Notiz getrennt gespeichert.</translation></message>
     <message><source>Select Syzygy directory</source><translation>Syzygy-Verzeichnis auswählen</translation></message>
     <message><source>Manage Syzygy tablebases…</source><translation>Syzygy-Tabellenbasen verwalten…</translation></message>
     <message><source>Checking local Syzygy tablebases…</source><translation>Lokale Syzygy-Tabellenbasen werden geprüft…</translation></message>
@@ -1443,6 +1455,12 @@ SHA-256 %4</translation></message>
     <message><source>Review book metadata before import</source><translation>Buch-Metadaten vor Übernahme prüfen</translation></message>
     <message><source>Freely redistributable (verified)</source><translation>Frei weiterverteilbar (geprüft)</translation></message>
     <message><source>Personal/local use only — NOT marked as freely redistributable</source><translation>Nur lokale/persönliche Nutzung – NICHT als frei weiterverteilbar gekennzeichnet</translation></message>
+    <message><source>Open in Reader…</source><translation>Im Lesebereich öffnen…</translation></message>
+    <message><source>Full-text search in book…</source><translation>Volltextsuche im Buch…</translation></message>
+    <message><source>Analyze on main board</source><translation>Auf Hauptbrett analysieren</translation></message>
+    <message><source>Adopt into training</source><translation>Ins Training übernehmen</translation></message>
+    <message><source>Progress: %1%</source><translation>Lesefortschritt: %1%</translation></message>
+    <message><source>Bookmark &amp; private note saved separately.</source><translation>Lesezeichen &amp; private Notiz getrennt gespeichert.</translation></message>
     <message><source>In progress</source><translation>In Bearbeitung</translation></message>
     <message><source>Collection provenance</source><translation>Herkunft der Sammlung</translation></message>
     <message><source>Source</source><translation>Quelle</translation></message>
@@ -1870,6 +1888,12 @@ SHA-256 %4</translation></message>
     <message><source>Review book metadata before import</source><translation>Buch-Metadaten vor Übernahme prüfen</translation></message>
     <message><source>Freely redistributable (verified)</source><translation>Frei weiterverteilbar (geprüft)</translation></message>
     <message><source>Personal/local use only — NOT marked as freely redistributable</source><translation>Nur lokale/persönliche Nutzung – NICHT als frei weiterverteilbar gekennzeichnet</translation></message>
+    <message><source>Open in Reader…</source><translation>Im Lesebereich öffnen…</translation></message>
+    <message><source>Full-text search in book…</source><translation>Volltextsuche im Buch…</translation></message>
+    <message><source>Analyze on main board</source><translation>Auf Hauptbrett analysieren</translation></message>
+    <message><source>Adopt into training</source><translation>Ins Training übernehmen</translation></message>
+    <message><source>Progress: %1%</source><translation>Lesefortschritt: %1%</translation></message>
+    <message><source>Bookmark &amp; private note saved separately.</source><translation>Lesezeichen &amp; private Notiz getrennt gespeichert.</translation></message>
     <message><source>Select a trusted chess engine</source><translation>Vertrauenswürdige Schach-Engine auswählen</translation></message>
     <message><source>Resources and adjudication</source><translation>Ressourcen und Ergebnisregeln</translation></message>
     <message><source>Pause tournament</source><translation>Turnier pausieren</translation></message>

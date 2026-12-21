@@ -53,6 +53,7 @@
 #include "tablebase/optional_package.h"
 
 #include "learning/book_library.h"
+#include "learning/book_reader_store.h"
 #include "learning/exam_and_diploma.h"
 #include "learning/fundamentals_courses.h"
 #include "learning/historical_lessons.h"
@@ -264,6 +265,7 @@ public:
           historicalNoteStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/historical-lesson-notes-v1.json")),
           examHistoryStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/exam-history-v1.json")),
           localBookLibrary_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/book-library")),
+          bookReaderStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/book-library/book-notes-v1.json")),
           sessionStore_(std::move(recoveryPath)),
           recoveryLease_(std::make_shared<zelyrachess::ui::RecoveryLease>(sessionStore_.filePath())), clockSource_(std::move(clockSource)) {
         databaseBatchAnalyzer_ = std::make_unique<zelyrachess::engine::DatabaseBatchAnalyzer>(analysisManager_, this);
@@ -7842,6 +7844,7 @@ private:
     zelyrachess::learning::HistoricalLessonNoteStore historicalNoteStore_;
     zelyrachess::learning::ExamHistoryStore examHistoryStore_;
     zelyrachess::learning::LocalBookLibrary localBookLibrary_;
+    zelyrachess::learning::BookReaderStore bookReaderStore_;
     zelyrachess::analysis::LocalChangeHistory changeHistory_;
     zelyrachess::engine::AnalysisJobConfig activeJobConfig_;
     zelyrachess::ui::SessionStore sessionStore_;
@@ -7929,6 +7932,7 @@ private:
         (void)historicalNoteStore_.load();
         (void)examHistoryStore_.load();
         (void)localBookLibrary_.loadIndex();
+        (void)bookReaderStore_.load();
         const auto activeId = learnerProfileStore_.activeProfile().id;
         learningProgressStore_.setFilePath(learnerProfileStore_.progressFilePathFor(activeId, appDataDir));
         (void)learningProgressStore_.load();
@@ -7950,7 +7954,7 @@ private:
                     QString error;
                     (void)openGameInNewTab(std::move(g), &error);
                 }
-            }, isGerman, &examHistoryStore_, &localBookLibrary_);
+            }, isGerman, &examHistoryStore_, &localBookLibrary_, &bookReaderStore_);
         dialog.exec();
     }
 

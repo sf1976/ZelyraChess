@@ -5636,6 +5636,66 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation>
             <source>← Standard chess</source>
             <translation>← Standardschach</translation>
         </message>
+        <message>
+            <source>Explain variants…</source>
+            <translation>Varianten erklären…</translation>
+        </message>
+        <message>
+            <source>Chess Variants &amp; Rules Guide</source>
+            <translation>Erklärung der Schachvarianten &amp; Regeln</translation>
+        </message>
+        <message>
+            <source>All playable variants in ZelyraChess</source>
+            <translation>Alle spielbaren Varianten in ZelyraChess</translation>
+        </message>
+        <message>
+            <source>Xiangqi (Chinese Chess)</source>
+            <translation>Xiangqi (Chinesisches Schach)</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;Standard chess:&lt;/b&gt; Classic FIDE rules on an 8×8 board. Goal: checkmate the opponent's king.</source>
+            <translation>&lt;b&gt;Standardschach:&lt;/b&gt; Klassische FIDE-Regeln auf dem 8×8-Brett. Ziel ist es, den gegnerischen König schachmatt zu setzen.</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;Chess960 (Fischer Random):&lt;/b&gt; The back-rank pieces are placed randomly in one of 960 mirrored starting positions (bishops on opposite colors, king between the rooks). Castling moves king and rook to their normal c/g and d/f target squares.</source>
+            <translation>&lt;b&gt;Schach960 (Fischer-Random):&lt;/b&gt; Die Figuren der Grundreihe stehen zufällig in einer von 960 gespiegelten Startstellungen (Läufer auf verschiedenen Farben, König zwischen den Türmen). Bei der Rochade landen König und Turm auf den gewohnten Zielfeldern (c/g und d/f).</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;King of the Hill:&lt;/b&gt; Standard chess rules, plus an extra win condition: the first player to legally move their king to one of the four central squares (d4, e4, d5, e5) wins immediately.</source>
+            <translation>&lt;b&gt;King of the Hill:&lt;/b&gt; Normale Schachregeln mit einer zusätzlichen Siegbedingung: Wer seinen König zuerst legal auf eines der vier zentralen Felder (d4, e4, d5, e5) zieht, gewinnt sofort.</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;Three-Check:&lt;/b&gt; Standard chess rules, plus you win immediately as soon as you give check to the opponent's king three times in total.</source>
+            <translation>&lt;b&gt;Three-Check (Drei Schachs):&lt;/b&gt; Normale Schachregeln – zusätzlich gewinnt sofort, wer dem gegnerischen König insgesamt dreimal Schach geboten hat.</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;Racing Kings:&lt;/b&gt; Both sides start on the 1st and 2nd ranks with no pawns. Giving check is strictly forbidden! The first king to reach the 8th rank wins (if Black can reach the 8th rank on the very next move after White, it is a draw).</source>
+            <translation>&lt;b&gt;Racing Kings:&lt;/b&gt; Beide Seiten starten ohne Bauern auf der 1. und 2. Reihe. Schachgebote sind streng verboten! Wer mit seinem König zuerst die 8. Reihe erreicht, gewinnt (zieht Schwarz direkt im Gegenzug ebenfalls auf die 8. Reihe, ist es Remis).</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;Horde Chess:&lt;/b&gt; Asymmetric battle: White commands an army of 36 pawns without a king; Black has a normal chess army. Black wins by capturing all White pawns; White wins by checkmating Black's king.</source>
+            <translation>&lt;b&gt;Horde Chess:&lt;/b&gt; Asymmetrischer Kampf: Weiß spielt mit einer Armee aus 36 Bauern ohne König gegen eine normale schwarze Armee. Schwarz gewinnt, wenn alle weißen Bauern geschlagen sind; Weiß gewinnt durch Matt gegen den schwarzen König.</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;Antichess (Losing Chess):&lt;/b&gt; Capturing is mandatory whenever possible! The king has no royal status (no check, may be captured, no castling). You win by losing all your pieces or having no legal moves left.</source>
+            <translation>&lt;b&gt;Antichess (Räuberschach):&lt;/b&gt; Es gilt strenger Schlagzwang! Der König hat keine Sonderrolle (kein Schach, darf geschlagen werden, keine Rochade). Es gewinnt, wer zuerst alle eigenen Figuren verliert oder keinen legalen Zug mehr hat.</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;Atomic Chess:&lt;/b&gt; Every capture triggers an explosion on the target square and all 8 adjacent squares, removing all non-pawn pieces (the capturing piece explodes too; pawns only explode if directly captured). Blowing up the enemy king wins immediately; kings cannot capture each other.</source>
+            <translation>&lt;b&gt;Atomic Chess:&lt;/b&gt; Jeder Schlag löst eine Explosion auf dem Zielfeld und allen 8 Nachbarfeldern aus – alle Figuren außer Bauern werden dabei entfernt (die schlagende Figur explodiert mit; Bauern nur bei direktem Schlag). Wer den gegnerischen König sprengt, gewinnt sofort; Könige dürfen einander nicht schlagen.</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;No Castling Chess:&lt;/b&gt; Classic chess rules, except castling (O-O and O-O-O) is completely disabled for both sides — forcing creative king safety and opening play.</source>
+            <translation>&lt;b&gt;No Castling Chess (Ohne Rochade):&lt;/b&gt; Klassisches Schach, jedoch ist die kurze und lange Rochade für beide Seiten komplett deaktiviert – das sorgt für kreative Eröffnungen und Königssicherheit.</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;Double Fischer Random:&lt;/b&gt; Like Chess960, except White and Black each receive their own independent random back-rank setup, creating asymmetric battles right from move 1.</source>
+            <translation>&lt;b&gt;Double Fischer Random:&lt;/b&gt; Wie Schach960, aber Weiß und Schwarz erhalten jeweils eine eigene, voneinander unabhängige Zufallsaufstellung der Grundreihe – asymmetrische Partien ab dem 1. Zug.</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;Xiangqi (Chinese Chess):&lt;/b&gt; Played on a 9×10 grid of intersections divided by a River. Generals &amp;amp; Advisors stay inside the 3×3 Palace (Flying General forbidden), Elephants cannot cross the River, Cannons capture by jumping over exactly one piece, and Soldiers gain sideways moves after crossing the River.</source>
+            <translation>&lt;b&gt;Xiangqi (Chinesisches Schach):&lt;/b&gt; Gespielt auf 9×10 Schnittpunkten mit Fluss in der Mitte. General &amp;amp; Berater bleiben im 3×3-Palast (kein direkter Blickkontakt der Generäle), Elefanten überqueren den Fluss nicht, Kanonen schlagen per Sprung über genau eine Figur und Bauern dürfen nach dem Fluss auch seitwärts ziehen.</translation>
+        </message>
     </context>
     <context>
         <name>DatabaseRegistryDialog</name>

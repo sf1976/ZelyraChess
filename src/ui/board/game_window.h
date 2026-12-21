@@ -4991,6 +4991,9 @@ private:
             if (idx == 518) idx = (idx + 1) % 960;
             chess960Index->setValue(idx);
         });
+        auto* variantHelpBtn = new QPushButton(QObject::tr("Explain variants…"), general);
+        variantHelpBtn->setObjectName(QStringLiteral("newGameVariantHelpButton"));
+        variantHelpBtn->setFixedHeight(setupFieldHeight);
         auto* variantRow = new QWidget(general);
         auto* variantLayout = new QHBoxLayout(variantRow);
         variantLayout->setContentsMargins(0, 0, 0, 0);
@@ -4998,7 +5001,58 @@ private:
         variantLayout->addWidget(new QLabel(QObject::tr("Position"), variantRow));
         variantLayout->addWidget(chess960Index);
         variantLayout->addWidget(random960Btn);
+        variantLayout->addWidget(variantHelpBtn);
         generalForm->addRow(QObject::tr("Variant"), variantRow);
+
+        auto* variantDescLabel = new QLabel(general);
+        variantDescLabel->setObjectName(QStringLiteral("newGameVariantDescription"));
+        variantDescLabel->setWordWrap(true);
+        variantDescLabel->setStyleSheet(QStringLiteral(
+            "padding: 8px 10px; border-radius: 7px; background: rgba(15, 118, 110, 0.10); "
+            "border: 1px solid rgba(15, 118, 110, 0.25); font-size: 12px;"));
+        generalForm->addRow(QString(), variantDescLabel);
+
+        const auto describeVariant = [](int code) -> QString {
+            switch (code) {
+                case 0: return QObject::tr("<b>Standard chess:</b> Classic FIDE rules on an 8×8 board. Goal: checkmate the opponent's king.");
+                case 1: return QObject::tr("<b>Chess960 (Fischer Random):</b> The back-rank pieces are placed randomly in one of 960 mirrored starting positions (bishops on opposite colors, king between the rooks). Castling moves king and rook to their normal c/g and d/f target squares.");
+                case 10: return QObject::tr("<b>King of the Hill:</b> Standard chess rules, plus an extra win condition: the first player to legally move their king to one of the four central squares (d4, e4, d5, e5) wins immediately.");
+                case 11: return QObject::tr("<b>Three-Check:</b> Standard chess rules, plus you win immediately as soon as you give check to the opponent's king three times in total.");
+                case 12: return QObject::tr("<b>Racing Kings:</b> Both sides start on the 1st and 2nd ranks with no pawns. Giving check is strictly forbidden! The first king to reach the 8th rank wins (if Black can reach the 8th rank on the very next move after White, it is a draw).");
+                case 13: return QObject::tr("<b>Horde Chess:</b> Asymmetric battle: White commands an army of 36 pawns without a king; Black has a normal chess army. Black wins by capturing all White pawns; White wins by checkmating Black's king.");
+                case 14: return QObject::tr("<b>Antichess (Losing Chess):</b> Capturing is mandatory whenever possible! The king has no royal status (no check, may be captured, no castling). You win by losing all your pieces or having no legal moves left.");
+                case 15: return QObject::tr("<b>Atomic Chess:</b> Every capture triggers an explosion on the target square and all 8 adjacent squares, removing all non-pawn pieces (the capturing piece explodes too; pawns only explode if directly captured). Blowing up the enemy king wins immediately; kings cannot capture each other.");
+                case 16: return QObject::tr("<b>No Castling Chess:</b> Classic chess rules, except castling (O-O and O-O-O) is completely disabled for both sides — forcing creative king safety and opening play.");
+                case 17: return QObject::tr("<b>Double Fischer Random:</b> Like Chess960, except White and Black each receive their own independent random back-rank setup, creating asymmetric battles right from move 1.");
+                case 20: return QObject::tr("<b>Xiangqi (Chinese Chess):</b> Played on a 9×10 grid of intersections divided by a River. Generals &amp; Advisors stay inside the 3×3 Palace (Flying General forbidden), Elephants cannot cross the River, Cannons capture by jumping over exactly one piece, and Soldiers gain sideways moves after crossing the River.");
+                default: return QString();
+            }
+        };
+        const auto updateVariantDescription = [variant, variantDescLabel, describeVariant] {
+            variantDescLabel->setText(describeVariant(variant->currentData().toInt()));
+        };
+        updateVariantDescription();
+        QObject::connect(variantHelpBtn, &QPushButton::clicked, &dialog, [&dialog, describeVariant] {
+            QDialog helpDlg(&dialog);
+            helpDlg.setWindowTitle(QObject::tr("Chess Variants & Rules Guide"));
+            helpDlg.resize(680, 560);
+            auto* lay = new QVBoxLayout(&helpDlg);
+            auto* browser = new QTextBrowser(&helpDlg);
+            browser->setReadOnly(true);
+            QString html = QStringLiteral("<html><body style='font-family:sans-serif;line-height:1.45;'><h2>%1</h2>")
+                .arg(QObject::tr("All playable variants in ZelyraChess").toHtmlEscaped());
+            for (int code : {0, 1, 10, 11, 12, 13, 14, 15, 16, 17, 20}) {
+                html += QStringLiteral("<p style='margin:0 0 10px 0;padding:8px 10px;background:rgba(15,118,110,0.08);border-radius:6px;'>%1</p>")
+                    .arg(describeVariant(code));
+            }
+            html += QStringLiteral("</body></html>");
+            browser->setHtml(html);
+            lay->addWidget(browser, 1);
+            auto* closeBox = new QDialogButtonBox(QDialogButtonBox::Close, &helpDlg);
+            QObject::connect(closeBox, &QDialogButtonBox::rejected, &helpDlg, &QDialog::accept);
+            lay->addWidget(closeBox);
+            helpDlg.exec();
+        });
         std::optional<zelyrachess::ui::GamePreset> chosenPreset;
         const auto isChess960Selected = [variant] { return variant->currentData().toInt() == 1; };
         const auto isSpecialVariantSelected = [variant] { return variant->currentData().toInt() >= 10; };
@@ -5024,8 +5078,9 @@ private:
             chosenPreset.reset();
             presetButton->setText(QObject::tr("Set up game preset…"));
         };
-        QObject::connect(variant, &QComboBox::currentIndexChanged, &dialog, [&, chess960Index] {
+        QObject::connect(variant, &QComboBox::currentIndexChanged, &dialog, [&, chess960Index, updateVariantDescription] {
             clearPreset();
+            updateVariantDescription();
             if (isChess960Selected() && chess960Index->value() == 518) {
                 int idx = static_cast<int>(QRandomGenerator::global()->bounded(960));
                 if (idx == 518) idx = (idx + 1) % 960;

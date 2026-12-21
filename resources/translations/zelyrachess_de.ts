@@ -804,6 +804,10 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Position Editor</source><translation>Stellungseditor</translation></message>
     <message><source>No analysis engine loaded yet. Open the "Engines" tab or "Manage engines…" to add one (e.g. Stockfish).</source><translation>Noch keine Analyse-Engine geladen. Öffne den Reiter „Engines“ oder „Engines verwalten…“, um eine installierte Engine (z. B. Stockfish) hinzuzufügen.</translation></message>
     <message><source>No analysis engine loaded</source><translation>Keine Analyse-Engine geladen</translation></message>
+    <message><source>Dual view on 2nd monitor</source><translation>Duale Ansicht auf 2. Monitor auslagern</translation></message>
+    <message><source>Move to 2nd monitor</source><translation>Auf 2. Monitor</translation></message>
+    <message><source>Dock back into main window</source><translation>Wieder andocken</translation></message>
+    <message><source>ZelyraChess — Black view (2nd monitor)</source><translation>ZelyraChess — Schwarz-Ansicht (2. Monitor)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1058,6 +1062,10 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Position Editor</source><translation>Stellungseditor</translation></message>
     <message><source>No analysis engine loaded yet. Open the "Engines" tab or "Manage engines…" to add one (e.g. Stockfish).</source><translation>Noch keine Analyse-Engine geladen. Öffne den Reiter „Engines“ oder „Engines verwalten…“, um eine installierte Engine (z. B. Stockfish) hinzuzufügen.</translation></message>
     <message><source>No analysis engine loaded</source><translation>Keine Analyse-Engine geladen</translation></message>
+    <message><source>Dual view on 2nd monitor</source><translation>Duale Ansicht auf 2. Monitor auslagern</translation></message>
+    <message><source>Move to 2nd monitor</source><translation>Auf 2. Monitor</translation></message>
+    <message><source>Dock back into main window</source><translation>Wieder andocken</translation></message>
+    <message><source>ZelyraChess — Black view (2nd monitor)</source><translation>ZelyraChess — Schwarz-Ansicht (2. Monitor)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1600,6 +1608,10 @@ SHA-256 %4</translation></message>
     <message><source>Position Editor</source><translation>Stellungseditor</translation></message>
     <message><source>No analysis engine loaded yet. Open the "Engines" tab or "Manage engines…" to add one (e.g. Stockfish).</source><translation>Noch keine Analyse-Engine geladen. Öffne den Reiter „Engines“ oder „Engines verwalten…“, um eine installierte Engine (z. B. Stockfish) hinzuzufügen.</translation></message>
     <message><source>No analysis engine loaded</source><translation>Keine Analyse-Engine geladen</translation></message>
+    <message><source>Dual view on 2nd monitor</source><translation>Duale Ansicht auf 2. Monitor auslagern</translation></message>
+    <message><source>Move to 2nd monitor</source><translation>Auf 2. Monitor</translation></message>
+    <message><source>Dock back into main window</source><translation>Wieder andocken</translation></message>
+    <message><source>ZelyraChess — Black view (2nd monitor)</source><translation>ZelyraChess — Schwarz-Ansicht (2. Monitor)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2081,6 +2093,10 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Position Editor</source><translation>Stellungseditor</translation></message>
     <message><source>No analysis engine loaded yet. Open the "Engines" tab or "Manage engines…" to add one (e.g. Stockfish).</source><translation>Noch keine Analyse-Engine geladen. Öffne den Reiter „Engines“ oder „Engines verwalten…“, um eine installierte Engine (z. B. Stockfish) hinzuzufügen.</translation></message>
     <message><source>No analysis engine loaded</source><translation>Keine Analyse-Engine geladen</translation></message>
+    <message><source>Dual view on 2nd monitor</source><translation>Duale Ansicht auf 2. Monitor auslagern</translation></message>
+    <message><source>Move to 2nd monitor</source><translation>Auf 2. Monitor</translation></message>
+    <message><source>Dock back into main window</source><translation>Wieder andocken</translation></message>
+    <message><source>ZelyraChess — Black view (2nd monitor)</source><translation>ZelyraChess — Schwarz-Ansicht (2. Monitor)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.

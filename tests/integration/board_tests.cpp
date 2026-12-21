@@ -5310,6 +5310,22 @@ private slots:
         QVERIFY(insight && quickBtn);
         QVERIFY(insight->mobilityText().contains(QStringLiteral("legal")) || insight->mobilityText().contains(QStringLiteral("Züge")));
         QVERIFY(!insight->phaseText().isEmpty());
+
+        // 5. Verify Multi-Monitor Dual View detaches Black view as an independent Qt::Window and docks back cleanly
+        auto* detachDual = window.findChild<QAction*>("actionDetachDualView");
+        QVERIFY(detachDual);
+        detachDual->setChecked(true);
+        QWidget* detachedPanel = nullptr;
+        for (auto* w : QApplication::topLevelWidgets()) {
+            if (w->objectName() == QStringLiteral("dualViewBlackBoardPanel")) {
+                detachedPanel = w;
+                break;
+            }
+        }
+        QVERIFY(detachedPanel);
+        QVERIFY(detachedPanel->isWindow());
+        detachDual->setChecked(false);
+        QVERIFY(!detachedPanel->isWindow());
     }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;

@@ -97,6 +97,8 @@
 #include <QMainWindow>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QGuiApplication>
+#include <QScreen>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStyle>
@@ -315,9 +317,22 @@ public:
         auto* dualViewLayout = new QVBoxLayout(dualViewContainer_);
         dualViewLayout->setContentsMargins(0, 0, 0, 0);
         dualViewLayout->setSpacing(6);
+        auto* dualHeaderRow = new QHBoxLayout();
+        dualHeaderRow->setContentsMargins(6, 4, 6, 0);
         dualViewLabel_ = new QLabel(QObject::tr("Black view"), dualViewContainer_);
         dualViewLabel_->setObjectName(QStringLiteral("dualViewBlackLabel"));
         dualViewLabel_->setAlignment(Qt::AlignCenter);
+        dualViewDetachBtn_ = new QToolButton(dualViewContainer_);
+        dualViewDetachBtn_->setObjectName(QStringLiteral("dualViewDetachButton"));
+        dualViewDetachBtn_->setText(QObject::tr("Move to 2nd monitor"));
+        dualViewDetachBtn_->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        QObject::connect(dualViewDetachBtn_, &QToolButton::clicked, this, [this] {
+            setDualViewDetached(!dualViewDetached_);
+        });
+        dualHeaderRow->addStretch(1);
+        dualHeaderRow->addWidget(dualViewLabel_);
+        dualHeaderRow->addStretch(1);
+        dualHeaderRow->addWidget(dualViewDetachBtn_);
         dualViewStatus_ = new QLabel(dualViewContainer_);
         dualViewStatus_->setObjectName(QStringLiteral("dualViewTurnStatus"));
         dualViewStatus_->setAlignment(Qt::AlignCenter);
@@ -328,7 +343,7 @@ public:
         dualViewBoard_->setMoveRequestHandler([this](zelyrachess::chess::Move move) {
             return requestDualViewMove('b', move);
         });
-        dualViewLayout->addWidget(dualViewLabel_);
+        dualViewLayout->addLayout(dualHeaderRow);
         dualViewLayout->addWidget(dualViewBoard_, 1);
         dualViewLayout->addWidget(dualViewStatus_);
         centralSplitter_->addWidget(whiteViewContainer_);
@@ -1300,6 +1315,12 @@ public:
         dualViewAction_ = viewMenu_->addAction(QObject::tr("Dual view"));
         dualViewAction_->setObjectName(QStringLiteral("actionDualView"));
         dualViewAction_->setCheckable(true);
+        detachDualViewAction_ = viewMenu_->addAction(QObject::tr("Dual view on 2nd monitor"));
+        detachDualViewAction_->setObjectName(QStringLiteral("actionDetachDualView"));
+        detachDualViewAction_->setCheckable(true);
+        QObject::connect(detachDualViewAction_, &QAction::toggled, this, [this](bool detached) {
+            setDualViewDetached(detached);
+        });
         QObject::connect(dualViewAction_, &QAction::toggled, this, [this](bool enabled) {
             if (enabled && mode_ != Mode::Local) {
                 const QSignalBlocker blocker(dualViewAction_);
@@ -2275,6 +2296,7 @@ private:
                                         std::max(1, centralSplitter_->width() / 2)});
             syncDualViewFromActiveBoard();
         } else {
+            if (dualViewDetached_) setDualViewDetached(false);
             dualViewActive_ = false;
             dualViewContainer_->hide();
             whiteViewLabel_->hide();
@@ -2296,6 +2318,63 @@ private:
         if (flip_) flip_->setEnabled(!dualViewActive_);
         if (moveHistoryVisibilityAction_) moveHistoryVisibilityAction_->setEnabled(!dualViewActive_);
         if (engineVisibilityAction_) engineVisibilityAction_->setEnabled(!dualViewActive_);
+    }
+
+    void setDualViewDetached(bool detached) {
+        if (!dualViewContainer_) return;
+        if (detached && !dualViewActive_) {
+            if (mode_ != Mode::Local) {
+                if (detachDualViewAction_) {
+                    const QSignalBlocker blocker(detachDualViewAction_);
+                    detachDualViewAction_->setChecked(false);
+                }
+                return;
+            }
+            setDualViewEnabled(true);
+        }
+        if (dualViewDetached_ == detached) return;
+        dualViewDetached_ = detached;
+        if (detached) {
+            dualViewContainer_->setParent(nullptr, Qt::Window);
+            dualViewContainer_->setWindowTitle(QObject::tr("ZelyraChess — Black view (2nd monitor)"));
+            QObject::connect(this, &QObject::destroyed, dualViewContainer_, &QWidget::close, Qt::UniqueConnection);
+            const auto screens = QGuiApplication::screens();
+            QScreen* targetScreen = nullptr;
+            for (auto* scr : screens) {
+                if (scr && scr != this->screen()) {
+                    targetScreen = scr;
+                    break;
+                }
+            }
+            if (targetScreen) {
+                const QRect geo = targetScreen->availableGeometry();
+                dualViewContainer_->setGeometry(geo);
+                dualViewContainer_->showMaximized();
+            } else {
+                dualViewContainer_->resize(760, 760);
+                dualViewContainer_->show();
+            }
+            dualViewContainer_->raise();
+        } else {
+            dualViewContainer_->setParent(centralSplitter_);
+            centralSplitter_->addWidget(dualViewContainer_);
+            if (dualViewActive_) {
+                dualViewContainer_->show();
+                centralSplitter_->setSizes({std::max(1, centralSplitter_->width() / 2),
+                                            std::max(1, centralSplitter_->width() / 2)});
+            } else {
+                dualViewContainer_->hide();
+            }
+        }
+        if (dualViewDetachBtn_) {
+            dualViewDetachBtn_->setText(dualViewDetached_
+                ? QObject::tr("Dock back into main window")
+                : QObject::tr("Move to 2nd monitor"));
+        }
+        if (detachDualViewAction_) {
+            const QSignalBlocker blocker(detachDualViewAction_);
+            detachDualViewAction_->setChecked(dualViewDetached_);
+        }
     }
     void checkForUpdates() {
         if (!updateNetwork_ || !updateAction_ || updateProcess_ || !updateAction_->isEnabled()) return;
@@ -7925,7 +8004,10 @@ private:
     QLabel* whiteViewStatus_ = nullptr;
     QLabel* dualViewLabel_ = nullptr;
     QLabel* dualViewStatus_ = nullptr;
+    QToolButton* dualViewDetachBtn_ = nullptr;
+    QAction* detachDualViewAction_ = nullptr;
     bool dualViewActive_ = false;
+    bool dualViewDetached_ = false;
     bool previousBoardFlipped_ = false;
     QList<int> previousCentralSizes_;
     std::vector<std::pair<QDockWidget*, bool>> savedSideDockVisibility_;

@@ -21,6 +21,7 @@ struct AnalysisEngineProfile {
 struct AnalysisRequest {
     QString fen;
     QStringList moves;
+    QStringList excludedMoves;
     bool chess960 = false;
     int depth = 16;
     int movetimeMs = 0;

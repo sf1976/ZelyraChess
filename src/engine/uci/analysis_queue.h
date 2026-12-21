@@ -12,6 +12,7 @@ struct AnalysisJobConfig {
     enum class SideFilter { Both, White, Black };
     enum class BudgetMode { Depth, TimeMs };
 
+    QString profileName;
     SideFilter side = SideFilter::Both;
     BudgetMode budgetMode = BudgetMode::Depth;
     int depth = 16;
@@ -19,6 +20,10 @@ struct AnalysisJobConfig {
     int multiPv = 1;
     std::size_t startPly = 0;
     std::size_t endPly = 0; // 0 = full game
+    bool backward = false;
+    bool includeThreatAnalysis = false;
+    bool shootout = false;
+    QStringList excludedMoves;
     QString engineName;
 };
 

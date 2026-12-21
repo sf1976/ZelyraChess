@@ -4320,6 +4320,62 @@ private slots:
         QVERIFY(learnCaps.supportsLearning);
         QVERIFY(learnCaps.learningOptions.contains(QStringLiteral("Experience File")));
     }
+
+    void analysisProfilesExclusionsContextualClassificationAndPgnExportWork() {
+        using namespace zelyrachess::analysis;
+        // 1.4.4: Move exclusions filter legal UCI searchmoves
+        const auto startPos = zelyrachess::chess::Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").value();
+        const auto allowed = computeAllowedSearchMoves(startPos, {QStringLiteral("e2e4"), QStringLiteral("d2d4")});
+        QCOMPARE(allowed.size(), 18); // 20 initial legal moves minus 2 excluded
+        QVERIFY(!allowed.contains(QStringLiteral("e2e4")));
+        QVERIFY(!allowed.contains(QStringLiteral("d2d4")));
+        QVERIFY(allowed.contains(QStringLiteral("g1f3")));
+
+        // 1.4.4: AnalysisJobDialog profile preset applies backward/threat/depth/multiPv
+        zelyrachess::ui::AnalysisJobDialog dialog(40, 10, {{1, QStringLiteral("Stockfish")}}, 16, 1);
+        auto* profileBox = dialog.findChild<QComboBox*>("analysisJobProfileChoice");
+        QVERIFY(profileBox);
+        profileBox->setCurrentIndex(2); // deep_backward
+        const auto cfg = dialog.jobConfig();
+        QVERIFY(cfg.backward);
+        QVERIFY(cfg.includeThreatAnalysis);
+        QCOMPARE(cfg.depth, 20);
+        QCOMPARE(cfg.multiPv, 2);
+
+        // 1.4.11: Contextual classification with WDL, mate context, low budget, and engine disagreement
+        Evaluation before{EvaluationType::Centipawns, 20, EvaluationBound::Exact};
+        Evaluation after{EvaluationType::Centipawns, -180, EvaluationBound::Exact};
+        WdlScore beforeWdl{450, 400, 150};
+        WdlScore afterWdl{120, 230, 650};
+        EngineJudgment primary{QStringLiteral("Stockfish"), after, afterWdl, 10, QStringLiteral("depth"), 10, QStringLiteral("e7e5")};
+        EngineJudgment alt{QStringLiteral("Lc0"), Evaluation{EvaluationType::Centipawns, 40, EvaluationBound::Exact},
+            std::nullopt, 12, QStringLiteral("depth"), 12, QStringLiteral("c7c5")};
+
+        const auto ann = classifyContextualAnnotation(before, after, 'w', beforeWdl, afterWdl, primary, {alt});
+        QVERIFY(ann.isLowBudget);
+        QVERIFY(ann.enginesDisagree);
+        QCOMPARE(ann.confidence, AnnotationConfidence::Uncertain);
+        QVERIFY(ann.summaryText.contains(QStringLiteral("WDL")));
+        QVERIFY(ann.summaryText.contains(QStringLiteral("Uncertain")));
+        QVERIFY(ann.summaryText.contains(QStringLiteral("Lc0")));
+
+        // Mate context
+        Evaluation mateAfter{EvaluationType::Mate, 3, EvaluationBound::Exact};
+        EngineJudgment matePrimary{QStringLiteral("Stockfish"), mateAfter, std::nullopt, 22, QStringLiteral("depth"), 22, QStringLiteral("d1h5")};
+        const auto mateAnn = classifyContextualAnnotation(before, mateAfter, 'w', std::nullopt, std::nullopt, matePrimary);
+        QVERIFY(mateAnn.isMateContext);
+        QCOMPARE(mateAnn.confidence, AnnotationConfidence::High);
+        QVERIFY(mateAnn.summaryText.contains(QStringLiteral("Mate context")));
+
+        // 1.4.4: Standalone annotated PGN export
+        const auto pgn = buildExportedAnnotatedPgn(
+            QString::fromStdString(startPos.toFen()),
+            {{1, QStringLiteral("e4"), QStringLiteral("!"), ann.summaryText}},
+            QStringLiteral("Stockfish, Lc0"));
+        QVERIFY(pgn.contains(QStringLiteral("[Annotator \"Stockfish, Lc0\"]")));
+        QVERIFY(pgn.contains(QStringLiteral("1. e4! {")));
+        QVERIFY(pgn.contains(QStringLiteral("Lc0")));
+    }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;
         QTemporaryDir directory;

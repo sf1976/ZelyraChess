@@ -666,6 +666,19 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Time per position (ms)</source><translation>Zeit pro Stellung (ms)</translation></message>
     <message><source>Time limit:</source><translation>Zeitlimit:</translation></message>
     <message><source>MultiPV:</source><translation>MultiPV:</translation></message>
+    <message><source>Analysis profile:</source><translation>Analyseprofil:</translation></message>
+    <message><source>Custom</source><translation>Benutzerdefiniert</translation></message>
+    <message><source>Quick check (depth 12)</source><translation>Schnellprüfung (Tiefe 12)</translation></message>
+    <message><source>Deep game review (backward, depth 20, MultiPV 2)</source><translation>Tiefe Partieprüfung (rückwärts, Tiefe 20, MultiPV 2)</translation></message>
+    <message><source>Mate &amp; threat hunt (depth 18, MultiPV 3)</source><translation>Matt- &amp; Drohungssuche (Tiefe 18, MultiPV 3)</translation></message>
+    <message><source>White preparation (White only, depth 18)</source><translation>Weiß-Vorbereitung (nur Weiß, Tiefe 18)</translation></message>
+    <message><source>Black preparation (Black only, depth 18)</source><translation>Schwarz-Vorbereitung (nur Schwarz, Tiefe 18)</translation></message>
+    <message><source>Exclude moves:</source><translation>Zugausschlüsse:</translation></message>
+    <message><source>Backward analysis (from end of game to start)</source><translation>Rückwärtsanalyse (vom Partieende zum Anfang)</translation></message>
+    <message><source>Mate &amp; threat context analysis</source><translation>Matt- &amp; Drohungsanalyse</translation></message>
+    <message><source>Shootout mode (extended line verification)</source><translation>Shootout-Modus (erweiterte Variantenprüfung)</translation></message>
+    <message><source>Export comments as PGN…</source><translation>Kommentare als PGN exportieren…</translation></message>
+    <message><source>Export analysis comments as PGN</source><translation>Analysekommentare als PGN exportieren</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>

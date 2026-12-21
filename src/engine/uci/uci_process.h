@@ -39,10 +39,10 @@ public:
     bool start(const QString& program, const QStringList& arguments = {}, int timeoutMs = 5000);
     bool isReady(int timeoutMs = 5000);
     bool sendPosition(const QString& fen, const QStringList& moves = {});
-    bool goDepth(int depth);
+    bool goDepth(int depth, const QStringList& searchMoves = {});
     bool goPonderDepth(int depth);
-    bool goInfinite();
-    bool goMoveTime(int ms);
+    bool goInfinite(const QStringList& searchMoves = {});
+    bool goMoveTime(int ms, const QStringList& searchMoves = {});
     bool goClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs = 0, int blackIncrementMs = 0,
                  int movesToGo = 0, int depthLimit = 0);
     bool goPonderClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs = 0, int blackIncrementMs = 0, int movesToGo = 0);

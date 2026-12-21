@@ -106,21 +106,39 @@ bool UciProcess::sendPosition(const QString& fen, const QStringList& moves) {
     }
     return writeLine(command);
 }
-bool UciProcess::goDepth(int depth) {
+namespace {
+QString appendSearchMoves(QString command, const QStringList& searchMoves) {
+    if (searchMoves.isEmpty()) return command;
+    QStringList valid;
+    for (const auto& move : searchMoves) {
+        const auto cleaned = move.trimmed();
+        if (cleaned.size() >= 4 && cleaned.size() <= 5 && !cleaned.contains(QLatin1Char(' '))
+            && !cleaned.contains(QLatin1Char('\n')) && !cleaned.contains(QLatin1Char('\r'))) {
+            valid.push_back(cleaned);
+        }
+    }
+    if (!valid.isEmpty()) {
+        command += QStringLiteral(" searchmoves ") + valid.join(QLatin1Char(' '));
+    }
+    return command;
+}
+} // namespace
+
+bool UciProcess::goDepth(int depth, const QStringList& searchMoves) {
     if (state_ != State::Ready || searching_ || depth < 1 || depth > 256) return false;
-    return startSearch(QStringLiteral("go depth %1").arg(depth));
+    return startSearch(appendSearchMoves(QStringLiteral("go depth %1").arg(depth), searchMoves));
 }
 bool UciProcess::goPonderDepth(int depth) {
     if (state_ != State::Ready || searching_ || depth < 1 || depth > 256) return false;
     return startSearch(QStringLiteral("go ponder depth %1").arg(depth), true);
 }
-bool UciProcess::goInfinite() {
+bool UciProcess::goInfinite(const QStringList& searchMoves) {
     if (state_ != State::Ready || searching_) return false;
-    return startSearch(QStringLiteral("go infinite"));
+    return startSearch(appendSearchMoves(QStringLiteral("go infinite"), searchMoves));
 }
-bool UciProcess::goMoveTime(int ms) {
+bool UciProcess::goMoveTime(int ms, const QStringList& searchMoves) {
     if (state_ != State::Ready || searching_ || ms < 10 || ms > 3600000) return false;
-    return startSearch(QStringLiteral("go movetime %1").arg(ms));
+    return startSearch(appendSearchMoves(QStringLiteral("go movetime %1").arg(ms), searchMoves));
 }
 bool UciProcess::goClock(int whiteTimeMs, int blackTimeMs, int whiteIncrementMs, int blackIncrementMs,
                          int movesToGo, int depthLimit) {

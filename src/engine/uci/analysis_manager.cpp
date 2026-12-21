@@ -1,5 +1,6 @@
 #include "engine/uci/analysis_manager.h"
 
+#include "analysis/analysis_annotation.h"
 #include "core/chess/position.h"
 #include "core/notation/uci.h"
 #include "engine/uci/uci_info.h"
@@ -568,13 +569,32 @@ void AnalysisManager::configureAndStart(Entry& entry) {
             }
         }
     }
+    QStringList searchMoves;
+    if (!request.excludedMoves.isEmpty()) {
+        auto targetPos = chess::Position::fromFen(request.fen.toStdString(), request.chess960);
+        for (const auto& token : request.moves) {
+            if (!targetPos) break;
+            const auto parsedMove = notation::parseUci(*targetPos, token.toStdString());
+            if (!parsedMove) { targetPos.reset(); break; }
+            targetPos = targetPos->played(*parsedMove);
+        }
+        if (targetPos) {
+            searchMoves = zelyrachess::analysis::computeAllowedSearchMoves(*targetPos, request.excludedMoves);
+            if (searchMoves.isEmpty()) {
+                rejectRequest(QStringLiteral("All legal moves were excluded from analysis"));
+                return;
+            }
+        }
+    }
     if (!entry.process->sendPosition(request.fen, request.moves)) {
         rejectRequest(QStringLiteral("Engine rejected analysis position"));
         return;
     }
     const bool started = request.infinite
-        ? entry.process->goInfinite()
-        : (request.movetimeMs > 0 ? entry.process->goMoveTime(request.movetimeMs) : entry.process->goDepth(request.depth));
+        ? entry.process->goInfinite(searchMoves)
+        : (request.movetimeMs > 0
+            ? entry.process->goMoveTime(request.movetimeMs, searchMoves)
+            : entry.process->goDepth(request.depth, searchMoves));
     if (!started) {
         rejectRequest(QStringLiteral("Engine could not start analysis"));
         return;

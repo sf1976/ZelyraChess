@@ -82,11 +82,18 @@ bool AnalysisQueue::load() {
         else if (sideStr == QStringLiteral("black")) loadedConfig.side = AnalysisJobConfig::SideFilter::Black;
         const auto budgetStr = cfg.value(QStringLiteral("budgetMode")).toString();
         if (budgetStr == QStringLiteral("movetime_ms")) loadedConfig.budgetMode = AnalysisJobConfig::BudgetMode::TimeMs;
+        loadedConfig.profileName = cfg.value(QStringLiteral("profileName")).toString().left(128);
         loadedConfig.depth = std::clamp(cfg.value(QStringLiteral("depth")).toInt(16), 1, 256);
         loadedConfig.moveTimeMs = std::clamp(cfg.value(QStringLiteral("moveTimeMs")).toInt(1500), 100, 3'600'000);
         loadedConfig.multiPv = std::clamp(cfg.value(QStringLiteral("multiPv")).toInt(1), 1, 8);
         loadedConfig.startPly = static_cast<std::size_t>(std::max(0, cfg.value(QStringLiteral("startPly")).toInt(0)));
         loadedConfig.endPly = static_cast<std::size_t>(std::max(0, cfg.value(QStringLiteral("endPly")).toInt(0)));
+        loadedConfig.backward = cfg.value(QStringLiteral("backward")).toBool(false);
+        loadedConfig.includeThreatAnalysis = cfg.value(QStringLiteral("includeThreatAnalysis")).toBool(false);
+        loadedConfig.shootout = cfg.value(QStringLiteral("shootout")).toBool(false);
+        for (const auto& mv : cfg.value(QStringLiteral("excludedMoves")).toArray()) {
+            if (mv.isString() && mv.toString().size() <= 8) loadedConfig.excludedMoves.push_back(mv.toString());
+        }
         loadedConfig.engineName = cfg.value(QStringLiteral("engineName")).toString().left(256);
     }
     const auto stateValue = root.value(QStringLiteral("state")).toString();
@@ -217,7 +224,10 @@ bool AnalysisQueue::persist() const {
     QString sideStr = QStringLiteral("both");
     if (jobConfig_.side == AnalysisJobConfig::SideFilter::White) sideStr = QStringLiteral("white");
     else if (jobConfig_.side == AnalysisJobConfig::SideFilter::Black) sideStr = QStringLiteral("black");
+    QJsonArray excludedArr;
+    for (const auto& mv : jobConfig_.excludedMoves) excludedArr.append(mv);
     const QJsonObject cfgObj{
+        {QStringLiteral("profileName"), jobConfig_.profileName},
         {QStringLiteral("side"), sideStr},
         {QStringLiteral("budgetMode"), jobConfig_.budgetMode == AnalysisJobConfig::BudgetMode::TimeMs
             ? QStringLiteral("movetime_ms") : QStringLiteral("depth")},
@@ -226,6 +236,10 @@ bool AnalysisQueue::persist() const {
         {QStringLiteral("multiPv"), jobConfig_.multiPv},
         {QStringLiteral("startPly"), static_cast<int>(jobConfig_.startPly)},
         {QStringLiteral("endPly"), static_cast<int>(jobConfig_.endPly)},
+        {QStringLiteral("backward"), jobConfig_.backward},
+        {QStringLiteral("includeThreatAnalysis"), jobConfig_.includeThreatAnalysis},
+        {QStringLiteral("shootout"), jobConfig_.shootout},
+        {QStringLiteral("excludedMoves"), excludedArr},
         {QStringLiteral("engineName"), jobConfig_.engineName},
     };
     const auto bytes = QJsonDocument(QJsonObject{

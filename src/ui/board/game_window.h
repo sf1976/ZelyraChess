@@ -20,6 +20,7 @@
 #include "engine/uci/database_batch_analyzer.h"
 #include "engine/uci/uci_info.h"
 #include "engine/uci/engine_registry.h"
+#include "analysis/analysis_annotation.h"
 #include "analysis/analysis_evidence.h"
 #include "analysis/move_quality.h"
 #include "analysis/opponent_preparation.h"
@@ -6773,6 +6774,9 @@ private:
             statusBar()->showMessage(tr("No positions matched the selected analysis job range."), 5000);
             return;
         }
+        if (config.backward && fullGamePositions_.size() > 1) {
+            std::reverse(fullGamePositions_.begin(), fullGamePositions_.end());
+        }
         std::vector<zelyrachess::engine::AnalysisQueueJob> jobs;
         jobs.reserve(fullGamePositions_.size());
         const auto initialFen = QString::fromStdString(game.initialPosition().toFen());
@@ -6861,6 +6865,7 @@ private:
         zelyrachess::engine::AnalysisRequest request;
         request.fen = queuedJob->rootFen;
         request.moves = queuedJob->moves;
+        request.excludedMoves = activeJobConfig_.excludedMoves;
         request.chess960 = position->isChess960();
         request.depth = std::clamp(activeJobConfig_.depth, 1, 256);
         request.movetimeMs = activeJobConfig_.budgetMode == zelyrachess::engine::AnalysisJobConfig::BudgetMode::TimeMs
@@ -6913,6 +6918,34 @@ private:
                 rec.scoreWhite = sampleIt->second.score.whiteValue;
                 rec.depth = prov.value(QStringLiteral("depth")).toInt(activeJobConfig_.depth);
                 rec.recordedUtc = prov.value(QStringLiteral("recordedUtc")).toString();
+                const auto beforeIt = fullGameSamples_.find({id, entry.parentId});
+                if (beforeIt != fullGameSamples_.end()) {
+                    zelyrachess::analysis::EngineJudgment primary;
+                    primary.engineName = rec.engineName;
+                    primary.score = sampleIt->second.score;
+                    primary.wdl = sampleIt->second.wdl;
+                    primary.depth = rec.depth;
+                    primary.budgetKind = rec.budgetKind;
+                    primary.budgetValue = rec.budgetValue;
+                    std::vector<zelyrachess::analysis::EngineJudgment> alts;
+                    for (const auto otherId : fullGameEngineIds_) {
+                        if (otherId == id) continue;
+                        const auto otherIt = fullGameSamples_.find({otherId, entry.nodeId});
+                        if (otherIt == fullGameSamples_.end()) continue;
+                        zelyrachess::analysis::EngineJudgment alt;
+                        alt.engineName = analysisManager_.engineName(otherId);
+                        alt.score = otherIt->second.score;
+                        alt.wdl = otherIt->second.wdl;
+                        alt.depth = rec.depth;
+                        alt.budgetKind = rec.budgetKind;
+                        alt.budgetValue = rec.budgetValue;
+                        alts.push_back(std::move(alt));
+                    }
+                    const auto annotated = zelyrachess::analysis::classifyContextualAnnotation(
+                        beforeIt->second.score, sampleIt->second.score, entry.mover,
+                        beforeIt->second.wdl, sampleIt->second.wdl, primary, alts);
+                    rec.autoComment = annotated.summaryText;
+                }
                 (void)analysisEvidenceStore_.upsert(std::move(rec));
             }
         }
@@ -7107,6 +7140,66 @@ private:
             }
         }
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
+        auto* exportBtn = buttons->addButton(tr("Export comments as PGN…"), QDialogButtonBox::ActionRole);
+        exportBtn->setObjectName(QStringLiteral("exportAnalysisCommentsButton"));
+        QObject::connect(exportBtn, &QPushButton::clicked, dialog, [this, dialog] {
+            const auto path = QFileDialog::getSaveFileName(dialog, tr("Export analysis comments as PGN"),
+                QDir::homePath() + QStringLiteral("/zelyrachess-analysis.pgn"), tr("PGN files (*.pgn)"));
+            if (path.isEmpty()) return;
+            std::vector<zelyrachess::analysis::ExportedPlyComment> exported;
+            QStringList engineNames;
+            for (const auto engineId : fullGameEngineIds_) engineNames.push_back(analysisManager_.engineName(engineId));
+            auto sortedPositions = fullGamePositions_;
+            std::sort(sortedPositions.begin(), sortedPositions.end(),
+                [](const auto& a, const auto& b) { return a.ply < b.ply; });
+            for (const auto& pos : sortedPositions) {
+                if (pos.ply == 0 || fullGameEngineIds_.empty()) continue;
+                const auto primaryId = fullGameEngineIds_.front();
+                const auto after = fullGameSamples_.find({primaryId, pos.nodeId});
+                const auto before = fullGameSamples_.find({primaryId, pos.parentId});
+                zelyrachess::analysis::ExportedPlyComment item;
+                item.ply = pos.ply;
+                item.san = pos.san;
+                if (after != fullGameSamples_.end() && before != fullGameSamples_.end()) {
+                    zelyrachess::analysis::EngineJudgment primary;
+                    primary.engineName = analysisManager_.engineName(primaryId);
+                    primary.score = after->second.score;
+                    primary.wdl = after->second.wdl;
+                    primary.depth = activeJobConfig_.depth;
+                    primary.budgetKind = activeJobConfig_.budgetMode == zelyrachess::engine::AnalysisJobConfig::BudgetMode::TimeMs
+                        ? QStringLiteral("movetime_ms") : QStringLiteral("depth");
+                    primary.budgetValue = activeJobConfig_.budgetMode == zelyrachess::engine::AnalysisJobConfig::BudgetMode::TimeMs
+                        ? activeJobConfig_.moveTimeMs : activeJobConfig_.depth;
+                    std::vector<zelyrachess::analysis::EngineJudgment> alts;
+                    for (std::size_t idx = 1; idx < fullGameEngineIds_.size(); ++idx) {
+                        const auto otherId = fullGameEngineIds_[idx];
+                        const auto otherIt = fullGameSamples_.find({otherId, pos.nodeId});
+                        if (otherIt == fullGameSamples_.end()) continue;
+                        zelyrachess::analysis::EngineJudgment alt;
+                        alt.engineName = analysisManager_.engineName(otherId);
+                        alt.score = otherIt->second.score;
+                        alt.wdl = otherIt->second.wdl;
+                        alt.depth = activeJobConfig_.depth;
+                        alts.push_back(std::move(alt));
+                    }
+                    const auto ann = zelyrachess::analysis::classifyContextualAnnotation(
+                        before->second.score, after->second.score, pos.mover,
+                        before->second.wdl, after->second.wdl, primary, alts);
+                    item.nag = ann.nag;
+                    item.comment = ann.summaryText;
+                }
+                exported.push_back(std::move(item));
+            }
+            const auto pgnText = zelyrachess::analysis::buildExportedAnnotatedPgn(
+                QString::fromStdString(board_->game().initialPosition().toFen()),
+                exported, engineNames.join(QStringLiteral(", ")));
+            QSaveFile out(path);
+            if (!out.open(QIODevice::WriteOnly) || out.write(pgnText.toUtf8()) == -1 || !out.commit()) {
+                QMessageBox::warning(dialog, tr("Export failed"), tr("Could not write %1.").arg(path));
+                return;
+            }
+            statusBar()->showMessage(tr("Exported annotated PGN to %1.").arg(path), 6000);
+        });
         QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::close);
         QObject::connect(buttons, &QDialogButtonBox::accepted, dialog, &QDialog::close);
         layout->addWidget(buttons);

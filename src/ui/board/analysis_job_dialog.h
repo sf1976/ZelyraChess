@@ -2,11 +2,14 @@
 
 #include "engine/uci/analysis_queue.h"
 #include "ui/widgets/dialog_window.h"
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QLabel>
+#include <QLineEdit>
+#include <QRegularExpression>
 #include <QSpinBox>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -25,16 +28,26 @@ public:
         setObjectName(QStringLiteral("analysisJobDialog"));
         setWindowTitle(QObject::tr("Configure analysis job"));
         setWindowModality(Qt::WindowModal);
-        setMinimumWidth(440);
+        setMinimumWidth(480);
 
         auto* root = new QVBoxLayout(this);
         auto* intro = new QLabel(QObject::tr(
             "Configure a resumable analysis job for the whole game or a selected move range. "
-            "Findings are stored separately from the original PGN and user comments."), this);
+            "Findings and auto-comments are stored separately from the original PGN and user comments."), this);
         intro->setWordWrap(true);
         root->addWidget(intro);
 
         auto* form = new QFormLayout();
+        profileBox_ = new QComboBox(this);
+        profileBox_->setObjectName(QStringLiteral("analysisJobProfileChoice"));
+        profileBox_->addItem(QObject::tr("Custom"), QStringLiteral("custom"));
+        profileBox_->addItem(QObject::tr("Quick check (depth 12)"), QStringLiteral("quick"));
+        profileBox_->addItem(QObject::tr("Deep game review (backward, depth 20, MultiPV 2)"), QStringLiteral("deep_backward"));
+        profileBox_->addItem(QObject::tr("Mate & threat hunt (depth 18, MultiPV 3)"), QStringLiteral("mate_threat"));
+        profileBox_->addItem(QObject::tr("White preparation (White only, depth 18)"), QStringLiteral("white_prep"));
+        profileBox_->addItem(QObject::tr("Black preparation (Black only, depth 18)"), QStringLiteral("black_prep"));
+        form->addRow(QObject::tr("Analysis profile:"), profileBox_);
+
         engineBox_ = new QComboBox(this);
         engineBox_->setObjectName(QStringLiteral("analysisJobEngineChoice"));
         if (engines.size() > 1) {
@@ -92,6 +105,68 @@ public:
         multiPvSpin_->setValue(std::clamp(defaultMultiPv, 1, 8));
         form->addRow(QObject::tr("MultiPV:"), multiPvSpin_);
 
+        excludedEdit_ = new QLineEdit(this);
+        excludedEdit_->setObjectName(QStringLiteral("analysisJobExcludedMoves"));
+        excludedEdit_->setPlaceholderText(QObject::tr("Optional UCI moves to exclude, e.g. e2e4 d2d4"));
+        form->addRow(QObject::tr("Exclude moves:"), excludedEdit_);
+
+        backwardCheck_ = new QCheckBox(QObject::tr("Backward analysis (from end of game to start)"), this);
+        backwardCheck_->setObjectName(QStringLiteral("analysisJobBackward"));
+        form->addRow(QString(), backwardCheck_);
+
+        threatCheck_ = new QCheckBox(QObject::tr("Mate & threat context analysis"), this);
+        threatCheck_->setObjectName(QStringLiteral("analysisJobThreat"));
+        form->addRow(QString(), threatCheck_);
+
+        shootoutCheck_ = new QCheckBox(QObject::tr("Shootout mode (extended line verification)"), this);
+        shootoutCheck_->setObjectName(QStringLiteral("analysisJobShootout"));
+        form->addRow(QString(), shootoutCheck_);
+
+        QObject::connect(profileBox_, &QComboBox::currentIndexChanged, this, [this] {
+            const auto key = profileBox_->currentData().toString();
+            if (key == QStringLiteral("quick")) {
+                sideBox_->setCurrentIndex(0);
+                budgetMode_->setCurrentIndex(0);
+                depthSpin_->setValue(12);
+                multiPvSpin_->setValue(1);
+                backwardCheck_->setChecked(false);
+                threatCheck_->setChecked(false);
+                shootoutCheck_->setChecked(false);
+            } else if (key == QStringLiteral("deep_backward")) {
+                sideBox_->setCurrentIndex(0);
+                budgetMode_->setCurrentIndex(0);
+                depthSpin_->setValue(20);
+                multiPvSpin_->setValue(2);
+                backwardCheck_->setChecked(true);
+                threatCheck_->setChecked(true);
+                shootoutCheck_->setChecked(false);
+            } else if (key == QStringLiteral("mate_threat")) {
+                sideBox_->setCurrentIndex(0);
+                budgetMode_->setCurrentIndex(0);
+                depthSpin_->setValue(18);
+                multiPvSpin_->setValue(3);
+                backwardCheck_->setChecked(false);
+                threatCheck_->setChecked(true);
+                shootoutCheck_->setChecked(true);
+            } else if (key == QStringLiteral("white_prep")) {
+                sideBox_->setCurrentIndex(1);
+                budgetMode_->setCurrentIndex(0);
+                depthSpin_->setValue(18);
+                multiPvSpin_->setValue(2);
+                backwardCheck_->setChecked(false);
+                threatCheck_->setChecked(false);
+                shootoutCheck_->setChecked(false);
+            } else if (key == QStringLiteral("black_prep")) {
+                sideBox_->setCurrentIndex(2);
+                budgetMode_->setCurrentIndex(0);
+                depthSpin_->setValue(18);
+                multiPvSpin_->setValue(2);
+                backwardCheck_->setChecked(false);
+                threatCheck_->setChecked(false);
+                shootoutCheck_->setChecked(false);
+            }
+        });
+
         QObject::connect(budgetMode_, &QComboBox::currentIndexChanged, this, [this] {
             const bool timed = budgetMode_->currentData().toInt()
                 == static_cast<int>(engine::AnalysisJobConfig::BudgetMode::TimeMs);
@@ -121,6 +196,7 @@ public:
 
     [[nodiscard]] engine::AnalysisJobConfig jobConfig() const {
         engine::AnalysisJobConfig cfg;
+        cfg.profileName = profileBox_->currentData().toString();
         cfg.side = static_cast<engine::AnalysisJobConfig::SideFilter>(sideBox_->currentData().toInt());
         cfg.budgetMode = static_cast<engine::AnalysisJobConfig::BudgetMode>(budgetMode_->currentData().toInt());
         cfg.depth = depthSpin_->value();
@@ -128,11 +204,20 @@ public:
         cfg.multiPv = multiPvSpin_->value();
         cfg.startPly = static_cast<std::size_t>(startPly_->value());
         cfg.endPly = static_cast<std::size_t>(endPly_->value());
+        cfg.backward = backwardCheck_->isChecked();
+        cfg.includeThreatAnalysis = threatCheck_->isChecked();
+        cfg.shootout = shootoutCheck_->isChecked();
+        static const QRegularExpression sep(QStringLiteral("[\\s,;]+"));
+        const auto rawExcluded = excludedEdit_->text().trimmed().split(sep, Qt::SkipEmptyParts);
+        for (const auto& token : rawExcluded) {
+            if (token.size() >= 4 && token.size() <= 5) cfg.excludedMoves.push_back(token.toLower());
+        }
         cfg.engineName = engineBox_->currentText();
         return cfg;
     }
 
 private:
+    QComboBox* profileBox_ = nullptr;
     QComboBox* engineBox_ = nullptr;
     QComboBox* sideBox_ = nullptr;
     QSpinBox* startPly_ = nullptr;
@@ -141,6 +226,10 @@ private:
     QSpinBox* depthSpin_ = nullptr;
     QSpinBox* timeSpin_ = nullptr;
     QSpinBox* multiPvSpin_ = nullptr;
+    QLineEdit* excludedEdit_ = nullptr;
+    QCheckBox* backwardCheck_ = nullptr;
+    QCheckBox* threatCheck_ = nullptr;
+    QCheckBox* shootoutCheck_ = nullptr;
 };
 
 } // namespace zelyrachess::ui

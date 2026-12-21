@@ -1,21 +1,27 @@
 #pragma once
 
+#include "learning/historical_lessons.h"
 #include "learning/learner_profile.h"
 #include "learning/learning_model.h"
+#include "learning/tactics_library.h"
 #include "ui/widgets/dialog_window.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QFileDialog>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QSplitter>
+#include <QTabWidget>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 #include <functional>
@@ -23,9 +29,9 @@
 
 namespace zelyrachess::ui {
 
-// 1.5.1, 1.5.2, 1.5.3 & 1.5.10: Offline, keyboard-navigable, screenreader-accessible
-// Learning Center with multi-learner profiles, placement, goals, topic weaknesses,
-// and transparent difficulty adjustment.
+// 1.5.1–1.5.7 & 1.5.10: Offline, keyboard-navigable, screenreader-accessible
+// Learning Center with multi-learner profiles, courses/training modules,
+// indexed Lichess tactics library, and interactive historical teaching games.
 class LearningCenterDialog final : public QDialog {
 public:
     LearningCenterDialog(std::vector<learning::LearningCourse> courses,
@@ -33,20 +39,26 @@ public:
                          std::function<void(const QString& fen)> onLoadPosition = {},
                          QWidget* parent = nullptr,
                          learning::LearnerProfileStore* profileStore = nullptr,
-                         QString progressBaseDir = {})
+                         QString progressBaseDir = {},
+                         learning::IndexedTacticsLibrary* tacticsLibrary = nullptr,
+                         learning::HistoricalLessonNoteStore* historicalNotes = nullptr,
+                         std::function<void(const learning::HistoricalGameLesson&, int plyIndex)> onLoadHistoricalGame = {},
+                         bool german = true)
         : QDialog(parent), courses_(std::move(courses)), store_(store),
           onLoadPosition_(std::move(onLoadPosition)),
-          profileStore_(profileStore), progressBaseDir_(std::move(progressBaseDir)) {
+          profileStore_(profileStore), progressBaseDir_(std::move(progressBaseDir)),
+          tacticsLibrary_(tacticsLibrary), historicalNotes_(historicalNotes),
+          onLoadHistoricalGame_(std::move(onLoadHistoricalGame)), german_(german) {
         enableDialogMaximizing(*this);
         setObjectName(QStringLiteral("learningCenterDialog"));
         setWindowTitle(QObject::tr("Learning center"));
         setAccessibleName(QObject::tr("ZelyraChess Learning Center"));
-        setAccessibleDescription(QObject::tr("Offline chess courses, learning paths, progress tracking, learner profiles, and interactive exercises."));
-        resize(960, 620);
+        setAccessibleDescription(QObject::tr("Offline chess courses, learning paths, tactics library, historical teaching games, learner profiles, and interactive exercises."));
+        resize(1080, 680);
 
         auto* root = new QVBoxLayout(this);
 
-        // 1.5.3: Multi-learner profile bar (shown when profileStore_ is attached)
+        // 1.5.3: Multi-learner profile bar
         if (profileStore_) {
             auto* profileBar = new QHBoxLayout();
             auto* profileLbl = new QLabel(QObject::tr("Learner:"), this);
@@ -99,20 +111,28 @@ public:
             QObject::connect(goalsBtn_, &QPushButton::clicked, this, [this] { runGoalsDialog(); });
         }
 
-        // Top progress & next-lesson bar
+        tabs_ = new QTabWidget(this);
+        tabs_->setObjectName(QStringLiteral("learningCenterTabs"));
+        tabs_->setAccessibleName(QObject::tr("Learning center sections"));
+        root->addWidget(tabs_, 1);
+
+        // ===== TAB 1: Courses & Training Modules (1.5.1, 1.5.2, 1.5.5, 1.5.6) =====
+        auto* coursesTab = new QWidget(tabs_);
+        auto* coursesLayout = new QVBoxLayout(coursesTab);
+
         auto* topBar = new QHBoxLayout();
-        progressBar_ = new QProgressBar(this);
+        progressBar_ = new QProgressBar(coursesTab);
         progressBar_->setObjectName(QStringLiteral("learningProgressBar"));
         progressBar_->setAccessibleName(QObject::tr("Course completion progress"));
         topBar->addWidget(progressBar_, 1);
 
-        nextBtn_ = new QPushButton(QObject::tr("Next lesson"), this);
+        nextBtn_ = new QPushButton(QObject::tr("Next lesson"), coursesTab);
         nextBtn_->setObjectName(QStringLiteral("learningNextLessonButton"));
         nextBtn_->setAccessibleName(QObject::tr("Jump to next recommended or due review lesson"));
         topBar->addWidget(nextBtn_);
-        root->addLayout(topBar);
+        coursesLayout->addLayout(topBar);
 
-        auto* splitter = new QSplitter(Qt::Horizontal, this);
+        auto* splitter = new QSplitter(Qt::Horizontal, coursesTab);
         tree_ = new QTreeWidget(splitter);
         tree_->setObjectName(QStringLiteral("learningCourseTree"));
         tree_->setAccessibleName(QObject::tr("Course and lesson navigation"));
@@ -183,7 +203,16 @@ public:
         splitter->addWidget(detailPane);
         splitter->setStretchFactor(0, 1);
         splitter->setStretchFactor(1, 2);
-        root->addWidget(splitter, 1);
+        coursesLayout->addWidget(splitter, 1);
+        tabs_->addTab(coursesTab, QObject::tr("Courses & Training"));
+
+        // ===== TAB 2: Indexed Tactics Library (Lichess CSV Import, 1.5.4) =====
+        if (tacticsLibrary_) {
+            buildTacticsTab();
+        }
+
+        // ===== TAB 3: Historical Teaching Games (1.5.7) =====
+        buildHistoricalTab();
 
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
         QObject::connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::close);
@@ -208,6 +237,240 @@ public:
     }
 
 private:
+    void buildTacticsTab() {
+        auto* tab = new QWidget(tabs_);
+        auto* layout = new QVBoxLayout(tab);
+
+        auto* filterBar = new QHBoxLayout();
+        tacticsImportBtn_ = new QPushButton(QObject::tr("Import Lichess CSV…"), tab);
+        tacticsImportBtn_->setObjectName(QStringLiteral("tacticsImportCsvButton"));
+        tacticsThemeCombo_ = new QComboBox(tab);
+        tacticsThemeCombo_->setObjectName(QStringLiteral("tacticsThemeFilterCombo"));
+        tacticsPhaseCombo_ = new QComboBox(tab);
+        tacticsPhaseCombo_->setObjectName(QStringLiteral("tacticsPhaseFilterCombo"));
+        tacticsPhaseCombo_->addItem(QObject::tr("All phases"), QString());
+        tacticsPhaseCombo_->addItem(QObject::tr("Opening"), QStringLiteral("opening"));
+        tacticsPhaseCombo_->addItem(QObject::tr("Middlegame"), QStringLiteral("middlegame"));
+        tacticsPhaseCombo_->addItem(QObject::tr("Endgame"), QStringLiteral("endgame"));
+        tacticsMinRating_ = new QSpinBox(tab);
+        tacticsMinRating_->setRange(0, 3500);
+        tacticsMinRating_->setValue(600);
+        tacticsMinRating_->setPrefix(QObject::tr("Min: "));
+        tacticsMaxRating_ = new QSpinBox(tab);
+        tacticsMaxRating_->setRange(0, 4000);
+        tacticsMaxRating_->setValue(2600);
+        tacticsMaxRating_->setPrefix(QObject::tr("Max: "));
+        auto* applyBtn = new QPushButton(QObject::tr("Filter"), tab);
+
+        filterBar->addWidget(tacticsImportBtn_);
+        filterBar->addWidget(tacticsThemeCombo_, 1);
+        filterBar->addWidget(tacticsPhaseCombo_);
+        filterBar->addWidget(tacticsMinRating_);
+        filterBar->addWidget(tacticsMaxRating_);
+        filterBar->addWidget(applyBtn);
+        layout->addLayout(filterBar);
+
+        tacticsStatusLabel_ = new QLabel(tab);
+        tacticsStatusLabel_->setObjectName(QStringLiteral("tacticsStatusLabel"));
+        tacticsStatusLabel_->setWordWrap(true);
+        layout->addWidget(tacticsStatusLabel_);
+
+        tacticsList_ = new QListWidget(tab);
+        tacticsList_->setObjectName(QStringLiteral("tacticsPuzzleList"));
+        layout->addWidget(tacticsList_, 1);
+
+        auto* actionRow = new QHBoxLayout();
+        auto* loadTacticBtn = new QPushButton(QObject::tr("Load puzzle on board"), tab);
+        actionRow->addWidget(loadTacticBtn);
+        actionRow->addStretch(1);
+        layout->addLayout(actionRow);
+
+        QObject::connect(tacticsImportBtn_, &QPushButton::clicked, this, [this] {
+            const auto path = QFileDialog::getOpenFileName(
+                this, QObject::tr("Import Lichess tactics CSV"), QString(),
+                QObject::tr("CSV files (*.csv);;All files (*)"));
+            if (path.isEmpty() || !tacticsLibrary_) return;
+            learning::TacticImportFilter f;
+            f.minRating = tacticsMinRating_->value();
+            f.maxRating = tacticsMaxRating_->value();
+            f.gamePhase = tacticsPhaseCombo_->currentData().toString();
+            const auto summary = tacticsLibrary_->importLichessCsvFile(path, f);
+            tacticsStatusLabel_->setText(
+                QObject::tr("Imported: %1 · Filtered: %2 · Rejected invalid: %3 · Total indexed: %4")
+                    .arg(static_cast<qulonglong>(summary.imported))
+                    .arg(static_cast<qulonglong>(summary.skippedByFilter))
+                    .arg(static_cast<qulonglong>(summary.rejectedInvalid))
+                    .arg(static_cast<qulonglong>(tacticsLibrary_->size())));
+            refreshTacticsList();
+        });
+        QObject::connect(applyBtn, &QPushButton::clicked, this, [this] { refreshTacticsList(); });
+        QObject::connect(loadTacticBtn, &QPushButton::clicked, this, [this] {
+            const int row = tacticsList_->currentRow();
+            if (row >= 0 && static_cast<std::size_t>(row) < visibleTactics_.size() && onLoadPosition_) {
+                onLoadPosition_(visibleTactics_[static_cast<std::size_t>(row)].puzzleFen);
+            }
+        });
+
+        refreshTacticsList();
+        tabs_->addTab(tab, QObject::tr("Tactics Library"));
+    }
+
+    void refreshTacticsList() {
+        if (!tacticsLibrary_ || !tacticsList_) return;
+        const auto currentTheme = tacticsThemeCombo_->currentData().toString();
+        tacticsThemeCombo_->clear();
+        tacticsThemeCombo_->addItem(QObject::tr("All themes"), QString());
+        for (const auto& t : tacticsLibrary_->availableThemes()) {
+            tacticsThemeCombo_->addItem(t, t);
+        }
+        const int idx = tacticsThemeCombo_->findData(currentTheme);
+        if (idx >= 0) tacticsThemeCombo_->setCurrentIndex(idx);
+
+        visibleTactics_ = tacticsLibrary_->query(
+            tacticsThemeCombo_->currentData().toString(),
+            tacticsPhaseCombo_->currentData().toString(),
+            tacticsMinRating_->value(),
+            tacticsMaxRating_->value(),
+            100);
+        tacticsList_->clear();
+        for (const auto& rec : visibleTactics_) {
+            tacticsList_->addItem(QStringLiteral("%1 · Rating %2 · %3 · %4 [%5]")
+                .arg(rec.id)
+                .arg(rec.rating)
+                .arg(rec.gamePhase, rec.themes.join(QStringLiteral(", ")), rec.license));
+        }
+        if (tacticsStatusLabel_->text().isEmpty()) {
+            tacticsStatusLabel_->setText(
+                QObject::tr("Indexed puzzles: %1 (showing %2). Import a local Lichess CSV file to expand.")
+                    .arg(static_cast<qulonglong>(tacticsLibrary_->size()))
+                    .arg(static_cast<qulonglong>(visibleTactics_.size())));
+        }
+    }
+
+    void buildHistoricalTab() {
+        historicalLessons_ = learning::builtInHistoricalLessons(german_);
+        auto* tab = new QWidget(tabs_);
+        auto* layout = new QVBoxLayout(tab);
+
+        auto* topRow = new QHBoxLayout();
+        histLessonCombo_ = new QComboBox(tab);
+        histLessonCombo_->setObjectName(QStringLiteral("historicalLessonCombo"));
+        for (const auto& l : historicalLessons_) {
+            histLessonCombo_->addItem(QStringLiteral("%1 (%2)").arg(l.title).arg(l.year), l.id);
+        }
+        auto* openBoardBtn = new QPushButton(QObject::tr("Replay game on board"), tab);
+        openBoardBtn->setObjectName(QStringLiteral("historicalReplayBoardButton"));
+        topRow->addWidget(histLessonCombo_, 1);
+        topRow->addWidget(openBoardBtn);
+        layout->addLayout(topRow);
+
+        auto* splitter = new QSplitter(Qt::Horizontal, tab);
+        histChaptersList_ = new QListWidget(splitter);
+        histChaptersList_->setObjectName(QStringLiteral("historicalChaptersList"));
+        histChaptersList_->setMinimumWidth(280);
+
+        auto* right = new QWidget(splitter);
+        auto* rightLayout = new QVBoxLayout(right);
+        histSummaryLabel_ = new QLabel(right);
+        histSummaryLabel_->setWordWrap(true);
+        rightLayout->addWidget(histSummaryLabel_);
+
+        histCommentaryLabel_ = new QLabel(right);
+        histCommentaryLabel_->setObjectName(QStringLiteral("historicalCommentaryLabel"));
+        histCommentaryLabel_->setWordWrap(true);
+        rightLayout->addWidget(histCommentaryLabel_);
+
+        histVariationLabel_ = new QLabel(right);
+        histVariationLabel_->setWordWrap(true);
+        rightLayout->addWidget(histVariationLabel_);
+
+        histBookmarkCheck_ = new QCheckBox(QObject::tr("Bookmark this chapter"), right);
+        histBookmarkCheck_->setObjectName(QStringLiteral("historicalBookmarkCheck"));
+        rightLayout->addWidget(histBookmarkCheck_);
+
+        histPrivateNoteEdit_ = new QPlainTextEdit(right);
+        histPrivateNoteEdit_->setObjectName(QStringLiteral("historicalPrivateNoteEdit"));
+        histPrivateNoteEdit_->setPlaceholderText(QObject::tr("Private learner notes (stored separately from source material)…"));
+        histPrivateNoteEdit_->setMaximumHeight(110);
+        rightLayout->addWidget(histPrivateNoteEdit_);
+
+        auto* saveNoteBtn = new QPushButton(QObject::tr("Save bookmark & private note"), right);
+        saveNoteBtn->setObjectName(QStringLiteral("historicalSaveNoteButton"));
+        rightLayout->addWidget(saveNoteBtn);
+
+        histAttributionLabel_ = new QLabel(right);
+        histAttributionLabel_->setWordWrap(true);
+        rightLayout->addWidget(histAttributionLabel_);
+        rightLayout->addStretch(1);
+
+        splitter->addWidget(histChaptersList_);
+        splitter->addWidget(right);
+        layout->addWidget(splitter, 1);
+
+        QObject::connect(histLessonCombo_, &QComboBox::currentIndexChanged, this, [this](int) {
+            refreshHistoricalLesson();
+        });
+        QObject::connect(histChaptersList_, &QListWidget::currentRowChanged, this, [this](int) {
+            refreshHistoricalChapter();
+        });
+        QObject::connect(saveNoteBtn, &QPushButton::clicked, this, [this] {
+            if (!historicalNotes_) return;
+            const int li = histLessonCombo_->currentIndex();
+            const int ci = histChaptersList_->currentRow();
+            if (li < 0 || static_cast<std::size_t>(li) >= historicalLessons_.size()) return;
+            const auto& lesson = historicalLessons_[static_cast<std::size_t>(li)];
+            if (ci < 0 || static_cast<std::size_t>(ci) >= lesson.chapters.size()) return;
+            const int ply = lesson.chapters[static_cast<std::size_t>(ci)].plyIndex;
+            (void)historicalNotes_->saveNote(lesson.id, ply, histBookmarkCheck_->isChecked(), histPrivateNoteEdit_->toPlainText());
+        });
+        QObject::connect(openBoardBtn, &QPushButton::clicked, this, [this] {
+            const int li = histLessonCombo_->currentIndex();
+            if (li < 0 || static_cast<std::size_t>(li) >= historicalLessons_.size() || !onLoadHistoricalGame_) return;
+            const auto& lesson = historicalLessons_[static_cast<std::size_t>(li)];
+            const int ci = histChaptersList_->currentRow();
+            const int ply = (ci >= 0 && static_cast<std::size_t>(ci) < lesson.chapters.size())
+                ? lesson.chapters[static_cast<std::size_t>(ci)].plyIndex : 0;
+            onLoadHistoricalGame_(lesson, ply);
+        });
+
+        refreshHistoricalLesson();
+        tabs_->addTab(tab, QObject::tr("Historical Teaching Games"));
+    }
+
+    void refreshHistoricalLesson() {
+        const int li = histLessonCombo_->currentIndex();
+        if (li < 0 || static_cast<std::size_t>(li) >= historicalLessons_.size()) return;
+        const auto& lesson = historicalLessons_[static_cast<std::size_t>(li)];
+        histSummaryLabel_->setText(QStringLiteral("<b>%1</b> (%2)<br>%3").arg(lesson.players, lesson.event, lesson.summary));
+        histAttributionLabel_->setText(QObject::tr("Source: %1 · License: %2").arg(lesson.source, lesson.license));
+        histChaptersList_->clear();
+        for (const auto& ch : lesson.chapters) {
+            histChaptersList_->addItem(ch.title);
+        }
+        if (!lesson.chapters.empty()) histChaptersList_->setCurrentRow(0);
+    }
+
+    void refreshHistoricalChapter() {
+        const int li = histLessonCombo_->currentIndex();
+        const int ci = histChaptersList_->currentRow();
+        if (li < 0 || static_cast<std::size_t>(li) >= historicalLessons_.size()) return;
+        const auto& lesson = historicalLessons_[static_cast<std::size_t>(li)];
+        if (ci < 0 || static_cast<std::size_t>(ci) >= lesson.chapters.size()) return;
+        const auto& ch = lesson.chapters[static_cast<std::size_t>(ci)];
+        histCommentaryLabel_->setText(ch.commentary);
+        histVariationLabel_->setText(ch.variationSan.isEmpty()
+            ? QString()
+            : QObject::tr("Variation: %1").arg(ch.variationSan));
+        if (historicalNotes_) {
+            const auto note = historicalNotes_->lookup(lesson.id, ch.plyIndex);
+            histBookmarkCheck_->setChecked(note && note->bookmarked);
+            histPrivateNoteEdit_->setPlainText(note ? note->privateNote : QString());
+        } else {
+            histBookmarkCheck_->setChecked(false);
+            histPrivateNoteEdit_->clear();
+        }
+    }
+
     void rebuildProfileCombo() {
         if (!profileStore_ || !profileCombo_) return;
         updatingProfileUi_ = true;
@@ -444,11 +707,18 @@ private:
     std::function<void(const QString& fen)> onLoadPosition_;
     learning::LearnerProfileStore* profileStore_ = nullptr;
     QString progressBaseDir_;
+    learning::IndexedTacticsLibrary* tacticsLibrary_ = nullptr;
+    learning::HistoricalLessonNoteStore* historicalNotes_ = nullptr;
+    std::function<void(const learning::HistoricalGameLesson&, int plyIndex)> onLoadHistoricalGame_;
+    bool german_ = true;
     bool updatingProfileUi_ = false;
     std::size_t activeCourseIdx_ = 0;
     std::size_t activeChapterIdx_ = 0;
     std::size_t activeLessonIdx_ = 0;
+    std::vector<learning::TacticPuzzleRecord> visibleTactics_;
+    std::vector<learning::HistoricalGameLesson> historicalLessons_;
 
+    QTabWidget* tabs_ = nullptr;
     QComboBox* profileCombo_ = nullptr;
     QPushButton* addProfileBtn_ = nullptr;
     QPushButton* placementBtn_ = nullptr;
@@ -466,6 +736,23 @@ private:
     QPushButton* loadBoardBtn_ = nullptr;
     QLabel* feedbackLabel_ = nullptr;
     QLabel* attributionLabel_ = nullptr;
+
+    QPushButton* tacticsImportBtn_ = nullptr;
+    QComboBox* tacticsThemeCombo_ = nullptr;
+    QComboBox* tacticsPhaseCombo_ = nullptr;
+    QSpinBox* tacticsMinRating_ = nullptr;
+    QSpinBox* tacticsMaxRating_ = nullptr;
+    QLabel* tacticsStatusLabel_ = nullptr;
+    QListWidget* tacticsList_ = nullptr;
+
+    QComboBox* histLessonCombo_ = nullptr;
+    QListWidget* histChaptersList_ = nullptr;
+    QLabel* histSummaryLabel_ = nullptr;
+    QLabel* histCommentaryLabel_ = nullptr;
+    QLabel* histVariationLabel_ = nullptr;
+    QCheckBox* histBookmarkCheck_ = nullptr;
+    QPlainTextEdit* histPrivateNoteEdit_ = nullptr;
+    QLabel* histAttributionLabel_ = nullptr;
 };
 
 } // namespace zelyrachess::ui

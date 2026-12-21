@@ -4736,6 +4736,113 @@ private slots:
         QVERIFY(summary->text().contains(QStringLiteral("3/5")));
         QVERIFY(summary->text().contains(QStringLiteral("draw")));
     }
+
+    void package3TacticsLibraryCoursesAndHistoricalLessonsWork() {
+        using namespace zelyrachess::learning;
+
+        // 1.5.5 & 1.5.6: All curriculum courses (starter + fundamentals + 10 training modules + strategy/opening/endgame)
+        // validate strictly against the chess core in both German and English.
+        for (const bool german : {true, false}) {
+            const auto courses = builtInCurriculumCourses(german);
+            QCOMPARE(courses.size(), std::size_t(4));
+            QString err;
+            QSet<QString> topics;
+            int totalEx = 0;
+            for (const auto& c : courses) {
+                LearningCourse parsed;
+                QVERIFY2(LearningCourse::fromJson(c.toJson(), parsed, &err), qPrintable(err));
+                for (const auto& ch : parsed.chapters) {
+                    for (const auto& l : ch.lessons) {
+                        for (const auto& ex : l.exercises) {
+                            QVERIFY2(ex.validateAgainstCore(&err), qPrintable(ex.id + QStringLiteral(": ") + err));
+                            topics.insert(ex.topic);
+                            ++totalEx;
+                        }
+                    }
+                }
+            }
+            QVERIFY(totalEx >= 30);
+            for (const auto& reqTopic : {
+                     QStringLiteral("tactics"), QStringLiteral("mating-patterns"), QStringLiteral("coordinates"),
+                     QStringLiteral("candidate-moves"), QStringLiteral("calculation"), QStringLiteral("defense"),
+                     QStringLiteral("attack"), QStringLiteral("time-management"), QStringLiteral("pawn-structures"),
+                     QStringLiteral("evaluation"), QStringLiteral("opening"), QStringLiteral("strategy"),
+                     QStringLiteral("endgame-opposition"), QStringLiteral("endgame-key-squares"),
+                     QStringLiteral("endgame-zugzwang"), QStringLiteral("endgame-tablebase")}) {
+                QVERIFY2(topics.contains(reqTopic), qPrintable(QStringLiteral("Missing topic: ") + reqTopic));
+            }
+        }
+
+        // 1.5.4: Selective & core-validated Lichess CSV tactics import + indexed queries
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString libPath = dir.filePath(QStringLiteral("tactics-lib.json"));
+        IndexedTacticsLibrary lib(libPath);
+        QVERIFY(lib.load());
+
+        const QString sampleCsv = QStringLiteral(
+            "PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl\n"
+            // Valid endgame back-rank mate puzzle: Black plays ...a7a6, White plays d1d8#
+            "P001,6k1/p4ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1,a7a6 d1d8,1150,70,95,500,backRankMate endgame mateIn1,https://lichess.org/abc\n"
+            // Valid opening knight fork puzzle: Black plays ...a7a6, White plays e5c6
+            "P002,r3k3/p7/8/4N3/8/8/8/4K3 b - - 0 1,a7a6 e5c6,1650,80,90,300,fork middlegame,https://lichess.org/def\n"
+            // Invalid puzzle (illegal move a1h8) -> must be rejected by chess core
+            "P_BAD,6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1,a1h8 d1d8,1200,75,80,100,fork,https://lichess.org/bad\n");
+
+        TacticImportFilter filter;
+        filter.minRating = 1000;
+        filter.maxRating = 1500;
+        const auto sum1 = lib.importLichessCsvText(sampleCsv, filter);
+        QCOMPARE(sum1.imported, std::size_t(1));
+        QCOMPARE(sum1.skippedByFilter, std::size_t(1));
+        QCOMPARE(sum1.rejectedInvalid, std::size_t(1));
+
+        // Full import adds P002 without duplicating P001
+        const auto sum2 = lib.importLichessCsvText(sampleCsv);
+        QCOMPARE(sum2.imported, std::size_t(1));
+        QCOMPARE(lib.size(), std::size_t(2));
+
+        IndexedTacticsLibrary reloadedLib(libPath);
+        QVERIFY(reloadedLib.load());
+        QCOMPARE(reloadedLib.size(), std::size_t(2));
+        const auto forks = reloadedLib.query(QStringLiteral("fork"));
+        QCOMPARE(forks.size(), std::size_t(1));
+        QCOMPARE(forks.front().id, QStringLiteral("P002"));
+        QCOMPARE(forks.front().license, QStringLiteral("CC0-1.0"));
+        QString exErr;
+        QVERIFY2(forks.front().toLearningExercise(true).validateAgainstCore(&exErr), qPrintable(exErr));
+
+        // 1.5.7: Historical teaching games parse cleanly via chess core & notes persist separately
+        const auto hist = builtInHistoricalLessons(true);
+        QCOMPARE(hist.size(), std::size_t(2));
+        for (const auto& lesson : hist) {
+            zelyrachess::game::Game g(*zelyrachess::chess::Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+            QString parseErr;
+            QVERIFY2(lesson.parseToGame(g, &parseErr), qPrintable(lesson.id + QStringLiteral(": ") + parseErr));
+            QVERIFY(!lesson.chapters.empty());
+        }
+
+        const QString notesPath = dir.filePath(QStringLiteral("hist-notes.json"));
+        HistoricalLessonNoteStore notes(notesPath);
+        QVERIFY(notes.load());
+        QVERIFY(notes.saveNote(hist.front().id, 19, true, QStringLiteral("Starkes Springeropfer auf b5")));
+
+        HistoricalLessonNoteStore reloadedNotes(notesPath);
+        QVERIFY(reloadedNotes.load());
+        const auto saved = reloadedNotes.lookup(hist.front().id, 19);
+        QVERIFY(saved.has_value());
+        QVERIFY(saved->bookmarked);
+        QCOMPARE(saved->privateNote, QStringLiteral("Starkes Springeropfer auf b5"));
+
+        // Verify LearningCenterDialog exposes all 3 tabs
+        LearningProgressStore progress(dir.filePath(QStringLiteral("prog.json")));
+        QVERIFY(progress.load());
+        zelyrachess::ui::LearningCenterDialog dialog(
+            builtInCurriculumCourses(true), progress, {}, nullptr, nullptr, dir.path(), &reloadedLib, &reloadedNotes);
+        auto* tabs = dialog.findChild<QTabWidget*>("learningCenterTabs");
+        QVERIFY(tabs);
+        QCOMPARE(tabs->count(), 3);
+    }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;
         QTemporaryDir directory;

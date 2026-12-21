@@ -53,8 +53,11 @@
 #include "tablebase/optional_package.h"
 
 #include "learning/fundamentals_courses.h"
+#include "learning/historical_lessons.h"
 #include "learning/learner_profile.h"
 #include "learning/learning_model.h"
+#include "learning/tactics_library.h"
+#include "learning/training_and_strategy_courses.h"
 #include "ui/learning/learning_center_dialog.h"
 #include "ui/opening/opening_dialog.h"
 #include "ui/opening/repertoire_report_dialog.h"
@@ -255,6 +258,8 @@ public:
           bookLearner_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/opening-book-learning-v1.json")),
           learningProgressStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/learning-progress-v1.json")),
           learnerProfileStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/learner-profiles-v1.json")),
+          tacticsLibrary_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/tactics-library-v1.json")),
+          historicalNoteStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/historical-lesson-notes-v1.json")),
           sessionStore_(std::move(recoveryPath)),
           recoveryLease_(std::make_shared<zelyrachess::ui::RecoveryLease>(sessionStore_.filePath())), clockSource_(std::move(clockSource)) {
         databaseBatchAnalyzer_ = std::make_unique<zelyrachess::engine::DatabaseBatchAnalyzer>(analysisManager_, this);
@@ -7829,6 +7834,8 @@ private:
     zelyrachess::opening::OpeningBookLearner bookLearner_;
     zelyrachess::learning::LearningProgressStore learningProgressStore_;
     zelyrachess::learning::LearnerProfileStore learnerProfileStore_;
+    zelyrachess::learning::IndexedTacticsLibrary tacticsLibrary_;
+    zelyrachess::learning::HistoricalLessonNoteStore historicalNoteStore_;
     zelyrachess::analysis::LocalChangeHistory changeHistory_;
     zelyrachess::engine::AnalysisJobConfig activeJobConfig_;
     zelyrachess::ui::SessionStore sessionStore_;
@@ -7912,11 +7919,13 @@ private:
     void showLearningCenter() {
         const auto appDataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
         (void)learnerProfileStore_.load();
+        (void)tacticsLibrary_.load();
+        (void)historicalNoteStore_.load();
         const auto activeId = learnerProfileStore_.activeProfile().id;
         learningProgressStore_.setFilePath(learnerProfileStore_.progressFilePathFor(activeId, appDataDir));
         (void)learningProgressStore_.load();
         const bool isGerman = QLocale().language() == QLocale::German;
-        auto courses = zelyrachess::learning::builtInAllCourses(isGerman);
+        auto courses = zelyrachess::learning::builtInCurriculumCourses(isGerman);
         zelyrachess::ui::LearningCenterDialog dialog(
             std::move(courses), learningProgressStore_,
             [this](const QString& fen) {
@@ -7924,7 +7933,16 @@ private:
                     QString error;
                     (void)openGameInNewTab(zelyrachess::game::Game(*pos), &error);
                 }
-            }, this, &learnerProfileStore_, appDataDir);
+            }, this, &learnerProfileStore_, appDataDir,
+            &tacticsLibrary_, &historicalNoteStore_,
+            [this](const zelyrachess::learning::HistoricalGameLesson& lesson, int plyIndex) {
+                zelyrachess::game::Game g(*zelyrachess::chess::Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+                if (lesson.parseToGame(g)) {
+                    (void)g.selectNode(static_cast<std::size_t>(std::max(0, plyIndex)));
+                    QString error;
+                    (void)openGameInNewTab(std::move(g), &error);
+                }
+            }, isGerman);
         dialog.exec();
     }
 

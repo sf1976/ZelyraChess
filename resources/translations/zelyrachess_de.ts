@@ -725,6 +725,20 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Position (FEN): %1</source><translation>Stellung (FEN): %1</translation></message>
     <message><source>Source: %1 · License: %2 · Version: %3</source><translation>Quelle: %1 · Lizenz: %2 · Version: %3</translation></message>
     <message><source>Correct! %1</source><translation>Richtig! %1</translation></message>
+    <message><source>Courses &amp; Training</source><translation>Kurse &amp; Training</translation></message>
+    <message><source>Tactics Library</source><translation>Taktikbibliothek</translation></message>
+    <message><source>Historical Teaching Games</source><translation>Historische Lehrpartien</translation></message>
+    <message><source>Import Lichess CSV…</source><translation>Lichess-CSV importieren…</translation></message>
+    <message><source>All themes</source><translation>Alle Themen</translation></message>
+    <message><source>All phases</source><translation>Alle Spielphasen</translation></message>
+    <message><source>Opening</source><translation>Eröffnung</translation></message>
+    <message><source>Middlegame</source><translation>Mittelspiel</translation></message>
+    <message><source>Endgame</source><translation>Endspiel</translation></message>
+    <message><source>Filter</source><translation>Filtern</translation></message>
+    <message><source>Load puzzle on board</source><translation>Aufgabe aufs Brett laden</translation></message>
+    <message><source>Replay game on board</source><translation>Partie auf Brett abspielen</translation></message>
+    <message><source>Bookmark this chapter</source><translation>Lesezeichen für dieses Kapitel setzen</translation></message>
+    <message><source>Save bookmark &amp; private note</source><translation>Lesezeichen &amp; private Notiz speichern</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>
@@ -895,6 +909,20 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Position (FEN): %1</source><translation>Stellung (FEN): %1</translation></message>
     <message><source>Source: %1 · License: %2 · Version: %3</source><translation>Quelle: %1 · Lizenz: %2 · Version: %3</translation></message>
     <message><source>Correct! %1</source><translation>Richtig! %1</translation></message>
+    <message><source>Courses &amp; Training</source><translation>Kurse &amp; Training</translation></message>
+    <message><source>Tactics Library</source><translation>Taktikbibliothek</translation></message>
+    <message><source>Historical Teaching Games</source><translation>Historische Lehrpartien</translation></message>
+    <message><source>Import Lichess CSV…</source><translation>Lichess-CSV importieren…</translation></message>
+    <message><source>All themes</source><translation>Alle Themen</translation></message>
+    <message><source>All phases</source><translation>Alle Spielphasen</translation></message>
+    <message><source>Opening</source><translation>Eröffnung</translation></message>
+    <message><source>Middlegame</source><translation>Mittelspiel</translation></message>
+    <message><source>Endgame</source><translation>Endspiel</translation></message>
+    <message><source>Filter</source><translation>Filtern</translation></message>
+    <message><source>Load puzzle on board</source><translation>Aufgabe aufs Brett laden</translation></message>
+    <message><source>Replay game on board</source><translation>Partie auf Brett abspielen</translation></message>
+    <message><source>Bookmark this chapter</source><translation>Lesezeichen für dieses Kapitel setzen</translation></message>
+    <message><source>Save bookmark &amp; private note</source><translation>Lesezeichen &amp; private Notiz speichern</translation></message>
     <message><source>Select Syzygy directory</source><translation>Syzygy-Verzeichnis auswählen</translation></message>
     <message><source>Manage Syzygy tablebases…</source><translation>Syzygy-Tabellenbasen verwalten…</translation></message>
     <message><source>Checking local Syzygy tablebases…</source><translation>Lokale Syzygy-Tabellenbasen werden geprüft…</translation></message>
@@ -1353,6 +1381,20 @@ SHA-256 %4</translation></message>
     <message><source>Position (FEN): %1</source><translation>Stellung (FEN): %1</translation></message>
     <message><source>Source: %1 · License: %2 · Version: %3</source><translation>Quelle: %1 · Lizenz: %2 · Version: %3</translation></message>
     <message><source>Correct! %1</source><translation>Richtig! %1</translation></message>
+    <message><source>Courses &amp; Training</source><translation>Kurse &amp; Training</translation></message>
+    <message><source>Tactics Library</source><translation>Taktikbibliothek</translation></message>
+    <message><source>Historical Teaching Games</source><translation>Historische Lehrpartien</translation></message>
+    <message><source>Import Lichess CSV…</source><translation>Lichess-CSV importieren…</translation></message>
+    <message><source>All themes</source><translation>Alle Themen</translation></message>
+    <message><source>All phases</source><translation>Alle Spielphasen</translation></message>
+    <message><source>Opening</source><translation>Eröffnung</translation></message>
+    <message><source>Middlegame</source><translation>Mittelspiel</translation></message>
+    <message><source>Endgame</source><translation>Endspiel</translation></message>
+    <message><source>Filter</source><translation>Filtern</translation></message>
+    <message><source>Load puzzle on board</source><translation>Aufgabe aufs Brett laden</translation></message>
+    <message><source>Replay game on board</source><translation>Partie auf Brett abspielen</translation></message>
+    <message><source>Bookmark this chapter</source><translation>Lesezeichen für dieses Kapitel setzen</translation></message>
+    <message><source>Save bookmark &amp; private note</source><translation>Lesezeichen &amp; private Notiz speichern</translation></message>
     <message><source>In progress</source><translation>In Bearbeitung</translation></message>
     <message><source>Collection provenance</source><translation>Herkunft der Sammlung</translation></message>
     <message><source>Source</source><translation>Quelle</translation></message>
@@ -1750,6 +1792,20 @@ SHA-256 %4</translation></message>
     <message><source>Position (FEN): %1</source><translation>Stellung (FEN): %1</translation></message>
     <message><source>Source: %1 · License: %2 · Version: %3</source><translation>Quelle: %1 · Lizenz: %2 · Version: %3</translation></message>
     <message><source>Correct! %1</source><translation>Richtig! %1</translation></message>
+    <message><source>Courses &amp; Training</source><translation>Kurse &amp; Training</translation></message>
+    <message><source>Tactics Library</source><translation>Taktikbibliothek</translation></message>
+    <message><source>Historical Teaching Games</source><translation>Historische Lehrpartien</translation></message>
+    <message><source>Import Lichess CSV…</source><translation>Lichess-CSV importieren…</translation></message>
+    <message><source>All themes</source><translation>Alle Themen</translation></message>
+    <message><source>All phases</source><translation>Alle Spielphasen</translation></message>
+    <message><source>Opening</source><translation>Eröffnung</translation></message>
+    <message><source>Middlegame</source><translation>Mittelspiel</translation></message>
+    <message><source>Endgame</source><translation>Endspiel</translation></message>
+    <message><source>Filter</source><translation>Filtern</translation></message>
+    <message><source>Load puzzle on board</source><translation>Aufgabe aufs Brett laden</translation></message>
+    <message><source>Replay game on board</source><translation>Partie auf Brett abspielen</translation></message>
+    <message><source>Bookmark this chapter</source><translation>Lesezeichen für dieses Kapitel setzen</translation></message>
+    <message><source>Save bookmark &amp; private note</source><translation>Lesezeichen &amp; private Notiz speichern</translation></message>
     <message><source>Select a trusted chess engine</source><translation>Vertrauenswürdige Schach-Engine auswählen</translation></message>
     <message><source>Resources and adjudication</source><translation>Ressourcen und Ergebnisregeln</translation></message>
     <message><source>Pause tournament</source><translation>Turnier pausieren</translation></message>

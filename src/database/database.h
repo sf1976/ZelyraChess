@@ -51,7 +51,7 @@ struct DatabaseError {
 
 class Database final {
 public:
-    static constexpr int kSchemaVersion = 7;
+    static constexpr int kSchemaVersion = 8;
 
     Database() = default;
     ~Database();
@@ -68,6 +68,7 @@ public:
     [[nodiscard]] bool isOpen() const noexcept { return handle_ != nullptr; }
     [[nodiscard]] int schemaVersion() const noexcept { return schemaVersion_; }
     [[nodiscard]] const std::filesystem::path& path() const noexcept { return path_; }
+    [[nodiscard]] sqlite3* rawHandle() const noexcept { return handle_; }
 
     // SQL passed here must be trusted application SQL. Imported data must use prepared statements.
     [[nodiscard]] std::optional<DatabaseError> executeSql(std::string_view sql);

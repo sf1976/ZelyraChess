@@ -370,7 +370,7 @@ std::string makePredicate(const GameSearchCriteria& options, std::vector<Paramet
     return where;
 }
 
-std::string makeWhere(const GameSearchOptions& options, std::vector<Parameter>& parameters) {
+std::string makeWhere(const GameSearchOptions& options, std::vector<Parameter>& parameters, int schemaVersion) {
     auto expression = makePredicate(options, parameters);
     for (const auto& rule : options.rules) {
         // All callers validate the rules before compiling a predicate.
@@ -379,6 +379,9 @@ std::string makeWhere(const GameSearchOptions& options, std::vector<Parameter>& 
         if (expression == "1=1") expression = std::move(predicate);
         else expression = "(" + expression + ")" + (rule.join == GameSearchJoin::Or ? " OR (" : " AND (") + predicate + ")";
         expression = "(" + expression + ")";
+    }
+    if (schemaVersion >= 8 && !options.includeDeleted) {
+        expression = "(g.deleted_at IS NULL) AND (" + expression + ")";
     }
     return " WHERE " + expression;
 }
@@ -546,7 +549,7 @@ PgnExportReport Database::exportPgnFile(const std::filesystem::path& destination
     if (const auto failure = preparePgnFilter(handle_, options)) { report.error = failure; return report; }
 
     std::vector<Parameter> parameters;
-    const auto where = makeWhere(options, parameters);
+    const auto where = makeWhere(options, parameters, schemaVersion_);
     Statement query(handle_, "SELECT g.pgn FROM games g LEFT JOIN players wp ON wp.id=g.white_player_id "
                              "LEFT JOIN players bp ON bp.id=g.black_player_id LEFT JOIN events e ON e.id=g.event_id" + where +
                              " ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC");
@@ -662,7 +665,7 @@ PgnVisitReport Database::visitGamePgns(const GameSearchOptions& options,
     if (const auto failure = preparePgnFilter(handle_, options)) { report.error = failure; return report; }
     const SearchProgress progress(handle_, stop);
     std::vector<Parameter> parameters;
-    const auto where = makeWhere(options, parameters);
+    const auto where = makeWhere(options, parameters, schemaVersion_);
     Statement query(handle_, "SELECT g.id,g.pgn FROM games g LEFT JOIN players wp ON wp.id=g.white_player_id "
                              "LEFT JOIN players bp ON bp.id=g.black_player_id LEFT JOIN events e ON e.id=g.event_id" + where +
                              " ORDER BY g.played_on IS NULL ASC,g.played_on DESC,g.id DESC");
@@ -717,7 +720,7 @@ GameSearchReport Database::searchGames(const GameSearchOptions& options, const s
     const SearchProgress progress(handle_, stop);
 
     std::vector<Parameter> parameters;
-    const auto where = makeWhere(options, parameters);
+    const auto where = makeWhere(options, parameters, schemaVersion_);
     std::optional<Statement> count;
     if (countMatches) {
         count.emplace(handle_, "SELECT count(*) FROM games g" + where);

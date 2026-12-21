@@ -39,6 +39,7 @@
 #include "ui/library/position_search_dialog.h"
 #include "ui/board/game_sounds.h"
 #include "ui/library/database_file_operations.h"
+#include "ui/library/database_manager_dialog.h"
 #include "ui/library/database_registry_dialog.h"
 #include "ui/library/game_search_dialog.h"
 #include "ui/library/local_library_dialog.h"
@@ -5939,6 +5940,26 @@ private:
             selectDatabase(dialog.selectedDatabase());
         });
         registry->setObjectName(QStringLiteral("actionDatabaseRegistry"));
+        auto* manager = databaseMenu_->addAction(QObject::tr("Database manager & maintenance…"), this, [this] {
+            const QString targetPath = selectedDatabasePath_.isEmpty() ? ownGamesDatabasePath() : selectedDatabasePath_;
+            if (targetPath.isEmpty()) return;
+            if (databaseManagerDialog_) {
+                databaseManagerDialog_->showNormal();
+                databaseManagerDialog_->raise();
+                databaseManagerDialog_->activateWindow();
+                return;
+            }
+            databaseManagerDialog_ = new zelyrachess::ui::DatabaseManagerDialog(
+                targetPath, [this] { updateDatabaseMenu(); }, nullptr);
+            databaseManagerDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
+            databaseManagerDialog_->setWindowModality(Qt::NonModal);
+            databaseManagerDialog_->setWindowFlag(Qt::Window, true);
+            QObject::connect(this, &QObject::destroyed, databaseManagerDialog_, &QWidget::close);
+            databaseManagerDialog_->show();
+            databaseManagerDialog_->raise();
+            databaseManagerDialog_->activateWindow();
+        });
+        manager->setObjectName(QStringLiteral("actionDatabaseManager"));
         databaseMenu_->addSeparator();
         prepareOpponentAction_->setText(QWidget::tr("Prepare against an opponent…"));
         databaseMenu_->addAction(prepareOpponentAction_);
@@ -8250,6 +8271,7 @@ private:
     }
 
     QPointer<zelyrachess::ui::OnlinePlayDialog> onlinePlayDialog_;
+    QPointer<zelyrachess::ui::DatabaseManagerDialog> databaseManagerDialog_;
     QAction* onlinePlayAction_ = nullptr;
 
     QAction* trainingStudioAction_ = nullptr;

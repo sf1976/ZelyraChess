@@ -811,6 +811,29 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Live +5/−5 Graph (auto-analyze every move)</source><translation>Live +5/−5 Graph (jeden Zug automatisch analysieren)</translation></message>
     <message><source>Play online (FICS / Lichess)…</source><translation>Online spielen (FICS / Lichess)…</translation></message>
     <message><source>Online Play (FICS / Lichess)</source><translation>Online spielen (FICS / Lichess)</translation></message>
+    <message><source>Database manager &amp; maintenance…</source><translation>Datenbank-Verwaltung &amp; Wartung…</translation></message>
+    <message><source>Database Manager &amp; Maintenance</source><translation>Datenbank-Verwaltung &amp; Wartung</translation></message>
+    <message><source>Active database: %1</source><translation>Aktive Datenbank: %1</translation></message>
+    <message><source>Statistics &amp; Maintenance</source><translation>Statistiken &amp; Wartung</translation></message>
+    <message><source>Trash (Deleted Games)</source><translation>Papierkorb (Gelöschte Partien)</translation></message>
+    <message><source>Database Statistics</source><translation>Datenbankstatistiken</translation></message>
+    <message><source>Active games:</source><translation>Aktive Partien:</translation></message>
+    <message><source>Deleted games (trash):</source><translation>Gelöschte Partien (Papierkorb):</translation></message>
+    <message><source>Players / Events:</source><translation>Spieler / Turniere:</translation></message>
+    <message><source>Results (1-0 / 0-1 / ½-½ / *):</source><translation>Ergebnisse (1-0 / 0-1 / ½-½ / *):</translation></message>
+    <message><source>Average Elo / Date span:</source><translation>Durchschnitts-Elo / Zeitraum:</translation></message>
+    <message><source>ECO coverage / Position index:</source><translation>ECO-Abdeckung / Positionsindex:</translation></message>
+    <message><source>Database file size:</source><translation>Datenbankgröße:</translation></message>
+    <message><source>Batch Operations &amp; Maintenance</source><translation>Stapelverarbeitung &amp; Wartung</translation></message>
+    <message><source>Import PGN directory…</source><translation>PGN-Verzeichnis importieren…</translation></message>
+    <message><source>Merge another database…</source><translation>Andere Datenbank zusammenführen…</translation></message>
+    <message><source>Refresh statistics</source><translation>Statistiken aktualisieren</translation></message>
+    <message><source>Verify integrity</source><translation>Integrität prüfen</translation></message>
+    <message><source>Backup database…</source><translation>Datenbank sichern…</translation></message>
+    <message><source>Compact database (VACUUM)</source><translation>Datenbank kompaktieren (VACUUM)</translation></message>
+    <message><source>Restore selected</source><translation>Ausgewählte wiederherstellen</translation></message>
+    <message><source>Restore all</source><translation>Alle wiederherstellen</translation></message>
+    <message><source>Empty trash permanently</source><translation>Papierkorb dauerhaft leeren</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1072,6 +1095,29 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Live +5/−5 Graph (auto-analyze every move)</source><translation>Live +5/−5 Graph (jeden Zug automatisch analysieren)</translation></message>
     <message><source>Play online (FICS / Lichess)…</source><translation>Online spielen (FICS / Lichess)…</translation></message>
     <message><source>Online Play (FICS / Lichess)</source><translation>Online spielen (FICS / Lichess)</translation></message>
+    <message><source>Database manager &amp; maintenance…</source><translation>Datenbank-Verwaltung &amp; Wartung…</translation></message>
+    <message><source>Database Manager &amp; Maintenance</source><translation>Datenbank-Verwaltung &amp; Wartung</translation></message>
+    <message><source>Active database: %1</source><translation>Aktive Datenbank: %1</translation></message>
+    <message><source>Statistics &amp; Maintenance</source><translation>Statistiken &amp; Wartung</translation></message>
+    <message><source>Trash (Deleted Games)</source><translation>Papierkorb (Gelöschte Partien)</translation></message>
+    <message><source>Database Statistics</source><translation>Datenbankstatistiken</translation></message>
+    <message><source>Active games:</source><translation>Aktive Partien:</translation></message>
+    <message><source>Deleted games (trash):</source><translation>Gelöschte Partien (Papierkorb):</translation></message>
+    <message><source>Players / Events:</source><translation>Spieler / Turniere:</translation></message>
+    <message><source>Results (1-0 / 0-1 / ½-½ / *):</source><translation>Ergebnisse (1-0 / 0-1 / ½-½ / *):</translation></message>
+    <message><source>Average Elo / Date span:</source><translation>Durchschnitts-Elo / Zeitraum:</translation></message>
+    <message><source>ECO coverage / Position index:</source><translation>ECO-Abdeckung / Positionsindex:</translation></message>
+    <message><source>Database file size:</source><translation>Datenbankgröße:</translation></message>
+    <message><source>Batch Operations &amp; Maintenance</source><translation>Stapelverarbeitung &amp; Wartung</translation></message>
+    <message><source>Import PGN directory…</source><translation>PGN-Verzeichnis importieren…</translation></message>
+    <message><source>Merge another database…</source><translation>Andere Datenbank zusammenführen…</translation></message>
+    <message><source>Refresh statistics</source><translation>Statistiken aktualisieren</translation></message>
+    <message><source>Verify integrity</source><translation>Integrität prüfen</translation></message>
+    <message><source>Backup database…</source><translation>Datenbank sichern…</translation></message>
+    <message><source>Compact database (VACUUM)</source><translation>Datenbank kompaktieren (VACUUM)</translation></message>
+    <message><source>Restore selected</source><translation>Ausgewählte wiederherstellen</translation></message>
+    <message><source>Restore all</source><translation>Alle wiederherstellen</translation></message>
+    <message><source>Empty trash permanently</source><translation>Papierkorb dauerhaft leeren</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1621,6 +1667,29 @@ SHA-256 %4</translation></message>
     <message><source>Live +5/−5 Graph (auto-analyze every move)</source><translation>Live +5/−5 Graph (jeden Zug automatisch analysieren)</translation></message>
     <message><source>Play online (FICS / Lichess)…</source><translation>Online spielen (FICS / Lichess)…</translation></message>
     <message><source>Online Play (FICS / Lichess)</source><translation>Online spielen (FICS / Lichess)</translation></message>
+    <message><source>Database manager &amp; maintenance…</source><translation>Datenbank-Verwaltung &amp; Wartung…</translation></message>
+    <message><source>Database Manager &amp; Maintenance</source><translation>Datenbank-Verwaltung &amp; Wartung</translation></message>
+    <message><source>Active database: %1</source><translation>Aktive Datenbank: %1</translation></message>
+    <message><source>Statistics &amp; Maintenance</source><translation>Statistiken &amp; Wartung</translation></message>
+    <message><source>Trash (Deleted Games)</source><translation>Papierkorb (Gelöschte Partien)</translation></message>
+    <message><source>Database Statistics</source><translation>Datenbankstatistiken</translation></message>
+    <message><source>Active games:</source><translation>Aktive Partien:</translation></message>
+    <message><source>Deleted games (trash):</source><translation>Gelöschte Partien (Papierkorb):</translation></message>
+    <message><source>Players / Events:</source><translation>Spieler / Turniere:</translation></message>
+    <message><source>Results (1-0 / 0-1 / ½-½ / *):</source><translation>Ergebnisse (1-0 / 0-1 / ½-½ / *):</translation></message>
+    <message><source>Average Elo / Date span:</source><translation>Durchschnitts-Elo / Zeitraum:</translation></message>
+    <message><source>ECO coverage / Position index:</source><translation>ECO-Abdeckung / Positionsindex:</translation></message>
+    <message><source>Database file size:</source><translation>Datenbankgröße:</translation></message>
+    <message><source>Batch Operations &amp; Maintenance</source><translation>Stapelverarbeitung &amp; Wartung</translation></message>
+    <message><source>Import PGN directory…</source><translation>PGN-Verzeichnis importieren…</translation></message>
+    <message><source>Merge another database…</source><translation>Andere Datenbank zusammenführen…</translation></message>
+    <message><source>Refresh statistics</source><translation>Statistiken aktualisieren</translation></message>
+    <message><source>Verify integrity</source><translation>Integrität prüfen</translation></message>
+    <message><source>Backup database…</source><translation>Datenbank sichern…</translation></message>
+    <message><source>Compact database (VACUUM)</source><translation>Datenbank kompaktieren (VACUUM)</translation></message>
+    <message><source>Restore selected</source><translation>Ausgewählte wiederherstellen</translation></message>
+    <message><source>Restore all</source><translation>Alle wiederherstellen</translation></message>
+    <message><source>Empty trash permanently</source><translation>Papierkorb dauerhaft leeren</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2109,6 +2178,29 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Live +5/−5 Graph (auto-analyze every move)</source><translation>Live +5/−5 Graph (jeden Zug automatisch analysieren)</translation></message>
     <message><source>Play online (FICS / Lichess)…</source><translation>Online spielen (FICS / Lichess)…</translation></message>
     <message><source>Online Play (FICS / Lichess)</source><translation>Online spielen (FICS / Lichess)</translation></message>
+    <message><source>Database manager &amp; maintenance…</source><translation>Datenbank-Verwaltung &amp; Wartung…</translation></message>
+    <message><source>Database Manager &amp; Maintenance</source><translation>Datenbank-Verwaltung &amp; Wartung</translation></message>
+    <message><source>Active database: %1</source><translation>Aktive Datenbank: %1</translation></message>
+    <message><source>Statistics &amp; Maintenance</source><translation>Statistiken &amp; Wartung</translation></message>
+    <message><source>Trash (Deleted Games)</source><translation>Papierkorb (Gelöschte Partien)</translation></message>
+    <message><source>Database Statistics</source><translation>Datenbankstatistiken</translation></message>
+    <message><source>Active games:</source><translation>Aktive Partien:</translation></message>
+    <message><source>Deleted games (trash):</source><translation>Gelöschte Partien (Papierkorb):</translation></message>
+    <message><source>Players / Events:</source><translation>Spieler / Turniere:</translation></message>
+    <message><source>Results (1-0 / 0-1 / ½-½ / *):</source><translation>Ergebnisse (1-0 / 0-1 / ½-½ / *):</translation></message>
+    <message><source>Average Elo / Date span:</source><translation>Durchschnitts-Elo / Zeitraum:</translation></message>
+    <message><source>ECO coverage / Position index:</source><translation>ECO-Abdeckung / Positionsindex:</translation></message>
+    <message><source>Database file size:</source><translation>Datenbankgröße:</translation></message>
+    <message><source>Batch Operations &amp; Maintenance</source><translation>Stapelverarbeitung &amp; Wartung</translation></message>
+    <message><source>Import PGN directory…</source><translation>PGN-Verzeichnis importieren…</translation></message>
+    <message><source>Merge another database…</source><translation>Andere Datenbank zusammenführen…</translation></message>
+    <message><source>Refresh statistics</source><translation>Statistiken aktualisieren</translation></message>
+    <message><source>Verify integrity</source><translation>Integrität prüfen</translation></message>
+    <message><source>Backup database…</source><translation>Datenbank sichern…</translation></message>
+    <message><source>Compact database (VACUUM)</source><translation>Datenbank kompaktieren (VACUUM)</translation></message>
+    <message><source>Restore selected</source><translation>Ausgewählte wiederherstellen</translation></message>
+    <message><source>Restore all</source><translation>Alle wiederherstellen</translation></message>
+    <message><source>Empty trash permanently</source><translation>Papierkorb dauerhaft leeren</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.

@@ -131,6 +131,18 @@ std::optional<DatabaseError> checkSchema(sqlite3* db, int version) {
         if (result) return result;
         if (revisionColumn != 1) return error(ErrorCode::CorruptDatabase, "PGN import parser revision storage is missing.");
     }
+    if (version >= 8) {
+        std::int64_t scidColumns = 0;
+        result = scalar(db, "SELECT count(*) FROM pragma_table_info('games') WHERE name IN "
+                            "('deleted_at','time_control','source_name','arbiter','opening_name','custom_fields_json','move_hash')",
+                        scidColumns);
+        if (result) return result;
+        std::int64_t aliasTable = 0;
+        result = scalar(db, "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='player_aliases'", aliasTable);
+        if (result) return result;
+        if (scidColumns != 7 || aliasTable != 1)
+            return error(ErrorCode::CorruptDatabase, "SCID database extension schema objects are incomplete.");
+    }
     return std::nullopt;
 }
 
@@ -154,6 +166,8 @@ std::optional<DatabaseError> migrate(sqlite3* db, int& version) {
             failure = execute(db, migrations::kMigration0006);
         } else if (nextVersion == 7) {
             failure = execute(db, migrations::kMigration0007);
+        } else if (nextVersion == 8) {
+            failure = execute(db, migrations::kMigration0008);
         } else {
             failure = error(ErrorCode::UnsupportedSchema, "No migration is available for the requested schema version.");
         }

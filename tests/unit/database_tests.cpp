@@ -1,4 +1,5 @@
 #include "database/database.h"
+#include "database/database_maintenance.h"
 
 #include <sqlite3.h>
 
@@ -310,6 +311,86 @@ int main() {
           !upgradedV4.scalarInt64("SELECT count(*) FROM game_positions WHERE game_id=10", indexedRows) && indexedRows == 1 &&
           !upgradedV4.scalarInt64("SELECT count(*) FROM games", archivedGames) && archivedGames == 2,
           v4Upgrade ? v4Upgrade->message : "schema v5 migration did not preserve the expected state");
+
+    // --- Phase 1 SCID Database Management Tests ---
+    const auto pgnDir = temporary.path() / "pgn_batch";
+    std::filesystem::create_directories(pgnDir / "sub");
+    {
+        std::ofstream f1(pgnDir / "a.pgn");
+        f1 << "[Event \"Berlin Open\"]\n[Site \"Berlin\"]\n[Date \"2025.04.10\"]\n[Round \"1\"]\n"
+              "[White \"Alpha\"]\n[Black \"Beta\"]\n[Result \"1-0\"]\n[WhiteElo \"2400\"]\n[BlackElo \"2300\"]\n[ECO \"C50\"]\n\n"
+              "1. e4 e5 {Main line comment} 2. Nf3 Nc6 3. Bc4 (3. Bb5 a6) 3... Bc5 1-0\n\n";
+        std::ofstream f2(pgnDir / "sub" / "b.pgn");
+        f2 << "[Event \"Munich Cup\"]\n[Site \"Munich\"]\n[Date \"2026.01.15\"]\n[Round \"2\"]\n"
+              "[White \"Gamma\"]\n[Black \"Alpha\"]\n[Result \"1/2-1/2\"]\n[WhiteElo \"2500\"]\n[BlackElo \"2420\"]\n[ECO \"B20\"]\n\n"
+              "1. e4 c5 2. Nf3 d6 1/2-1/2\n\n";
+    }
+
+    Database scidA;
+    const auto scidAPath = temporary.path() / "scid-a.sqlite";
+    const auto openA = scidA.open(scidAPath);
+    check("scidA opens at schema version 8", !openA && scidA.schemaVersion() == 8);
+
+    const auto dirReport = zelyrachess::database::importPgnDirectory(scidA, pgnDir, zelyrachess::database::PgnImportOptions{}, true);
+    check("directory PGN import discovers and imports nested PGN files",
+          !dirReport.fatalError && dirReport.filesDiscovered == 2 && dirReport.filesProcessed == 2 && dirReport.gamesImported == 2);
+
+    const auto statsA = zelyrachess::database::computeDatabaseStatistics(scidA);
+    check("database statistics accurately summarize games, results, ECO, dates, and Elo",
+          !statsA.error && statsA.stats.activeGames == 2 && statsA.stats.deletedGames == 0 &&
+          statsA.stats.whiteWins == 1 && statsA.stats.draws == 1 && statsA.stats.gamesWithEco == 2 &&
+          statsA.stats.playerCount == 3 && statsA.stats.eventCount == 2 &&
+          statsA.stats.averageElo.has_value() && *statsA.stats.averageElo > 2350.0);
+
+    // Extended metadata roundtrip
+    zelyrachess::database::GameExtendedMetadata meta;
+    meta.timeControl = "90+30";
+    meta.sourceName = "FIDE Archive";
+    meta.arbiter = "IA Mueller";
+    meta.openingName = "Italian Game";
+    meta.customFieldsJson = R"({"board":"1","category":"XII"})";
+    const auto metaUpdateErr = zelyrachess::database::updateGameExtendedMetadata(scidA, 1, meta);
+    const auto metaRead = zelyrachess::database::readGameExtendedMetadata(scidA, 1);
+    check("extended game metadata persists and reloads intact",
+          !metaUpdateErr && !metaRead.error && metaRead.metadata.timeControl == "90+30" &&
+          metaRead.metadata.arbiter == "IA Mueller" && metaRead.metadata.openingName == "Italian Game" &&
+          metaRead.metadata.customFieldsJson == R"({"board":"1","category":"XII"})");
+
+    // Soft-delete hides game from normal search, shows in trash, and restores cleanly
+    const std::vector<std::int64_t> oneId{1};
+    const auto softDel = zelyrachess::database::softDeleteGames(scidA, oneId);
+    const auto searchAfterDel = scidA.searchGames(zelyrachess::database::GameSearchOptions{});
+    const auto trashList = zelyrachess::database::listDeletedGames(scidA);
+    check("soft delete removes game from active search and moves it to trash",
+          !softDel.error && softDel.affectedRows == 1 &&
+          !searchAfterDel.error && searchAfterDel.totalMatches == 1 &&
+          !trashList.error && trashList.totalMatches == 1 && trashList.games.size() == 1 && trashList.games[0].id == 1);
+
+    const auto restoredRep = zelyrachess::database::restoreDeletedGames(scidA, oneId);
+    const auto searchAfterRestore = scidA.searchGames(zelyrachess::database::GameSearchOptions{});
+    check("restore brings soft-deleted game back into active search",
+          !restoredRep.error && restoredRep.affectedRows == 1 && searchAfterRestore.totalMatches == 2);
+
+    // Merge & deduplication into second database
+    Database scidB;
+    const auto openB = scidB.open(temporary.path() / "scid-b.sqlite");
+    const auto merge1 = zelyrachess::database::mergeDatabase(scidA, scidB, true);
+    const auto merge2 = zelyrachess::database::mergeDatabase(scidA, scidB, true);
+    check("merge copies all active games and skips duplicates on second merge",
+          !openB && !merge1.error && merge1.gamesCopied == 2 && merge1.duplicatesSkipped == 0 &&
+          !merge2.error && merge2.gamesCopied == 0 && merge2.duplicatesSkipped == 2);
+
+    // Move game from A to a fresh C database & purge trash + compact
+    Database scidC;
+    const auto openC = scidC.open(temporary.path() / "scid-c.sqlite");
+    const auto moved = zelyrachess::database::moveGamesToDatabase(scidA, scidC, oneId, true);
+    const auto purged = zelyrachess::database::purgeDeletedGames(scidA);
+    const auto compacted = zelyrachess::database::compactDatabase(scidA);
+    const auto statsAfterPurge = zelyrachess::database::computeDatabaseStatistics(scidA);
+    check("move transfers game, marks source deleted, purge permanently removes it, and compact succeeds",
+          !openC && !moved.error && moved.gamesCopied == 1 && moved.sourceMarkedDeleted == 1 &&
+          !purged.error && purged.affectedRows == 1 && !compacted &&
+          statsAfterPurge.stats.activeGames == 1 && statsAfterPurge.stats.deletedGames == 0);
 
     return failures == 0 ? 0 : 1;
 }

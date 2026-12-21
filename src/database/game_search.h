@@ -55,6 +55,7 @@ struct GameSearchOptions : GameSearchCriteria {
     // The total count always describes the filtered set before pagination.
     std::size_t limit = 100;
     std::size_t offset = 0;
+    bool includeDeleted = false;
 };
 
 struct GameSummary {

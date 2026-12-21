@@ -96,7 +96,8 @@ set(ZELYRACHESS_DB_MIGRATION_FILES
   "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0004_saved_filters.sql"
   "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0005_pending_position_index.sql"
   "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0006_pgn_import_progress.sql"
-  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0007_pgn_parser_revision.sql")
+  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0007_pgn_parser_revision.sql"
+  "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0008_scid_database_extensions.sql")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ZELYRACHESS_DB_MIGRATION_FILES})
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0001_initial.sql" ZELYRACHESS_DB_MIGRATION_0001)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0002_import_lookup_indexes.sql" ZELYRACHESS_DB_MIGRATION_0002)
@@ -105,10 +106,11 @@ file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0004_saved_filters.sql"
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0005_pending_position_index.sql" ZELYRACHESS_DB_MIGRATION_0005)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0006_pgn_import_progress.sql" ZELYRACHESS_DB_MIGRATION_0006)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0007_pgn_parser_revision.sql" ZELYRACHESS_DB_MIGRATION_0007)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0008_scid_database_extensions.sql" ZELYRACHESS_DB_MIGRATION_0008)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
 configure_file(cmake/database_migrations.h.in
   "${CMAKE_CURRENT_BINARY_DIR}/generated/database_migrations.h" @ONLY)
-add_library(zelyrachess_database src/database/database.cpp src/database/database.h src/database/database_collection.cpp src/database/database_collection.h src/database/engine_analysis.cpp src/database/engine_analysis.h src/database/pgn_import.cpp src/database/pgn_import.h src/database/game_search.cpp src/database/game_search.h src/database/position_search.cpp src/database/position_search.h src/database/shared_games_store.cpp src/database/shared_games_store.h)
+add_library(zelyrachess_database src/database/database.cpp src/database/database.h src/database/database_collection.cpp src/database/database_collection.h src/database/database_maintenance.cpp src/database/database_maintenance.h src/database/engine_analysis.cpp src/database/engine_analysis.h src/database/pgn_import.cpp src/database/pgn_import.h src/database/game_search.cpp src/database/game_search.h src/database/position_search.cpp src/database/position_search.h src/database/shared_games_store.cpp src/database/shared_games_store.h)
 target_include_directories(zelyrachess_database PUBLIC src PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_link_libraries(zelyrachess_database PUBLIC SQLite::SQLite3 OpenSSL::Crypto PRIVATE zelyrachess_core)
 target_compile_options(zelyrachess_database PRIVATE -Wall -Wextra -Wpedantic)

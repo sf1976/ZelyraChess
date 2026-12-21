@@ -4562,6 +4562,131 @@ private slots:
         QVERIFY(nextRec.has_value());
         QCOMPARE(nextRec->lessonId, QStringLiteral("lesson-promotion"));
     }
+
+    void fundamentalsCoursesAndMultiLearnerProfilesWork() {
+        using namespace zelyrachess::learning;
+
+        // 1.5.2: All fundamentals courses (DE + EN) validate against the chess core
+        for (const bool german : {true, false}) {
+            const auto allCourses = builtInAllCourses(german);
+            QVERIFY(allCourses.size() >= 2);
+            QString err;
+            int exerciseCount = 0;
+            QSet<QString> topics;
+            for (const auto& c : allCourses) {
+                LearningCourse roundtripped;
+                QVERIFY2(LearningCourse::fromJson(c.toJson(), roundtripped, &err), qPrintable(err));
+                for (const auto& ch : roundtripped.chapters) {
+                    for (const auto& l : ch.lessons) {
+                        for (const auto& ex : l.exercises) {
+                            QVERIFY2(ex.validateAgainstCore(&err), qPrintable(ex.id + QStringLiteral(": ") + err));
+                            topics.insert(ex.topic);
+                            ++exerciseCount;
+                        }
+                    }
+                }
+            }
+            QVERIFY(exerciseCount >= 14);
+            QVERIFY(topics.contains(QStringLiteral("coordinates")));
+            QVERIFY(topics.contains(QStringLiteral("legal-moves")));
+            QVERIFY(topics.contains(QStringLiteral("special-moves")));
+            QVERIFY(topics.contains(QStringLiteral("checkmate")));
+            QVERIFY(topics.contains(QStringLiteral("draw")));
+            QVERIFY(topics.contains(QStringLiteral("notation")));
+            QVERIFY(topics.contains(QStringLiteral("clock-rules")));
+        }
+
+        // Verify SAN and special-move acceptance (castling, en passant, underpromotion)
+        const auto fund = builtInFundamentalsCourse(true);
+        bool checkedCastling = false;
+        bool checkedEnPassant = false;
+        bool checkedStalemate = false;
+        for (const auto& ch : fund.chapters) {
+            for (const auto& l : ch.lessons) {
+                for (const auto& ex : l.exercises) {
+                    if (ex.id == QStringLiteral("ex-special-castle")) {
+                        QVERIFY(ex.checkAnswerUci(QStringLiteral("e1g1")));
+                        QVERIFY(ex.checkAnswerUci(QStringLiteral("0-0")));
+                        QVERIFY(ex.checkAnswerUci(QStringLiteral("O-O")));
+                        checkedCastling = true;
+                    } else if (ex.id == QStringLiteral("ex-special-ep")) {
+                        QVERIFY(ex.checkAnswerUci(QStringLiteral("e5d6")));
+                        QVERIFY(ex.checkAnswerUci(QStringLiteral("exd6")));
+                        checkedEnPassant = true;
+                    } else if (ex.id == QStringLiteral("ex-draw-stalemate")) {
+                        QVERIFY(ex.requireStalemate);
+                        QVERIFY(ex.checkAnswerUci(QStringLiteral("g5g6")));
+                        checkedStalemate = true;
+                    }
+                }
+            }
+        }
+        QVERIFY(checkedCastling && checkedEnPassant && checkedStalemate);
+
+        // 1.5.3: Multi-learner profiles, placement, goals, topic weaknesses, transparent difficulty adjustment
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString profilesPath = dir.filePath(QStringLiteral("learner-profiles.json"));
+        LearnerProfileStore profiles(profilesPath);
+        QVERIFY(profiles.load());
+        QCOMPARE(profiles.profiles().size(), std::size_t(1));
+
+        const auto aliceId = profiles.createProfile(QStringLiteral("Alice"), 1);
+        QVERIFY(aliceId.has_value());
+        QCOMPARE(profiles.activeProfile().displayName, QStringLiteral("Alice"));
+
+        QVERIFY(profiles.applyPlacement(*aliceId, 50));
+        QCOMPARE(profiles.activeProfile().targetDifficulty, 3);
+        QVERIFY(profiles.activeProfile().placementCompleted);
+        QVERIFY(!profiles.activeProfile().adjustmentHistory.empty());
+
+        LearningGoals goals;
+        goals.dailyEnabled = true;
+        goals.dailyTarget = 3;
+        goals.weeklyEnabled = true;
+        goals.weeklyTarget = 15;
+        QVERIFY(profiles.updateGoals(*aliceId, goals));
+
+        const QDateTime now = QDateTime::currentDateTimeUtc();
+        // 2 wrong answers on "draw" -> lowers difficulty transparently from 3 to 2
+        QVERIFY(!profiles.recordExerciseOutcome(*aliceId, QStringLiteral("draw"), 3, false, now).has_value());
+        const auto downAdj = profiles.recordExerciseOutcome(*aliceId, QStringLiteral("draw"), 3, false, now);
+        QVERIFY(downAdj.has_value());
+        QCOMPARE(downAdj->fromDifficulty, 3);
+        QCOMPARE(downAdj->toDifficulty, 2);
+        QVERIFY(!downAdj->reason.isEmpty());
+
+        // 3 correct answers on "checkmate" at level >= 2 -> raises difficulty transparently from 2 to 3
+        QVERIFY(!profiles.recordExerciseOutcome(*aliceId, QStringLiteral("checkmate"), 2, true, now).has_value());
+        QVERIFY(!profiles.recordExerciseOutcome(*aliceId, QStringLiteral("checkmate"), 2, true, now).has_value());
+        const auto upAdj = profiles.recordExerciseOutcome(*aliceId, QStringLiteral("checkmate"), 2, true, now);
+        QVERIFY(upAdj.has_value());
+        QCOMPARE(upAdj->fromDifficulty, 2);
+        QCOMPARE(upAdj->toDifficulty, 3);
+
+        // Reload from disk and verify persistence of goals, weaknesses, and adjustment log
+        LearnerProfileStore reloaded(profilesPath);
+        QVERIFY(reloaded.load());
+        QCOMPARE(reloaded.activeProfile().id, *aliceId);
+        QCOMPARE(reloaded.activeProfile().targetDifficulty, 3);
+        QCOMPARE(reloaded.activeProfile().solvedToday(now.date()), 3);
+        const auto weakest = reloaded.activeProfile().weakestTopics(1);
+        QVERIFY(weakest.size() >= 2);
+        QCOMPARE(weakest.front().topic, QStringLiteral("draw"));
+        QCOMPARE(weakest.front().accuracy(), 0.0);
+
+        // Verify LearningCenterDialog with attached LearnerProfileStore
+        LearningProgressStore progressStore(reloaded.progressFilePathFor(*aliceId, dir.path()));
+        QVERIFY(progressStore.load());
+        zelyrachess::ui::LearningCenterDialog dialog(
+            builtInAllCourses(true), progressStore, {}, nullptr, &reloaded, dir.path());
+        auto* profileCombo = dialog.findChild<QComboBox*>("learningProfileCombo");
+        auto* summary = dialog.findChild<QLabel*>("learningProfileSummaryLabel");
+        QVERIFY(profileCombo && summary);
+        QCOMPARE(profileCombo->count(), 2);
+        QVERIFY(summary->text().contains(QStringLiteral("3/5")));
+        QVERIFY(summary->text().contains(QStringLiteral("draw")));
+    }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;
         QTemporaryDir directory;

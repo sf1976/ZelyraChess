@@ -700,6 +700,24 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Next lesson</source><translation>Nächste Lektion</translation></message>
     <message><source>Course / Lesson</source><translation>Kurs / Lektion</translation></message>
     <message><source>Check move</source><translation>Zug prüfen</translation></message>
+    <message><source>Check answer</source><translation>Antwort prüfen</translation></message>
+    <message><source>Learner:</source><translation>Lernprofil:</translation></message>
+    <message><source>New learner…</source><translation>Neues Profil…</translation></message>
+    <message><source>Placement…</source><translation>Einstufung…</translation></message>
+    <message><source>Goals…</source><translation>Ziele…</translation></message>
+    <message><source>New learner profile</source><translation>Neues Lernprofil</translation></message>
+    <message><source>Learner name:</source><translation>Name der lernenden Person:</translation></message>
+    <message><source>Learner placement</source><translation>Einstufung</translation></message>
+    <message><source>Learning goals</source><translation>Lernziele</translation></message>
+    <message><source>Enable daily goal</source><translation>Tagesziel aktivieren</translation></message>
+    <message><source>Enable weekly goal</source><translation>Wochenziel aktivieren</translation></message>
+    <message><source>Level: %1/5</source><translation>Stufe: %1/5</translation></message>
+    <message><source>Daily goal: %1/%2</source><translation>Tagesziel: %1/%2</translation></message>
+    <message><source>Weekly goal: %1/%2</source><translation>Wochenziel: %1/%2</translation></message>
+    <message><source>Focus topics: %1</source><translation>Übungsschwerpunkte: %1</translation></message>
+    <message><source>Last level change: %1</source><translation>Letzte Stufenanpassung: %1</translation></message>
+    <message><source>Difficulty adjusted: %1</source><translation>Schwierigkeit angepasst: %1</translation></message>
+    <message><source>Topic: %1 · Difficulty: %2/5 · Type: %3</source><translation>Thema: %1 · Stufe: %2/5 · Typ: %3</translation></message>
     <message><source>Load on board</source><translation>Auf Brett laden</translation></message>
     <message><source>Completed</source><translation>Abgeschlossen</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
@@ -847,6 +865,24 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Next lesson</source><translation>Nächste Lektion</translation></message>
     <message><source>Course / Lesson</source><translation>Kurs / Lektion</translation></message>
     <message><source>Check move</source><translation>Zug prüfen</translation></message>
+    <message><source>Check answer</source><translation>Antwort prüfen</translation></message>
+    <message><source>Learner:</source><translation>Lernprofil:</translation></message>
+    <message><source>New learner…</source><translation>Neues Profil…</translation></message>
+    <message><source>Placement…</source><translation>Einstufung…</translation></message>
+    <message><source>Goals…</source><translation>Ziele…</translation></message>
+    <message><source>New learner profile</source><translation>Neues Lernprofil</translation></message>
+    <message><source>Learner name:</source><translation>Name der lernenden Person:</translation></message>
+    <message><source>Learner placement</source><translation>Einstufung</translation></message>
+    <message><source>Learning goals</source><translation>Lernziele</translation></message>
+    <message><source>Enable daily goal</source><translation>Tagesziel aktivieren</translation></message>
+    <message><source>Enable weekly goal</source><translation>Wochenziel aktivieren</translation></message>
+    <message><source>Level: %1/5</source><translation>Stufe: %1/5</translation></message>
+    <message><source>Daily goal: %1/%2</source><translation>Tagesziel: %1/%2</translation></message>
+    <message><source>Weekly goal: %1/%2</source><translation>Wochenziel: %1/%2</translation></message>
+    <message><source>Focus topics: %1</source><translation>Übungsschwerpunkte: %1</translation></message>
+    <message><source>Last level change: %1</source><translation>Letzte Stufenanpassung: %1</translation></message>
+    <message><source>Difficulty adjusted: %1</source><translation>Schwierigkeit angepasst: %1</translation></message>
+    <message><source>Topic: %1 · Difficulty: %2/5 · Type: %3</source><translation>Thema: %1 · Stufe: %2/5 · Typ: %3</translation></message>
     <message><source>Load on board</source><translation>Auf Brett laden</translation></message>
     <message><source>Completed</source><translation>Abgeschlossen</translation></message>
     <message><source>Select Syzygy directory</source><translation>Syzygy-Verzeichnis auswählen</translation></message>
@@ -1674,6 +1710,24 @@ SHA-256 %4</translation></message>
     <message><source>Next lesson</source><translation>Nächste Lektion</translation></message>
     <message><source>Course / Lesson</source><translation>Kurs / Lektion</translation></message>
     <message><source>Check move</source><translation>Zug prüfen</translation></message>
+    <message><source>Check answer</source><translation>Antwort prüfen</translation></message>
+    <message><source>Learner:</source><translation>Lernprofil:</translation></message>
+    <message><source>New learner…</source><translation>Neues Profil…</translation></message>
+    <message><source>Placement…</source><translation>Einstufung…</translation></message>
+    <message><source>Goals…</source><translation>Ziele…</translation></message>
+    <message><source>New learner profile</source><translation>Neues Lernprofil</translation></message>
+    <message><source>Learner name:</source><translation>Name der lernenden Person:</translation></message>
+    <message><source>Learner placement</source><translation>Einstufung</translation></message>
+    <message><source>Learning goals</source><translation>Lernziele</translation></message>
+    <message><source>Enable daily goal</source><translation>Tagesziel aktivieren</translation></message>
+    <message><source>Enable weekly goal</source><translation>Wochenziel aktivieren</translation></message>
+    <message><source>Level: %1/5</source><translation>Stufe: %1/5</translation></message>
+    <message><source>Daily goal: %1/%2</source><translation>Tagesziel: %1/%2</translation></message>
+    <message><source>Weekly goal: %1/%2</source><translation>Wochenziel: %1/%2</translation></message>
+    <message><source>Focus topics: %1</source><translation>Übungsschwerpunkte: %1</translation></message>
+    <message><source>Last level change: %1</source><translation>Letzte Stufenanpassung: %1</translation></message>
+    <message><source>Difficulty adjusted: %1</source><translation>Schwierigkeit angepasst: %1</translation></message>
+    <message><source>Topic: %1 · Difficulty: %2/5 · Type: %3</source><translation>Thema: %1 · Stufe: %2/5 · Typ: %3</translation></message>
     <message><source>Load on board</source><translation>Auf Brett laden</translation></message>
     <message><source>Completed</source><translation>Abgeschlossen</translation></message>
     <message><source>Select a trusted chess engine</source><translation>Vertrauenswürdige Schach-Engine auswählen</translation></message>

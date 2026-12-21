@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/chess/position.h"
+#include "core/notation/san.h"
 #include "core/notation/uci.h"
 #include <QDateTime>
 #include <QDir>
@@ -20,13 +21,19 @@
 
 namespace zelyrachess::learning {
 
-// 1.5.0: Shared versioned content model for Course, Chapter, Lesson, and Exercise.
+// 1.5.0 & 1.5.2: Shared versioned content model for Course, Chapter, Lesson, and Exercise.
 struct LearningExercise {
     QString id;
     QString title;
     QString objective;
     QString fen;
     QStringList acceptedMovesUci;
+    QStringList acceptedTextAnswers; // For coordinate, notation, and rule exercises (1.5.2)
+    QString exerciseKind = QStringLiteral("move"); // "move", "coordinate", "notation", "rule"
+    QString topic = QStringLiteral("general");     // For 1.5.3 weakness tracking
+    int difficulty = 1;                            // 1..5 for 1.5.3 adaptive difficulty
+    bool requireCheckmate = false;                 // Core rule assertion for checkmate lessons
+    bool requireStalemate = false;                 // Core rule assertion for stalemate lessons
     QString explanation;
     QString source;
     QString license;
@@ -42,29 +49,91 @@ struct LearningExercise {
             if (errorOut) *errorOut = QStringLiteral("Exercise must declare explicit source, license, and dataVersion.");
             return false;
         }
+        if (difficulty < 1 || difficulty > 5) {
+            if (errorOut) *errorOut = QStringLiteral("Exercise difficulty must be between 1 and 5.");
+            return false;
+        }
         const auto pos = chess::Position::fromFen(fen.toStdString());
         if (!pos) {
             if (errorOut) *errorOut = QStringLiteral("Exercise FEN is invalid.");
             return false;
         }
-        if (acceptedMovesUci.isEmpty()) {
-            if (errorOut) *errorOut = QStringLiteral("Exercise must list at least one legal accepted UCI move.");
-            return false;
+        if (exerciseKind == QStringLiteral("move")) {
+            if (acceptedMovesUci.isEmpty()) {
+                if (errorOut) *errorOut = QStringLiteral("Move exercise must list at least one legal accepted UCI move.");
+                return false;
+            }
+        } else {
+            if (acceptedMovesUci.isEmpty() && acceptedTextAnswers.isEmpty()) {
+                if (errorOut) *errorOut = QStringLiteral("Exercise must list at least one accepted move or text answer.");
+                return false;
+            }
         }
         for (const auto& uci : acceptedMovesUci) {
             const auto parsed = notation::parseUci(*pos, uci.trimmed().toStdString());
-            if (!parsed || !pos->played(*parsed)) {
+            if (!parsed) {
+                if (errorOut) *errorOut = QStringLiteral("Exercise contains an unparseable or illegal move: %1").arg(uci);
+                return false;
+            }
+            const auto nextPos = pos->played(*parsed);
+            if (!nextPos) {
                 if (errorOut) *errorOut = QStringLiteral("Exercise contains an illegal move: %1").arg(uci);
                 return false;
+            }
+            if (requireCheckmate) {
+                if (!nextPos->legalMoves().empty() || !nextPos->inCheck(nextPos->sideToMove())) {
+                    if (errorOut) *errorOut = QStringLiteral("Move %1 does not deliver checkmate.").arg(uci);
+                    return false;
+                }
+            }
+            if (requireStalemate) {
+                if (!nextPos->legalMoves().empty() || nextPos->inCheck(nextPos->sideToMove())) {
+                    if (errorOut) *errorOut = QStringLiteral("Move %1 does not produce stalemate.").arg(uci);
+                    return false;
+                }
             }
         }
         return true;
     }
 
-    [[nodiscard]] bool checkAnswerUci(const QString& moveUci) const {
-        const auto cleaned = moveUci.trimmed().toLower();
+    [[nodiscard]] bool checkAnswerUci(const QString& input) const {
+        const auto cleaned = input.trimmed();
+        if (cleaned.isEmpty()) return false;
+        const auto lower = cleaned.toLower();
+
+        // 1. Direct UCI match
         for (const auto& accepted : acceptedMovesUci) {
-            if (accepted.trimmed().toLower() == cleaned) return true;
+            if (accepted.trimmed().toLower() == lower) return true;
+        }
+
+        // 2. Direct normalized text match (for coordinate, notation, and rule exercises)
+        auto normalizeText = [](QString s) {
+            s = s.trimmed().toLower();
+            s.replace(QStringLiteral("0-0-0"), QStringLiteral("o-o-o"));
+            s.replace(QStringLiteral("0-0"), QStringLiteral("o-o"));
+            s.remove(QLatin1Char('+'));
+            s.remove(QLatin1Char('#'));
+            s.remove(QLatin1Char('!'));
+            s.remove(QLatin1Char('?'));
+            return s;
+        };
+        const auto normInput = normalizeText(cleaned);
+        for (const auto& accepted : acceptedTextAnswers) {
+            if (normalizeText(accepted) == normInput) return true;
+        }
+
+        // 3. SAN match against accepted UCI moves using the chess core
+        if (!acceptedMovesUci.isEmpty()) {
+            if (const auto pos = chess::Position::fromFen(fen.toStdString())) {
+                for (const auto& uci : acceptedMovesUci) {
+                    if (const auto move = notation::parseUci(*pos, uci.trimmed().toStdString())) {
+                        if (const auto sanOpt = notation::formatSan(*pos, *move)) {
+                            const auto san = QString::fromStdString(*sanOpt);
+                            if (normalizeText(san) == normInput) return true;
+                        }
+                    }
+                }
+            }
         }
         return false;
     }
@@ -72,12 +141,20 @@ struct LearningExercise {
     [[nodiscard]] QJsonObject toJson() const {
         QJsonArray moves;
         for (const auto& m : acceptedMovesUci) moves.append(m);
+        QJsonArray texts;
+        for (const auto& t : acceptedTextAnswers) texts.append(t);
         return QJsonObject{
             {QStringLiteral("id"), id},
             {QStringLiteral("title"), title},
             {QStringLiteral("objective"), objective},
             {QStringLiteral("fen"), fen},
             {QStringLiteral("acceptedMovesUci"), moves},
+            {QStringLiteral("acceptedTextAnswers"), texts},
+            {QStringLiteral("exerciseKind"), exerciseKind},
+            {QStringLiteral("topic"), topic},
+            {QStringLiteral("difficulty"), difficulty},
+            {QStringLiteral("requireCheckmate"), requireCheckmate},
+            {QStringLiteral("requireStalemate"), requireStalemate},
             {QStringLiteral("explanation"), explanation},
             {QStringLiteral("source"), source},
             {QStringLiteral("license"), license},
@@ -95,6 +172,14 @@ struct LearningExercise {
         for (const auto& item : obj.value(QStringLiteral("acceptedMovesUci")).toArray()) {
             if (item.isString()) ex.acceptedMovesUci.push_back(item.toString());
         }
+        for (const auto& item : obj.value(QStringLiteral("acceptedTextAnswers")).toArray()) {
+            if (item.isString()) ex.acceptedTextAnswers.push_back(item.toString());
+        }
+        ex.exerciseKind = obj.value(QStringLiteral("exerciseKind")).toString(QStringLiteral("move"));
+        ex.topic = obj.value(QStringLiteral("topic")).toString(QStringLiteral("general"));
+        ex.difficulty = obj.value(QStringLiteral("difficulty")).toInt(1);
+        ex.requireCheckmate = obj.value(QStringLiteral("requireCheckmate")).toBool(false);
+        ex.requireStalemate = obj.value(QStringLiteral("requireStalemate")).toBool(false);
         ex.explanation = obj.value(QStringLiteral("explanation")).toString();
         ex.source = obj.value(QStringLiteral("source")).toString();
         ex.license = obj.value(QStringLiteral("license")).toString();
@@ -260,6 +345,13 @@ public:
 
     explicit LearningProgressStore(QString filePath) : filePath_(std::move(filePath)) {}
 
+    void setFilePath(QString filePath) {
+        filePath_ = std::move(filePath);
+        progress_.clear();
+    }
+
+    [[nodiscard]] const QString& filePath() const { return filePath_; }
+
     bool load() {
         progress_.clear();
         QFile file(filePath_);
@@ -411,6 +503,9 @@ inline std::vector<LearningCourse> builtInStarterCourses(bool german) {
     ex1.objective = l1.objective;
     ex1.fen = QStringLiteral("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1");
     ex1.acceptedMovesUci = {QStringLiteral("d1d8")};
+    ex1.topic = QStringLiteral("checkmate");
+    ex1.difficulty = 1;
+    ex1.requireCheckmate = true;
     ex1.explanation = german ? QStringLiteral("Td8# setzt sofort Matt, da die eigenen Bauern f7, g7 und h7 dem König die Fluchtfelder nehmen.")
                              : QStringLiteral("Rd8# delivers immediate checkmate because the pawns on f7, g7, and h7 block the king's escape.");
     ex1.source = course.source;
@@ -434,6 +529,9 @@ inline std::vector<LearningCourse> builtInStarterCourses(bool german) {
     ex2.objective = l2.objective;
     ex2.fen = QStringLiteral("6k1/4Pppp/8/8/8/8/5PPP/6K1 w - - 0 1");
     ex2.acceptedMovesUci = {QStringLiteral("e7e8q"), QStringLiteral("e7e8r")};
+    ex2.topic = QStringLiteral("special-moves");
+    ex2.difficulty = 2;
+    ex2.requireCheckmate = true;
     ex2.explanation = german ? QStringLiteral("Sowohl e8=D# als auch e8=T# setzen auf der Grundreihe sofort Matt.")
                              : QStringLiteral("Both e8=Q# and e8=R# deliver immediate back-rank checkmate.");
     ex2.source = course.source;

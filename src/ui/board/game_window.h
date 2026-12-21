@@ -52,6 +52,8 @@
 #include "tablebase/syzygy.h"
 #include "tablebase/optional_package.h"
 
+#include "learning/fundamentals_courses.h"
+#include "learning/learner_profile.h"
 #include "learning/learning_model.h"
 #include "ui/learning/learning_center_dialog.h"
 #include "ui/opening/opening_dialog.h"
@@ -252,6 +254,7 @@ public:
           bookmarkStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/bookmarks-notes-v1.json")),
           bookLearner_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/opening-book-learning-v1.json")),
           learningProgressStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/learning-progress-v1.json")),
+          learnerProfileStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/learner-profiles-v1.json")),
           sessionStore_(std::move(recoveryPath)),
           recoveryLease_(std::make_shared<zelyrachess::ui::RecoveryLease>(sessionStore_.filePath())), clockSource_(std::move(clockSource)) {
         databaseBatchAnalyzer_ = std::make_unique<zelyrachess::engine::DatabaseBatchAnalyzer>(analysisManager_, this);
@@ -7825,6 +7828,7 @@ private:
     zelyrachess::analysis::BookmarkAndNoteStore bookmarkStore_;
     zelyrachess::opening::OpeningBookLearner bookLearner_;
     zelyrachess::learning::LearningProgressStore learningProgressStore_;
+    zelyrachess::learning::LearnerProfileStore learnerProfileStore_;
     zelyrachess::analysis::LocalChangeHistory changeHistory_;
     zelyrachess::engine::AnalysisJobConfig activeJobConfig_;
     zelyrachess::ui::SessionStore sessionStore_;
@@ -7906,9 +7910,13 @@ private:
     QAction* engineMatchAction_ = nullptr;
     QAction* tournamentLabAction_ = nullptr;
     void showLearningCenter() {
+        const auto appDataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        (void)learnerProfileStore_.load();
+        const auto activeId = learnerProfileStore_.activeProfile().id;
+        learningProgressStore_.setFilePath(learnerProfileStore_.progressFilePathFor(activeId, appDataDir));
         (void)learningProgressStore_.load();
         const bool isGerman = QLocale().language() == QLocale::German;
-        auto courses = zelyrachess::learning::builtInStarterCourses(isGerman);
+        auto courses = zelyrachess::learning::builtInAllCourses(isGerman);
         zelyrachess::ui::LearningCenterDialog dialog(
             std::move(courses), learningProgressStore_,
             [this](const QString& fen) {
@@ -7916,7 +7924,7 @@ private:
                     QString error;
                     (void)openGameInNewTab(zelyrachess::game::Game(*pos), &error);
                 }
-            }, this);
+            }, this, &learnerProfileStore_, appDataDir);
         dialog.exec();
     }
 

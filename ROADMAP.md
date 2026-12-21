@@ -268,8 +268,8 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 
 - [x] 1.5.0 gemeinsames Inhaltsmodell für Kurs, Lektion, Kapitel, Lernziel, Stellung, Antwort, Erklärung, Quelle, Lizenz, Sprache und Version festlegen. ([Release 1.5.0](docs/releases/v1.5.0.md))
 - [x] 1.5.1 Lernzentrum mit Kursübersicht, Lernpfaden, Fortschritt, Wiederholungen und nächsten Lektionen in die bestehende GUI integrieren. ([Release 1.5.0](docs/releases/v1.5.0.md))
-- [ ] 1.5.2 interaktive Grundlagenkurse zu Brett, Koordinaten, legalen Zügen, Sonderzügen, Schachmatt, Remis, Notation, Uhr und Turnierregeln erstellen. Regeln gegen den bestehenden Schachkern prüfen.
-- [ ] 1.5.3 vorhandene Aufgabenprofile erweitern um mehrere lokale Lernende, Einstufung, optionale Tages-/Wochenziele, Schwächen nach Thema und nachvollziehbare Schwierigkeitsanpassung.
+- [x] 1.5.2 interaktive Grundlagenkurse zu Brett, Koordinaten, legalen Zügen, Sonderzügen, Schachmatt, Remis, Notation, Uhr und Turnierregeln erstellen. Regeln gegen den bestehenden Schachkern prüfen. ([Release 1.5.1](docs/releases/v1.5.1.md))
+- [x] 1.5.3 vorhandene Aufgabenprofile erweitern um mehrere lokale Lernende, Einstufung, optionale Tages-/Wochenziele, Schwächen nach Thema und nachvollziehbare Schwierigkeitsanpassung. ([Release 1.5.1](docs/releases/v1.5.1.md))
 - [ ] 1.5.4 Lichess-Taktikdaten selektiv oder vollständig in eine optionale, indexierte Aufgabenbibliothek importieren. Themen, Spielphase, Rating, Quelle und Antworten durch Engine/Kern prüfen.
 - [ ] 1.5.5 Trainingsmodule für Taktik, Mattbilder, Koordinaten, Kandidatenzüge, Variantenberechnung, Verteidigung, Angriff, Zeitmanagement, Bauernstrukturen und Stellungsbewertung ausbauen.
 - [ ] 1.5.6 strategische, Eröffnungs- und Endspielkurse ergänzen, darunter Opposition, Schlüsselfelder, Zugzwang und lizenzgeprüfte tablebasegestützte Aufgaben.

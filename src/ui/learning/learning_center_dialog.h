@@ -1,14 +1,20 @@
 #pragma once
 
+#include "learning/learner_profile.h"
 #include "learning/learning_model.h"
 #include "ui/widgets/dialog_window.h"
+#include <QCheckBox>
+#include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QFormLayout>
 #include <QHBoxLayout>
+#include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QSplitter>
 #include <QTreeWidget>
 #include <QVBoxLayout>
@@ -17,22 +23,81 @@
 
 namespace zelyrachess::ui {
 
-// 1.5.1 & 1.5.10: Offline, keyboard-navigable, screenreader-accessible Learning Center.
+// 1.5.1, 1.5.2, 1.5.3 & 1.5.10: Offline, keyboard-navigable, screenreader-accessible
+// Learning Center with multi-learner profiles, placement, goals, topic weaknesses,
+// and transparent difficulty adjustment.
 class LearningCenterDialog final : public QDialog {
 public:
     LearningCenterDialog(std::vector<learning::LearningCourse> courses,
                          learning::LearningProgressStore& store,
                          std::function<void(const QString& fen)> onLoadPosition = {},
-                         QWidget* parent = nullptr)
-        : QDialog(parent), courses_(std::move(courses)), store_(store), onLoadPosition_(std::move(onLoadPosition)) {
+                         QWidget* parent = nullptr,
+                         learning::LearnerProfileStore* profileStore = nullptr,
+                         QString progressBaseDir = {})
+        : QDialog(parent), courses_(std::move(courses)), store_(store),
+          onLoadPosition_(std::move(onLoadPosition)),
+          profileStore_(profileStore), progressBaseDir_(std::move(progressBaseDir)) {
         enableDialogMaximizing(*this);
         setObjectName(QStringLiteral("learningCenterDialog"));
         setWindowTitle(QObject::tr("Learning center"));
         setAccessibleName(QObject::tr("ZelyraChess Learning Center"));
-        setAccessibleDescription(QObject::tr("Offline chess courses, learning paths, progress tracking, and interactive exercises."));
-        resize(880, 560);
+        setAccessibleDescription(QObject::tr("Offline chess courses, learning paths, progress tracking, learner profiles, and interactive exercises."));
+        resize(960, 620);
 
         auto* root = new QVBoxLayout(this);
+
+        // 1.5.3: Multi-learner profile bar (shown when profileStore_ is attached)
+        if (profileStore_) {
+            auto* profileBar = new QHBoxLayout();
+            auto* profileLbl = new QLabel(QObject::tr("Learner:"), this);
+            profileCombo_ = new QComboBox(this);
+            profileCombo_->setObjectName(QStringLiteral("learningProfileCombo"));
+            profileCombo_->setAccessibleName(QObject::tr("Active learner profile"));
+            profileLbl->setBuddy(profileCombo_);
+
+            addProfileBtn_ = new QPushButton(QObject::tr("New learner…"), this);
+            addProfileBtn_->setObjectName(QStringLiteral("learningAddProfileButton"));
+            addProfileBtn_->setAccessibleName(QObject::tr("Create a new local learner profile"));
+
+            placementBtn_ = new QPushButton(QObject::tr("Placement…"), this);
+            placementBtn_->setObjectName(QStringLiteral("learningPlacementButton"));
+            placementBtn_->setAccessibleName(QObject::tr("Set or update learner placement level"));
+
+            goalsBtn_ = new QPushButton(QObject::tr("Goals…"), this);
+            goalsBtn_->setObjectName(QStringLiteral("learningGoalsButton"));
+            goalsBtn_->setAccessibleName(QObject::tr("Configure optional daily and weekly learning goals"));
+
+            profileBar->addWidget(profileLbl);
+            profileBar->addWidget(profileCombo_, 1);
+            profileBar->addWidget(addProfileBtn_);
+            profileBar->addWidget(placementBtn_);
+            profileBar->addWidget(goalsBtn_);
+            root->addLayout(profileBar);
+
+            profileSummaryLabel_ = new QLabel(this);
+            profileSummaryLabel_->setObjectName(QStringLiteral("learningProfileSummaryLabel"));
+            profileSummaryLabel_->setAccessibleName(QObject::tr("Learner level, goals, weak topics, and difficulty log"));
+            profileSummaryLabel_->setWordWrap(true);
+            root->addWidget(profileSummaryLabel_);
+
+            QObject::connect(profileCombo_, &QComboBox::currentIndexChanged, this, [this](int index) {
+                if (updatingProfileUi_ || index < 0 || !profileStore_) return;
+                const auto id = profileCombo_->itemData(index).toString();
+                if (id.isEmpty()) return;
+                if (profileStore_->setActiveProfile(id)) {
+                    if (!progressBaseDir_.isEmpty()) {
+                        store_.setFilePath(profileStore_->progressFilePathFor(id, progressBaseDir_));
+                        (void)store_.load();
+                    }
+                    rebuildTree();
+                    refreshProfileSummary();
+                    selectNextRecommended();
+                }
+            });
+            QObject::connect(addProfileBtn_, &QPushButton::clicked, this, [this] { createNewProfile(); });
+            QObject::connect(placementBtn_, &QPushButton::clicked, this, [this] { runPlacementDialog(); });
+            QObject::connect(goalsBtn_, &QPushButton::clicked, this, [this] { runGoalsDialog(); });
+        }
 
         // Top progress & next-lesson bar
         auto* topBar = new QHBoxLayout();
@@ -52,7 +117,7 @@ public:
         tree_->setObjectName(QStringLiteral("learningCourseTree"));
         tree_->setAccessibleName(QObject::tr("Course and lesson navigation"));
         tree_->setHeaderLabels({QObject::tr("Course / Lesson"), QObject::tr("Status")});
-        tree_->setMinimumWidth(280);
+        tree_->setMinimumWidth(310);
 
         auto* detailPane = new QWidget(splitter);
         auto* detailLayout = new QVBoxLayout(detailPane);
@@ -65,6 +130,12 @@ public:
         titleFont.setPointSize(titleFont.pointSize() + 2);
         lessonTitle_->setFont(titleFont);
         detailLayout->addWidget(lessonTitle_);
+
+        metaLabel_ = new QLabel(detailPane);
+        metaLabel_->setObjectName(QStringLiteral("learningMetaLabel"));
+        metaLabel_->setAccessibleName(QObject::tr("Exercise topic and difficulty"));
+        metaLabel_->setWordWrap(true);
+        detailLayout->addWidget(metaLabel_);
 
         objectiveLabel_ = new QLabel(detailPane);
         objectiveLabel_->setWordWrap(true);
@@ -81,11 +152,11 @@ public:
         auto* answerRow = new QHBoxLayout();
         answerEdit_ = new QLineEdit(detailPane);
         answerEdit_->setObjectName(QStringLiteral("learningAnswerEdit"));
-        answerEdit_->setAccessibleName(QObject::tr("Enter UCI move answer"));
-        answerEdit_->setPlaceholderText(QObject::tr("Enter UCI move (e.g. d1d8 or e7e8q) and press Enter"));
-        checkBtn_ = new QPushButton(QObject::tr("Check move"), detailPane);
+        answerEdit_->setAccessibleName(QObject::tr("Enter move or exercise answer"));
+        answerEdit_->setPlaceholderText(QObject::tr("Enter move (UCI/SAN, e.g. d1d8, O-O) or answer and press Enter"));
+        checkBtn_ = new QPushButton(QObject::tr("Check answer"), detailPane);
         checkBtn_->setObjectName(QStringLiteral("learningCheckButton"));
-        checkBtn_->setAccessibleName(QObject::tr("Verify entered move against chess core"));
+        checkBtn_->setAccessibleName(QObject::tr("Verify entered answer against chess core"));
         loadBoardBtn_ = new QPushButton(QObject::tr("Load on board"), detailPane);
         loadBoardBtn_->setObjectName(QStringLiteral("learningLoadBoardButton"));
         loadBoardBtn_->setAccessibleName(QObject::tr("Load exercise position onto the main board"));
@@ -129,11 +200,124 @@ public:
             }
         });
 
+        rebuildProfileCombo();
+        refreshProfileSummary();
         rebuildTree();
         selectNextRecommended();
     }
 
 private:
+    void rebuildProfileCombo() {
+        if (!profileStore_ || !profileCombo_) return;
+        updatingProfileUi_ = true;
+        profileCombo_->clear();
+        const auto activeId = profileStore_->activeProfile().id;
+        int activeIdx = 0;
+        const auto& all = profileStore_->profiles();
+        for (std::size_t i = 0; i < all.size(); ++i) {
+            profileCombo_->addItem(all[i].displayName, all[i].id);
+            if (all[i].id == activeId) activeIdx = static_cast<int>(i);
+        }
+        profileCombo_->setCurrentIndex(activeIdx);
+        updatingProfileUi_ = false;
+    }
+
+    void refreshProfileSummary() {
+        if (!profileStore_ || !profileSummaryLabel_) return;
+        const auto& p = profileStore_->activeProfile();
+        QStringList parts;
+        parts.push_back(QObject::tr("Level: %1/5").arg(p.targetDifficulty));
+        if (p.goals.dailyEnabled) {
+            parts.push_back(QObject::tr("Daily goal: %1/%2").arg(p.solvedToday()).arg(p.goals.dailyTarget));
+        }
+        if (p.goals.weeklyEnabled) {
+            parts.push_back(QObject::tr("Weekly goal: %1/%2").arg(p.solvedLast7Days()).arg(p.goals.weeklyTarget));
+        }
+        const auto weak = p.weakestTopics(1);
+        if (!weak.empty()) {
+            QStringList weakList;
+            const std::size_t limit = std::min<std::size_t>(2, weak.size());
+            for (std::size_t i = 0; i < limit; ++i) {
+                weakList.push_back(QStringLiteral("%1 (%2%)")
+                    .arg(weak[i].topic)
+                    .arg(static_cast<int>(weak[i].accuracy() * 100.0 + 0.5)));
+            }
+            parts.push_back(QObject::tr("Focus topics: %1").arg(weakList.join(QStringLiteral(", "))));
+        }
+        if (!p.adjustmentHistory.empty()) {
+            const auto& last = p.adjustmentHistory.back();
+            parts.push_back(QObject::tr("Last level change: %1").arg(last.reason));
+        }
+        profileSummaryLabel_->setText(parts.join(QStringLiteral(" · ")));
+    }
+
+    void createNewProfile() {
+        if (!profileStore_) return;
+        bool ok = false;
+        const auto name = QInputDialog::getText(
+            this, QObject::tr("New learner profile"),
+            QObject::tr("Learner name:"), QLineEdit::Normal, QString(), &ok).trimmed();
+        if (!ok || name.isEmpty()) return;
+        if (const auto id = profileStore_->createProfile(name)) {
+            if (!progressBaseDir_.isEmpty()) {
+                store_.setFilePath(profileStore_->progressFilePathFor(*id, progressBaseDir_));
+                (void)store_.load();
+            }
+            rebuildProfileCombo();
+            refreshProfileSummary();
+            rebuildTree();
+            selectNextRecommended();
+        }
+    }
+
+    void runPlacementDialog() {
+        if (!profileStore_) return;
+        const auto& p = profileStore_->activeProfile();
+        bool ok = false;
+        const int score = QInputDialog::getInt(
+            this, QObject::tr("Learner placement"),
+            QObject::tr("Estimated placement score (0–100%, determines starting difficulty 1–5):"),
+            p.placementCompleted ? p.placementScore : 25, 0, 100, 5, &ok);
+        if (!ok) return;
+        (void)profileStore_->applyPlacement(p.id, score);
+        refreshProfileSummary();
+    }
+
+    void runGoalsDialog() {
+        if (!profileStore_) return;
+        const auto& p = profileStore_->activeProfile();
+        QDialog dlg(this);
+        dlg.setWindowTitle(QObject::tr("Learning goals"));
+        auto* layout = new QVBoxLayout(&dlg);
+        auto* form = new QFormLayout();
+        auto* dailyCheck = new QCheckBox(QObject::tr("Enable daily goal"), &dlg);
+        dailyCheck->setChecked(p.goals.dailyEnabled);
+        auto* dailySpin = new QSpinBox(&dlg);
+        dailySpin->setRange(1, 500);
+        dailySpin->setValue(p.goals.dailyTarget);
+        auto* weeklyCheck = new QCheckBox(QObject::tr("Enable weekly goal"), &dlg);
+        weeklyCheck->setChecked(p.goals.weeklyEnabled);
+        auto* weeklySpin = new QSpinBox(&dlg);
+        weeklySpin->setRange(1, 3500);
+        weeklySpin->setValue(p.goals.weeklyTarget);
+        form->addRow(dailyCheck, dailySpin);
+        form->addRow(weeklyCheck, weeklySpin);
+        layout->addLayout(form);
+        auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+        QObject::connect(box, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+        QObject::connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+        layout->addWidget(box);
+        if (dlg.exec() == QDialog::Accepted) {
+            learning::LearningGoals g;
+            g.dailyEnabled = dailyCheck->isChecked();
+            g.dailyTarget = dailySpin->value();
+            g.weeklyEnabled = weeklyCheck->isChecked();
+            g.weeklyTarget = weeklySpin->value();
+            (void)profileStore_->updateGoals(p.id, g);
+            refreshProfileSummary();
+        }
+    }
+
     void rebuildTree() {
         tree_->clear();
         int totalLessons = 0;
@@ -192,6 +376,8 @@ private:
         lessonTitle_->setText(lesson.title);
         objectiveLabel_->setText(lesson.objective + QStringLiteral("\n") + lesson.summary);
         if (const auto* ex = currentExercise()) {
+            metaLabel_->setText(QObject::tr("Topic: %1 · Difficulty: %2/5 · Type: %3")
+                .arg(ex->topic).arg(ex->difficulty).arg(ex->exerciseKind));
             fenLabel_->setText(QObject::tr("Position (FEN): %1").arg(ex->fen));
             attributionLabel_->setText(QObject::tr("Source: %1 · License: %2 · Version: %3")
                 .arg(ex->source, ex->license, ex->dataVersion));
@@ -212,11 +398,20 @@ private:
         const auto& lesson = course.chapters[activeChapterIdx_].lessons[activeLessonIdx_];
         const bool ok = ex->checkAnswerUci(answer);
         (void)store_.recordAttempt(course.id, lesson.id, ex->id, lesson.exercises.size(), ok);
+        QString adjustmentNote;
+        if (profileStore_) {
+            const auto adj = profileStore_->recordExerciseOutcome(
+                profileStore_->activeProfile().id, ex->topic, ex->difficulty, ok);
+            if (adj) {
+                adjustmentNote = QStringLiteral("\n") + QObject::tr("Difficulty adjusted: %1").arg(adj->reason);
+            }
+            refreshProfileSummary();
+        }
         if (ok) {
-            feedbackLabel_->setText(QObject::tr("Correct! %1").arg(ex->explanation));
+            feedbackLabel_->setText(QObject::tr("Correct! %1").arg(ex->explanation) + adjustmentNote);
             rebuildTree();
         } else {
-            feedbackLabel_->setText(QObject::tr("Not the expected move. Try again or inspect the position on the board."));
+            feedbackLabel_->setText(QObject::tr("Not the expected answer. Try again or inspect the position on the board.") + adjustmentNote);
         }
     }
 
@@ -246,14 +441,23 @@ private:
     std::vector<learning::LearningCourse> courses_;
     learning::LearningProgressStore& store_;
     std::function<void(const QString& fen)> onLoadPosition_;
+    learning::LearnerProfileStore* profileStore_ = nullptr;
+    QString progressBaseDir_;
+    bool updatingProfileUi_ = false;
     std::size_t activeCourseIdx_ = 0;
     std::size_t activeChapterIdx_ = 0;
     std::size_t activeLessonIdx_ = 0;
 
+    QComboBox* profileCombo_ = nullptr;
+    QPushButton* addProfileBtn_ = nullptr;
+    QPushButton* placementBtn_ = nullptr;
+    QPushButton* goalsBtn_ = nullptr;
+    QLabel* profileSummaryLabel_ = nullptr;
     QProgressBar* progressBar_ = nullptr;
     QPushButton* nextBtn_ = nullptr;
     QTreeWidget* tree_ = nullptr;
     QLabel* lessonTitle_ = nullptr;
+    QLabel* metaLabel_ = nullptr;
     QLabel* objectiveLabel_ = nullptr;
     QLabel* fenLabel_ = nullptr;
     QLineEdit* answerEdit_ = nullptr;

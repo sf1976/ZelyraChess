@@ -2,6 +2,7 @@
 
 #include "core/game/game.h"
 #include "ui/board/board.h"
+#include "ui/board/game_accuracy_report.h"
 
 #include <QDate>
 #include <QFont>
@@ -23,7 +24,8 @@ namespace zelyrachess::ui {
     const QString& resultText,
     const game::Game& game,
     ::Board* boardWidget,
-    QWidget* graphWidget) {
+    QWidget* graphWidget,
+    const GameAccuracySummary* accuracy = nullptr) {
     if (pdfPath.trimmed().isEmpty()) return false;
 
     QPdfWriter writer(pdfPath);
@@ -84,7 +86,45 @@ namespace zelyrachess::ui {
             }
         }
     }
-    y += diagramSize + 70;
+    y += diagramSize + 60;
+
+    // Optional Accuracy & ACPL summary table
+    if (accuracy && accuracy->hasData()) {
+        p.setPen(QColor(15, 118, 110));
+        p.setFont(QFont(QStringLiteral("Sans"), 12, QFont::Bold));
+        p.drawText(QRect(margin, y, contentW, 70), Qt::AlignLeft | Qt::AlignVCenter,
+                   QObject::tr("Engine Accuracy & Mistake Summary"));
+        y += 75;
+
+        const int boxH = 195;
+        p.fillRect(QRect(margin, y, contentW, boxH), QColor(241, 245, 249));
+        p.setPen(QPen(QColor(203, 213, 225), 3));
+        p.drawRect(QRect(margin, y, contentW, boxH));
+
+        p.setFont(QFont(QStringLiteral("Sans"), 10, QFont::Bold));
+        p.setPen(QColor(15, 23, 42));
+        const QString hdr = QStringLiteral("%1          %2      ACPL     ✓     ?!     ?     ??")
+                                .arg(QObject::tr("Side"), -10)
+                                .arg(QObject::tr("Accuracy"), -10);
+        p.drawText(QRect(margin + 30, y + 12, contentW - 60, 52), Qt::AlignLeft | Qt::AlignVCenter, hdr);
+
+        p.setFont(QFont(QStringLiteral("Sans"), 10));
+        auto fmtRow = [](const QString& label, const SideAccuracyStats& st) {
+            return QStringLiteral("%1   %2%    %3    %4    %5    %6    %7")
+                .arg(label, -10)
+                .arg(st.accuracyPercent, 5, 'f', 1)
+                .arg(st.acpl, 5, 'f', 1)
+                .arg(st.goodOrBest, 4)
+                .arg(st.inaccuracies, 4)
+                .arg(st.mistakes, 4)
+                .arg(st.blunders, 4);
+        };
+        p.drawText(QRect(margin + 30, y + 72, contentW - 60, 52), Qt::AlignLeft | Qt::AlignVCenter,
+                   fmtRow(QObject::tr("White"), accuracy->white));
+        p.drawText(QRect(margin + 30, y + 128, contentW - 60, 52), Qt::AlignLeft | Qt::AlignVCenter,
+                   fmtRow(QObject::tr("Black"), accuracy->black));
+        y += boxH + 50;
+    }
 
     // Moves header
     p.setPen(QColor(15, 118, 110));

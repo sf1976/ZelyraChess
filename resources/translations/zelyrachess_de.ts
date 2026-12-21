@@ -3392,5 +3392,45 @@ Repertoirelücken: %6</translation></message>
     <message><source>White to move</source><translation>Weiß am Zug</translation></message>
     <message><source>Black to move</source><translation>Schwarz am Zug</translation></message>
     <message><source>Finished (%1%2)</source><translation>Beendet (%1%2)</translation></message>
+    <message><source>Opponent's turn (Premove ready)</source><translation>Gegner am Zug (Premove bereit)</translation></message>
+    <message><source>Board theme</source><translation>Brett-Design</translation></message>
+    <message><source>Zelyra Slate (Default)</source><translation>Zelyra Schiefer (Standard)</translation></message>
+    <message><source>Classic Wood</source><translation>Klassisches Holz</translation></message>
+    <message><source>Tournament Green</source><translation>Turniergrün</translation></message>
+    <message><source>Blue Gray</source><translation>Blaugrau</translation></message>
+    <message><source>Engine best-move arrow</source><translation>Engine-Bestzug-Pfeil</translation></message>
+    <message><source>Off</source><translation>Aus</translation></message>
+    <message><source>Both sides</source><translation>Beide Seiten</translation></message>
+    <message><source>Opponent only</source><translation>Nur für den Gegner</translation></message>
+    <message><source>Share game as link on zelyra.eu…</source><translation>Als Link auf zelyra.eu teilen…</translation></message>
+    <message><source>Share game as link on zelyra.eu</source><translation>Partie als Link auf zelyra.eu teilen</translation></message>
+    <message><source>Opt-in upload: sends the PGN below to zelyra.eu/pgn-api/games and creates a public viewer link (max. 32 KiB). Nothing is sent until you click "Create link".</source><translation>Opt-in-Upload: Sendet die PGN unten an zelyra.eu/pgn-api/games und erstellt einen öffentlichen Viewer-Link (max. 32 KiB). Erst nach Klick auf „Viewer-Link erstellen“ werden Daten übertragen.</translation></message>
+    <message><source>Anonymize player names (White / Black) before storing</source><translation>Spielernamen (Weiß / Schwarz) vor dem Speichern anonymisieren</translation></message>
+    <message><source>Viewer link will appear here…</source><translation>Der Viewer-Link erscheint hier…</translation></message>
+    <message><source>Open in browser</source><translation>Im Browser öffnen</translation></message>
+    <message><source>Create viewer link on zelyra.eu</source><translation>Viewer-Link auf zelyra.eu erstellen</translation></message>
+    <message><source>PGN size: %1 / 32,768 bytes</source><translation>PGN-Größe: %1 / 32.768 Bytes</translation></message>
+    <message><source>Exceeds 32 KiB limit</source><translation>Überschreitet das 32-KiB-Limit</translation></message>
+    <message><source>Uploading to zelyra.eu…</source><translation>Wird an zelyra.eu übertragen…</translation></message>
+    <message><source>Link created and copied to clipboard!</source><translation>Link erstellt und in die Zwischenablage kopiert!</translation></message>
+    <message><source>Opening repertoire drill trainer…</source><translation>Eröffnungsrepertoire trainieren (Drill)…</translation></message>
+    <message><source>Opening Repertoire Drill Trainer</source><translation>Eröffnungsrepertoire-Drill-Trainer</translation></message>
+    <message><source>Starter White: Italian &amp; Queen's Gambit</source><translation>Starter Weiß: Italienisch &amp; Damengambit</translation></message>
+    <message><source>Starter Black: Sicilian &amp; Caro-Kann</source><translation>Starter Schwarz: Sizilianisch &amp; Caro-Kann</translation></message>
+    <message><source>Current Main Board Game (as White)</source><translation>Aktuelle Hauptbrett-Partie (als Weiß)</translation></message>
+    <message><source>Current Main Board Game (as Black)</source><translation>Aktuelle Hauptbrett-Partie (als Schwarz)</translation></message>
+    <message><source>Load repertoire PGN…</source><translation>Repertoire-PGN laden…</translation></message>
+    <message><source>Restart line</source><translation>Variante neu starten</translation></message>
+    <message><source>Repertoire:</source><translation>Repertoire:</translation></message>
+    <message><source>Show hint arrow</source><translation>Hinweis-Pfeil anzeigen</translation></message>
+    <message><source>Next line / review due</source><translation>Nächste Variante / Wiederholung</translation></message>
+    <message><source>Your move (White): play your prepared opening move.</source><translation>Dein Zug (Weiß): Spiele deinen vorbereiteten Eröffnungszug.</translation></message>
+    <message><source>Training as Black — waiting for opponent's move…</source><translation>Training als Schwarz – warte auf den Gegnerzug…</translation></message>
+    <message><source>Not in your repertoire — try again (added to spaced repetition review).</source><translation>Nicht in deinem Repertoire – versuche es erneut (zur Wiederholungsliste hinzugefügt).</translation></message>
+    <message><source>Spaced-repetition review! Play your prepared repertoire move.</source><translation>Wiederholungs-Abfrage! Spiele deinen vorbereiteten Repertoirezug.</translation></message>
+    <message><source>Line completed! Click "Next line" to continue practicing.</source><translation>Variante abgeschlossen! Klicke auf „Nächste Variante“, um weiterzuüben.</translation></message>
+    <message><source>Engine Accuracy &amp; Mistake Summary</source><translation>Engine-Genauigkeit &amp; Fehlerübersicht</translation></message>
+    <message><source>Side</source><translation>Seite</translation></message>
+    <message><source>Accuracy</source><translation>Genauigkeit</translation></message>
   </context>
 </TS>

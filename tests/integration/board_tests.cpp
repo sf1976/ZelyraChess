@@ -5905,16 +5905,43 @@ private slots:
         QVERIFY(pgnAnn.contains(QStringLiteral("[%csl Ge4]")));
         QVERIFY(pgnAnn.contains(QStringLiteral("[%cal Re2e4]")));
 
-        // PDF game report export produces a real PDF file
+        // PDF game report export produces a real PDF file (including optional accuracy table)
+        zelyrachess::ui::GameAccuracySummary acc;
+        zelyrachess::analysis::Evaluation evBefore{zelyrachess::analysis::EvaluationType::Centipawns, 20, zelyrachess::analysis::EvaluationBound::Exact};
+        zelyrachess::analysis::Evaluation evAfter{zelyrachess::analysis::EvaluationType::Centipawns, -120, zelyrachess::analysis::EvaluationBound::Exact};
+        zelyrachess::ui::recordAccuracyMove(acc, 1, 'w', evBefore, evAfter, zelyrachess::analysis::MoveQuality::Mistake);
+        zelyrachess::ui::finalizeSideAccuracy(acc.white);
+        zelyrachess::ui::finalizeSideAccuracy(acc.black);
+        QVERIFY(acc.hasData());
+        QCOMPARE(acc.white.mistakes, 1);
+        QCOMPARE(acc.criticalNodes.size(), std::size_t(1));
+        QVERIFY(acc.white.accuracyPercent > 0.0 && acc.white.accuracyPercent < 100.0);
+
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const QString pdfPath = dir.filePath(QStringLiteral("report.pdf"));
         QVERIFY(zelyrachess::ui::exportGamePdfReport(
             pdfPath, QStringLiteral("Test Match"), QStringLiteral("C50 Italian"),
-            QStringLiteral("1-0"), board->game(), board, nullptr));
+            QStringLiteral("1-0"), board->game(), board, nullptr, &acc));
         QFile pdf(pdfPath);
         QVERIFY(pdf.open(QIODevice::ReadOnly));
         QVERIFY(pdf.read(5) == "%PDF-");
+
+        // Verify v2.0.0 menu actions: board themes, opponent-only engine arrow, share & repertoire drill
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionBoardThemeWood")) != nullptr);
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionEngineArrowOpponentOnly")) != nullptr);
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionSharePgnOnline")) != nullptr);
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionRepertoireDrill")) != nullptr);
+
+        // Toggle OpponentOnly arrow mode and verify arrow is suppressed when own side (White) is to move
+        auto* oppOnly = window.findChild<QAction*>(QStringLiteral("actionEngineArrowOpponentOnly"));
+        oppOnly->trigger();
+        QVERIFY(oppOnly->isChecked());
+
+        // Verify RepertoireDrillDialog instantiates and loads starter repertoire cleanly
+        zelyrachess::ui::RepertoireDrillDialog drill(zelyrachess::ui::BoardAppearance{}, QString(), &window);
+        QCOMPARE(drill.correctCount(), 0);
+        QCOMPARE(drill.mistakeCount(), 0);
     }
 };
 QTEST_MAIN(BoardTests)

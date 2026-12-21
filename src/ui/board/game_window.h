@@ -2,7 +2,10 @@
 #include "ui/board/board.h"
 #include "ui/board/captured_material_bar.h"
 #include "ui/board/evaluation_graph.h"
+#include "ui/board/game_accuracy_report.h"
 #include "ui/board/pdf_game_report.h"
+#include "ui/board/share_pgn_dialog.h"
+#include "ui/opening/repertoire_drill_dialog.h"
 #include "ui/board/position_insight_card.h"
 #include "ui/board/sidebar_insights.h"
 #include "ui/board/game_preset_dialog.h"
@@ -75,6 +78,7 @@
 #include "ui/tablebase/endgame_dialog.h"
 #include "ui/tournament/lab_dialog.h"
 #include "ui/training/training_dialog.h"
+#include <QActionGroup>
 #include <QtConcurrent/QtConcurrentRun>
 #include <QFutureWatcher>
 #include <QJsonDocument>
@@ -781,6 +785,8 @@ public:
             [this] { showOpeningWorkspace(true); });
         openingAdvisorAction_->setObjectName("actionOpeningAdvisor");
         openingResearchAction_ = engineOpeningMenu_->addAction(QObject::tr("Opening tree & repertoire reports…"), this, [this] { showOpeningResearch(); });
+        repertoireDrillAction_ = engineOpeningMenu_->addAction(QObject::tr("Opening repertoire drill trainer…"), this, [this] { openRepertoireDrill(); });
+        repertoireDrillAction_->setObjectName(QStringLiteral("actionRepertoireDrill"));
         openingResearchAction_->setObjectName("actionOpeningResearch");
         endgameAction_ = engineOpeningMenu_->addAction(QObject::tr("Endgame explorer…"), this,
             [this] { showEndgameExplorer(); });
@@ -948,6 +954,7 @@ public:
         assignShortcut(openingBookAction_, "Ctrl+Shift+B");
         assignShortcut(openingAdvisorAction_, "Ctrl+B");
         assignShortcut(openingResearchAction_, "Ctrl+Alt+O");
+        assignShortcut(repertoireDrillAction_, "Ctrl+Alt+B");
         assignShortcut(endgameAction_, "Ctrl+Shift+G");
         assignShortcut(manageTablebasesAction_, "Ctrl+Alt+G");
         QObject::connect(chooseEngine_,&QToolButton::clicked,this,[this] { chooseEngine(); });
@@ -1173,10 +1180,12 @@ public:
                 for(const auto& move:san) moves.push_back(QString::fromStdString(move));
                 enginePv_->setText(tr("PV %1: %2").arg(info->multiPv).arg(moves.join(QLatin1Char(' '))));
                 enginePv_->show();
-                if (board_ && showEngineArrowAction_ && showEngineArrowAction_->isChecked() && info->multiPv == 1) {
+                if (board_ && shouldShowEngineArrowFor(*engineAnalyzedPosition_) && info->multiPv == 1) {
                     if (const auto best = zelyrachess::notation::parseUci(*engineAnalyzedPosition_, info->pvUci.front())) {
                         board_->setEngineArrows({Board::BoardArrow{best->from, best->to, QColor(15, 118, 110, 185), 1.0}});
                     }
+                } else if (board_ && info->multiPv == 1) {
+                    board_->clearEngineArrows();
                 }
             }
         });
@@ -1377,6 +1386,8 @@ public:
         bookmarksNotesAction_->setObjectName("actionBookmarksAndNotes");
         exportPdfReportAction_ = gameMenu_->addAction(QObject::tr("Export game report as PDF…"), this, [this] { exportCurrentGamePdfReport(); });
         exportPdfReportAction_->setObjectName(QStringLiteral("actionExportPdfReport"));
+        sharePgnOnlineAction_ = gameMenu_->addAction(QObject::tr("Share game as link on zelyra.eu…"), this, [this] { shareCurrentGameOnZelyra(); });
+        sharePgnOnlineAction_->setObjectName(QStringLiteral("actionSharePgnOnline"));
         retryRecovery_ = gameMenu_->addAction(QObject::tr("Retry recovery"));
         retryRecovery_->setObjectName("actionRetryRecovery");
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
@@ -1396,6 +1407,9 @@ public:
             if (board_ && !dualViewActive_) {
                 board_->flip();
                 updateCapturedMaterialBars();
+                if (!shouldShowEngineArrowFor(board_->currentPosition())) {
+                    board_->clearEngineArrows();
+                }
             }
         });
         dualViewAction_ = viewMenu_->addAction(QObject::tr("Dual view"));
@@ -1416,14 +1430,51 @@ public:
             setDualViewEnabled(enabled);
         });
         darkBoard_ = viewMenu_->addAction(QObject::tr("Dark board"));
-        showEngineArrowAction_ = viewMenu_->addAction(QObject::tr("Show engine best-move arrow"));
-        showEngineArrowAction_->setObjectName(QStringLiteral("actionShowEngineArrow"));
-        showEngineArrowAction_->setCheckable(true);
-        showEngineArrowAction_->setChecked(settings_ ? settings_->value(QStringLiteral("ui/showEngineArrow_v1"), true).toBool() : true);
-        QObject::connect(showEngineArrowAction_, &QAction::toggled, this, [this](bool enabled) {
-            if (settings_) settings_->setValue(QStringLiteral("ui/showEngineArrow_v1"), enabled);
-            if (!enabled && board_) board_->clearEngineArrows();
-        });
+        boardThemeMenu_ = viewMenu_->addMenu(QObject::tr("Board theme"));
+        boardThemeMenu_->setObjectName(QStringLiteral("menuBoardTheme"));
+        auto addBoardThemePreset = [this](const QString& label, const QString& objName, const QColor& light, const QColor& dark) {
+            auto* act = boardThemeMenu_->addAction(label);
+            act->setObjectName(objName);
+            QObject::connect(act, &QAction::triggered, this, [this, light, dark] {
+                gameBoardAppearance_.light = light;
+                gameBoardAppearance_.dark = dark;
+                if (settings_)
+                    zelyrachess::ui::writeBoardAppearance(*settings_, zelyrachess::ui::BoardProfile::Game, gameBoardAppearance_);
+                applyGameBoardAppearance();
+            });
+            return act;
+        };
+        boardThemeSlateAction_ = addBoardThemePreset(QObject::tr("Zelyra Slate (Default)"), QStringLiteral("actionBoardThemeSlate"), QColor(), QColor());
+        boardThemeWoodAction_ = addBoardThemePreset(QObject::tr("Classic Wood"), QStringLiteral("actionBoardThemeWood"), QColor(QStringLiteral("#f0d9b5")), QColor(QStringLiteral("#b58863")));
+        boardThemeGreenAction_ = addBoardThemePreset(QObject::tr("Tournament Green"), QStringLiteral("actionBoardThemeGreen"), QColor(QStringLiteral("#eeeed2")), QColor(QStringLiteral("#769656")));
+        boardThemeBlueAction_ = addBoardThemePreset(QObject::tr("Blue Gray"), QStringLiteral("actionBoardThemeBlue"), QColor(QStringLiteral("#dee3e6")), QColor(QStringLiteral("#8ca2ad")));
+
+        engineArrowMenu_ = viewMenu_->addMenu(QObject::tr("Engine best-move arrow"));
+        engineArrowMenu_->setObjectName(QStringLiteral("menuEngineArrow"));
+        auto* arrowGroup = new QActionGroup(this);
+        arrowGroup->setExclusive(true);
+        const int savedArrowMode = settings_
+            ? settings_->value(QStringLiteral("ui/engineArrowMode_v1"),
+                               settings_->value(QStringLiteral("ui/showEngineArrow_v1"), true).toBool() ? 1 : 0).toInt()
+            : 1;
+        engineArrowMode_ = savedArrowMode == 0 ? EngineArrowMode::Off
+                         : savedArrowMode == 2 ? EngineArrowMode::OpponentOnly
+                         : EngineArrowMode::Both;
+        auto addArrowModeAction = [this, arrowGroup](const QString& label, const QString& objName, EngineArrowMode mode) {
+            auto* act = engineArrowMenu_->addAction(label);
+            act->setObjectName(objName);
+            act->setCheckable(true);
+            act->setChecked(engineArrowMode_ == mode);
+            arrowGroup->addAction(act);
+            QObject::connect(act, &QAction::triggered, this, [this, mode] {
+                setEngineArrowMode(mode);
+            });
+            return act;
+        };
+        engineArrowOffAction_ = addArrowModeAction(QObject::tr("Off"), QStringLiteral("actionEngineArrowOff"), EngineArrowMode::Off);
+        engineArrowBothAction_ = addArrowModeAction(QObject::tr("Both sides"), QStringLiteral("actionEngineArrowBoth"), EngineArrowMode::Both);
+        engineArrowOpponentAction_ = addArrowModeAction(QObject::tr("Opponent only"), QStringLiteral("actionEngineArrowOpponentOnly"), EngineArrowMode::OpponentOnly);
+        showEngineArrowAction_ = engineArrowBothAction_;
         darkBoard_->setObjectName("actionDarkBoard");
         darkBoard_->setCheckable(true);
         QObject::connect(darkBoard_, &QAction::toggled, this, [this](bool enabled) {
@@ -2112,7 +2163,16 @@ public:
         if (compareGamesAction_) compareGamesAction_->setText(QObject::tr("Compare games & variations…"));
         if (bookmarksNotesAction_) bookmarksNotesAction_->setText(QObject::tr("Bookmarks & note templates…"));
         if (exportPdfReportAction_) exportPdfReportAction_->setText(QObject::tr("Export game report as PDF…"));
-        if (showEngineArrowAction_) showEngineArrowAction_->setText(QObject::tr("Show engine best-move arrow"));
+        if (sharePgnOnlineAction_) sharePgnOnlineAction_->setText(QObject::tr("Share game as link on zelyra.eu…"));
+        if (boardThemeMenu_) boardThemeMenu_->setTitle(QObject::tr("Board theme"));
+        if (boardThemeSlateAction_) boardThemeSlateAction_->setText(QObject::tr("Zelyra Slate (Default)"));
+        if (boardThemeWoodAction_) boardThemeWoodAction_->setText(QObject::tr("Classic Wood"));
+        if (boardThemeGreenAction_) boardThemeGreenAction_->setText(QObject::tr("Tournament Green"));
+        if (boardThemeBlueAction_) boardThemeBlueAction_->setText(QObject::tr("Blue Gray"));
+        if (engineArrowMenu_) engineArrowMenu_->setTitle(QObject::tr("Engine best-move arrow"));
+        if (engineArrowOffAction_) engineArrowOffAction_->setText(QObject::tr("Off"));
+        if (engineArrowBothAction_) engineArrowBothAction_->setText(QObject::tr("Both sides"));
+        if (engineArrowOpponentAction_) engineArrowOpponentAction_->setText(QObject::tr("Opponent only"));
         if (onlineMenu_) onlineMenu_->setTitle(QObject::tr("Play Online"));
         if (onlinePlayAction_) onlinePlayAction_->setText(QObject::tr("FICS (freechess.org)…"));
         if (onlinePlayLichessAction_) onlinePlayLichessAction_->setText(QObject::tr("Lichess (Board API)…"));
@@ -2146,6 +2206,7 @@ public:
         openingBookAction_->setText(QObject::tr("Manage opening book…"));
         openingAdvisorAction_->setText(QObject::tr("Opening advisor…"));
         if (openingResearchAction_) openingResearchAction_->setText(QObject::tr("Opening tree & repertoire reports…"));
+        if (repertoireDrillAction_) repertoireDrillAction_->setText(QObject::tr("Opening repertoire drill trainer…"));
         endgameAction_->setText(QObject::tr("Endgame explorer…"));
         manageTablebasesAction_->setText(QObject::tr("Manage Syzygy tablebases…"));
         playEngineAction_->setText(QObject::tr("Play against engine…"));
@@ -4534,11 +4595,23 @@ private:
         QWidget* graph = (liveEvaluationGraph_ && liveEvaluationGraph_->sampleCount() > 0)
             ? static_cast<QWidget*>(liveEvaluationGraph_)
             : static_cast<QWidget*>(evaluationGraph_);
-        if (zelyrachess::ui::exportGamePdfReport(dest, title, opening, result, board_->game(), board_, graph)) {
+        if (zelyrachess::ui::exportGamePdfReport(dest, title, opening, result, board_->game(), board_, graph,
+                                                 lastGameAccuracy_.hasData() ? &lastGameAccuracy_ : nullptr)) {
             statusBar()->showMessage(QObject::tr("PDF game report saved to %1.").arg(dest), 5000);
         } else {
             QMessageBox::warning(this, QObject::tr("PDF export failed"), QObject::tr("Could not write PDF game report."));
         }
+    }
+    void shareCurrentGameOnZelyra() {
+        if (!board_) return;
+        const QString pgn = QString::fromStdString(zelyrachess::notation::formatGamePgn(board_->game()).value_or(std::string{}));
+        zelyrachess::ui::SharePgnDialog dialog(pgn, this);
+        dialog.exec();
+    }
+    void openRepertoireDrill() {
+        const QString pgn = board_ ? QString::fromStdString(zelyrachess::notation::formatGamePgn(board_->game()).value_or(std::string{})) : QString();
+        zelyrachess::ui::RepertoireDrillDialog dialog(gameBoardAppearance_, pgn, this);
+        dialog.exec();
     }
     void updateRichWorkspaceTabs() {
         if (!board_) return;
@@ -7771,7 +7844,16 @@ private:
         table->horizontalHeader()->setStretchLastSection(true);
         table->setEditTriggers(QAbstractItemView::NoEditTriggers);
         table->setSelectionBehavior(QAbstractItemView::SelectRows);
+        auto* accuracyLabel = new QLabel(dialog);
+        accuracyLabel->setObjectName(QStringLiteral("fullGameAccuracySummaryLabel"));
+        accuracyLabel->setTextFormat(Qt::RichText);
+        accuracyLabel->setWordWrap(true);
+        layout->addWidget(accuracyLabel);
         layout->addWidget(table);
+
+        lastGameAccuracy_ = {};
+        criticalNodeCursor_ = 0;
+        const auto primaryEngineId = fullGameEngineIds_.empty() ? 0 : fullGameEngineIds_.front();
         for (std::size_t i = 1; i < fullGamePositions_.size(); ++i) {
             const auto& position = fullGamePositions_[i];
             for (const auto engineId : fullGameEngineIds_) {
@@ -7783,7 +7865,14 @@ private:
                         before->second.wdl ? &*before->second.wdl : nullptr,
                         after->second.wdl ? &*after->second.wdl : nullptr)
                     : zelyrachess::analysis::MoveQuality::Unknown;
-                if (hasBothScores) nodeMoveQualities_[position.nodeId] = quality;
+                if (hasBothScores) {
+                    nodeMoveQualities_[position.nodeId] = quality;
+                    if (engineId == primaryEngineId) {
+                        zelyrachess::ui::recordAccuracyMove(
+                            lastGameAccuracy_, position.nodeId, position.mover,
+                            before->second.score, after->second.score, quality);
+                    }
+                }
                 const auto loss = hasBothScores
                     ? zelyrachess::analysis::expectedScoreLoss(before->second.score, after->second.score,
                         position.mover, before->second.wdl ? &*before->second.wdl : nullptr,
@@ -7811,7 +7900,26 @@ private:
                     : moveQualityText(quality)));
             }
         }
+        zelyrachess::ui::finalizeSideAccuracy(lastGameAccuracy_.white);
+        zelyrachess::ui::finalizeSideAccuracy(lastGameAccuracy_.black);
+        if (lastGameAccuracy_.hasData()) {
+            accuracyLabel->setText(zelyrachess::ui::formatAccuracySummaryHtml(lastGameAccuracy_));
+        } else {
+            accuracyLabel->hide();
+        }
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
+        if (!lastGameAccuracy_.criticalNodes.empty()) {
+            auto* nextCritBtn = buttons->addButton(
+                tr("Next critical move (%1)").arg(lastGameAccuracy_.criticalNodes.size()),
+                QDialogButtonBox::ActionRole);
+            nextCritBtn->setObjectName(QStringLiteral("nextCriticalMoveButton"));
+            QObject::connect(nextCritBtn, &QPushButton::clicked, dialog, [this] {
+                if (!board_ || lastGameAccuracy_.criticalNodes.empty()) return;
+                const std::size_t nodeId = lastGameAccuracy_.criticalNodes[criticalNodeCursor_ % lastGameAccuracy_.criticalNodes.size()];
+                criticalNodeCursor_ = (criticalNodeCursor_ + 1) % lastGameAccuracy_.criticalNodes.size();
+                board_->selectGameNode(nodeId);
+            });
+        }
         auto* exportBtn = buttons->addButton(tr("Export comments as PGN…"), QDialogButtonBox::ActionRole);
         exportBtn->setObjectName(QStringLiteral("exportAnalysisCommentsButton"));
         QObject::connect(exportBtn, &QPushButton::clicked, dialog, [this, dialog] {
@@ -8892,6 +9000,47 @@ private:
     QAction* onlinePlayAction_ = nullptr;
     QAction* onlinePlayLichessAction_ = nullptr;
     QAction* exportPdfReportAction_ = nullptr;
+    QAction* sharePgnOnlineAction_ = nullptr;
+    QAction* repertoireDrillAction_ = nullptr;
+    zelyrachess::ui::GameAccuracySummary lastGameAccuracy_;
+    std::size_t criticalNodeCursor_ = 0;
+    enum class EngineArrowMode { Off = 0, Both = 1, OpponentOnly = 2 };
+
+    [[nodiscard]] bool shouldShowEngineArrowFor(const zelyrachess::chess::Position& pos) const {
+        if (engineArrowMode_ == EngineArrowMode::Off) return false;
+        if (engineArrowMode_ == EngineArrowMode::Both) return true;
+        // OpponentOnly: show only when the opponent is to move (engine side in vs-engine mode, or top side of board in local mode).
+        if (mode_ == Mode::Engine) {
+            return pos.sideToMove() != humanSide_;
+        }
+        const char ownSide = (board_ && board_->isFlipped()) ? 'b' : 'w';
+        return pos.sideToMove() != ownSide;
+    }
+
+    void setEngineArrowMode(EngineArrowMode mode) {
+        engineArrowMode_ = mode;
+        if (settings_) {
+            settings_->setValue(QStringLiteral("ui/engineArrowMode_v1"), static_cast<int>(mode));
+            settings_->setValue(QStringLiteral("ui/showEngineArrow_v1"), mode != EngineArrowMode::Off);
+        }
+        if (engineArrowOffAction_) engineArrowOffAction_->setChecked(mode == EngineArrowMode::Off);
+        if (engineArrowBothAction_) engineArrowBothAction_->setChecked(mode == EngineArrowMode::Both);
+        if (engineArrowOpponentAction_) engineArrowOpponentAction_->setChecked(mode == EngineArrowMode::OpponentOnly);
+        if (board_ && !shouldShowEngineArrowFor(board_->currentPosition())) {
+            board_->clearEngineArrows();
+        }
+    }
+
+    EngineArrowMode engineArrowMode_ = EngineArrowMode::Both;
+    QMenu* boardThemeMenu_ = nullptr;
+    QAction* boardThemeSlateAction_ = nullptr;
+    QAction* boardThemeWoodAction_ = nullptr;
+    QAction* boardThemeGreenAction_ = nullptr;
+    QAction* boardThemeBlueAction_ = nullptr;
+    QMenu* engineArrowMenu_ = nullptr;
+    QAction* engineArrowOffAction_ = nullptr;
+    QAction* engineArrowBothAction_ = nullptr;
+    QAction* engineArrowOpponentAction_ = nullptr;
     QAction* showEngineArrowAction_ = nullptr;
     std::unordered_map<std::size_t, zelyrachess::analysis::MoveQuality> nodeMoveQualities_;
     QVBoxLayout* positionLayout_ = nullptr;

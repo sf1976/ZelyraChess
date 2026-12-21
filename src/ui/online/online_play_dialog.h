@@ -141,6 +141,10 @@ private:
             fics_->sendMoveUci(QString::fromStdString(*uci));
             return false; // Wait for authoritative <12> confirmation from FICS
         });
+        ficsBoard_->setPremoveIntentHandler([this](std::optional<game::PremoveIntent> intent) {
+            ficsPremove_ = std::move(intent);
+            ficsBoard_->setPremoveIntent(ficsPremove_);
+        });
         leftLayout->addWidget(ficsBoard_, 1);
 
         auto* boardActions = new QHBoxLayout();
@@ -326,6 +330,10 @@ private:
             if (!uci) return false;
             lichess_->sendMove(st.gameId, QString::fromStdString(*uci));
             return false; // Wait for authoritative NDJSON gameState update
+        });
+        lichessBoard_->setPremoveIntentHandler([this](std::optional<game::PremoveIntent> intent) {
+            lichessPremove_ = std::move(intent);
+            lichessBoard_->setPremoveIntent(lichessPremove_);
         });
         leftLayout->addWidget(lichessBoard_, 1);
 
@@ -523,15 +531,34 @@ private:
             if (st.isPlaying()) {
                 ficsFlippedManual_ = st.userPlaysBlack();
                 ficsBoard_->setFlipped(ficsFlippedManual_);
+                const char mySide = st.userPlaysBlack() ? 'b' : 'w';
+                ficsBoard_->setPremoveInputEnabled(!st.isMyTurn(), mySide);
+                if (st.isMyTurn() && ficsPremove_) {
+                    const auto premove = *ficsPremove_;
+                    ficsPremove_.reset();
+                    ficsBoard_->setPremoveIntent(std::nullopt);
+                    if (const auto match = findLegalPremove(st.position, premove)) {
+                        if (const auto uci = notation::formatUci(st.position, *match)) {
+                            fics_->sendMoveUci(QString::fromStdString(*uci));
+                        }
+                    }
+                }
+            } else {
+                ficsPremove_.reset();
+                ficsBoard_->setPremoveInputEnabled(false, 'w');
+                ficsBoard_->setPremoveIntent(std::nullopt);
             }
             const QString turnHint = st.isPlaying()
-                ? (st.isMyTurn() ? QObject::tr("Your turn") : QObject::tr("Opponent's turn"))
+                ? (st.isMyTurn() ? QObject::tr("Your turn") : QObject::tr("Opponent's turn (Premove ready)"))
                 : QObject::tr("Observing #%1").arg(st.gameNumber);
             ficsMatchHeader_->setText(
                 QObject::tr("%1 (%2) vs %3 (%4)  •  %5")
                     .arg(st.whiteName, formatClockSeconds(st.whiteSeconds), st.blackName, formatClockSeconds(st.blackSeconds), turnHint));
         };
         fics_->onGameEnded = [this](const QString& summary) {
+            ficsPremove_.reset();
+            ficsBoard_->setPremoveInputEnabled(false, 'w');
+            ficsBoard_->setPremoveIntent(std::nullopt);
             ficsMatchHeader_->setText(summary);
         };
     }
@@ -560,18 +587,42 @@ private:
         };
         lichess_->onGameStateUpdated = [this](const online::LichessGameState& st) {
             lichessBoard_->loadGame(st.game);
+            char mySide = '\0';
             if (!lichess_->username().isEmpty() && st.blackName.startsWith(lichess_->username(), Qt::CaseInsensitive)) {
                 lichessFlippedManual_ = true;
                 lichessBoard_->setFlipped(true);
+                mySide = 'b';
             } else if (!lichess_->username().isEmpty() && st.whiteName.startsWith(lichess_->username(), Qt::CaseInsensitive)) {
                 lichessFlippedManual_ = false;
                 lichessBoard_->setFlipped(false);
+                mySide = 'w';
+            }
+            const bool isPlaying = mySide != '\0' && !st.isFinished() && !st.gameId.isEmpty();
+            const bool isMyTurn = isPlaying && st.position.sideToMove() == mySide;
+            if (isPlaying) {
+                lichessBoard_->setPremoveInputEnabled(!isMyTurn, mySide);
+                if (isMyTurn && lichessPremove_) {
+                    const auto premove = *lichessPremove_;
+                    lichessPremove_.reset();
+                    lichessBoard_->setPremoveIntent(std::nullopt);
+                    if (const auto match = findLegalPremove(st.position, premove)) {
+                        if (const auto uci = notation::formatUci(st.position, *match)) {
+                            lichess_->sendMove(st.gameId, QString::fromStdString(*uci));
+                        }
+                    }
+                }
+            } else {
+                lichessPremove_.reset();
+                lichessBoard_->setPremoveInputEnabled(false, 'w');
+                lichessBoard_->setPremoveIntent(std::nullopt);
             }
             const QString wClock = formatClockSeconds(static_cast<int>(st.whiteTimeMs / 1000));
             const QString bClock = formatClockSeconds(static_cast<int>(st.blackTimeMs / 1000));
             const QString statusTxt = st.isFinished()
                 ? QObject::tr("Finished (%1%2)").arg(st.status, st.winner.isEmpty() ? QString() : QStringLiteral(", ") + st.winner)
-                : (st.position.sideToMove() == 'w' ? QObject::tr("White to move") : QObject::tr("Black to move"));
+                : (isPlaying && !isMyTurn
+                    ? QObject::tr("Opponent's turn (Premove ready)")
+                    : (st.position.sideToMove() == 'w' ? QObject::tr("White to move") : QObject::tr("Black to move")));
             lichessMatchHeader_->setText(
                 QObject::tr("%1 (%2) vs %3 (%4)  •  %5")
                     .arg(st.whiteName, wClock, st.blackName, bClock, statusTxt));
@@ -585,7 +636,19 @@ private:
         };
     }
 
+    static std::optional<chess::Move> findLegalPremove(const chess::Position& pos, const game::PremoveIntent& intent) {
+        std::optional<chess::Move> fallback;
+        for (const auto& m : pos.legalMoves()) {
+            if (m.from != intent.from || m.to != intent.to) continue;
+            if (m.promotion == 'q' || m.promotion == 'Q' || m.promotion == '\0') return m;
+            if (!fallback) fallback = m;
+        }
+        return fallback;
+    }
+
     BoardAppearance appearance_;
+    std::optional<game::PremoveIntent> ficsPremove_;
+    std::optional<game::PremoveIntent> lichessPremove_;
     std::function<void(const game::Game&, const QString&)> sendToMainBoard_;
     QSettings* settings_ = nullptr;
     online::FicsClient* fics_ = nullptr;

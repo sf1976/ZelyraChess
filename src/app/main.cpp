@@ -48,18 +48,25 @@ int main(int argc, char** argv) {
 
 #ifdef ZELYRACHESS_GAME_AUDIO
     std::unique_ptr<zelyrachess::ui::GameSounds> sounds;
+    std::unique_ptr<zelyrachess::ui::AmbientMusicPlayer> ambientMusic;
     const auto applySounds = [&] {
         const auto options = zelyrachess::ui::readGameSoundSettings(settings);
         if (!options.enabled) {
             window.setGameSoundHandler({});
             sounds.reset();
-            return;
+        } else {
+            if (!sounds) {
+                sounds = std::make_unique<zelyrachess::ui::GameSounds>();
+                window.setGameSoundHandler([&sounds](auto sound) { sounds->play(sound); });
+            }
+            sounds->applySettings(options);
         }
-        if (!sounds) {
-            sounds = std::make_unique<zelyrachess::ui::GameSounds>();
-            window.setGameSoundHandler([&sounds](auto sound) { sounds->play(sound); });
+        if (options.musicEnabled) {
+            if (!ambientMusic) ambientMusic = std::make_unique<zelyrachess::ui::AmbientMusicPlayer>();
+            ambientMusic->applySettings(options);
+        } else if (ambientMusic) {
+            ambientMusic->stop();
         }
-        sounds->setVolume(options.volume);
     };
     applySounds();
 #else
@@ -70,17 +77,32 @@ int main(int argc, char** argv) {
     file->insertAction(window.exitAction(), appearance);
     QObject::connect(appearance, &QAction::triggered, &window, [&] {
         zelyrachess::ui::AppearanceDialog::SoundPreview previewSound;
+        zelyrachess::ui::AppearanceDialog::SoundProfilePreview previewProfileSound;
+        zelyrachess::ui::AppearanceDialog::MusicPreview previewMusic;
 #ifdef ZELYRACHESS_GAME_AUDIO
         std::unique_ptr<zelyrachess::ui::GameSounds> preview;
         previewSound = [&preview](auto sound, int volume) {
             if (!preview) preview = std::make_unique<zelyrachess::ui::GameSounds>();
             preview->setVolume(volume);
-            preview->play(sound);
+            preview->play(sound, true);
+        };
+        previewProfileSound = [&preview](auto sound, const zelyrachess::ui::GameSoundSettings& cfg) {
+            if (!preview) preview = std::make_unique<zelyrachess::ui::GameSounds>();
+            preview->applySettings(cfg);
+            preview->play(sound, true);
+        };
+        previewMusic = [&ambientMusic](bool play, const zelyrachess::ui::GameSoundSettings& cfg) {
+            if (!ambientMusic) ambientMusic = std::make_unique<zelyrachess::ui::AmbientMusicPlayer>();
+            if (play) ambientMusic->startTrack(cfg.musicTrack, cfg.customMusicFile, cfg.musicVolume);
+            else ambientMusic->stop();
         };
 #endif
-        zelyrachess::ui::AppearanceDialog dialog(settings, theme, &window, std::move(previewSound));
+        zelyrachess::ui::AppearanceDialog dialog(settings, theme, &window,
+            std::move(previewSound), std::move(previewProfileSound), std::move(previewMusic));
         if (dialog.exec() == QDialog::Accepted) {
             window.reloadBoardAppearance();
+            applySounds();
+        } else {
             applySounds();
         }
     });
@@ -101,6 +123,8 @@ int main(int argc, char** argv) {
     auto* langSystem = addLanguage(QObject::tr("System"), zelyrachess::ui::LanguageController::Language::System);
     addLanguage(QStringLiteral("English"), zelyrachess::ui::LanguageController::Language::English);
     addLanguage(QStringLiteral("Deutsch"), zelyrachess::ui::LanguageController::Language::German);
+    addLanguage(QStringLiteral("Français"), zelyrachess::ui::LanguageController::Language::French);
+    addLanguage(QStringLiteral("Español"), zelyrachess::ui::LanguageController::Language::Spanish);
 
     language.setChangedHandler([&] {
         window.retranslateUi();

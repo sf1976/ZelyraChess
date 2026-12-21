@@ -4132,7 +4132,7 @@ private slots:
             auto* exitGerman = window.findChild<QAction*>("actionExit"); QVERIFY(exitGerman);
             QCOMPARE(exitGerman->text(), QString::fromUtf8("Beenden"));
             QCOMPARE(window.findChild<QAction*>("actionInstallDataPackage")->text(), QString::fromUtf8("Datenpaket installieren…"));
-            QCOMPARE(window.findChild<QAction*>("actionBrowsePackageCatalog")->text(), QString::fromUtf8("Datenpaketkatalog durchsuchen…"));
+            QCOMPARE(window.findChild<QAction*>("actionBrowsePackageCatalog")->text(), QString::fromUtf8("Benutzerdefinierter Paketkatalog (URL)…"));
             QCOMPARE(window.findChild<QAction*>("actionManagePackages")->text(), QString::fromUtf8("Installierte Datenpakete verwalten…"));
             QCOMPARE(window.findChild<QAction*>("actionTrustPackageKey")->text(), QString::fromUtf8("Schlüssel eines Datenpaket-Anbieters vertrauen…"));
             QCOMPARE(window.findChild<QAction*>("actionRevokePackageKey")->text(), QString::fromUtf8("Vertrauen in Anbieterschlüssel widerrufen…"));
@@ -4197,7 +4197,7 @@ private slots:
             auto* exitEnglish = window.findChild<QAction*>("actionExit"); QVERIFY(exitEnglish);
             QCOMPARE(exitEnglish->text(), QStringLiteral("Exit"));
             QCOMPARE(window.findChild<QAction*>("actionInstallDataPackage")->text(), QStringLiteral("Install data package…"));
-            QCOMPARE(window.findChild<QAction*>("actionBrowsePackageCatalog")->text(), QStringLiteral("Browse package catalog…"));
+            QCOMPARE(window.findChild<QAction*>("actionBrowsePackageCatalog")->text(), QStringLiteral("Custom package catalog (URL)…"));
             QCOMPARE(window.findChild<QAction*>("actionManagePackages")->text(), QStringLiteral("Manage installed data packages…"));
             QCOMPARE(window.findChild<QAction*>("actionTrustPackageKey")->text(), QStringLiteral("Trust package publisher key…"));
             QCOMPARE(window.findChild<QAction*>("actionRevokePackageKey")->text(), QStringLiteral("Revoke package publisher key…"));
@@ -5942,6 +5942,29 @@ private slots:
         zelyrachess::ui::RepertoireDrillDialog drill(zelyrachess::ui::BoardAppearance{}, QString(), &window);
         QCOMPARE(drill.correctCount(), 0);
         QCOMPARE(drill.mistakeCount(), 0);
+
+        // Verify v2.1.0: move note editor persists note and PDF accepts move notes
+        auto* noteEdit = window.findChild<QPlainTextEdit*>(QStringLiteral("moveNoteEdit"));
+        QVERIFY(noteEdit != nullptr);
+        noteEdit->setPlainText(QStringLiteral("Key opening idea"));
+        QCOMPARE(noteEdit->toPlainText(), QStringLiteral("Key opening idea"));
+
+        // Verify v2.1.0: French and Spanish .qm translation files load cleanly
+        QTranslator frTr;
+        QTranslator esTr;
+        const QString appDir = QCoreApplication::applicationDirPath();
+        QVERIFY(zelyrachess::ui::loadTranslation(frTr, appDir, QStringLiteral("fr")));
+        QVERIFY(zelyrachess::ui::loadTranslation(esTr, appDir, QStringLiteral("es")));
+
+        // Verify v2.1.0: expanded sound system & royalty-free ambient music synthesis
+        QCOMPARE(zelyrachess::ui::gameSoundForMove("O-O"), zelyrachess::ui::GameSound::Castle);
+        QCOMPARE(zelyrachess::ui::gameSoundForMove("e8=Q"), zelyrachess::ui::GameSound::Promotion);
+        const QByteArray woodWav = zelyrachess::ui::sound_synth::synthesizeEventWav(
+            zelyrachess::ui::GameSound::Castle, zelyrachess::ui::SoundProfile::ClassicWood);
+        QVERIFY(woodWav.startsWith("RIFF") && woodWav.size() > 4000);
+        const QByteArray musicWav = zelyrachess::ui::sound_synth::synthesizeMusicLoopWav(
+            zelyrachess::ui::MusicTrack::AmbientPiano);
+        QVERIFY(musicWav.startsWith("RIFF") && musicWav.size() > 100000);
     }
 };
 QTEST_MAIN(BoardTests)

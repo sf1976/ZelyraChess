@@ -437,7 +437,35 @@ public:
                 if (!children.empty()) (void)board_->selectGameNode(children.front());
             }
         });
-        dock_->setWidget(moves_);
+        auto* moveHistoryContainer = new QWidget(dock_);
+        auto* moveHistoryLayout = new QVBoxLayout(moveHistoryContainer);
+        moveHistoryLayout->setContentsMargins(0, 0, 0, 0);
+        moveHistoryLayout->setSpacing(4);
+        moveHistoryLayout->addWidget(moves_, 1);
+
+        moveNoteLabel_ = new QLabel(QObject::tr("Move note:"), moveHistoryContainer);
+        moveNoteLabel_->setObjectName(QStringLiteral("moveNoteLabel"));
+        moveNoteLabel_->setStyleSheet(QStringLiteral("font-weight: 600; padding: 2px 4px 0 4px;"));
+        moveHistoryLayout->addWidget(moveNoteLabel_);
+
+        moveNoteEdit_ = new QPlainTextEdit(moveHistoryContainer);
+        moveNoteEdit_->setObjectName(QStringLiteral("moveNoteEdit"));
+        moveNoteEdit_->setMaximumHeight(68);
+        moveNoteEdit_->setPlaceholderText(QObject::tr("Add a personal note for the current move…"));
+        QObject::connect(moveNoteEdit_, &QPlainTextEdit::textChanged, this, [this] {
+            if (!board_ || updatingMoveNote_) return;
+            const std::size_t nodeId = board_->game().currentNodeId();
+            const QString text = moveNoteEdit_->toPlainText().trimmed();
+            if (text.isEmpty()) {
+                nodeMoveNotes_.erase(nodeId);
+            } else {
+                nodeMoveNotes_[nodeId] = text;
+            }
+            updateMoveNoteIndicator(nodeId);
+        });
+        moveHistoryLayout->addWidget(moveNoteEdit_);
+
+        dock_->setWidget(moveHistoryContainer);
         addDockWidget(Qt::RightDockWidgetArea, dock_);
 
         engineDock_ = new QDockWidget(QObject::tr("Engine analysis"), this);
@@ -1319,8 +1347,9 @@ public:
         fileMenu_->addSeparator();
         installDataPackageAction_ = fileMenu_->addAction(QObject::tr("Install data package…"), this, [this] { installDataPackage(); });
         installDataPackageAction_->setObjectName("actionInstallDataPackage");
-        browsePackageCatalogAction_ = fileMenu_->addAction(QObject::tr("Browse package catalog…"), this, [this] { browsePackageCatalog(); });
+        browsePackageCatalogAction_ = new QAction(QObject::tr("Custom package catalog (URL)…"), this);
         browsePackageCatalogAction_->setObjectName("actionBrowsePackageCatalog");
+        QObject::connect(browsePackageCatalogAction_, &QAction::triggered, this, [this] { browsePackageCatalog(); });
         managePackagesAction_ = fileMenu_->addAction(QObject::tr("Manage installed data packages…"), this, [this] { manageInstalledPackages(); });
         managePackagesAction_->setObjectName("actionManagePackages");
         trustPackageKeyAction_ = fileMenu_->addAction(QObject::tr("Trust package publisher key…"), this, [this] { trustPackagePublisherKey(); });
@@ -2134,7 +2163,9 @@ public:
         fileMenu_->setTitle(QObject::tr("File"));
         exitAction_->setText(QObject::tr("Exit"));
         installDataPackageAction_->setText(QObject::tr("Install data package…"));
-        browsePackageCatalogAction_->setText(QObject::tr("Browse package catalog…"));
+        browsePackageCatalogAction_->setText(QObject::tr("Custom package catalog (URL)…"));
+        if (moveNoteEdit_) moveNoteEdit_->setPlaceholderText(QObject::tr("Add a personal note for the current move…"));
+        updateMoveNoteEditor();
         managePackagesAction_->setText(QObject::tr("Manage installed data packages…"));
         trustPackageKeyAction_->setText(QObject::tr("Trust package publisher key…"));
         revokePackageKeyAction_->setText(QObject::tr("Revoke package publisher key…"));
@@ -4596,7 +4627,8 @@ private:
             ? static_cast<QWidget*>(liveEvaluationGraph_)
             : static_cast<QWidget*>(evaluationGraph_);
         if (zelyrachess::ui::exportGamePdfReport(dest, title, opening, result, board_->game(), board_, graph,
-                                                 lastGameAccuracy_.hasData() ? &lastGameAccuracy_ : nullptr)) {
+                                                 lastGameAccuracy_.hasData() ? &lastGameAccuracy_ : nullptr,
+                                                 nodeMoveNotes_.empty() ? nullptr : &nodeMoveNotes_)) {
             statusBar()->showMessage(QObject::tr("PDF game report saved to %1.").arg(dest), 5000);
         } else {
             QMessageBox::warning(this, QObject::tr("PDF export failed"), QObject::tr("Could not write PDF game report."));
@@ -6346,6 +6378,10 @@ private:
         search->setObjectName(QStringLiteral("actionSearchGames"));
         localLibraryAction_->setText(QObject::tr("Local data library…"));
         databaseMenu_->addAction(localLibraryAction_);
+        if (browsePackageCatalogAction_) {
+            browsePackageCatalogAction_->setText(QObject::tr("Custom package catalog (URL)…"));
+            databaseMenu_->addAction(browsePackageCatalogAction_);
+        }
         auto* registry = databaseMenu_->addAction(QObject::tr("Database registry…"), this, [this] {
             zelyrachess::ui::DatabaseRegistryDialog dialog(databaseCatalog_, selectedDatabasePath_,
                 ownGamesDatabasePath(), settings_, this);
@@ -8429,6 +8465,7 @@ private:
     void updateMoves() {
         updateCapturedMaterialBars();
         updatePositionInsightCard();
+        updateMoveNoteEditor();
         rebuildingMoves_ = true;
         const QSignalBlocker blocker(moves_);
         moves_->clear();
@@ -8446,23 +8483,34 @@ private:
         const auto currentNode = board_->game().currentNodeId();
         const auto displaySan = [](const std::string& san) {
             auto result = QString::fromStdString(san);
-            if (QLocale().language() != QLocale::German) return result;
-            const auto germanPiece = [](QChar symbol) -> char {
+            const auto lang = QLocale().language();
+            if (lang != QLocale::German && lang != QLocale::French && lang != QLocale::Spanish) return result;
+            const auto localizedPiece = [lang](QChar symbol) -> char {
+                if (lang == QLocale::German) {
+                    switch (symbol.unicode()) {
+                    case 'Q': return 'D'; case 'R': return 'T'; case 'B': return 'L'; case 'N': return 'S';
+                    default: return '\0';
+                    }
+                }
+                if (lang == QLocale::French) {
+                    switch (symbol.unicode()) {
+                    case 'K': return 'R'; case 'Q': return 'D'; case 'R': return 'T'; case 'B': return 'F'; case 'N': return 'C';
+                    default: return '\0';
+                    }
+                }
+                // Spanish
                 switch (symbol.unicode()) {
-                case 'Q': return 'D';
-                case 'R': return 'T';
-                case 'B': return 'L';
-                case 'N': return 'S';
+                case 'K': return 'R'; case 'Q': return 'D'; case 'R': return 'T'; case 'B': return 'A'; case 'N': return 'C';
                 default: return '\0';
                 }
             };
             if (!result.isEmpty()) {
-                const auto translated = germanPiece(result.front());
+                const auto translated = localizedPiece(result.front());
                 if (translated != '\0') result[0] = QLatin1Char(translated);
             }
             const auto promotion = result.indexOf(QLatin1Char('='));
             if (promotion >= 0 && promotion + 1 < result.size()) {
-                const auto translated = germanPiece(result.at(promotion + 1));
+                const auto translated = localizedPiece(result.at(promotion + 1));
                 if (translated != '\0') result[promotion + 1] = QLatin1Char(translated);
             }
             return result;
@@ -8476,6 +8524,9 @@ private:
                                      const std::string& san, bool variation) {
             QString label = displaySan(san);
             if (variation) label += tr(" (variation)");
+            const auto noteIt = nodeMoveNotes_.find(nodeId);
+            const bool hasNote = noteIt != nodeMoveNotes_.end() && !noteIt->second.trimmed().isEmpty();
+            if (hasNote) label += QStringLiteral(" ✎");
             item->setText(column, label);
             item->setData(column, Qt::UserRole, QVariant::fromValue<qulonglong>(nodeId));
             if (const auto parentNode = board_->game().parentOf(nodeId)) {
@@ -8489,7 +8540,9 @@ private:
                 auto variationFont = moves_->font();
                 variationFont.setItalic(true);
                 item->setFont(column, variationFont);
-                item->setToolTip(column, tr("Alternative move line"));
+                item->setToolTip(column, hasNote ? noteIt->second : tr("Alternative move line"));
+            } else if (hasNote) {
+                item->setToolTip(column, noteIt->second);
             }
         };
         std::function<void(QTreeWidgetItem*, std::size_t, bool)> appendTurns = [&](QTreeWidgetItem* parentItem, std::size_t parentId, bool mainLine) {
@@ -9042,6 +9095,50 @@ private:
     QAction* engineArrowBothAction_ = nullptr;
     QAction* engineArrowOpponentAction_ = nullptr;
     QAction* showEngineArrowAction_ = nullptr;
+    void updateMoveNoteEditor() {
+        if (!moveNoteEdit_ || !moveNoteLabel_ || !board_) return;
+        updatingMoveNote_ = true;
+        const std::size_t nodeId = board_->game().currentNodeId();
+        const auto san = board_->game().sanAt(nodeId);
+        moveNoteLabel_->setText(san
+            ? QObject::tr("Move note (%1):").arg(QString::fromStdString(*san))
+            : QObject::tr("Move note (Start):"));
+        const auto it = nodeMoveNotes_.find(nodeId);
+        const QString text = (it != nodeMoveNotes_.end()) ? it->second : QString();
+        if (moveNoteEdit_->toPlainText() != text) {
+            moveNoteEdit_->setPlainText(text);
+        }
+        updatingMoveNote_ = false;
+    }
+
+    void updateMoveNoteIndicator(std::size_t nodeId) {
+        if (!moves_) return;
+        const auto noteIt = nodeMoveNotes_.find(nodeId);
+        const bool hasNote = noteIt != nodeMoveNotes_.end() && !noteIt->second.trimmed().isEmpty();
+        QTreeWidgetItemIterator it(moves_);
+        while (*it) {
+            QTreeWidgetItem* item = *it;
+            for (int col = 1; col < moves_->columnCount(); ++col) {
+                if (item->data(col, Qt::UserRole).isValid() &&
+                    item->data(col, Qt::UserRole).toULongLong() == static_cast<qulonglong>(nodeId)) {
+                    QString txt = item->text(col);
+                    const bool currentlyMarked = txt.endsWith(QStringLiteral(" ✎"));
+                    if (hasNote && !currentlyMarked) {
+                        item->setText(col, txt + QStringLiteral(" ✎"));
+                    } else if (!hasNote && currentlyMarked) {
+                        item->setText(col, txt.left(txt.size() - 2));
+                    }
+                    item->setToolTip(col, hasNote ? noteIt->second : QString());
+                }
+            }
+            ++it;
+        }
+    }
+
+    QLabel* moveNoteLabel_ = nullptr;
+    QPlainTextEdit* moveNoteEdit_ = nullptr;
+    bool updatingMoveNote_ = false;
+    std::unordered_map<std::size_t, QString> nodeMoveNotes_;
     std::unordered_map<std::size_t, zelyrachess::analysis::MoveQuality> nodeMoveQualities_;
     QVBoxLayout* positionLayout_ = nullptr;
     QToolButton* customizeRightPanelButton_ = nullptr;

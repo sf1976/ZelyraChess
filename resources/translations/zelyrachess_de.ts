@@ -3079,6 +3079,37 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Light squares</source><translation>Helle Felder</translation></message>
     <message><source>Dark squares</source><translation>Dunkle Felder</translation></message>
     <message><source>Restore board defaults</source><translation>Brettstandard wiederherstellen</translation></message>
+    <message><source>Board &amp; Theme</source><translation>Brett &amp; Design</translation></message>
+    <message><source>Sounds &amp; Music</source><translation>Klänge &amp; Musik</translation></message>
+    <message><source>Classic Wood (Default)</source><translation>Klassisches Holz (Standard)</translation></message>
+    <message><source>Tournament Crisp</source><translation>Turnier / Prägnant</translation></message>
+    <message><source>Soft E-Piano</source><translation>Weiches E-Piano</translation></message>
+    <message><source>Custom WAV folder…</source><translation>Eigener WAV-Ordner…</translation></message>
+    <message><source>Sound profile</source><translation>Klangprofil</translation></message>
+    <message><source>Optional folder containing move.wav, capture.wav, castle.wav…</source><translation>Optionaler Ordner mit move.wav, capture.wav, castle.wav…</translation></message>
+    <message><source>Browse…</source><translation>Durchsuchen…</translation></message>
+    <message><source>Custom folder</source><translation>Eigener Ordner</translation></message>
+    <message><source>Select sound folder</source><translation>Sound-Ordner auswählen</translation></message>
+    <message><source>Castling</source><translation>Rochade</translation></message>
+    <message><source>Promotion</source><translation>Umwandlung</translation></message>
+    <message><source>Draw / Stalemate</source><translation>Remis / Patt</translation></message>
+    <message><source>Low time (&lt; 30 s)</source><translation>Zeitnot (&lt; 30 s)</translation></message>
+    <message><source>Illegal / mistake</source><translation>Fehlzug / Ungültig</translation></message>
+    <message><source>Game start</source><translation>Spielstart</translation></message>
+    <message><source>Active events</source><translation>Aktive Ereignisse</translation></message>
+    <message><source>Background music (optional, royalty-free / GEMA-free)</source><translation>Hintergrundmusik (optional, GEMA-frei)</translation></message>
+    <message><source>Enable calm background music</source><translation>Ruhige Hintergrundmusik aktivieren</translation></message>
+    <message><source>Music volume</source><translation>Musik-Lautstärke</translation></message>
+    <message><source>Calm Chess Piano (GEMA-free, built-in)</source><translation>Ruhiges Schach-Klavier (GEMA-frei, integriert)</translation></message>
+    <message><source>Warm Focus Library Pad (GEMA-free, built-in)</source><translation>Warme Bibliothek / Fokus-Klang (GEMA-frei, integriert)</translation></message>
+    <message><source>Custom local audio file…</source><translation>Eigene lokale Musikdatei…</translation></message>
+    <message><source>Atmosphere</source><translation>Atmosphäre</translation></message>
+    <message><source>Optional .wav / .ogg / .mp3 file</source><translation>Optionale .wav- / .ogg- / .mp3-Datei</translation></message>
+    <message><source>Choose file…</source><translation>Datei wählen…</translation></message>
+    <message><source>Custom file</source><translation>Eigene Datei</translation></message>
+    <message><source>Select background music file</source><translation>Hintergrundmusik-Datei auswählen</translation></message>
+    <message><source>Preview music</source><translation>Musik testen</translation></message>
+    <message><source>Stop preview</source><translation>Test stoppen</translation></message>
   </context>
   <context>
     <name>OnlineLibraryDialog</name>
@@ -3392,6 +3423,9 @@ Repertoirelücken: %6</translation></message>
     <message><source>White to move</source><translation>Weiß am Zug</translation></message>
     <message><source>Black to move</source><translation>Schwarz am Zug</translation></message>
     <message><source>Finished (%1%2)</source><translation>Beendet (%1%2)</translation></message>
+  </context>
+  <context>
+    <name>QObject</name>
     <message><source>Opponent's turn (Premove ready)</source><translation>Gegner am Zug (Premove bereit)</translation></message>
     <message><source>Board theme</source><translation>Brett-Design</translation></message>
     <message><source>Zelyra Slate (Default)</source><translation>Zelyra Schiefer (Standard)</translation></message>
@@ -3432,5 +3466,30 @@ Repertoirelücken: %6</translation></message>
     <message><source>Engine Accuracy &amp; Mistake Summary</source><translation>Engine-Genauigkeit &amp; Fehlerübersicht</translation></message>
     <message><source>Side</source><translation>Seite</translation></message>
     <message><source>Accuracy</source><translation>Genauigkeit</translation></message>
+    <message><source>Analyze with engines</source><translation>Mit Engines analysieren</translation></message>
+    <message><source>Analyze full game</source><translation>Gesamte Partie analysieren</translation></message>
+    <message><source>Configure analysis job…</source><translation>Analyseauftrag konfigurieren…</translation></message>
+    <message><source>Switch analysis engine…</source><translation>Analyse-Engine wechseln…</translation></message>
+    <message><source>Pause analysis</source><translation>Analyse pausieren</translation></message>
+    <message><source>Resume full-game analysis</source><translation>Partieanalyse fortsetzen</translation></message>
+    <message><source>Cancel full-game analysis</source><translation>Partieanalyse abbrechen</translation></message>
+    <message><source>Analyze database…</source><translation>Datenbank analysieren…</translation></message>
+    <message><source>Pause database analysis</source><translation>Datenbankanalyse pausieren</translation></message>
+    <message><source>Resume database analysis</source><translation>Datenbankanalyse fortsetzen</translation></message>
+    <message><source>Cancel database analysis</source><translation>Datenbankanalyse abbrechen</translation></message>
+    <message><source>Custom package catalog (URL)…</source><translation>Benutzerdefinierter Paketkatalog (URL)…</translation></message>
+    <message><source>Move note:</source><translation>Zugnotiz:</translation></message>
+    <message><source>Move note (%1):</source><translation>Zugnotiz (%1):</translation></message>
+    <message><source>Move note (Start):</source><translation>Zugnotiz (Startstellung):</translation></message>
+    <message><source>Add a personal note for the current move…</source><translation>Persönliche Notiz zum aktuellen Zug eingeben…</translation></message>
+  </context>
+  <context>
+    <name>QMainWindow</name>
+    <message><source>Analyze database</source><translation>Datenbank analysieren</translation></message>
+    <message><source>Full-game analysis cancelled.</source><translation>Partieanalyse abgebrochen.</translation></message>
+    <message><source>Database analysis: %1 of %2 positions</source><translation>Datenbankanalyse: %1 von %2 Stellungen</translation></message>
+    <message><source>Next critical move (%1)</source><translation>Nächster kritischer Zug (%1)</translation></message>
+    <message><source>Export comments as PGN…</source><translation>Kommentare als PGN exportieren…</translation></message>
+    <message><source>Export analysis comments as PGN</source><translation>Analysekommentare als PGN exportieren</translation></message>
   </context>
 </TS>

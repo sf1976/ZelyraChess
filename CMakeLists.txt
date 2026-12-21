@@ -226,12 +226,16 @@ if(ZELYRACHESS_BUILD_GUI)
   configure_file(cmake/runtime_paths.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/runtime_paths.h" @ONLY)
   configure_file(cmake/support_config.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/support_config.h" @ONLY)
   find_program(ZELYRACHESS_LRELEASE NAMES lrelease lrelease-qt6 HINTS "${QT6_INSTALL_PREFIX}/lib/qt6/bin" /usr/lib/qt6/bin REQUIRED)
-  set(ZELYRACHESS_TRANSLATION "${CMAKE_CURRENT_BINARY_DIR}/translations/zelyrachess_de.qm")
-  add_custom_command(OUTPUT "${ZELYRACHESS_TRANSLATION}"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/translations"
-    COMMAND "${ZELYRACHESS_LRELEASE}" "${CMAKE_CURRENT_SOURCE_DIR}/resources/translations/zelyrachess_de.ts" -qm "${ZELYRACHESS_TRANSLATION}"
-    DEPENDS resources/translations/zelyrachess_de.ts VERBATIM)
-  add_custom_target(zelyrachess_translations ALL DEPENDS "${ZELYRACHESS_TRANSLATION}")
+  set(ZELYRACHESS_TRANSLATIONS)
+  foreach(lang de fr es)
+    set(_qm "${CMAKE_CURRENT_BINARY_DIR}/translations/zelyrachess_${lang}.qm")
+    add_custom_command(OUTPUT "${_qm}"
+      COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/translations"
+      COMMAND "${ZELYRACHESS_LRELEASE}" "${CMAKE_CURRENT_SOURCE_DIR}/resources/translations/zelyrachess_${lang}.ts" -qm "${_qm}"
+      DEPENDS "resources/translations/zelyrachess_${lang}.ts" VERBATIM)
+    list(APPEND ZELYRACHESS_TRANSLATIONS "${_qm}")
+  endforeach()
+  add_custom_target(zelyrachess_translations ALL DEPENDS ${ZELYRACHESS_TRANSLATIONS})
   set(ZELYRACHESS_PIECES)
   foreach(color w b)
     foreach(piece K Q R B N P)
@@ -313,7 +317,7 @@ if(ZELYRACHESS_BUILD_GUI)
       PASS_REGULAR_EXPRESSION "ZelyraChess ${PROJECT_VERSION}")
   endif()
   install(TARGETS zelyrachess RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-  install(FILES "${ZELYRACHESS_TRANSLATION}" DESTINATION "${CMAKE_INSTALL_DATADIR}/zelyrachess/translations")
+  install(FILES ${ZELYRACHESS_TRANSLATIONS} DESTINATION "${CMAKE_INSTALL_DATADIR}/zelyrachess/translations")
   install(FILES packaging/linux/zelyrachess.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
   install(FILES packaging/linux/eu.zelyra.ZelyraChess.metainfo.xml DESTINATION "${CMAKE_INSTALL_DATADIR}/metainfo")
   install(FILES packaging/linux/copyright DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/zelyrachess")

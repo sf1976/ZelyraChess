@@ -13,6 +13,7 @@
 #include <QPdfWriter>
 #include <QPixmap>
 #include <QString>
+#include <unordered_map>
 #include <vector>
 
 namespace zelyrachess::ui {
@@ -25,7 +26,8 @@ namespace zelyrachess::ui {
     const game::Game& game,
     ::Board* boardWidget,
     QWidget* graphWidget,
-    const GameAccuracySummary* accuracy = nullptr) {
+    const GameAccuracySummary* accuracy = nullptr,
+    const std::unordered_map<std::size_t, QString>* moveNotes = nullptr) {
     if (pdfPath.trimmed().isEmpty()) return false;
 
     QPdfWriter writer(pdfPath);
@@ -135,25 +137,31 @@ namespace zelyrachess::ui {
     p.drawLine(margin, y, margin + contentW, y);
     y += 40;
 
-    // Collect mainline SANs
-    std::vector<QString> sans;
+    // Collect mainline SANs + node IDs (for move notes)
+    struct MainlinePly {
+        std::size_t nodeId = 0;
+        QString san;
+    };
+    std::vector<MainlinePly> plies;
     auto children = game.childrenOf(0);
     while (!children.empty()) {
         const std::size_t node = children.front();
         const auto san = game.sanAt(node);
-        sans.push_back(san ? QString::fromStdString(*san) : QStringLiteral("?"));
+        plies.push_back({node, san ? QString::fromStdString(*san) : QStringLiteral("?")});
         children = game.childrenOf(node);
     }
 
     p.setPen(QColor(15, 23, 42));
     QFont moveFont(QStringLiteral("Sans"), 10);
+    QFont noteFont(QStringLiteral("Sans"), 8);
+    noteFont.setItalic(true);
     p.setFont(moveFont);
     const int rowH = 66;
     const int colW = contentW / 2;
     int col = 0;
 
-    for (std::size_t i = 0; i < sans.size(); i += 2) {
-        if (y + rowH > pageH - margin) {
+    auto ensureSpace = [&](int neededH) {
+        if (y + neededH > pageH - margin) {
             if (col == 0) {
                 col = 1;
                 y = margin + 120;
@@ -163,12 +171,34 @@ namespace zelyrachess::ui {
                 y = margin;
             }
         }
+    };
+
+    for (std::size_t i = 0; i < plies.size(); i += 2) {
+        ensureSpace(rowH);
         const int moveNum = static_cast<int>(i / 2) + 1;
-        const QString wMove = sans[i];
-        const QString bMove = (i + 1 < sans.size()) ? sans[i + 1] : QString();
+        const QString wMove = plies[i].san;
+        const QString bMove = (i + 1 < plies.size()) ? plies[i + 1].san : QString();
         const QString line = QStringLiteral("%1.  %2   %3").arg(moveNum, 3).arg(wMove, -9).arg(bMove);
+        p.setFont(moveFont);
+        p.setPen(QColor(15, 23, 42));
         p.drawText(QRect(margin + col * colW, y, colW - 20, rowH), Qt::AlignLeft | Qt::AlignVCenter, line);
         y += rowH;
+
+        if (moveNotes) {
+            auto printNote = [&](std::size_t nodeId, const QString& prefix) {
+                const auto it = moveNotes->find(nodeId);
+                if (it == moveNotes->end() || it->second.trimmed().isEmpty()) return;
+                ensureSpace(58);
+                p.setFont(noteFont);
+                p.setPen(QColor(71, 85, 105));
+                p.drawText(QRect(margin + col * colW + 40, y, colW - 60, 54),
+                           Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap,
+                           QStringLiteral("%1: %2").arg(prefix, it->second.trimmed()));
+                y += 56;
+            };
+            printNote(plies[i].nodeId, wMove);
+            if (i + 1 < plies.size()) printNote(plies[i + 1].nodeId, bMove);
+        }
     }
 
     p.end();

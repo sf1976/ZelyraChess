@@ -5999,6 +5999,28 @@ private slots:
         QVERIFY(xqDialog.exportPdfToPath(xqPdfPath));
         QFile xqPdf(xqPdfPath);
         QVERIFY(xqPdf.open(QIODevice::ReadOnly) && xqPdf.read(5) == "%PDF-");
+
+        // Verify v2.3.0: all 8 chess variants rules, AI & dialog
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionPlayChessVariants")) != nullptr);
+        for (int v = 0; v < static_cast<int>(zelyrachess::variants::VariantKind::Count); ++v) {
+            const auto kind = static_cast<zelyrachess::variants::VariantKind>(v);
+            zelyrachess::variants::VariantPosition vp(kind, 12345u);
+            QVERIFY(!vp.legalMoves().empty());
+            const auto mv = zelyrachess::variants::findBestMove(vp, 1);
+            QVERIFY(mv.has_value());
+            QVERIFY(vp.played(*mv).has_value());
+        }
+        // Horde starts with 36 White pawns
+        zelyrachess::variants::VariantPosition horde(zelyrachess::variants::VariantKind::Horde);
+        QCOMPARE(horde.countPieces('w'), 36);
+        // Racing Kings forbids checks
+        zelyrachess::variants::VariantPosition rk(zelyrachess::variants::VariantKind::RacingKings);
+        for (const auto& m : rk.legalMoves()) {
+            const auto nxt = rk.applyUnchecked(m);
+            QVERIFY(!nxt.inCheck('w') && !nxt.inCheck('b'));
+        }
+        zelyrachess::ui::ChessVariantsDialog varDlg(zelyrachess::ui::BoardAppearance{}, &window);
+        QVERIFY(varDlg.findChild<QWidget*>(QStringLiteral("chessVariantBoard")) != nullptr);
     }
 };
 QTEST_MAIN(BoardTests)

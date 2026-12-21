@@ -6,6 +6,7 @@
 #include "ui/board/pdf_game_report.h"
 #include "ui/board/share_pgn_dialog.h"
 #include "ui/opening/repertoire_drill_dialog.h"
+#include "ui/variants/chess_variants_dialog.h"
 #include "ui/xiangqi/xiangqi_dialog.h"
 #include "ui/board/position_insight_card.h"
 #include "ui/board/sidebar_insights.h"
@@ -1365,6 +1366,8 @@ public:
         newChess960Game_->setObjectName("actionNewChess960Game");
         xiangqiAction_ = gameMenu_->addAction(QObject::tr("Xiangqi (Chinese Chess)…"), this, [this] { openXiangqi(); });
         xiangqiAction_->setObjectName(QStringLiteral("actionPlayXiangqi"));
+        chessVariantsAction_ = gameMenu_->addAction(QObject::tr("Chess variants (8 modes)…"), this, [this] { openChessVariants(); });
+        chessVariantsAction_->setObjectName(QStringLiteral("actionPlayChessVariants"));
         QObject::connect(newChess960Game_, &QAction::triggered, this, [this] { startChess960Game(); });
         newTab_ = gameMenu_->addAction(QWidget::tr("New game tab"));
         newTab_->setObjectName("actionNewGameTab");
@@ -2199,6 +2202,7 @@ public:
         if (exportPdfReportAction_) exportPdfReportAction_->setText(QObject::tr("Export game report as PDF…"));
         if (sharePgnOnlineAction_) sharePgnOnlineAction_->setText(QObject::tr("Share game as link on zelyra.eu…"));
         if (xiangqiAction_) xiangqiAction_->setText(QObject::tr("Xiangqi (Chinese Chess)…"));
+        if (chessVariantsAction_) chessVariantsAction_->setText(QObject::tr("Chess variants (8 modes)…"));
         if (boardThemeMenu_) boardThemeMenu_->setTitle(QObject::tr("Board theme"));
         if (boardThemeSlateAction_) boardThemeSlateAction_->setText(QObject::tr("Zelyra Slate (Default)"));
         if (boardThemeWoodAction_) boardThemeWoodAction_->setText(QObject::tr("Classic Wood"));
@@ -4659,6 +4663,18 @@ private:
         xiangqiDialog_->show();
         xiangqiDialog_->raise();
         xiangqiDialog_->activateWindow();
+    }
+    void openChessVariants() {
+        if (!chessVariantsDialog_) {
+            chessVariantsDialog_ = new zelyrachess::ui::ChessVariantsDialog(
+                gameBoardAppearance_, this, [this](zelyrachess::ui::GameSound s) {
+                    if (gameSoundHandler_) gameSoundHandler_(s);
+                });
+            chessVariantsDialog_->setAttribute(Qt::WA_DeleteOnClose);
+        }
+        chessVariantsDialog_->show();
+        chessVariantsDialog_->raise();
+        chessVariantsDialog_->activateWindow();
     }
     void updateRichWorkspaceTabs() {
         if (!board_) return;
@@ -9071,6 +9087,8 @@ private:
     QAction* sharePgnOnlineAction_ = nullptr;
     QAction* xiangqiAction_ = nullptr;
     QPointer<zelyrachess::ui::XiangqiDialog> xiangqiDialog_;
+    QAction* chessVariantsAction_ = nullptr;
+    QPointer<zelyrachess::ui::ChessVariantsDialog> chessVariantsDialog_;
     QAction* repertoireDrillAction_ = nullptr;
     zelyrachess::ui::GameAccuracySummary lastGameAccuracy_;
     std::size_t criticalNodeCursor_ = 0;

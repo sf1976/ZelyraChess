@@ -141,5 +141,7 @@
     <name>QObject</name>
     <message><source>Xiangqi (Chinese Chess)…</source><translation>Xiangqi (Échecs chinois)…</translation></message>
     <message><source>Xiangqi — Chinese Chess</source><translation>Xiangqi — Échecs chinois</translation></message>
+    <message><source>Chess variants (8 modes)…</source><translation>Variantes d'échecs (8 modes)…</translation></message>
+    <message><source>Chess Variants Studio (8 Modes)</source><translation>Studio des variantes d'échecs (8 modes)</translation></message>
   </context>
 </TS>

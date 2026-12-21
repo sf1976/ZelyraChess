@@ -3508,6 +3508,34 @@ Repertoirelücken: %6</translation></message>
     <message><source>Load selected</source><translation>Auswahl laden</translation></message>
     <message><source>ZelyraChess — Xiangqi Game Report</source><translation>ZelyraChess – Xiangqi-Partiebericht</translation></message>
     <message><source>Xiangqi Moves</source><translation>Xiangqi-Züge</translation></message>
+    <message><source>Chess variants (8 modes)…</source><translation>Schachvarianten (8 Modi)…</translation></message>
+    <message><source>Chess Variants Studio (8 Modes)</source><translation>Schachvarianten-Studio (8 Modi)</translation></message>
+    <message><source>Save to Variants DB</source><translation>In Varianten-Datenbank speichern</translation></message>
+    <message><source>Variants Database…</source><translation>Varianten-Datenbank…</translation></message>
+    <message><source>Variants Database</source><translation>Varianten-Datenbank</translation></message>
+    <message><source>Save to Variants Database</source><translation>In Varianten-Datenbank speichern</translation></message>
+    <message><source>King of the Hill</source><translation>King of the Hill (König des Hügels)</translation></message>
+    <message><source>Three-Check</source><translation>Three-Check (Dreischach)</translation></message>
+    <message><source>Racing Kings</source><translation>Racing Kings (Königsrennen)</translation></message>
+    <message><source>Horde Chess</source><translation>Horde Chess (Bauernarmee)</translation></message>
+    <message><source>Antichess (Losing Chess)</source><translation>Antichess (Räuberschach)</translation></message>
+    <message><source>Atomic Chess</source><translation>Atomic Chess (Atomschach)</translation></message>
+    <message><source>No Castling Chess</source><translation>No Castling Chess (Ohne Rochade)</translation></message>
+    <message><source>Double Fischer Random</source><translation>Double Fischer Random</translation></message>
+    <message><source>Play vs. AI (Easy — White)</source><translation>Gegen KI (Leicht – Weiß)</translation></message>
+    <message><source>Play vs. AI (Medium — White)</source><translation>Gegen KI (Mittel – Weiß)</translation></message>
+    <message><source>Variant AI is thinking…</source><translation>Varianten-KI denkt nach…</translation></message>
+    <message><source>Game over — White wins!</source><translation>Spiel beendet – Weiß gewinnt!</translation></message>
+    <message><source>  •  Checks: W %1/3 · B %2/3</source><translation>  •  Schachgebote: W %1/3 · S %2/3</translation></message>
+    <message><source>  •  Horde pieces: %1</source><translation>  •  Horde-Figuren: %1</translation></message>
+    <message><source>King of the Hill: Standard chess plus a second win condition — bring your King legally to any of the four center squares (d4, e4, d5, e5) to win immediately.</source><translation>King of the Hill: Normales Schach plus zweiter Siegweg – wer seinen König legal auf eines der vier Zentrumsfelder (d4, e4, d5, e5) zieht, gewinnt sofort.</translation></message>
+    <message><source>Three-Check: Standard chess, plus the first player to deliver 3 checks to the opponent's King wins immediately.</source><translation>Three-Check: Normales Schach – zusätzlich gewinnt sofort, wer dem gegnerischen König zum dritten Mal Schach bietet.</translation></message>
+    <message><source>Racing Kings: Checks are strictly forbidden. Race your King to the 8th rank! If White reaches the 8th rank first and Black immediately follows on the next move, the game is a draw.</source><translation>Racing Kings: Schachgebote sind verboten. Bringe deinen König zuerst auf die 8. Reihe! Erreicht Weiß sie zuerst und zieht Schwarz sofort nach, endet die Partie remis.</translation></message>
+    <message><source>Horde Chess: 36 White pawns (with no King) battle Black's standard army. White wins by checkmating Black; Black wins by capturing every White piece.</source><translation>Horde Chess: 36 weiße Bauern (ohne König) gegen die normale schwarze Armee. Weiß gewinnt durch Schachmatt; Schwarz gewinnt, sobald alle weißen Steine geschlagen sind.</translation></message>
+    <message><source>Antichess (Losing Chess): Capturing is mandatory whenever possible. There is no check or castling, and Kings may be captured. Win by losing all your pieces or reaching stalemate.</source><translation>Antichess (Räuberschach): Strikter Schlagzwang! Kein Schach, keine Rochade, der König darf geschlagen werden. Es gewinnt, wer alle eigenen Figuren verliert oder keinen Zug mehr hat.</translation></message>
+    <message><source>Atomic Chess: Every capture triggers an explosion removing the target square and all adjacent non-pawn pieces. Moves that explode your own King are illegal; exploding the enemy King wins immediately.</source><translation>Atomic Chess: Jeder Schlagzug sprengt das Zielfeld samt allen angrenzenden Nicht-Bauern. Der eigene König darf nicht gesprengt werden; den gegnerischen König zu sprengen gewinnt sofort.</translation></message>
+    <message><source>No Castling Chess: Classical chess rules with all castling rights removed for both sides, encouraging fresh hand-crafted King safety.</source><translation>No Castling Chess: Klassisches Schach vollständig ohne Rochaderechte für beide Seiten.</translation></message>
+    <message><source>Double Fischer Random: Both White and Black receive independently randomized Chess960 back ranks, creating asymmetric positions from move 1.</source><translation>Double Fischer Random: Weiß und Schwarz erhalten zwei unabhängig ausgeloste Chess960-Grundreihen – asymmetrische Partien ab Zug 1.</translation></message>
     <message><source>Local 2 Players</source><translation>Lokal (2 Spieler)</translation></message>
     <message><source>Traditional Chinese characters (帅/将)</source><translation>Traditionelle chinesische Zeichen (帅/将)</translation></message>
     <message><source>Flip</source><translation>Drehen</translation></message>

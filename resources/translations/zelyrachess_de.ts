@@ -646,6 +646,7 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>The local update script could not be found. Reinstall this application from a complete package.</source><translation>Das lokale Aktualisierungsskript wurde nicht gefunden. Installiere die Anwendung erneut aus einem vollständigen Paket.</translation></message>
     <message><source>Updating ZelyraChess</source><translation>ZelyraChess wird aktualisiert</translation></message>
     <message><source>Update installed. Close and reopen ZelyraChess to use it.</source><translation>Aktualisierung installiert. Schließe ZelyraChess und starte es erneut, um die neue Version zu verwenden.</translation></message>
+    <message><source>ZelyraChess was updated. Click OK to close and restart ZelyraChess with the new version.</source><translation>ZelyraChess wurde aktualisiert. Klicke auf OK, um das Update-Fenster zu schließen und ZelyraChess mit der neuen Version neu zu starten.</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>

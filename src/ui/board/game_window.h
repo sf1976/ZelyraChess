@@ -2255,18 +2255,36 @@ private:
         zelyrachess::ui::UpdatePromptDialog prompt(QObject::tr("A new version is available"), text, this);
         if (prompt.exec() == QDialog::Accepted) startGithubUpdate(tag);
     }
+    void closeUpdateProgressDialog() {
+        if (!updateProgressDialog_) return;
+        auto* dialog = updateProgressDialog_;
+        updateProgressDialog_ = nullptr;
+        updateLog_ = nullptr;
+        if (auto* progress = dynamic_cast<zelyrachess::ui::UpdateProgressDialog*>(dialog)) {
+            progress->finish();
+        }
+        dialog->hide();
+        dialog->close();
+        dialog->deleteLater();
+    }
     void showUpdateInstalled() {
-        hide();
+        closeUpdateProgressDialog();
         QMessageBox prompt(QMessageBox::Information, QObject::tr("Update installed"),
-            QObject::tr("ZelyraChess was updated. Close and reopen the application to use the new version."));
+            QObject::tr("ZelyraChess was updated. Click OK to close and restart ZelyraChess with the new version."),
+            QMessageBox::NoButton, this);
         prompt.setAttribute(Qt::WA_QuitOnClose, false);
-        auto* quit = prompt.addButton(QObject::tr("Close ZelyraChess"), QMessageBox::AcceptRole);
+        auto* restart = prompt.addButton(QMessageBox::Ok);
         auto* later = prompt.addButton(QObject::tr("Later"), QMessageBox::RejectRole);
-        prompt.setDefaultButton(quit);
+        prompt.setDefaultButton(restart);
         prompt.setEscapeButton(later);
         prompt.exec();
-        show();
-        if (prompt.clickedButton() == quit) close();
+        closeUpdateProgressDialog();
+        if (prompt.clickedButton() == restart) {
+            const auto updatedBinary = QDir::homePath() + QStringLiteral("/.local/bin/zelyrachess");
+            const auto executable = QFileInfo::exists(updatedBinary) ? updatedBinary : QCoreApplication::applicationFilePath();
+            (void)QProcess::startDetached(executable, {});
+            close();
+        }
     }
     void startGithubUpdate(const QString& tag) {
         QString script = QStandardPaths::locate(QStandardPaths::GenericDataLocation,
@@ -2322,7 +2340,7 @@ private:
                 updateAction_->setEnabled(true);
                 dialog->finish();
                 if (success) {
-                    dialog->accept();
+                    closeUpdateProgressDialog();
                     QTimer::singleShot(0, this, [this] { showUpdateInstalled(); });
                     return;
                 }

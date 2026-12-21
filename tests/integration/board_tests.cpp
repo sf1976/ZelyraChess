@@ -4222,6 +4222,16 @@ private slots:
         auto* action = debDialog.findChild<QPushButton*>("updateBuildInstallButton");
         QVERIFY(action);
         QCOMPARE(action->text(), QStringLiteral("Open installation page"));
+
+        UpdateProgressDialog progress;
+        progress.show();
+        QTRY_VERIFY_WITH_TIMEOUT(progress.isVisible(), 1000);
+        progress.reject();
+        QVERIFY(progress.isVisible());
+        progress.finish();
+        progress.hide();
+        progress.close();
+        QVERIFY(!progress.isVisible());
     }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;

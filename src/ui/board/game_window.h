@@ -6,6 +6,7 @@
 #include "ui/board/pdf_game_report.h"
 #include "ui/board/share_pgn_dialog.h"
 #include "ui/opening/repertoire_drill_dialog.h"
+#include "ui/xiangqi/xiangqi_dialog.h"
 #include "ui/board/position_insight_card.h"
 #include "ui/board/sidebar_insights.h"
 #include "ui/board/game_preset_dialog.h"
@@ -1362,6 +1363,8 @@ public:
         exitAction_->setShortcut(QKeySequence::Quit);
         newChess960Game_ = gameMenu_->addAction(QObject::tr("New Chess960 game…"));
         newChess960Game_->setObjectName("actionNewChess960Game");
+        xiangqiAction_ = gameMenu_->addAction(QObject::tr("Xiangqi (Chinese Chess)…"), this, [this] { openXiangqi(); });
+        xiangqiAction_->setObjectName(QStringLiteral("actionPlayXiangqi"));
         QObject::connect(newChess960Game_, &QAction::triggered, this, [this] { startChess960Game(); });
         newTab_ = gameMenu_->addAction(QWidget::tr("New game tab"));
         newTab_->setObjectName("actionNewGameTab");
@@ -2195,6 +2198,7 @@ public:
         if (bookmarksNotesAction_) bookmarksNotesAction_->setText(QObject::tr("Bookmarks & note templates…"));
         if (exportPdfReportAction_) exportPdfReportAction_->setText(QObject::tr("Export game report as PDF…"));
         if (sharePgnOnlineAction_) sharePgnOnlineAction_->setText(QObject::tr("Share game as link on zelyra.eu…"));
+        if (xiangqiAction_) xiangqiAction_->setText(QObject::tr("Xiangqi (Chinese Chess)…"));
         if (boardThemeMenu_) boardThemeMenu_->setTitle(QObject::tr("Board theme"));
         if (boardThemeSlateAction_) boardThemeSlateAction_->setText(QObject::tr("Zelyra Slate (Default)"));
         if (boardThemeWoodAction_) boardThemeWoodAction_->setText(QObject::tr("Classic Wood"));
@@ -4644,6 +4648,15 @@ private:
         const QString pgn = board_ ? QString::fromStdString(zelyrachess::notation::formatGamePgn(board_->game()).value_or(std::string{})) : QString();
         zelyrachess::ui::RepertoireDrillDialog dialog(gameBoardAppearance_, pgn, this);
         dialog.exec();
+    }
+    void openXiangqi() {
+        if (!xiangqiDialog_) {
+            xiangqiDialog_ = new zelyrachess::ui::XiangqiDialog(this);
+            xiangqiDialog_->setAttribute(Qt::WA_DeleteOnClose);
+        }
+        xiangqiDialog_->show();
+        xiangqiDialog_->raise();
+        xiangqiDialog_->activateWindow();
     }
     void updateRichWorkspaceTabs() {
         if (!board_) return;
@@ -9054,6 +9067,8 @@ private:
     QAction* onlinePlayLichessAction_ = nullptr;
     QAction* exportPdfReportAction_ = nullptr;
     QAction* sharePgnOnlineAction_ = nullptr;
+    QAction* xiangqiAction_ = nullptr;
+    QPointer<zelyrachess::ui::XiangqiDialog> xiangqiDialog_;
     QAction* repertoireDrillAction_ = nullptr;
     zelyrachess::ui::GameAccuracySummary lastGameAccuracy_;
     std::size_t criticalNodeCursor_ = 0;

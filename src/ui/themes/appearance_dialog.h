@@ -58,6 +58,47 @@ public:
         themeChoice_->addItems({tr("System"), tr("Light"), tr("Dark")});
         themeChoice_->setCurrentIndex(static_cast<int>(theme_.theme()));
         general->addRow(tr("Application theme"), themeChoice_);
+
+        guiLightAccent_ = theme_.lightAccent();
+        guiDarkAccent_ = theme_.darkAccent();
+        auto* guiColorRow = new QHBoxLayout;
+        guiLightAccentBtn_ = new QPushButton(boardTab);
+        guiLightAccentBtn_->setObjectName(QStringLiteral("guiLightAccentColor"));
+        guiDarkAccentBtn_ = new QPushButton(boardTab);
+        guiDarkAccentBtn_->setObjectName(QStringLiteral("guiDarkAccentColor"));
+        auto* resetGuiColorsBtn = new QPushButton(tr("Restore GUI defaults"), boardTab);
+        resetGuiColorsBtn->setObjectName(QStringLiteral("resetGuiAccentColors"));
+        guiColorRow->addWidget(new QLabel(tr("Light:"), boardTab));
+        guiColorRow->addWidget(guiLightAccentBtn_);
+        guiColorRow->addWidget(new QLabel(tr("Dark:"), boardTab));
+        guiColorRow->addWidget(guiDarkAccentBtn_);
+        guiColorRow->addWidget(resetGuiColorsBtn);
+        guiColorRow->addStretch();
+        general->addRow(tr("GUI accent color"), guiColorRow);
+
+        connect(guiLightAccentBtn_, &QPushButton::clicked, this, [this] {
+            const QColor chosen = QColorDialog::getColor(guiLightAccent_, this, tr("GUI accent color (Light mode)"));
+            if (chosen.isValid()) {
+                guiLightAccent_ = chosen;
+                showColor(*guiLightAccentBtn_, guiLightAccent_);
+            }
+        });
+        connect(guiDarkAccentBtn_, &QPushButton::clicked, this, [this] {
+            const QColor chosen = QColorDialog::getColor(guiDarkAccent_, this, tr("GUI accent color (Dark mode)"));
+            if (chosen.isValid()) {
+                guiDarkAccent_ = chosen;
+                showColor(*guiDarkAccentBtn_, guiDarkAccent_);
+            }
+        });
+        connect(resetGuiColorsBtn, &QPushButton::clicked, this, [this] {
+            guiLightAccent_ = ThemeController::defaultLightAccent();
+            guiDarkAccent_ = ThemeController::defaultDarkAccent();
+            showColor(*guiLightAccentBtn_, guiLightAccent_);
+            showColor(*guiDarkAccentBtn_, guiDarkAccent_);
+        });
+        showColor(*guiLightAccentBtn_, guiLightAccent_);
+        showColor(*guiDarkAccentBtn_, guiDarkAccent_);
+
         boardTabLayout->addLayout(general);
 
         auto* content = new QHBoxLayout;
@@ -270,6 +311,14 @@ public:
                     writeBoardAppearance(settings_, profile, appearance);
             }
             const auto selectedTheme = static_cast<ThemeController::Theme>(themeChoice_->currentIndex());
+            if (guiLightAccent_ != theme_.lightAccent() || guiDarkAccent_ != theme_.darkAccent()) {
+                if (guiLightAccent_ == ThemeController::defaultLightAccent() &&
+                    guiDarkAccent_ == ThemeController::defaultDarkAccent()) {
+                    theme_.resetAccentColors();
+                } else {
+                    theme_.setAccentColors(guiLightAccent_, guiDarkAccent_);
+                }
+            }
             if (selectedTheme != theme_.theme()) theme_.apply(selectedTheme);
             if (sounds_) writeGameSoundSettings(settings_, collectSoundSettings());
             accept();
@@ -353,6 +402,8 @@ private:
     QLineEdit *customSoundDir_{}, *customMusicFile_{};
     QSpinBox *volume_{}, *musicVolume_{};
     QPushButton *light_{}, *dark_{};
+    QPushButton *guiLightAccentBtn_{}, *guiDarkAccentBtn_{};
+    QColor guiLightAccent_, guiDarkAccent_;
     Board* preview_{};
 };
 

@@ -5965,6 +5965,30 @@ private slots:
         const QByteArray musicWav = zelyrachess::ui::sound_synth::synthesizeMusicLoopWav(
             zelyrachess::ui::MusicTrack::AmbientPiano);
         QVERIFY(musicWav.startsWith("RIFF") && musicWav.size() > 100000);
+
+        // Verify v2.2.0: GUI accent colors (separate Light/Dark + reset to green defaults)
+        {
+            QSettings tmpSettings(dir.filePath(QStringLiteral("gui_theme.ini")), QSettings::IniFormat);
+            ThemeController tc(*qApp, tmpSettings);
+            QCOMPARE(tc.lightAccent(), ThemeController::defaultLightAccent());
+            QCOMPARE(tc.darkAccent(), ThemeController::defaultDarkAccent());
+            tc.setAccentColors(QColor(QStringLiteral("#1d4ed8")), QColor(QStringLiteral("#60a5fa")));
+            QCOMPARE(tc.lightAccent().name(), QStringLiteral("#1d4ed8"));
+            QCOMPARE(tc.darkAccent().name(), QStringLiteral("#60a5fa"));
+            tc.resetAccentColors();
+            QCOMPARE(tc.lightAccent(), ThemeController::defaultLightAccent());
+            QCOMPARE(tc.darkAccent(), ThemeController::defaultDarkAccent());
+        }
+
+        // Verify v2.2.0: Xiangqi rules, AI & dialog
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionPlayXiangqi")) != nullptr);
+        zelyrachess::xiangqi::Position xq;
+        QCOMPARE(xq.legalMoves().size(), std::size_t(44));
+        const auto aiMove = zelyrachess::xiangqi::findBestMove(xq, 1);
+        QVERIFY(aiMove.has_value());
+        QVERIFY(xq.played(*aiMove).has_value());
+        zelyrachess::ui::XiangqiDialog xqDialog(&window);
+        QVERIFY(xqDialog.findChild<QWidget*>(QStringLiteral("xiangqiBoard")) != nullptr);
     }
 };
 QTEST_MAIN(BoardTests)

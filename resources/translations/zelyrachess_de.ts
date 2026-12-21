@@ -3110,6 +3110,12 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Select background music file</source><translation>Hintergrundmusik-Datei auswählen</translation></message>
     <message><source>Preview music</source><translation>Musik testen</translation></message>
     <message><source>Stop preview</source><translation>Test stoppen</translation></message>
+    <message><source>GUI accent color</source><translation>GUI-Akzentfarbe</translation></message>
+    <message><source>Light:</source><translation>Hell:</translation></message>
+    <message><source>Dark:</source><translation>Dunkel:</translation></message>
+    <message><source>Restore GUI defaults</source><translation>GUI-Standard zurücksetzen</translation></message>
+    <message><source>GUI accent color (Light mode)</source><translation>GUI-Akzentfarbe (Helle Ansicht)</translation></message>
+    <message><source>GUI accent color (Dark mode)</source><translation>GUI-Akzentfarbe (Dunkle Ansicht)</translation></message>
   </context>
   <context>
     <name>OnlineLibraryDialog</name>
@@ -3482,6 +3488,22 @@ Repertoirelücken: %6</translation></message>
     <message><source>Move note (%1):</source><translation>Zugnotiz (%1):</translation></message>
     <message><source>Move note (Start):</source><translation>Zugnotiz (Startstellung):</translation></message>
     <message><source>Add a personal note for the current move…</source><translation>Persönliche Notiz zum aktuellen Zug eingeben…</translation></message>
+    <message><source>Xiangqi (Chinese Chess)…</source><translation>Xiangqi (Chinesisches Schach)…</translation></message>
+    <message><source>Xiangqi — Chinese Chess</source><translation>Xiangqi – Chinesisches Schach</translation></message>
+    <message><source>Play vs. AI (Easy — Red)</source><translation>Gegen KI (Leicht – Rot)</translation></message>
+    <message><source>Play vs. AI (Medium — Red)</source><translation>Gegen KI (Mittel – Rot)</translation></message>
+    <message><source>Play vs. AI (Strong — Red)</source><translation>Gegen KI (Stark – Rot)</translation></message>
+    <message><source>Local 2 Players</source><translation>Lokal (2 Spieler)</translation></message>
+    <message><source>Traditional Chinese characters (帅/将)</source><translation>Traditionelle chinesische Zeichen (帅/将)</translation></message>
+    <message><source>Flip</source><translation>Drehen</translation></message>
+    <message><source>Red</source><translation>Rot</translation></message>
+    <message><source>Red to move</source><translation>Rot am Zug</translation></message>
+    <message><source>Xiangqi AI is thinking…</source><translation>Xiangqi-KI denkt nach…</translation></message>
+    <message><source>Game over — Red wins!</source><translation>Spiel beendet – Rot gewinnt!</translation></message>
+    <message><source>Game over — Black wins!</source><translation>Spiel beendet – Schwarz gewinnt!</translation></message>
+    <message><source>Game over — Draw.</source><translation>Spiel beendet – Remis.</translation></message>
+    <message><source>Check!</source><translation>Schach!</translation></message>
+    <message><source>Xiangqi rules: 9×10 intersections, Generals &amp; Advisors stay in the 3×3 Palace (Flying General forbidden), Elephants cannot cross the River, Cannons capture by jumping exactly one piece, Soldiers gain sideways moves after crossing the River.</source><translation>Xiangqi-Regeln: 9×10 Schnittpunkte, General &amp; Berater bleiben im 3×3-Palast (Fliegender General verboten), Elefanten überqueren nicht den Fluss, Kanonen schlagen über genau eine Figur hinweg, Soldaten ziehen nach dem Fluss auch seitwärts.</translation></message>
   </context>
   <context>
     <name>QMainWindow</name>

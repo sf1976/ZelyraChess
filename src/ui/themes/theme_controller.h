@@ -1,70 +1,124 @@
 #pragma once
 #include <QApplication>
+#include <QColor>
 #include <QFont>
 #include <QPalette>
 #include <QSettings>
 #include <QString>
 #include <QStringList>
 #include <QWidget>
+#include <algorithm>
 
 // Settings are injected so the controller can be tested without touching a user's profile.
 class ThemeController {
 public:
     enum class Theme { System, Light, Dark };
+
+    static QColor defaultLightAccent() { return QColor(QStringLiteral("#287a50")); }
+    static QColor defaultDarkAccent() { return QColor(QStringLiteral("#79c99a")); }
+
     explicit ThemeController(QApplication& app, QSettings& settings)
         : app_(app), settings_(settings), systemPalette_(app.palette()) {
-        const auto saved=settings_.value("appearance/theme", "system").toString();
-        apply(saved=="dark" ? Theme::Dark : saved=="light" ? Theme::Light : Theme::System);
+        const auto savedLight = QColor(settings_.value(QStringLiteral("appearance/gui_accent_light_v1")).toString());
+        const auto savedDark = QColor(settings_.value(QStringLiteral("appearance/gui_accent_dark_v1")).toString());
+        lightAccent_ = savedLight.isValid() ? savedLight : defaultLightAccent();
+        darkAccent_ = savedDark.isValid() ? savedDark : defaultDarkAccent();
+        const auto saved = settings_.value("appearance/theme", "system").toString();
+        apply(saved == "dark" ? Theme::Dark : saved == "light" ? Theme::Light : Theme::System);
     }
+
     [[nodiscard]] Theme theme() const { return theme_; }
+    [[nodiscard]] QColor lightAccent() const { return lightAccent_; }
+    [[nodiscard]] QColor darkAccent() const { return darkAccent_; }
+
+    void setAccentColors(const QColor& lightAccent, const QColor& darkAccent) {
+        lightAccent_ = lightAccent.isValid() ? lightAccent : defaultLightAccent();
+        darkAccent_ = darkAccent.isValid() ? darkAccent : defaultDarkAccent();
+        settings_.setValue(QStringLiteral("appearance/gui_accent_light_v1"), lightAccent_.name());
+        settings_.setValue(QStringLiteral("appearance/gui_accent_dark_v1"), darkAccent_.name());
+        apply(theme_);
+    }
+
+    void resetAccentColors() {
+        lightAccent_ = defaultLightAccent();
+        darkAccent_ = defaultDarkAccent();
+        settings_.remove(QStringLiteral("appearance/gui_accent_light_v1"));
+        settings_.remove(QStringLiteral("appearance/gui_accent_dark_v1"));
+        apply(theme_);
+    }
+
     void apply(Theme theme) {
-        theme_=theme;
-        const QPalette selected = theme == Theme::System ? systemPalette_ : palette(theme == Theme::Dark);
+        theme_ = theme;
+        const bool dark = theme == Theme::Dark || (theme == Theme::System &&
+            systemPalette_.color(QPalette::Window).lightness() < 128);
+        const QColor activeAccent = dark ? darkAccent_ : lightAccent_;
+        const QPalette selected = theme == Theme::System ? systemPalette_ : palette(dark, activeAccent);
         app_.setPalette(selected);
         // Existing widgets may have captured the platform palette when they were
         // constructed. Update those as well as the application default so runtime
         // theme changes repaint the already-open window and all dock panels.
         app_.setPalette(selected, "QWidget");
         for (auto* widget : QApplication::allWidgets()) widget->setPalette(selected);
-        const bool dark = theme == Theme::Dark || (theme == Theme::System &&
-            selected.color(QPalette::Window).lightness() < 128);
         app_.setFont(QFont(QStringLiteral("Noto Sans"), 10));
-        app_.setStyleSheet(styleSheet(dark));
-        settings_.setValue("appearance/theme",theme==Theme::Dark ? "dark" : theme==Theme::Light ? "light" : "system");
+        app_.setStyleSheet(styleSheet(dark, activeAccent));
+        settings_.setValue("appearance/theme", theme == Theme::Dark ? "dark" : theme == Theme::Light ? "light" : "system");
     }
+
 private:
-    static QPalette palette(bool dark) {
+    static QColor blend(const QColor& base, const QColor& tint, double factor) {
+        const double f = std::clamp(factor, 0.0, 1.0);
+        return QColor::fromRgbF(
+            base.redF() * (1.0 - f) + tint.redF() * f,
+            base.greenF() * (1.0 - f) + tint.greenF() * f,
+            base.blueF() * (1.0 - f) + tint.blueF() * f);
+    }
+
+    static QPalette palette(bool dark, const QColor& accent) {
         QPalette p;
-        p.setColor(QPalette::Window, dark ? QColor("#232a28") : QColor("#f5f5f2"));
+        const QColor win = dark ? blend(QColor("#202426"), accent, 0.08) : blend(QColor("#f5f5f3"), accent, 0.03);
+        p.setColor(QPalette::Window, win);
         p.setColor(QPalette::WindowText, dark ? QColor("#f1f3ef") : QColor("#1c2520"));
-        p.setColor(QPalette::Base, dark ? QColor("#171d1a") : QColor("#ffffff"));
-        p.setColor(QPalette::AlternateBase, dark ? QColor("#303a35") : QColor("#e9eee9"));
+        p.setColor(QPalette::Base, dark ? QColor("#171c1b") : QColor("#ffffff"));
+        p.setColor(QPalette::AlternateBase, dark ? blend(QColor("#2c3234"), accent, 0.12) : blend(QColor("#eef0ee"), accent, 0.07));
         p.setColor(QPalette::Text, dark ? QColor("#f1f3ef") : QColor("#1c2520"));
-        p.setColor(QPalette::Button, dark ? QColor("#344039") : QColor("#e2e8e2"));
+        p.setColor(QPalette::Button, dark ? blend(QColor("#303638"), accent, 0.12) : blend(QColor("#e4e7e5"), accent, 0.07));
         p.setColor(QPalette::ButtonText, dark ? QColor("#f1f3ef") : QColor("#1c2520"));
-        p.setColor(QPalette::Highlight, dark ? QColor("#548e70") : QColor("#326c50"));
-        p.setColor(QPalette::HighlightedText, QColor("#ffffff"));
+        p.setColor(QPalette::Highlight, accent);
+        p.setColor(QPalette::HighlightedText, accent.lightness() > 145 ? QColor("#142019") : QColor("#ffffff"));
         p.setColor(QPalette::ToolTipBase, dark ? QColor("#344039") : QColor("#ffffec"));
         p.setColor(QPalette::ToolTipText, dark ? QColor("#f1f3ef") : QColor("#1c2520"));
-        const QColor disabledText = dark ? QColor("#9bc9a6") : QColor("#315d40");
+        const bool isDefaultAccent = dark ? (accent == defaultDarkAccent()) : (accent == defaultLightAccent());
+        const QColor disabledText = isDefaultAccent
+            ? (dark ? QColor("#9bc9a6") : QColor("#315d40"))
+            : (dark ? blend(QColor("#8c9692"), accent, 0.25) : blend(QColor("#5d6662"), accent, 0.25));
         p.setColor(QPalette::Disabled, QPalette::Text, disabledText);
         p.setColor(QPalette::Disabled, QPalette::WindowText, disabledText);
         p.setColor(QPalette::Disabled, QPalette::ButtonText, disabledText);
         p.setColor(QPalette::Disabled, QPalette::ToolTipText, disabledText);
         return p;
     }
-    static QString styleSheet(bool dark) {
-        const QString window = dark ? QStringLiteral("#171e1c") : QStringLiteral("#f2f5f1");
-        const QString surface = dark ? QStringLiteral("#202925") : QStringLiteral("#ffffff");
-        const QString raised = dark ? QStringLiteral("#27332e") : QStringLiteral("#e8eee8");
+
+    static QString styleSheet(bool dark, const QColor& accentColor) {
+        const QColor winC = dark ? blend(QColor("#171b1c"), accentColor, 0.07) : blend(QColor("#f3f4f2"), accentColor, 0.04);
+        const QColor surfC = dark ? blend(QColor("#1f2426"), accentColor, 0.08) : QColor("#ffffff");
+        const QColor raisedC = dark ? blend(QColor("#262d30"), accentColor, 0.11) : blend(QColor("#eaeceb"), accentColor, 0.08);
+        const QColor borderC = dark ? blend(QColor("#384044"), accentColor, 0.14) : blend(QColor("#d4d8d6"), accentColor, 0.14);
+        const QColor selC = dark ? blend(QColor("#252d30"), accentColor, 0.28) : blend(QColor("#ffffff"), accentColor, 0.18);
+        const QColor hoverC = dark ? accentColor.lighter(114) : accentColor.darker(114);
+        const QColor disabledC = dark ? blend(QColor("#8e9894"), accentColor, 0.28) : blend(QColor("#59635f"), accentColor, 0.28);
+
+        const QString window = winC.name();
+        const QString surface = surfC.name();
+        const QString raised = raisedC.name();
         const QString text = dark ? QStringLiteral("#f1f5f1") : QStringLiteral("#1c2822");
         const QString secondary = dark ? QStringLiteral("#bac7bf") : QStringLiteral("#53645a");
-        const QString disabled = dark ? QStringLiteral("#9bc9a6") : QStringLiteral("#315d40");
-        const QString border = dark ? QStringLiteral("#39483f") : QStringLiteral("#d2ddd3");
-        const QString accent = dark ? QStringLiteral("#79c99a") : QStringLiteral("#287a50");
-        const QString accentHover = dark ? QStringLiteral("#91d9ad") : QStringLiteral("#216a45");
-        const QString selection = dark ? QStringLiteral("#31483a") : QStringLiteral("#dcecdf");
-        const QString menu = dark ? QStringLiteral("#202925") : QStringLiteral("#ffffff");
+        const QString disabled = disabledC.name();
+        const QString border = borderC.name();
+        const QString accent = accentColor.name();
+        const QString accentHover = hoverC.name();
+        const QString accentText = accentColor.lightness() > 145 ? QStringLiteral("#142019") : QStringLiteral("#ffffff");
+        const QString selection = selC.name();
+        const QString menu = surfC.name();
         const QString error = dark ? QStringLiteral("#ff9992") : QStringLiteral("#a52a2a");
         QString css = QStringLiteral(R"QSS(
             QWidget { color: %1; font-family: "Noto Sans", sans-serif; font-size: 10pt; }
@@ -142,15 +196,6 @@ private:
             QGroupBox#engineActionGroup QToolButton#analyzeEngineButton, QGroupBox#gameAnalysisGroup QToolButton#analyzeWithEnginesButton { background: %13; color: %14; border-color: %13; font-weight: 750; }
             QGroupBox#engineActionGroup QToolButton#analyzeEngineButton:hover, QGroupBox#gameAnalysisGroup QToolButton#analyzeWithEnginesButton:hover { background: %15; border-color: %15; }
             QToolButton:disabled { background: %11; color: %6; border-color: %4; }
-            QGroupBox#engineActionGroup, QGroupBox#gameAnalysisGroup { background: %3; border: 1px solid %4; border-radius: 10px; margin-top: 15px; padding: 16px 9px 9px; }
-            QGroupBox#engineActionGroup::title, QGroupBox#gameAnalysisGroup::title { color: %13; font-size: 9pt; font-weight: 800; }
-            QGroupBox#engineActionGroup QToolButton, QGroupBox#gameAnalysisGroup QToolButton { background: %11; color: %1; border: 1px solid %4; border-radius: 8px; padding: 8px 10px; text-align: left; font-weight: 650; }
-            QGroupBox#engineActionGroup QToolButton:hover, QGroupBox#gameAnalysisGroup QToolButton:hover { background: %5; border-color: %13; }
-            QGroupBox#engineActionGroup QToolButton:focus, QGroupBox#gameAnalysisGroup QToolButton:focus { border: 2px solid %13; }
-            QGroupBox#engineActionGroup QToolButton[selected="true"], QGroupBox#gameAnalysisGroup QToolButton[selected="true"], QPushButton[selected="true"] { background: %8; border: 2px solid %13; }
-            QGroupBox#engineActionGroup QToolButton#analyzeEngineButton, QGroupBox#gameAnalysisGroup QToolButton#analyzeWithEnginesButton { background: %13; color: %14; border-color: %13; font-weight: 750; }
-            QGroupBox#engineActionGroup QToolButton#analyzeEngineButton:hover, QGroupBox#gameAnalysisGroup QToolButton#analyzeWithEnginesButton:hover { background: %15; border-color: %15; }
-            QToolButton:disabled { background: %11; color: %6; border-color: %4; }
             QSlider::groove:horizontal { height: 7px; background: %4; border-radius: 3px; }
             QSlider::sub-page:horizontal { background: %13; border-radius: 3px; }
             QSlider::handle:horizontal { background: %13; border: 2px solid %3; width: 18px; height: 18px; margin: -7px 0; border-radius: 10px; }
@@ -203,6 +248,7 @@ private:
             QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
             QScrollBar:horizontal { background: transparent; height: 11px; margin: 2px; }
             QScrollBar::handle:horizontal { background: %4; min-width: 26px; border-radius: 5px; }
+            QScrollBar::handle:horizontal:hover { background: %10; }
             QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }
             QSplitter::handle { background: %4; }
             QSplitter::handle:hover { background: %13; }
@@ -210,15 +256,17 @@ private:
             QCheckBox:disabled { color: %6; }
         )QSS");
         const QStringList colors{text, window, surface, border, raised, disabled, menu, selection,
-                                 raised, secondary, raised, accent, accent,
-                                 dark ? QStringLiteral("#142019") : QStringLiteral("#ffffff"), accentHover, error};
+                                 raised, secondary, raised, accent, accent, accentText, accentHover, error};
         for (qsizetype i = colors.size(); i > 0; --i)
             css.replace(QStringLiteral("%") + QString::number(i), colors.at(i - 1));
         css.replace(QStringLiteral("ARROWTHEME"), dark ? QStringLiteral("dark") : QStringLiteral("light"));
         return css;
     }
+
     QApplication& app_;
     QSettings& settings_;
     QPalette systemPalette_;
-    Theme theme_=Theme::System;
+    Theme theme_ = Theme::System;
+    QColor lightAccent_ = defaultLightAccent();
+    QColor darkAccent_ = defaultDarkAccent();
 };

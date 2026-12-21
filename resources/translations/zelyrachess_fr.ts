@@ -132,5 +132,14 @@
     <message><source>Music volume</source><translation>Volume de la musique</translation></message>
     <message><source>Preview music</source><translation>Écouter un extrait</translation></message>
     <message><source>Stop preview</source><translation>Arrêter l'extrait</translation></message>
+    <message><source>GUI accent color</source><translation>Couleur d'accent de l'interface</translation></message>
+    <message><source>Light:</source><translation>Clair :</translation></message>
+    <message><source>Dark:</source><translation>Sombre :</translation></message>
+    <message><source>Restore GUI defaults</source><translation>Rétablir les couleurs par défaut</translation></message>
+  </context>
+  <context>
+    <name>QObject</name>
+    <message><source>Xiangqi (Chinese Chess)…</source><translation>Xiangqi (Échecs chinois)…</translation></message>
+    <message><source>Xiangqi — Chinese Chess</source><translation>Xiangqi — Échecs chinois</translation></message>
   </context>
 </TS>

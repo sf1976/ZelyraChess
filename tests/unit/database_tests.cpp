@@ -1,5 +1,9 @@
 #include "database/database.h"
 #include "database/database_maintenance.h"
+#include "database/duplicate_detector.h"
+#include "database/engine_analysis.h"
+#include "database/player_encyclopedia.h"
+#include "database/position_search.h"
 
 #include <sqlite3.h>
 
@@ -391,6 +395,118 @@ int main() {
           !openC && !moved.error && moved.gamesCopied == 1 && moved.sourceMarkedDeleted == 1 &&
           !purged.error && purged.affectedRows == 1 && !compacted &&
           statsAfterPurge.stats.activeGames == 1 && statsAfterPurge.stats.deletedGames == 0);
+
+    // --- Phase 2: Extended Search (Substring, White/Black/Opponent, Category, ECO Prefix, PawnStructure, PlacementOnly, ColorIndependentMoves) ---
+    Database scidSearch;
+    const auto openSearch = scidSearch.open(temporary.path() / "scid-search.sqlite");
+    const auto pgnSearchFile = temporary.path() / "search-fixtures.pgn";
+    {
+        std::ofstream out(pgnSearchFile);
+        out << "[Event \"SuperGM Cup\"]\n[Site \"Wijk\"]\n[Date \"2024.01.10\"]\n[Round \"1\"]\n"
+               "[White \"Carlsen, Magnus\"]\n[Black \"Nakamura, Hikaru\"]\n[Result \"1-0\"]\n"
+               "[WhiteElo \"2830\"]\n[BlackElo \"2790\"]\n[ECO \"C65\"]\n\n"
+               "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 1-0\n\n"
+               "[Event \"Club Match\"]\n[Site \"Hamburg\"]\n[Date \"2025.05.20\"]\n[Round \"3\"]\n"
+               "[White \"Carlsen, M.\"]\n[Black \"Meier, Hans\"]\n[Result \"0-1\"]\n"
+               "[WhiteElo \"2835\"]\n[BlackElo \"2100\"]\n[ECO \"B90\"]\n\n"
+               "1. e4 c5 2. Nf3 d6 3. d4 cxd4 0-1\n\n"
+               "[Event \"Dup Event\"]\n[Site \"Online\"]\n[Date \"2024.01.11\"]\n[Round \"1\"]\n"
+               "[White \"Carlsen, M.\"]\n[Black \"Nakamura, H.\"]\n[Result \"1-0\"]\n"
+               "[ECO \"C65\"]\n\n"
+               "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 1-0\n\n"
+               "[Event \"Fools Mate Bug\"]\n[Site \"Test\"]\n[Date \"2025.06.01\"]\n[Round \"1\"]\n"
+               "[White \"Novice\"]\n[Black \"Shark\"]\n[Result \"1-0\"]\n\n"
+               "1. f3 e5 2. g4 Qh4# 1-0\n\n";
+    }
+    const auto impSearch = scidSearch.importPgnFile(pgnSearchFile, zelyrachess::database::PgnImportOptions{});
+    check("phase 2-5 fixture database imports all 4 games", !openSearch && !impSearch.fatalError && impSearch.gamesImported == 4);
+
+    {
+        zelyrachess::database::GameSearchOptions q;
+        q.whitePlayerName = "Carlsen";
+        q.playerSubstringMatch = true;
+        q.ecoPrefix = "C6";
+        const auto res = scidSearch.searchGames(q);
+        check("phase 2 substring white player + ECO prefix search works", !res.error && res.totalMatches == 2);
+    }
+    {
+        zelyrachess::database::GameSearchOptions q;
+        q.minimumTournamentCategory = 20; // >= 2726 avg Elo -> only 2830 vs 2790 (avg 2810)
+        const auto res = scidSearch.searchGames(q);
+        check("phase 2 FIDE tournament category filter works", !res.error && res.totalMatches == 1);
+    }
+    {
+        std::atomic_bool stop{false};
+        zelyrachess::database::PgnPatternOptions p;
+        p.kind = zelyrachess::database::PgnPatternKind::PawnStructure;
+        p.fen = "4k3/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/4K3 w - - 0 1";
+        p.followingMoves = {"g1f3"};
+        const auto res = zelyrachess::database::searchPgnPatterns(scidSearch, p, stop);
+        check("phase 2 pawn structure + following moves search matches e4 e5 followed by Nf3", !res.error && res.totalMatches == 2);
+    }
+    {
+        std::atomic_bool stop{false};
+        zelyrachess::database::PgnPatternOptions p;
+        p.kind = zelyrachess::database::PgnPatternKind::ColorIndependentMoves;
+        p.moves = {"e7e5", "e2e4"}; // mirrored version of e2e4 e7e5!
+        const auto res = zelyrachess::database::searchPgnPatterns(scidSearch, p, stop);
+        check("phase 2 color-independent move sequence search matches mirrored sequence", !res.error && res.totalMatches >= 2);
+    }
+
+    // --- Phase 3: Player Encyclopedia, Non-Destructive Aliases & Filtered Statistics ---
+    {
+        const auto dir = zelyrachess::database::listPlayerDirectory(scidSearch, "Carlsen");
+        check("phase 3 player directory filters by name", !dir.error && dir.players.size() == 2);
+        const auto profBefore = zelyrachess::database::buildPlayerProfile(scidSearch, "Carlsen, Magnus");
+        check("phase 3 player profile before alias has 1 game", profBefore.found && profBefore.profile.totalGames == 1);
+        const auto aliasErr = zelyrachess::database::addPlayerAlias(scidSearch, "Carlsen, M.", profBefore.profile.canonicalPlayerId);
+        const auto fideErr = zelyrachess::database::setPlayerFideId(scidSearch, profBefore.profile.canonicalPlayerId, "1503014");
+        const auto profAfter = zelyrachess::database::buildPlayerProfile(scidSearch, "Carlsen, Magnus");
+        check("phase 3 alias merges alternate spellings without altering PGNs and sets FIDE ID",
+              !aliasErr && !fideErr && profAfter.found && profAfter.profile.totalGames == 3 &&
+              profAfter.profile.fideId == "1503014" && profAfter.profile.eloHistory.size() >= 2 &&
+              !profAfter.profile.topOpenings.empty() && !profAfter.profile.topOpponents.empty());
+        const auto fStats = zelyrachess::database::computeFilteredStatistics(scidSearch);
+        check("phase 3 filtered statistics aggregate years, Elo groups, and top ECOs",
+              !fStats.error && fStats.totalGames == 4 && !fStats.byYear.empty() && !fStats.byEloGroup.empty() && !fStats.topEcos.empty());
+    }
+
+    // --- Phase 4: Database Engine Analysis Load & Multi-Engine Comparison ---
+    {
+        zelyrachess::database::EngineAnalysisRecord r1;
+        r1.gameId = 1; r1.ply = 2;
+        r1.positionFen = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2";
+        r1.engineFingerprint = std::string(64, 'a');
+        r1.depth = 20; r1.multiPv = 1; r1.scoreWhite = 35;
+        r1.principalVariationJson = R"(["g1f3","b8c6"])";
+        r1.infoJson = "[]"; r1.provenanceJson = R"({"engine":"Stockfish"})";
+
+        zelyrachess::database::EngineAnalysisRecord r2 = r1;
+        r2.engineFingerprint = std::string(64, 'b');
+        r2.scoreWhite = 10;
+        r2.provenanceJson = R"({"engine":"Ethereal"})";
+
+        const auto wr = scidSearch.storeEngineAnalysis({r1, r2});
+        const auto rd = zelyrachess::database::loadEngineAnalysisForGame(scidSearch, 1);
+        const auto cmp = zelyrachess::database::compareEngineAnalysesForGame(scidSearch, 1);
+        check("phase 4 engine analysis stores, reloads, and compares multiple engines per ply",
+              wr.error.empty() && wr.recordsWritten == 2 && rd.error.empty() && rd.records.size() == 2 &&
+              cmp.size() == 1 && cmp[0].bestPerEngine.size() == 2 && cmp[0].maxScoreSpreadCp == 25);
+    }
+
+    // --- Phase 5: Duplicate Detection, Conflicting Results & Safe Merge ---
+    {
+        const auto qual = zelyrachess::database::scanDatabaseQuality(scidSearch);
+        check("phase 5 quality scan detects identical move sequences with different players/metadata and conflicting mate result",
+              !qual.error && qual.duplicateMoveGroups.size() == 1 && qual.duplicateMoveGroups[0].differsInPlayers &&
+              qual.duplicateMoveGroups[0].differsInMetadata && qual.conflictingResultGames.size() == 1);
+        const auto keepId = qual.duplicateMoveGroups[0].games[0].gameId;
+        const auto dupId = qual.duplicateMoveGroups[0].games[1].gameId;
+        const auto mergeErr = zelyrachess::database::mergeDuplicatePair(scidSearch, keepId, dupId);
+        const auto qualAfter = zelyrachess::database::scanDatabaseQuality(scidSearch);
+        check("phase 5 manual merge moves duplicate safely to trash and clears duplicate group",
+              !mergeErr && qualAfter.duplicateMoveGroups.empty());
+    }
 
     return failures == 0 ? 0 : 1;
 }

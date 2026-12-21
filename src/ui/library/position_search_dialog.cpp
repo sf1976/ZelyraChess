@@ -36,8 +36,11 @@ PositionSearchDialog::PositionSearchDialog(const QString& path, const chess::Pos
     auto* form = new QFormLayout;
     mode_ = new QComboBox(this);
     mode_->addItem(tr("Exact position"), static_cast<int>(PgnPatternKind::Position));
+    mode_->addItem(tr("Position (ignore turn & castling)"), static_cast<int>(PgnPatternKind::PlacementOnly));
+    mode_->addItem(tr("Pawn structure (FEN)"), static_cast<int>(PgnPatternKind::PawnStructure));
     mode_->addItem(tr("Same material as FEN"), static_cast<int>(PgnPatternKind::Material));
     mode_->addItem(tr("Consecutive UCI moves"), static_cast<int>(PgnPatternKind::Moves));
+    mode_->addItem(tr("Color-independent UCI moves"), static_cast<int>(PgnPatternKind::ColorIndependentMoves));
     form->addRow(tr("Search mode"), mode_);
     fen_ = new QLineEdit(QString::fromStdString(current.toFen()), this);
     fen_->setMaxLength(static_cast<int>(chess::kMaxFenBytes));
@@ -108,9 +111,10 @@ std::optional<chess::Position> PositionSearchDialog::selectedPosition() const {
 
 void PositionSearchDialog::updateActions() {
     const auto mode = static_cast<PgnPatternKind>(mode_->currentData().toInt());
-    fen_->setEnabled(!stop_ && mode != PgnPatternKind::Moves);
+    const bool isMoveMode = (mode == PgnPatternKind::Moves || mode == PgnPatternKind::ColorIndependentMoves);
+    fen_->setEnabled(!stop_ && !isMoveMode);
     chess960_->setEnabled(fen_->isEnabled());
-    moves_->setEnabled(!stop_ && mode == PgnPatternKind::Moves);
+    moves_->setEnabled(!stop_ && isMoveMode);
     side_->setEnabled(!stop_ && mode != PgnPatternKind::Position);
     variants_->setEnabled(!stop_);
     mode_->setEnabled(!stop_);

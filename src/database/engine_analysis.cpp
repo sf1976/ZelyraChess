@@ -127,4 +127,88 @@ EngineAnalysisWriteReport Database::storeEngineAnalysis(const std::vector<Engine
     return report;
 }
 
+EngineAnalysisReadReport loadEngineAnalysisForGame(const Database& database, std::int64_t gameId) {
+    EngineAnalysisReadReport report;
+    sqlite3* db = database.rawHandle();
+    if (!db) {
+        report.error = "Database is not open.";
+        return report;
+    }
+    const char* sql =
+        "SELECT game_id, ply, position_fen, chess960, engine_fingerprint, depth, multipv, "
+        "score_type, score_white, pv_uci_json, info_json, provenance_json "
+        "FROM game_analysis WHERE game_id=?1 ORDER BY ply ASC, depth DESC, multipv ASC";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+        report.error = sqlite3_errmsg(db);
+        return report;
+    }
+    auto colStr = [](sqlite3_stmt* s, int idx) {
+        const auto* raw = sqlite3_column_text(s, idx);
+        const int len = sqlite3_column_bytes(s, idx);
+        return raw ? std::string(reinterpret_cast<const char*>(raw), static_cast<std::size_t>(std::max(len, 0))) : std::string{};
+    };
+    sqlite3_bind_int64(stmt, 1, gameId);
+    while (true) {
+        const int rc = sqlite3_step(stmt);
+        if (rc == SQLITE_DONE) break;
+        if (rc != SQLITE_ROW) {
+            report.error = sqlite3_errmsg(db);
+            report.records.clear();
+            break;
+        }
+        EngineAnalysisRecord rec;
+        rec.gameId = sqlite3_column_int64(stmt, 0);
+        rec.ply = static_cast<std::uint32_t>(sqlite3_column_int64(stmt, 1));
+        rec.positionFen = colStr(stmt, 2);
+        rec.chess960 = sqlite3_column_int(stmt, 3) != 0;
+        rec.engineFingerprint = colStr(stmt, 4);
+        rec.depth = static_cast<std::uint16_t>(sqlite3_column_int(stmt, 5));
+        rec.multiPv = static_cast<std::uint8_t>(sqlite3_column_int(stmt, 6));
+        rec.scoreType = (colStr(stmt, 7) == "mate") ? StoredScoreType::Mate : StoredScoreType::Centipawns;
+        rec.scoreWhite = sqlite3_column_int(stmt, 8);
+        rec.principalVariationJson = colStr(stmt, 9);
+        rec.infoJson = colStr(stmt, 10);
+        rec.provenanceJson = colStr(stmt, 11);
+        report.records.push_back(std::move(rec));
+    }
+    sqlite3_finalize(stmt);
+    return report;
+}
+
+std::vector<EnginePlyComparison> compareEngineAnalysesForGame(const Database& database, std::int64_t gameId) {
+    const auto loaded = loadEngineAnalysisForGame(database, gameId);
+    if (!loaded.error.empty()) return {};
+
+    std::vector<EnginePlyComparison> out;
+    for (const auto& rec : loaded.records) {
+        if (rec.multiPv != 1) continue;
+        if (out.empty() || out.back().ply != rec.ply) {
+            out.push_back(EnginePlyComparison{rec.ply, {}, 0});
+        }
+        auto& bucket = out.back().bestPerEngine;
+        bool seenEngine = false;
+        for (const auto& existing : bucket) {
+            if (existing.engineFingerprint == rec.engineFingerprint) {
+                seenEngine = true;
+                break;
+            }
+        }
+        if (!seenEngine) bucket.push_back(rec);
+    }
+    for (auto& comp : out) {
+        if (comp.bestPerEngine.size() < 2) continue;
+        std::int32_t minCp = comp.bestPerEngine.front().scoreWhite;
+        std::int32_t maxCp = comp.bestPerEngine.front().scoreWhite;
+        for (const auto& r : comp.bestPerEngine) {
+            if (r.scoreType == StoredScoreType::Centipawns) {
+                minCp = std::min(minCp, r.scoreWhite);
+                maxCp = std::max(maxCp, r.scoreWhite);
+            }
+        }
+        comp.maxScoreSpreadCp = maxCp - minCp;
+    }
+    return out;
+}
+
 } // namespace zelyrachess::database

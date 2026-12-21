@@ -12,12 +12,19 @@
 namespace zelyrachess::database {
 
 struct GameSearchCriteria {
-    // Names are exact but compared case-insensitively; player matches either side.
+    // Names are exact by default (case-insensitive) or substring when playerSubstringMatch is true.
     std::optional<std::string> playerName;
+    std::optional<std::string> whitePlayerName;
+    std::optional<std::string> blackPlayerName;
+    std::optional<std::string> opponentName;
+    bool playerSubstringMatch = false;
     // Match if either rated player falls within the inclusive range.
     std::optional<int> minimumElo;
     std::optional<int> maximumElo;
+    std::optional<int> minimumTournamentCategory;
+    std::optional<int> maximumTournamentCategory;
     std::optional<std::string> eco;
+    std::optional<std::string> ecoPrefix;
     std::optional<std::string> dateFrom;
     std::optional<std::string> dateTo;
     std::optional<std::string> result;

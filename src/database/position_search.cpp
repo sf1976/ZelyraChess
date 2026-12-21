@@ -373,21 +373,66 @@ PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOpt
     if (options.sideToMove && *options.sideToMove != 'w' && *options.sideToMove != 'b')
         return invalid("Select White, Black, or either side.");
     std::optional<chess::PositionKey> wantedPosition;
+    std::optional<std::string> wantedPlacement;
+    std::optional<std::string> wantedPawnStructure;
     std::optional<chess::MaterialSignature> wantedMaterial;
-    if (options.kind == PgnPatternKind::Moves) {
-        const auto validUci = [](std::string_view move) {
-            const auto square = [](char file, char rank) { return file >= 'a' && file <= 'h' && rank >= '1' && rank <= '8'; };
-            return (move.size() == 4 || (move.size() == 5 && std::string_view("qrbn").contains(move[4]))) &&
-                square(move[0], move[1]) && square(move[2], move[3]);
-        };
+    std::vector<std::string> mirroredMoves;
+
+    const auto fenPlacementOnly = [](const chess::Position& pos) {
+        const auto full = pos.toFen();
+        const auto sp = full.find(' ');
+        return sp == std::string::npos ? full : full.substr(0, sp);
+    };
+    const auto pawnSignature = [](const chess::Position& pos) {
+        std::string sig(64, '.');
+        const auto full = pos.toFen();
+        const auto sp = full.find(' ');
+        const std::string_view board = sp == std::string_view::npos ? std::string_view(full) : std::string_view(full).substr(0, sp);
+        std::size_t idx = 0;
+        for (char ch : board) {
+            if (ch == '/') continue;
+            if (ch >= '1' && ch <= '8') { idx += static_cast<std::size_t>(ch - '0'); continue; }
+            if (idx < 64 && (ch == 'P' || ch == 'p')) sig[idx] = ch;
+            ++idx;
+        }
+        return sig;
+    };
+    const auto mirrorUciMove = [](const std::string& uci) {
+        std::string m = uci;
+        if (m.size() >= 4) {
+            m[1] = static_cast<char>('1' + ('8' - m[1]));
+            m[3] = static_cast<char>('1' + ('8' - m[3]));
+        }
+        return m;
+    };
+    const auto validUci = [](std::string_view move) {
+        const auto square = [](char file, char rank) { return file >= 'a' && file <= 'h' && rank >= '1' && rank <= '8'; };
+        return (move.size() == 4 || (move.size() == 5 && std::string_view("qrbn").contains(move[4]))) &&
+            square(move[0], move[1]) && square(move[2], move[3]);
+    };
+
+    if (!options.followingMoves.empty() &&
+        (options.followingMoves.size() > 32 || !std::ranges::all_of(options.followingMoves, validUci))) {
+        return invalid("Following UCI moves must be 1 to 32 valid UCI moves.");
+    }
+
+    if (options.kind == PgnPatternKind::Moves || options.kind == PgnPatternKind::ColorIndependentMoves) {
         if (options.moves.empty() || options.moves.size() > 64 || !std::ranges::all_of(options.moves, validUci))
             return invalid("Enter 1 to 64 UCI moves, for example e2e4 e7e5.");
+        if (options.kind == PgnPatternKind::ColorIndependentMoves) {
+            mirroredMoves.reserve(options.moves.size());
+            for (const auto& mv : options.moves) mirroredMoves.push_back(mirrorUciMove(mv));
+        }
     } else {
         const auto position = chess::Position::fromValidatedFen(options.fen, options.chess960);
         if (!position) return invalid("The search FEN is invalid.");
         if (options.kind == PgnPatternKind::Position) {
             wantedPosition = chess::makePositionKey(*position);
             if (!wantedPosition) return invalid("Could not normalize the search position.");
+        } else if (options.kind == PgnPatternKind::PlacementOnly) {
+            wantedPlacement = fenPlacementOnly(*position);
+        } else if (options.kind == PgnPatternKind::PawnStructure) {
+            wantedPawnStructure = pawnSignature(*position);
         } else {
             wantedMaterial = chess::materialSignature(*position);
         }
@@ -397,8 +442,24 @@ PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOpt
     const auto matches = [&](const chess::Position& position, const Moves& moves) {
         if (options.sideToMove && position.sideToMove() != *options.sideToMove) return false;
         if (wantedPosition) return chess::makePositionKey(position) == wantedPosition;
+        if (wantedPlacement) return fenPlacementOnly(position) == *wantedPlacement;
+        if (wantedPawnStructure) return pawnSignature(position) == *wantedPawnStructure;
         if (wantedMaterial) return chess::materialSignature(position) == *wantedMaterial;
-        return std::ranges::equal(moves, options.moves);
+        if (std::ranges::equal(moves, options.moves)) return true;
+        if (options.kind == PgnPatternKind::ColorIndependentMoves && std::ranges::equal(moves, mirroredMoves)) return true;
+        return false;
+    };
+    const auto matchesFollowing = [&](const notation::PgnLine& line, std::size_t nextIndex, chess::Position pos) {
+        if (options.followingMoves.empty()) return true;
+        if (nextIndex + options.followingMoves.size() > line.plies.size()) return false;
+        for (std::size_t k = 0; k < options.followingMoves.size(); ++k) {
+            const auto uci = notation::formatUci(pos, line.plies[nextIndex + k].move);
+            if (!uci || *uci != options.followingMoves[k]) return false;
+            const auto nextPos = pos.played(line.plies[nextIndex + k].move);
+            if (!nextPos) return false;
+            pos = *nextPos;
+        }
+        return true;
     };
     const auto visit = database.visitGamePgns({}, [&](std::int64_t id, std::string_view pgn) {
         if (stop.load(std::memory_order_relaxed)) return false;
@@ -415,13 +476,14 @@ PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOpt
         };
         const auto scan = [&](const auto& self, const notation::PgnLine& line, chess::Position position,
                               std::size_t ply, Moves moves, bool variation) -> bool {
-            for (const auto& item : line.plies) {
+            for (std::size_t idx = 0; idx < line.plies.size(); ++idx) {
+                const auto& item = line.plies[idx];
                 if (stop.load(std::memory_order_relaxed)) return true;
                 if (options.includeVariations) {
                     for (const auto& branch : item.variations)
                         if (self(self, branch, position, ply, moves, true)) return true;
                 }
-                if (options.kind == PgnPatternKind::Moves) {
+                if (options.kind == PgnPatternKind::Moves || options.kind == PgnPatternKind::ColorIndependentMoves) {
                     const auto uci = notation::formatUci(position, item.move);
                     if (!uci) return false;
                     if (moves.size() == options.moves.size()) moves.pop_front();
@@ -431,14 +493,14 @@ PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOpt
                 if (!next) return false;
                 position = *next;
                 ++ply;
-                if (matches(position, moves)) {
+                if (matches(position, moves) && matchesFollowing(line, idx + 1, position)) {
                     record(position, ply, variation);
                     return true;
                 }
             }
             return false;
         };
-        if (matches(game.initialPosition, {})) record(game.initialPosition, 0, false);
+        if (matches(game.initialPosition, {}) && matchesFollowing(game.mainline, 0, game.initialPosition)) record(game.initialPosition, 0, false);
         else (void)scan(scan, game.mainline, game.initialPosition, 0, {}, false);
         if (hit && report.totalMatches++ >= options.offset && report.matches.size() < options.limit)
             report.matches.push_back(std::move(*hit));

@@ -322,11 +322,42 @@ std::optional<std::string> validate(const GameSearchOptions& options) {
 
 std::string makePredicate(const GameSearchCriteria& options, std::vector<Parameter>& parameters) {
     std::string where = "1=1";
+    const auto playerCond = [&](const std::string& col, const std::string& name) {
+        if (options.playerSubstringMatch) {
+            where += " AND " + col + " IN (SELECT p.id FROM players p WHERE p.name LIKE ? COLLATE NOCASE)";
+            parameters.emplace_back("%" + name + "%");
+        } else {
+            where += " AND " + col + " IN (SELECT p.id FROM players p WHERE p.name=? COLLATE NOCASE)";
+            parameters.emplace_back(name);
+        }
+    };
     if (options.playerName) {
-        where += " AND (g.white_player_id IN (SELECT p.id FROM players p WHERE p.name=? COLLATE NOCASE)"
-                 " OR g.black_player_id IN (SELECT p.id FROM players p WHERE p.name=? COLLATE NOCASE))";
-        parameters.emplace_back(*options.playerName);
-        parameters.emplace_back(*options.playerName);
+        if (options.playerSubstringMatch) {
+            where += " AND (g.white_player_id IN (SELECT p.id FROM players p WHERE p.name LIKE ? COLLATE NOCASE)"
+                     " OR g.black_player_id IN (SELECT p.id FROM players p WHERE p.name LIKE ? COLLATE NOCASE))";
+            parameters.emplace_back("%" + *options.playerName + "%");
+            parameters.emplace_back("%" + *options.playerName + "%");
+        } else {
+            where += " AND (g.white_player_id IN (SELECT p.id FROM players p WHERE p.name=? COLLATE NOCASE)"
+                     " OR g.black_player_id IN (SELECT p.id FROM players p WHERE p.name=? COLLATE NOCASE))";
+            parameters.emplace_back(*options.playerName);
+            parameters.emplace_back(*options.playerName);
+        }
+    }
+    if (options.whitePlayerName) playerCond("g.white_player_id", *options.whitePlayerName);
+    if (options.blackPlayerName) playerCond("g.black_player_id", *options.blackPlayerName);
+    if (options.opponentName) {
+        if (options.playerSubstringMatch) {
+            where += " AND (g.white_player_id IN (SELECT p.id FROM players p WHERE p.name LIKE ? COLLATE NOCASE)"
+                     " OR g.black_player_id IN (SELECT p.id FROM players p WHERE p.name LIKE ? COLLATE NOCASE))";
+            parameters.emplace_back("%" + *options.opponentName + "%");
+            parameters.emplace_back("%" + *options.opponentName + "%");
+        } else {
+            where += " AND (g.white_player_id IN (SELECT p.id FROM players p WHERE p.name=? COLLATE NOCASE)"
+                     " OR g.black_player_id IN (SELECT p.id FROM players p WHERE p.name=? COLLATE NOCASE))";
+            parameters.emplace_back(*options.opponentName);
+            parameters.emplace_back(*options.opponentName);
+        }
     }
     if (options.minimumElo || options.maximumElo) {
         where += " AND ((g.white_elo IS NOT NULL AND 1=1";
@@ -337,11 +368,30 @@ std::string makePredicate(const GameSearchCriteria& options, std::vector<Paramet
         if (options.maximumElo) { where += " AND g.black_elo<=?"; parameters.emplace_back(static_cast<std::int64_t>(*options.maximumElo)); }
         where += "))";
     }
+    if (options.minimumTournamentCategory || options.maximumTournamentCategory) {
+        where += " AND g.white_elo IS NOT NULL AND g.black_elo IS NOT NULL";
+        if (options.minimumTournamentCategory) {
+            const int minAvg = 2251 + (std::max(1, *options.minimumTournamentCategory) - 1) * 25;
+            where += " AND ((g.white_elo + g.black_elo) / 2.0) >= ?";
+            parameters.emplace_back(static_cast<std::int64_t>(minAvg));
+        }
+        if (options.maximumTournamentCategory) {
+            const int maxAvg = 2275 + (std::max(1, *options.maximumTournamentCategory) - 1) * 25;
+            where += " AND ((g.white_elo + g.black_elo) / 2.0) <= ?";
+            parameters.emplace_back(static_cast<std::int64_t>(maxAvg));
+        }
+    }
     if (options.eco) {
         where += " AND g.eco=?";
         auto eco = *options.eco;
         std::transform(eco.begin(), eco.end(), eco.begin(), [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
         parameters.emplace_back(std::move(eco));
+    }
+    if (options.ecoPrefix && !options.ecoPrefix->empty()) {
+        where += " AND g.eco LIKE ?";
+        auto prefix = *options.ecoPrefix;
+        std::transform(prefix.begin(), prefix.end(), prefix.begin(), [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
+        parameters.emplace_back(prefix + "%");
     }
     if (options.dateFrom) { where += " AND g.played_on>=?"; parameters.emplace_back(*options.dateFrom); }
     if (options.dateTo) { where += " AND g.played_on<=?"; parameters.emplace_back(*options.dateTo); }

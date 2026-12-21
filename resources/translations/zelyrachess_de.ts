@@ -834,6 +834,21 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Restore selected</source><translation>Ausgewählte wiederherstellen</translation></message>
     <message><source>Restore all</source><translation>Alle wiederherstellen</translation></message>
     <message><source>Empty trash permanently</source><translation>Papierkorb dauerhaft leeren</translation></message>
+    <message><source>Player encyclopedia &amp; statistics…</source><translation>Spielerlexikon &amp; Statistiken…</translation></message>
+    <message><source>Duplicates &amp; data cleanup…</source><translation>Duplikate &amp; Datenbereinigung…</translation></message>
+    <message><source>Player Encyclopedia &amp; Database Statistics</source><translation>Spielerlexikon &amp; Datenbankstatistiken</translation></message>
+    <message><source>Player Encyclopedia</source><translation>Spielerlexikon</translation></message>
+    <message><source>Filter player name…</source><translation>Spielername filtern…</translation></message>
+    <message><source>Select a player to view profile</source><translation>Spieler auswählen, um das Profil anzuzeigen</translation></message>
+    <message><source>Merge spelling alias…</source><translation>Schreibweise als Alias zusammenführen…</translation></message>
+    <message><source>Set FIDE ID…</source><translation>FIDE-ID setzen…</translation></message>
+    <message><source>Duplicate Detection &amp; Data Cleanup</source><translation>Duplikaterkennung &amp; Datenbereinigung</translation></message>
+    <message><source>Run Quality &amp; Duplicate Scan</source><translation>Qualitäts- &amp; Duplikat-Scan starten</translation></message>
+    <message><source>Identical Move Sequences</source><translation>Identische Zugfolgen</translation></message>
+    <message><source>Incomplete Games</source><translation>Unvollständige Partien</translation></message>
+    <message><source>Malformed PGNs</source><translation>Fehlerhafte PGNs</translation></message>
+    <message><source>Conflicting Results</source><translation>Widersprüchliche Ergebnisse</translation></message>
+    <message><source>Merge metadata &amp; move duplicate to trash</source><translation>Metadaten zusammenführen &amp; Duplikat in Papierkorb</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1118,6 +1133,21 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Restore selected</source><translation>Ausgewählte wiederherstellen</translation></message>
     <message><source>Restore all</source><translation>Alle wiederherstellen</translation></message>
     <message><source>Empty trash permanently</source><translation>Papierkorb dauerhaft leeren</translation></message>
+    <message><source>Player encyclopedia &amp; statistics…</source><translation>Spielerlexikon &amp; Statistiken…</translation></message>
+    <message><source>Duplicates &amp; data cleanup…</source><translation>Duplikate &amp; Datenbereinigung…</translation></message>
+    <message><source>Player Encyclopedia &amp; Database Statistics</source><translation>Spielerlexikon &amp; Datenbankstatistiken</translation></message>
+    <message><source>Player Encyclopedia</source><translation>Spielerlexikon</translation></message>
+    <message><source>Filter player name…</source><translation>Spielername filtern…</translation></message>
+    <message><source>Select a player to view profile</source><translation>Spieler auswählen, um das Profil anzuzeigen</translation></message>
+    <message><source>Merge spelling alias…</source><translation>Schreibweise als Alias zusammenführen…</translation></message>
+    <message><source>Set FIDE ID…</source><translation>FIDE-ID setzen…</translation></message>
+    <message><source>Duplicate Detection &amp; Data Cleanup</source><translation>Duplikaterkennung &amp; Datenbereinigung</translation></message>
+    <message><source>Run Quality &amp; Duplicate Scan</source><translation>Qualitäts- &amp; Duplikat-Scan starten</translation></message>
+    <message><source>Identical Move Sequences</source><translation>Identische Zugfolgen</translation></message>
+    <message><source>Incomplete Games</source><translation>Unvollständige Partien</translation></message>
+    <message><source>Malformed PGNs</source><translation>Fehlerhafte PGNs</translation></message>
+    <message><source>Conflicting Results</source><translation>Widersprüchliche Ergebnisse</translation></message>
+    <message><source>Merge metadata &amp; move duplicate to trash</source><translation>Metadaten zusammenführen &amp; Duplikat in Papierkorb</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1690,6 +1720,21 @@ SHA-256 %4</translation></message>
     <message><source>Restore selected</source><translation>Ausgewählte wiederherstellen</translation></message>
     <message><source>Restore all</source><translation>Alle wiederherstellen</translation></message>
     <message><source>Empty trash permanently</source><translation>Papierkorb dauerhaft leeren</translation></message>
+    <message><source>Player encyclopedia &amp; statistics…</source><translation>Spielerlexikon &amp; Statistiken…</translation></message>
+    <message><source>Duplicates &amp; data cleanup…</source><translation>Duplikate &amp; Datenbereinigung…</translation></message>
+    <message><source>Player Encyclopedia &amp; Database Statistics</source><translation>Spielerlexikon &amp; Datenbankstatistiken</translation></message>
+    <message><source>Player Encyclopedia</source><translation>Spielerlexikon</translation></message>
+    <message><source>Filter player name…</source><translation>Spielername filtern…</translation></message>
+    <message><source>Select a player to view profile</source><translation>Spieler auswählen, um das Profil anzuzeigen</translation></message>
+    <message><source>Merge spelling alias…</source><translation>Schreibweise als Alias zusammenführen…</translation></message>
+    <message><source>Set FIDE ID…</source><translation>FIDE-ID setzen…</translation></message>
+    <message><source>Duplicate Detection &amp; Data Cleanup</source><translation>Duplikaterkennung &amp; Datenbereinigung</translation></message>
+    <message><source>Run Quality &amp; Duplicate Scan</source><translation>Qualitäts- &amp; Duplikat-Scan starten</translation></message>
+    <message><source>Identical Move Sequences</source><translation>Identische Zugfolgen</translation></message>
+    <message><source>Incomplete Games</source><translation>Unvollständige Partien</translation></message>
+    <message><source>Malformed PGNs</source><translation>Fehlerhafte PGNs</translation></message>
+    <message><source>Conflicting Results</source><translation>Widersprüchliche Ergebnisse</translation></message>
+    <message><source>Merge metadata &amp; move duplicate to trash</source><translation>Metadaten zusammenführen &amp; Duplikat in Papierkorb</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2201,6 +2246,21 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Restore selected</source><translation>Ausgewählte wiederherstellen</translation></message>
     <message><source>Restore all</source><translation>Alle wiederherstellen</translation></message>
     <message><source>Empty trash permanently</source><translation>Papierkorb dauerhaft leeren</translation></message>
+    <message><source>Player encyclopedia &amp; statistics…</source><translation>Spielerlexikon &amp; Statistiken…</translation></message>
+    <message><source>Duplicates &amp; data cleanup…</source><translation>Duplikate &amp; Datenbereinigung…</translation></message>
+    <message><source>Player Encyclopedia &amp; Database Statistics</source><translation>Spielerlexikon &amp; Datenbankstatistiken</translation></message>
+    <message><source>Player Encyclopedia</source><translation>Spielerlexikon</translation></message>
+    <message><source>Filter player name…</source><translation>Spielername filtern…</translation></message>
+    <message><source>Select a player to view profile</source><translation>Spieler auswählen, um das Profil anzuzeigen</translation></message>
+    <message><source>Merge spelling alias…</source><translation>Schreibweise als Alias zusammenführen…</translation></message>
+    <message><source>Set FIDE ID…</source><translation>FIDE-ID setzen…</translation></message>
+    <message><source>Duplicate Detection &amp; Data Cleanup</source><translation>Duplikaterkennung &amp; Datenbereinigung</translation></message>
+    <message><source>Run Quality &amp; Duplicate Scan</source><translation>Qualitäts- &amp; Duplikat-Scan starten</translation></message>
+    <message><source>Identical Move Sequences</source><translation>Identische Zugfolgen</translation></message>
+    <message><source>Incomplete Games</source><translation>Unvollständige Partien</translation></message>
+    <message><source>Malformed PGNs</source><translation>Fehlerhafte PGNs</translation></message>
+    <message><source>Conflicting Results</source><translation>Widersprüchliche Ergebnisse</translation></message>
+    <message><source>Merge metadata &amp; move duplicate to trash</source><translation>Metadaten zusammenführen &amp; Duplikat in Papierkorb</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.

@@ -41,6 +41,8 @@
 #include "ui/library/database_file_operations.h"
 #include "ui/library/database_manager_dialog.h"
 #include "ui/library/database_registry_dialog.h"
+#include "ui/library/duplicate_cleanup_dialog.h"
+#include "ui/library/player_encyclopedia_dialog.h"
 #include "ui/library/game_search_dialog.h"
 #include "ui/library/local_library_dialog.h"
 #include "ui/library/online_library_dialog.h"
@@ -5960,6 +5962,45 @@ private:
             databaseManagerDialog_->activateWindow();
         });
         manager->setObjectName(QStringLiteral("actionDatabaseManager"));
+        auto* encyclopedia = databaseMenu_->addAction(QObject::tr("Player encyclopedia & statistics…"), this, [this] {
+            const QString targetPath = selectedDatabasePath_.isEmpty() ? ownGamesDatabasePath() : selectedDatabasePath_;
+            if (targetPath.isEmpty()) return;
+            if (playerEncyclopediaDialog_) {
+                playerEncyclopediaDialog_->showNormal();
+                playerEncyclopediaDialog_->raise();
+                playerEncyclopediaDialog_->activateWindow();
+                return;
+            }
+            playerEncyclopediaDialog_ = new zelyrachess::ui::PlayerEncyclopediaDialog(targetPath, nullptr);
+            playerEncyclopediaDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
+            playerEncyclopediaDialog_->setWindowModality(Qt::NonModal);
+            playerEncyclopediaDialog_->setWindowFlag(Qt::Window, true);
+            QObject::connect(this, &QObject::destroyed, playerEncyclopediaDialog_, &QWidget::close);
+            playerEncyclopediaDialog_->show();
+            playerEncyclopediaDialog_->raise();
+            playerEncyclopediaDialog_->activateWindow();
+        });
+        encyclopedia->setObjectName(QStringLiteral("actionPlayerEncyclopedia"));
+        auto* cleanup = databaseMenu_->addAction(QObject::tr("Duplicates & data cleanup…"), this, [this] {
+            const QString targetPath = selectedDatabasePath_.isEmpty() ? ownGamesDatabasePath() : selectedDatabasePath_;
+            if (targetPath.isEmpty()) return;
+            if (duplicateCleanupDialog_) {
+                duplicateCleanupDialog_->showNormal();
+                duplicateCleanupDialog_->raise();
+                duplicateCleanupDialog_->activateWindow();
+                return;
+            }
+            duplicateCleanupDialog_ = new zelyrachess::ui::DuplicateCleanupDialog(
+                targetPath, [this] { updateDatabaseMenu(); }, nullptr);
+            duplicateCleanupDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
+            duplicateCleanupDialog_->setWindowModality(Qt::NonModal);
+            duplicateCleanupDialog_->setWindowFlag(Qt::Window, true);
+            QObject::connect(this, &QObject::destroyed, duplicateCleanupDialog_, &QWidget::close);
+            duplicateCleanupDialog_->show();
+            duplicateCleanupDialog_->raise();
+            duplicateCleanupDialog_->activateWindow();
+        });
+        cleanup->setObjectName(QStringLiteral("actionDuplicateCleanup"));
         databaseMenu_->addSeparator();
         prepareOpponentAction_->setText(QWidget::tr("Prepare against an opponent…"));
         databaseMenu_->addAction(prepareOpponentAction_);
@@ -8272,6 +8313,8 @@ private:
 
     QPointer<zelyrachess::ui::OnlinePlayDialog> onlinePlayDialog_;
     QPointer<zelyrachess::ui::DatabaseManagerDialog> databaseManagerDialog_;
+    QPointer<zelyrachess::ui::PlayerEncyclopediaDialog> playerEncyclopediaDialog_;
+    QPointer<zelyrachess::ui::DuplicateCleanupDialog> duplicateCleanupDialog_;
     QAction* onlinePlayAction_ = nullptr;
 
     QAction* trainingStudioAction_ = nullptr;

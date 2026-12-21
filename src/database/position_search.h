@@ -62,13 +62,15 @@ struct PositionSearchReport {
     std::optional<DatabaseError> error;
 };
 
-enum class PgnPatternKind { Position, Material, Moves };
+enum class PgnPatternKind { Position, PlacementOnly, PawnStructure, Material, Moves, ColorIndependentMoves };
 
 struct PgnPatternOptions {
     PgnPatternKind kind = PgnPatternKind::Position;
     std::string fen;
     bool chess960 = false;
     std::vector<std::string> moves;
+    // Optional UCI move sequence that must immediately follow a matched position.
+    std::vector<std::string> followingMoves;
     std::optional<char> sideToMove;
     bool includeVariations = false;
     std::size_t offset = 0;

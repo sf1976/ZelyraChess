@@ -110,7 +110,7 @@ file(READ "${CMAKE_CURRENT_SOURCE_DIR}/database/upgrades/0008_scid_database_exte
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
 configure_file(cmake/database_migrations.h.in
   "${CMAKE_CURRENT_BINARY_DIR}/generated/database_migrations.h" @ONLY)
-add_library(zelyrachess_database src/database/database.cpp src/database/database.h src/database/database_collection.cpp src/database/database_collection.h src/database/database_maintenance.cpp src/database/database_maintenance.h src/database/engine_analysis.cpp src/database/engine_analysis.h src/database/pgn_import.cpp src/database/pgn_import.h src/database/game_search.cpp src/database/game_search.h src/database/position_search.cpp src/database/position_search.h src/database/shared_games_store.cpp src/database/shared_games_store.h)
+add_library(zelyrachess_database src/database/database.cpp src/database/database.h src/database/database_collection.cpp src/database/database_collection.h src/database/database_maintenance.cpp src/database/database_maintenance.h src/database/duplicate_detector.cpp src/database/duplicate_detector.h src/database/player_encyclopedia.cpp src/database/player_encyclopedia.h src/database/engine_analysis.cpp src/database/engine_analysis.h src/database/pgn_import.cpp src/database/pgn_import.h src/database/game_search.cpp src/database/game_search.h src/database/position_search.cpp src/database/position_search.h src/database/shared_games_store.cpp src/database/shared_games_store.h)
 target_include_directories(zelyrachess_database PUBLIC src PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_link_libraries(zelyrachess_database PUBLIC SQLite::SQLite3 OpenSSL::Crypto PRIVATE zelyrachess_core)
 target_compile_options(zelyrachess_database PRIVATE -Wall -Wextra -Wpedantic)

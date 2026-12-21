@@ -63,16 +63,35 @@ ZelyraChess ist eine native **C++23 / Qt 6 / SQLite 3**-Desktopanwendung für Li
 
 ---
 
-## 4. Laufende SCID-Vergleichsmatrix (Status)
+## 4. Finale SCID-Vergleichsmatrix (Release v1.7.0)
 
-| SCID-Funktion | Status in ZelyraChess |
-|---|---|
-| Mehrere Datenbanken öffnen/verwalten (`DatabaseCollection`, Registry) | **Vorhanden** (erweitert in Phase 1) |
-| PGN-Import/Export (Varianten, Kommentare, NAGs, FEN, Resume) | **Vorhanden** (Verzeichnis-Import in Phase 1) |
-| Datenbanken zusammenführen, Partien kopieren/verschieben, Papierkorb | **In Umsetzung (Phase 1)** |
-| Mehrdimensionale Partiensuche (AND/OR/AND-NOT, Multi-DB) | **Vorhanden** (erweitert in Phase 2) |
-| Positions- & Materialsuche (`game_positions`) | **Vorhanden** (Bauernstruktur/Relaxed-Modi in Phase 2) |
-| Interaktiver Eröffnungsbaum & Repertoire | **Vorhanden** (Live-Kopplung & Statistiken in Phase 3) |
-| Zentrales Spielerlexikon & Alias-Merge | **Geplant (Phase 3)** |
-| UCI-Multi-Engine-Analyse, Live +5/−5 Graph, Variantenbaum | **Vorhanden & erweitert** (DB-Analyse-Reload in Phase 4) |
-| Intelligente Duplikat- & Datenbereinigung | **Geplant (Phase 5)** |
+| SCID-Funktion | Status in ZelyraChess v1.7.0 | Bewertung |
+|---|---|---|
+| Mehrere Datenbanken öffnen/verwalten (`DatabaseCollection`, Registry) | **Umgesetzt** (`DatabaseCollection`, `DatabaseRegistryDialog`) | Gleichwertig |
+| Datenbanken zusammenführen, Partien kopieren/verschieben, Papierkorb/Restore, VACUUM | **Umgesetzt** (`database_maintenance.{h,cpp}`, `DatabaseManagerDialog`) | Gleichwertig / erweitert (SQLite WAL + Soft-Delete-Papierkorb) |
+| PGN-Import & -Export (Varianten, Kommentare, NAGs, FEN, Resume, Verzeichnis-Import) | **Umgesetzt** (`pgn_import.*`, `importPgnDirectory`, `exportPgnFile`) | Gleichwertig / erweitert (Byte-Offset-Resume & SHA-256-Deduplikation) |
+| Erweiterte Partie-Metadaten (Bedenkzeit, Quelle, Schiedsrichter, Custom-JSON) | **Umgesetzt** (Schema v8: `games.*` + `updateGameExtendedMetadata`) | Gleichwertig |
+| Mehrdimensionale Suche (Spieler, Weiß/Schwarz/Gegner, Teilstring, Turnierkategorie, ECO-Familie, AND/OR/AND-NOT, Multi-DB) | **Umgesetzt** (`game_search.{h,cpp}`, `GameSearchDialog`) | Gleichwertig |
+| Positions-, Material-, Bauernstruktur-, Zugrechts-unabhängige & Farb-unabhängige Zugfolgensuche | **Umgesetzt** (`position_search.{h,cpp}`, `PositionSearchDialog`) | Gleichwertig |
+| Interaktiver Eröffnungsbaum, ECO-Klassifizierung & Repertoire | **Umgesetzt** (`src/opening/*`, `OpeningDialog`) | Gleichwertig |
+| Zentrales Spielerlexikon (FIDE-ID, Elo-Verlauf, Weiß/Schwarz, Eröffnungen, Gegner, Turniere, Alias-Merge) | **Umgesetzt** (`player_encyclopedia.{h,cpp}`, `PlayerEncyclopediaDialog`) | Gleichwertig / erweitert (non-destruktive `player_aliases`) |
+| Gefilterte Datenbank-Statistiken (Jahre, Elo-Gruppen, ECO) | **Umgesetzt** (`computeFilteredStatistics`, `PlayerEncyclopediaDialog`) | Gleichwertig |
+| UCI-Multi-Engine-Analyse, DB-Speicherung, Reload & Multi-Engine-Vergleich, Live +5/−5 Graph | **Umgesetzt** (`engine_analysis.{h,cpp}`, 6 Debian-13-Engines, `GameWindow`) | Erweitert |
+| Intelligente Duplikaterkennung (`move_hash`, abweichende Spieler/Metadaten, unvollständige/fehlerhafte PGNs, widersprüchliche Matt-Ergebnisse) & manuelle Zusammenführung | **Umgesetzt** (`duplicate_detector.{h,cpp}`, `DuplicateCleanupDialog`) | Gleichwertig / erweitert (kein Datenverlust durch Papierkorb) |
+| Binäres SCID-`.si4`/`.si5`-Dateiformat direkt lesen | **Nicht umgesetzt** (natives SQLite-v8-Format + verlustfreier PGN-Import/Export) | Bewusste Architekturentscheidung |
+
+---
+
+## 5. Reale Performance-Messungen (Debian 13 Release-Build, 21.12.2026)
+
+Gemessen direkt im Docker-Release-Build (`zelyrachess-release-build:debian13`) mit `pgn_import_benchmark` und `database_search_benchmark`:
+
+- **PGN-Stapelimport (`pgn_import_benchmark 2000`):**
+  - `2.000` Partien (`230.890 Bytes`) in **`0,1258 s`** → **`15.899,5 Partien/Sekunde`**
+  - Maximaler Partie-Puffer: **`116 Bytes`**, Peak-RSS-Delta: **`5.276 KiB`** (~5,1 MiB)
+- **Indizierte Abfragen (`database_search_benchmark 2000`, 30 Iterationen):**
+  - Spielersuche exakt: Median **`1,12 ms`** (p95 `1,26 ms`, 2.000 Treffer)
+  - Turniersuche exakt: Median **`0,56 ms`** (p95 `0,77 ms`, 1 Treffer)
+  - ECO-Suche exakt: Median **`1,04 ms`** (p95 `1,58 ms`, 2.000 Treffer)
+  - Positionssuche (nach `1. e4`): Median **`1,08 ms`** (p95 `1,34 ms`, 2.000 Treffer)
+- **Automatisierte Qualitätssicherung:** **`56/56` CTest-Suiten bestanden (100 %)**.

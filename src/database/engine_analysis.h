@@ -28,4 +28,20 @@ struct EngineAnalysisWriteReport {
     std::string error;
 };
 
+struct EngineAnalysisReadReport {
+    std::vector<EngineAnalysisRecord> records;
+    std::string error;
+};
+
+struct EnginePlyComparison {
+    std::uint32_t ply = 0;
+    std::vector<EngineAnalysisRecord> bestPerEngine;
+    std::int32_t maxScoreSpreadCp = 0;
+};
+
+class Database;
+
+[[nodiscard]] EngineAnalysisReadReport loadEngineAnalysisForGame(const Database& database, std::int64_t gameId);
+[[nodiscard]] std::vector<EnginePlyComparison> compareEngineAnalysesForGame(const Database& database, std::int64_t gameId);
+
 } // namespace zelyrachess::database

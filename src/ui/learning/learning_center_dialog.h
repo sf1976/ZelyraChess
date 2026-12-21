@@ -68,6 +68,8 @@ public:
           onLoadHistoricalGame_(std::move(onLoadHistoricalGame)), german_(german),
           examHistory_(examHistory), bookLibrary_(bookLibrary), bookReaderStore_(bookReaderStore) {
         enableDialogMaximizing(*this);
+        setWindowModality(Qt::NonModal);
+        setWindowFlag(Qt::Window, true);
         setObjectName(QStringLiteral("learningCenterDialog"));
         setWindowTitle(QObject::tr("Learning center"));
         setAccessibleName(QObject::tr("ZelyraChess Learning Center"));
@@ -949,8 +951,13 @@ private:
         if (row < 0 || static_cast<std::size_t>(row) >= visibleBookIndices_.size()) return;
         const auto loaded = bookLibrary_->loadBook(all[visibleBookIndices_[static_cast<std::size_t>(row)]].id);
         if (!loaded) return;
-        BookReaderDialog reader(*loaded, *bookReaderStore_, onLoadPosition_, this);
-        reader.exec();
+        auto* reader = new BookReaderDialog(*loaded, *bookReaderStore_, onLoadPosition_, nullptr);
+        reader->setAttribute(Qt::WA_DeleteOnClose, true);
+        reader->setWindowModality(Qt::NonModal);
+        reader->setWindowFlag(Qt::Window, true);
+        reader->show();
+        reader->raise();
+        reader->activateWindow();
     }
 
     void installCuratedBooks() {

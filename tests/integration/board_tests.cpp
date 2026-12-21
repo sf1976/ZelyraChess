@@ -5281,6 +5281,28 @@ private slots:
         QCOMPARE(topBar->capturedCount(), 1);
         QCOMPARE(topBar->advantageText(), QStringLiteral("+1"));
         QCOMPARE(bottomBar->capturedCount(), 0);
+
+        // 3. Verify Learning Center opens as an independent non-modal window so the main board remains playable
+        auto* openLearning = window.findChild<QAction*>("actionLearningCenter");
+        QVERIFY(openLearning);
+        openLearning->trigger();
+        QWidget* lcWindow = nullptr;
+        for (auto* w : QApplication::topLevelWidgets()) {
+            if (w->objectName() == QStringLiteral("learningCenterDialog")) {
+                lcWindow = w;
+                break;
+            }
+        }
+        QVERIFY(lcWindow);
+        QCOMPARE(lcWindow->windowModality(), Qt::NonModal);
+        QVERIFY(!lcWindow->isModal());
+        // Main board remains fully playable while Learning Center is open or minimized
+        lcWindow->showMinimized();
+        playUci("d8d5");
+        QCOMPARE(topBar->capturedCount(), 1);
+        QCOMPARE(bottomBar->capturedCount(), 1);
+        QCOMPARE(topBar->advantageText(), QString());
+        lcWindow->close();
     }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;

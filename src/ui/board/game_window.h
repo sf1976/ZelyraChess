@@ -7953,6 +7953,12 @@ private:
     QAction* engineMatchAction_ = nullptr;
     QAction* tournamentLabAction_ = nullptr;
     void showLearningCenter() {
+        if (learningCenterDialog_) {
+            learningCenterDialog_->showNormal();
+            learningCenterDialog_->raise();
+            learningCenterDialog_->activateWindow();
+            return;
+        }
         const auto appDataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
         (void)learnerProfileStore_.load();
         (void)tacticsLibrary_.load();
@@ -7965,14 +7971,16 @@ private:
         (void)learningProgressStore_.load();
         const bool isGerman = QLocale().language() == QLocale::German;
         auto courses = zelyrachess::learning::builtInCurriculumCourses(isGerman);
-        zelyrachess::ui::LearningCenterDialog dialog(
+        learningCenterDialog_ = new zelyrachess::ui::LearningCenterDialog(
             std::move(courses), learningProgressStore_,
             [this](const QString& fen) {
                 if (const auto pos = zelyrachess::chess::Position::fromFen(fen.toStdString())) {
                     QString error;
                     (void)openGameInNewTab(zelyrachess::game::Game(*pos), &error);
+                    this->raise();
+                    this->activateWindow();
                 }
-            }, this, &learnerProfileStore_, appDataDir,
+            }, nullptr, &learnerProfileStore_, appDataDir,
             &tacticsLibrary_, &historicalNoteStore_,
             [this](const zelyrachess::learning::HistoricalGameLesson& lesson, int plyIndex) {
                 zelyrachess::game::Game g(*zelyrachess::chess::Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
@@ -7980,10 +7988,20 @@ private:
                     (void)g.selectNode(static_cast<std::size_t>(std::max(0, plyIndex)));
                     QString error;
                     (void)openGameInNewTab(std::move(g), &error);
+                    this->raise();
+                    this->activateWindow();
                 }
             }, isGerman, &examHistoryStore_, &localBookLibrary_, &bookReaderStore_);
-        dialog.exec();
+        learningCenterDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
+        learningCenterDialog_->setWindowModality(Qt::NonModal);
+        learningCenterDialog_->setWindowFlag(Qt::Window, true);
+        QObject::connect(this, &QObject::destroyed, learningCenterDialog_, &QWidget::close);
+        learningCenterDialog_->show();
+        learningCenterDialog_->raise();
+        learningCenterDialog_->activateWindow();
     }
+
+    QPointer<zelyrachess::ui::LearningCenterDialog> learningCenterDialog_;
 
     QAction* trainingStudioAction_ = nullptr;
     QAction* learningCenterAction_ = nullptr;

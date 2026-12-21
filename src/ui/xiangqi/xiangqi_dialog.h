@@ -240,17 +240,27 @@ private:
 
 class XiangqiDialog : public QDialog {
 public:
-    explicit XiangqiDialog(QWidget* parent = nullptr, std::function<void(GameSound)> playSound = {})
-        : QDialog(parent), playSound_(std::move(playSound)) {
-        setWindowFlags(Qt::Window | Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint);
+    explicit XiangqiDialog(QWidget* parent = nullptr,
+                           std::function<void(GameSound)> playSound = {},
+                           std::function<void()> onReturnToStandard = {})
+        : QDialog(parent), playSound_(std::move(playSound)), onReturnToStandard_(std::move(onReturnToStandard)) {
+        if (!onReturnToStandard_) {
+            setWindowFlags(Qt::Window | Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint);
+        }
         setWindowTitle(QObject::tr("Xiangqi — Chinese Chess"));
         setObjectName(QStringLiteral("xiangqiDialog"));
         resize(960, 720);
 
         auto* outer = new QVBoxLayout(this);
 
-        // Top ZelyraChess-style action bar (PGN, PNG, PDF, Local Xiangqi Database)
+        // Top ZelyraChess-style action bar (Return when embedded, PGN, PNG, PDF, Local Xiangqi Database)
         auto* toolRow = new QHBoxLayout();
+        if (onReturnToStandard_) {
+            auto* backBtn = new QPushButton(QObject::tr("← Standard chess"), this);
+            backBtn->setObjectName(QStringLiteral("xiangqiBackToStandardButton"));
+            connect(backBtn, &QPushButton::clicked, this, [this] { onReturnToStandard_(); });
+            toolRow->addWidget(backBtn);
+        }
         auto* openPgnBtn = new QPushButton(QObject::tr("Open PGN…"), this);
         auto* savePgnBtn = new QPushButton(QObject::tr("Save PGN…"), this);
         auto* exportPngBtn = new QPushButton(QObject::tr("Export PNG…"), this);
@@ -290,7 +300,11 @@ public:
         toolRow->addWidget(saveDbBtn);
         toolRow->addWidget(openDbBtn);
         toolRow->addStretch();
-        toolRow->addWidget(fullScreenBtn);
+        if (!onReturnToStandard_) {
+            toolRow->addWidget(fullScreenBtn);
+        } else {
+            fullScreenBtn->hide();
+        }
         outer->addLayout(toolRow);
 
         auto* root = new QHBoxLayout();
@@ -378,11 +392,30 @@ public:
 
         auto* closeBtn = new QPushButton(QObject::tr("Close"), this);
         connect(closeBtn, &QPushButton::clicked, this, &QDialog::accept);
+        if (onReturnToStandard_) closeBtn->hide();
         side->addWidget(closeBtn);
 
         root->addLayout(side);
         startNewGame();
     }
+
+    void selectMode(bool vsAi, bool humanPlaysRed) {
+        if (modeCombo_) {
+            const int idx = !vsAi ? 4 : (humanPlaysRed ? 1 : 3);
+            if (idx < modeCombo_->count()) modeCombo_->setCurrentIndex(idx);
+        }
+        startNewGame();
+    }
+    void stepBack() { undoMove(); }
+    void stepForward() {
+        if (viewIndex_ + 1 < history_.size()) goToPly(viewIndex_ + 1);
+    }
+    void toggleFlip() {
+        flipped_ = !flipped_;
+        if (board_) board_->setFlipped(flipped_);
+    }
+    void triggerSavePgn() { savePgnFile(); }
+    void triggerExportPdf() { exportPdfReport(); }
 
     [[nodiscard]] bool exportPdfToPath(const QString& pdfPath) {
         if (pdfPath.trimmed().isEmpty()) return false;
@@ -691,6 +724,7 @@ private:
     }
 
     std::function<void(GameSound)> playSound_;
+    std::function<void()> onReturnToStandard_;
     XiangqiBoardWidget* board_ = nullptr;
     QLabel* statusLabel_ = nullptr;
     QComboBox* modeCombo_ = nullptr;

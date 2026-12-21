@@ -5981,7 +5981,7 @@ private slots:
         }
 
         // Verify v2.2.0: Xiangqi rules, AI & dialog
-        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionPlayXiangqi")) != nullptr);
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionPlayXiangqi")) == nullptr);
         zelyrachess::xiangqi::Position xq;
         QCOMPARE(xq.legalMoves().size(), std::size_t(44));
         const auto aiMove = zelyrachess::xiangqi::findBestMove(xq, 1);

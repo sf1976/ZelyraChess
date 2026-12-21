@@ -5632,6 +5632,10 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation>
             <source>Double Fischer Random</source>
             <translation>Double Fischer Random</translation>
         </message>
+        <message>
+            <source>← Standard chess</source>
+            <translation>← Standardschach</translation>
+        </message>
     </context>
     <context>
         <name>DatabaseRegistryDialog</name>

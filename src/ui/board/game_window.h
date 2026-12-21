@@ -1,5 +1,6 @@
 #pragma once
 #include "ui/board/board.h"
+#include <QStackedWidget>
 #include "ui/board/captured_material_bar.h"
 #include "ui/board/evaluation_graph.h"
 #include "ui/board/game_accuracy_report.h"
@@ -361,7 +362,10 @@ public:
         centralSplitter_->addWidget(whiteViewContainer_);
         centralSplitter_->addWidget(dualViewContainer_);
         dualViewContainer_->hide();
-        setCentralWidget(centralSplitter_);
+        mainCenterStack_ = new QStackedWidget(this);
+        mainCenterStack_->setObjectName(QStringLiteral("mainCenterStack"));
+        mainCenterStack_->addWidget(centralSplitter_);
+        setCentralWidget(mainCenterStack_);
         QObject::connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
             if (index < 0) return;
             auto* next = static_cast<Board*>(tabs_->widget(index));
@@ -1370,8 +1374,6 @@ public:
         exitAction_->setShortcut(QKeySequence::Quit);
         newChess960Game_ = gameMenu_->addAction(QObject::tr("New Chess960 game…"));
         newChess960Game_->setObjectName("actionNewChess960Game");
-        xiangqiAction_ = gameMenu_->addAction(QObject::tr("Xiangqi (Chinese Chess)…"), this, [this] { openXiangqi(); });
-        xiangqiAction_->setObjectName(QStringLiteral("actionPlayXiangqi"));
         QObject::connect(newChess960Game_, &QAction::triggered, this, [this] { startChess960Game(); });
         newTab_ = gameMenu_->addAction(QWidget::tr("New game tab"));
         newTab_->setObjectName("actionNewGameTab");
@@ -1401,11 +1403,15 @@ public:
         undo_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_ArrowBack), QObject::tr("Undo"));
         undo_->setObjectName("actionUndo"); undo_->setShortcut(QKeySequence::Undo);
         QObject::connect(undo_, &QAction::triggered, this, [this] {
+            if (isVariantEmbeddedActive()) { embeddedVariantView_->stepBack(); return; }
+            if (isXiangqiEmbeddedActive()) { embeddedXiangqiView_->stepBack(); return; }
             if (canNavigateGame()) { clearPendingPremove(); board_->undo(); }
         });
         redo_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_ArrowForward), QObject::tr("Redo"));
         redo_->setObjectName("actionRedo"); redo_->setShortcut(QKeySequence::Redo);
         QObject::connect(redo_, &QAction::triggered, this, [this] {
+            if (isVariantEmbeddedActive()) { embeddedVariantView_->stepForward(); return; }
+            if (isXiangqiEmbeddedActive()) { embeddedXiangqiView_->stepForward(); return; }
             if (canNavigateGame()) { clearPendingPremove(); board_->redo(); }
         });
         claimDraw_ = gameMenu_->addAction(QObject::tr("Claim draw"));
@@ -1446,6 +1452,8 @@ public:
         flip_ = viewMenu_->addAction(style()->standardIcon(QStyle::SP_BrowserReload), QObject::tr("Flip board"));
         flip_->setObjectName("actionFlipBoard");
         QObject::connect(flip_, &QAction::triggered, this, [this] {
+            if (isVariantEmbeddedActive()) { embeddedVariantView_->toggleFlip(); return; }
+            if (isXiangqiEmbeddedActive()) { embeddedXiangqiView_->toggleFlip(); return; }
             if (board_ && !dualViewActive_) {
                 board_->flip();
                 updateCapturedMaterialBars();
@@ -2217,7 +2225,6 @@ public:
         if (exportPgnToolbarAction_) exportPgnToolbarAction_->setText(QObject::tr("Export PGN…"));
         if (toolbarPdfExportAction_) toolbarPdfExportAction_->setText(QObject::tr("PDF Export"));
         if (sharePgnOnlineAction_) sharePgnOnlineAction_->setText(QObject::tr("Share game as link on zelyra.eu…"));
-        if (xiangqiAction_) xiangqiAction_->setText(QObject::tr("Xiangqi (Chinese Chess)…"));
         if (boardThemeMenu_) boardThemeMenu_->setTitle(QObject::tr("Board theme"));
         if (boardThemeSlateAction_) boardThemeSlateAction_->setText(QObject::tr("Zelyra Slate (Default)"));
         if (boardThemeWoodAction_) boardThemeWoodAction_->setText(QObject::tr("Classic Wood"));
@@ -4639,6 +4646,8 @@ private:
         }
     }
     void exportCurrentGamePgn() {
+        if (isVariantEmbeddedActive()) { embeddedVariantView_->triggerSavePgn(); return; }
+        if (isXiangqiEmbeddedActive()) { embeddedXiangqiView_->triggerSavePgn(); return; }
         if (!board_) return;
         const auto pgnOpt = zelyrachess::notation::formatGamePgn(board_->game());
         if (!pgnOpt || pgnOpt->empty()) {
@@ -4661,6 +4670,8 @@ private:
         statusBar()->showMessage(QObject::tr("PGN exported: %1").arg(path), 4000);
     }
     void exportCurrentGamePdfReport() {
+        if (isVariantEmbeddedActive()) { embeddedVariantView_->triggerExportPdf(); return; }
+        if (isXiangqiEmbeddedActive()) { embeddedXiangqiView_->triggerExportPdf(); return; }
         if (!board_) return;
         const QString dest = QFileDialog::getSaveFileName(
             this, QObject::tr("Export game report as PDF"),
@@ -4692,33 +4703,56 @@ private:
         zelyrachess::ui::RepertoireDrillDialog dialog(gameBoardAppearance_, pgn, this);
         dialog.exec();
     }
-    void openXiangqi() {
-        if (!xiangqiDialog_) {
-            xiangqiDialog_ = new zelyrachess::ui::XiangqiDialog(this, [this](zelyrachess::ui::GameSound s) {
-                if (gameSoundHandler_) gameSoundHandler_(s);
-            });
-            xiangqiDialog_->setAttribute(Qt::WA_DeleteOnClose);
+    bool isXiangqiEmbeddedActive() const {
+        return mainCenterStack_ && embeddedXiangqiView_ && mainCenterStack_->currentWidget() == embeddedXiangqiView_;
+    }
+    void openXiangqi(bool configureMode = false, bool vsAi = true, bool humanPlaysRed = true) {
+        if (!embeddedXiangqiView_) {
+            embeddedXiangqiView_ = new zelyrachess::ui::XiangqiDialog(
+                mainCenterStack_,
+                [this](zelyrachess::ui::GameSound s) {
+                    if (gameSoundHandler_) gameSoundHandler_(s);
+                },
+                [this] { showStandardMainBoard(); });
+            embeddedXiangqiView_->setWindowFlags(Qt::Widget);
+            if (mainCenterStack_) mainCenterStack_->addWidget(embeddedXiangqiView_);
         }
-        xiangqiDialog_->showFullScreen();
-        xiangqiDialog_->raise();
-        xiangqiDialog_->activateWindow();
+        if (configureMode) {
+            embeddedXiangqiView_->selectMode(vsAi, humanPlaysRed);
+        }
+        if (mainCenterStack_) {
+            mainCenterStack_->setCurrentWidget(embeddedXiangqiView_);
+        }
+    }
+    bool isVariantEmbeddedActive() const {
+        return mainCenterStack_ && embeddedVariantView_ && mainCenterStack_->currentWidget() == embeddedVariantView_;
+    }
+    void showStandardMainBoard() {
+        if (mainCenterStack_ && centralSplitter_) {
+            mainCenterStack_->setCurrentWidget(centralSplitter_);
+        }
     }
     void openChessVariants(std::optional<zelyrachess::variants::VariantKind> initialKind = std::nullopt,
                            bool vsAi = true,
                            bool humanPlaysWhite = true) {
-        if (!chessVariantsDialog_) {
-            chessVariantsDialog_ = new zelyrachess::ui::ChessVariantsDialog(
-                gameBoardAppearance_, this, [this](zelyrachess::ui::GameSound s) {
+        if (!embeddedVariantView_) {
+            embeddedVariantView_ = new zelyrachess::ui::ChessVariantsDialog(
+                gameBoardAppearance_, mainCenterStack_,
+                [this](zelyrachess::ui::GameSound s) {
                     if (gameSoundHandler_) gameSoundHandler_(s);
-                });
-            chessVariantsDialog_->setAttribute(Qt::WA_DeleteOnClose);
+                },
+                [this] { showStandardMainBoard(); });
+            embeddedVariantView_->setWindowFlags(Qt::Widget);
+            if (mainCenterStack_) mainCenterStack_->addWidget(embeddedVariantView_);
+        } else {
+            embeddedVariantView_->setAppearance(gameBoardAppearance_);
         }
         if (initialKind) {
-            chessVariantsDialog_->selectVariantAndMode(*initialKind, vsAi, humanPlaysWhite);
+            embeddedVariantView_->selectVariantAndMode(*initialKind, vsAi, humanPlaysWhite);
         }
-        chessVariantsDialog_->show();
-        chessVariantsDialog_->raise();
-        chessVariantsDialog_->activateWindow();
+        if (mainCenterStack_) {
+            mainCenterStack_->setCurrentWidget(embeddedVariantView_);
+        }
     }
     void updateRichWorkspaceTabs() {
         if (!board_) return;
@@ -4941,6 +4975,7 @@ private:
         variant->addItem(QObject::tr("Atomic Chess"), 15);
         variant->addItem(QObject::tr("No Castling Chess"), 16);
         variant->addItem(QObject::tr("Double Fischer Random"), 17);
+        variant->addItem(QObject::tr("Xiangqi (Chinese Chess)"), 20);
         auto* chess960Index = new QSpinBox(general);
         chess960Index->setObjectName(QStringLiteral("newGameChess960Index"));
         chess960Index->setFont(setupFieldFont);
@@ -5219,6 +5254,13 @@ private:
         clearPendingPremove();
 
         const auto selectedMode = static_cast<SetupMode>(modeGroup->checkedId());
+        if (variant->currentData().toInt() == 20) {
+            const bool vsAi = (selectedMode == SetupMode::HumanVsEngine);
+            const int sideIdx = sideChoice->currentData().toInt();
+            const bool humanRed = sideIdx == 2 ? (QRandomGenerator::global()->bounded(2) == 0) : (sideIdx != 1);
+            openXiangqi(true, vsAi, humanRed);
+            return;
+        }
         if (isSpecialVariantSelected()) {
             using VK = zelyrachess::variants::VariantKind;
             VK kind = VK::KingOfTheHill;
@@ -5239,6 +5281,7 @@ private:
             openChessVariants(kind, vsAi, humanWhite);
             return;
         }
+        showStandardMainBoard();
         if (selectedMode != SetupMode::Local) setDualViewEnabled(false);
         const auto preset = chosenPreset.value_or(initialPreset());
         auto initialGame = zelyrachess::game::buildPresetGame(preset.fen.toStdString(),
@@ -8880,6 +8923,9 @@ private:
     Board* board_; // current tab's board, owned by tabs_
     QTabWidget* tabs_ = nullptr;
     QSplitter* centralSplitter_ = nullptr;
+    QStackedWidget* mainCenterStack_ = nullptr;
+    QPointer<zelyrachess::ui::ChessVariantsDialog> embeddedVariantView_;
+    QPointer<zelyrachess::ui::XiangqiDialog> embeddedXiangqiView_;
     QWidget* whiteViewContainer_ = nullptr;
     QWidget* dualViewContainer_ = nullptr;
     Board* dualViewBoard_ = nullptr;
@@ -9268,7 +9314,6 @@ private:
     QAction* exportPgnToolbarAction_ = nullptr;
     QAction* toolbarPdfExportAction_ = nullptr;
     QAction* sharePgnOnlineAction_ = nullptr;
-    QAction* xiangqiAction_ = nullptr;
     QPointer<zelyrachess::ui::XiangqiDialog> xiangqiDialog_;
     QPointer<zelyrachess::ui::ChessVariantsDialog> chessVariantsDialog_;
     QAction* repertoireDrillAction_ = nullptr;

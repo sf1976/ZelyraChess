@@ -57,6 +57,12 @@ public:
         update();
     }
     void setLastMove(std::optional<variants::Move> m) { lastMove_ = m; update(); }
+    void setAppearance(const BoardAppearance& appearance) {
+        appearance_ = appearance;
+        pieces_.clear();
+        loadPieces();
+        update();
+    }
     void setFlipped(bool flipped) { flipped_ = flipped; update(); }
     void setInputAllowed(bool allowed) { inputAllowed_ = allowed; if (!allowed) { selected_ = -1; legalTargets_.clear(); } update(); }
     void setMoveHandler(std::function<void(variants::Move)> handler) { onMove_ = std::move(handler); }
@@ -180,16 +186,23 @@ public:
     explicit ChessVariantsDialog(
         const BoardAppearance& appearance,
         QWidget* parent = nullptr,
-        std::function<void(GameSound)> playSound = {})
-        : QDialog(parent), playSound_(std::move(playSound)) {
+        std::function<void(GameSound)> playSound = {},
+        std::function<void()> onReturnToStandard = {})
+        : QDialog(parent), playSound_(std::move(playSound)), onReturnToStandard_(std::move(onReturnToStandard)) {
         setWindowTitle(QObject::tr("Chess Variants Studio (8 Modes)"));
         setObjectName(QStringLiteral("chessVariantsDialog"));
         resize(980, 720);
 
         auto* outer = new QVBoxLayout(this);
 
-        // Top action bar: PGN, PNG, PDF, Local Variants DB
+        // Top action bar: Return (when embedded), PGN, PNG, PDF, Local Variants DB
         auto* toolRow = new QHBoxLayout();
+        if (onReturnToStandard_) {
+            auto* backBtn = new QPushButton(QObject::tr("← Standard chess"), this);
+            backBtn->setObjectName(QStringLiteral("chessVariantBackToStandardButton"));
+            connect(backBtn, &QPushButton::clicked, this, [this] { onReturnToStandard_(); });
+            toolRow->addWidget(backBtn);
+        }
         auto* savePgnBtn = new QPushButton(QObject::tr("Save PGN…"), this);
         auto* exportPngBtn = new QPushButton(QObject::tr("Export PNG…"), this);
         auto* exportPdfBtn = new QPushButton(QObject::tr("Export PDF…"), this);
@@ -290,6 +303,7 @@ public:
 
         auto* closeBtn = new QPushButton(QObject::tr("Close"), this);
         connect(closeBtn, &QPushButton::clicked, this, &QDialog::accept);
+        if (onReturnToStandard_) closeBtn->hide();
         side->addWidget(closeBtn);
 
         root->addLayout(side);
@@ -304,11 +318,25 @@ public:
             if (vIdx >= 0) variantCombo_->setCurrentIndex(vIdx);
         }
         if (modeCombo_) {
-            const int targetMode = !vsAi ? 0 : (humanPlaysWhite ? 1 : 2);
+            const int targetMode = !vsAi ? 3 : (humanPlaysWhite ? 1 : 2);
             if (targetMode < modeCombo_->count()) modeCombo_->setCurrentIndex(targetMode);
         }
         startNewGame();
     }
+
+    void setAppearance(const BoardAppearance& appearance) {
+        if (board_) board_->setAppearance(appearance);
+    }
+    void stepBack() { undoMove(); }
+    void stepForward() {
+        if (viewIndex_ + 1 < history_.size()) goToPly(viewIndex_ + 1);
+    }
+    void toggleFlip() {
+        flipped_ = !flipped_;
+        if (board_) board_->setFlipped(flipped_);
+    }
+    void triggerSavePgn() { savePgn(); }
+    void triggerExportPdf() { exportPdf(); }
 
     static QString ruleExplanation(variants::VariantKind kind) {
         switch (kind) {
@@ -535,6 +563,7 @@ private:
     }
 
     std::function<void(GameSound)> playSound_;
+    std::function<void()> onReturnToStandard_;
     VariantBoardWidget* board_ = nullptr;
     QComboBox* variantCombo_ = nullptr;
     QLabel* rulesBox_ = nullptr;

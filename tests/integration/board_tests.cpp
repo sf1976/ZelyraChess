@@ -4843,6 +4843,100 @@ private slots:
         QVERIFY(tabs);
         QCOMPARE(tabs->count(), 3);
     }
+
+    void examsAndZelyraDiplomaTiersWork() {
+        using namespace zelyrachess::learning;
+
+        // 1.5.8 & 1.5.9: All built-in diploma tiers & exam blueprints validate against chess core
+        for (const bool german : {true, false}) {
+            const auto tiers = builtInDiplomaTiers(german);
+            QCOMPARE(tiers.size(), std::size_t(2));
+            QString err;
+            for (const auto& t : tiers) {
+                QVERIFY2(t.exam.validateAgainstCore(&err), qPrintable(t.id + QStringLiteral(": ") + err));
+                QVERIFY(t.disclaimer.contains(QStringLiteral("FIDE")));
+            }
+        }
+
+        const auto tiers = builtInDiplomaTiers(true);
+        const auto& tier1 = tiers.front();
+
+        // Reproducible deterministic selection via seed
+        const auto selA = tier1.exam.selectQuestions(2026);
+        const auto selB = tier1.exam.selectQuestions(2026);
+        QCOMPARE(selA.size(), std::size_t(5));
+        QCOMPARE(selA.size(), selB.size());
+        for (std::size_t i = 0; i < selA.size(); ++i) {
+            QCOMPARE(selA[i].id, selB[i].id);
+        }
+
+        // Partial credit on MoveSequence (2 of 3 plies correct -> 2/3 of 3.0 weight = 2.0 pt)
+        std::map<QString, QString> partialAnswers{
+            {QStringLiteral("q1-rule-50move"), QStringLiteral("50")},           // 1/1
+            {QStringLiteral("q1-text-castling"), QStringLiteral("Rochade")},    // 1/1
+            {QStringLiteral("q1-pos-queen-start"), QStringLiteral("d1")},       // 1/1
+            {QStringLiteral("q1-move-backrank"), QStringLiteral("Rd8#")},       // 2/2 (SAN accepted!)
+            {QStringLiteral("q1-seq-opera-finish"), QStringLiteral("b3b8 d7b8 a1a2")}, // 2/3 * 3 = 2.0 partial!
+        };
+        const auto attempt1 = gradeExamAttempt(tier1.exam, 2026, partialAnswers, 120, QStringLiteral("alice"), QStringLiteral("Alice"), 1);
+        QVERIFY(attempt1.passed);
+        QCOMPARE(attempt1.maxPoints, 8.0);
+        QVERIFY(std::abs(attempt1.earnedPoints - 7.0) < 1e-6);
+        QVERIFY(!attempt1.timedOut);
+
+        // Time limit enforcement: exceeding timeLimitSeconds fails even with 100% score
+        const auto timedOutAttempt = gradeExamAttempt(tier1.exam, 2026, partialAnswers, tier1.exam.timeLimitSeconds + 10, QStringLiteral("alice"), QStringLiteral("Alice"), 2);
+        QVERIFY(timedOutAttempt.timedOut);
+        QVERIFY(!timedOutAttempt.passed);
+
+        // Persist exam history & check diploma eligibility + printable HTML & PDF certificate
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString histPath = dir.filePath(QStringLiteral("exam-history.json"));
+        ExamHistoryStore hist(histPath);
+        QVERIFY(hist.load());
+        QVERIFY(hist.recordAttempt(attempt1));
+
+        ExamHistoryStore reloadedHist(histPath);
+        QVERIFY(reloadedHist.load());
+        QCOMPARE(reloadedHist.attemptCount(QStringLiteral("alice"), tier1.exam.id), 1);
+
+        LearningProgressStore progress(dir.filePath(QStringLiteral("prog.json")));
+        QVERIFY(progress.load());
+        // Before completing required lessons: exam passed, but required lessons incomplete
+        const auto eligBefore = evaluateDiplomaEligibility(tier1, QStringLiteral("alice"), progress, reloadedHist);
+        QVERIFY(eligBefore.examPassed);
+        QVERIFY(!eligBefore.allRequiredLessonsCompleted);
+        QVERIFY(!eligBefore.eligibleForCertificate);
+
+        // Complete required lessons -> eligible for ZelyraChess certificate!
+        QVERIFY(progress.recordAttempt(tier1.requiredCourseId, QStringLiteral("lesson-backrank"), QStringLiteral("ex-backrank-1"), 1, true));
+        QVERIFY(progress.recordAttempt(tier1.requiredCourseId, QStringLiteral("lesson-promotion"), QStringLiteral("ex-promo-1"), 1, true));
+        const auto eligAfter = evaluateDiplomaEligibility(tier1, QStringLiteral("alice"), progress, reloadedHist);
+        QVERIFY(eligAfter.allRequiredLessonsCompleted);
+        QVERIFY(eligAfter.eligibleForCertificate);
+
+        // Generate printable HTML + real PDF certificate with explicit ZelyraChess-only notice
+        const QString html = buildPrintableCertificateHtml(tier1, QStringLiteral("Alice"), attempt1, true);
+        QVERIFY(html.contains(QStringLiteral("Alice")));
+        QVERIFY(html.contains(QStringLiteral("ZelyraChess-eigener lokaler Lernnachweis")));
+        const QString pdfPath = dir.filePath(QStringLiteral("certificate.pdf"));
+        QVERIFY(exportCertificatePdf(pdfPath, html));
+        QVERIFY(QFileInfo(pdfPath).size() > 500);
+
+        // Verify LearningCenterDialog exposes all 4 tabs including Exams & Diplomas
+        IndexedTacticsLibrary lib(dir.filePath(QStringLiteral("lib.json")));
+        HistoricalLessonNoteStore notes(dir.filePath(QStringLiteral("notes.json")));
+        zelyrachess::ui::LearningCenterDialog dialog(
+            builtInCurriculumCourses(true), progress, {}, nullptr, nullptr, dir.path(), &lib, &notes, {}, true, &reloadedHist);
+        auto* tabs = dialog.findChild<QTabWidget*>("learningCenterTabs");
+        auto* startBtn = dialog.findChild<QPushButton*>("examStartButton");
+        auto* qList = dialog.findChild<QListWidget*>("examQuestionList");
+        QVERIFY(tabs && startBtn && qList);
+        QCOMPARE(tabs->count(), 4);
+        startBtn->click();
+        QCOMPARE(qList->count(), 5);
+    }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;
         QTemporaryDir directory;

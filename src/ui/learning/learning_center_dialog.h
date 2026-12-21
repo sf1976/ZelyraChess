@@ -1,5 +1,6 @@
 #pragma once
 
+#include "learning/exam_and_diploma.h"
 #include "learning/historical_lessons.h"
 #include "learning/learner_profile.h"
 #include "learning/learning_model.h"
@@ -43,12 +44,14 @@ public:
                          learning::IndexedTacticsLibrary* tacticsLibrary = nullptr,
                          learning::HistoricalLessonNoteStore* historicalNotes = nullptr,
                          std::function<void(const learning::HistoricalGameLesson&, int plyIndex)> onLoadHistoricalGame = {},
-                         bool german = true)
+                         bool german = true,
+                         learning::ExamHistoryStore* examHistory = nullptr)
         : QDialog(parent), courses_(std::move(courses)), store_(store),
           onLoadPosition_(std::move(onLoadPosition)),
           profileStore_(profileStore), progressBaseDir_(std::move(progressBaseDir)),
           tacticsLibrary_(tacticsLibrary), historicalNotes_(historicalNotes),
-          onLoadHistoricalGame_(std::move(onLoadHistoricalGame)), german_(german) {
+          onLoadHistoricalGame_(std::move(onLoadHistoricalGame)), german_(german),
+          examHistory_(examHistory) {
         enableDialogMaximizing(*this);
         setObjectName(QStringLiteral("learningCenterDialog"));
         setWindowTitle(QObject::tr("Learning center"));
@@ -213,6 +216,11 @@ public:
 
         // ===== TAB 3: Historical Teaching Games (1.5.7) =====
         buildHistoricalTab();
+
+        // ===== TAB 4: Versioned Exams & ZelyraChess Diploma Tiers (1.5.8 & 1.5.9) =====
+        if (examHistory_) {
+            buildExamsAndDiplomasTab();
+        }
 
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
         QObject::connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::close);
@@ -471,6 +479,199 @@ private:
         }
     }
 
+    void buildExamsAndDiplomasTab() {
+        diplomaTiers_ = learning::builtInDiplomaTiers(german_);
+        auto* tab = new QWidget(tabs_);
+        auto* layout = new QVBoxLayout(tab);
+
+        auto* tierRow = new QHBoxLayout();
+        diplomaTierCombo_ = new QComboBox(tab);
+        diplomaTierCombo_->setObjectName(QStringLiteral("diplomaTierCombo"));
+        for (const auto& t : diplomaTiers_) {
+            diplomaTierCombo_->addItem(t.title, t.id);
+        }
+        examSeedSpin_ = new QSpinBox(tab);
+        examSeedSpin_->setObjectName(QStringLiteral("examSeedSpin"));
+        examSeedSpin_->setRange(1, 999999);
+        examSeedSpin_->setValue(2026);
+        examSeedSpin_->setPrefix(QObject::tr("Seed: "));
+
+        auto* startBtn = new QPushButton(QObject::tr("Start / Retake exam"), tab);
+        startBtn->setObjectName(QStringLiteral("examStartButton"));
+        auto* exportBtn = new QPushButton(QObject::tr("Export certificate (PDF)…"), tab);
+        exportBtn->setObjectName(QStringLiteral("diplomaExportCertificateButton"));
+        diplomaExportBtn_ = exportBtn;
+
+        tierRow->addWidget(diplomaTierCombo_, 1);
+        tierRow->addWidget(examSeedSpin_);
+        tierRow->addWidget(startBtn);
+        tierRow->addWidget(exportBtn);
+        layout->addLayout(tierRow);
+
+        diplomaInfoLabel_ = new QLabel(tab);
+        diplomaInfoLabel_->setObjectName(QStringLiteral("diplomaInfoLabel"));
+        diplomaInfoLabel_->setWordWrap(true);
+        layout->addWidget(diplomaInfoLabel_);
+
+        auto* splitter = new QSplitter(Qt::Horizontal, tab);
+        examQuestionList_ = new QListWidget(splitter);
+        examQuestionList_->setObjectName(QStringLiteral("examQuestionList"));
+        examQuestionList_->setMinimumWidth(260);
+
+        auto* right = new QWidget(splitter);
+        auto* rightLayout = new QVBoxLayout(right);
+        examPromptLabel_ = new QLabel(right);
+        examPromptLabel_->setObjectName(QStringLiteral("examPromptLabel"));
+        examPromptLabel_->setWordWrap(true);
+        rightLayout->addWidget(examPromptLabel_);
+
+        examFenLabel_ = new QLabel(right);
+        examFenLabel_->setWordWrap(true);
+        examFenLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+        rightLayout->addWidget(examFenLabel_);
+
+        auto* ansRow = new QHBoxLayout();
+        examAnswerEdit_ = new QLineEdit(right);
+        examAnswerEdit_->setObjectName(QStringLiteral("examAnswerEdit"));
+        examAnswerEdit_->setPlaceholderText(QObject::tr("Enter answer for selected exam question…"));
+        auto* saveAnsBtn = new QPushButton(QObject::tr("Save answer"), right);
+        saveAnsBtn->setObjectName(QStringLiteral("examSaveAnswerButton"));
+        auto* submitBtn = new QPushButton(QObject::tr("Submit & grade exam"), right);
+        submitBtn->setObjectName(QStringLiteral("examSubmitButton"));
+        ansRow->addWidget(examAnswerEdit_, 1);
+        ansRow->addWidget(saveAnsBtn);
+        ansRow->addWidget(submitBtn);
+        rightLayout->addLayout(ansRow);
+
+        examResultLabel_ = new QLabel(right);
+        examResultLabel_->setObjectName(QStringLiteral("examResultLabel"));
+        examResultLabel_->setWordWrap(true);
+        rightLayout->addWidget(examResultLabel_);
+        rightLayout->addStretch(1);
+
+        splitter->addWidget(examQuestionList_);
+        splitter->addWidget(right);
+        layout->addWidget(splitter, 1);
+
+        QObject::connect(diplomaTierCombo_, &QComboBox::currentIndexChanged, this, [this](int) {
+            refreshDiplomaOverview();
+        });
+        QObject::connect(startBtn, &QPushButton::clicked, this, [this] { startCurrentExam(); });
+        QObject::connect(examQuestionList_, &QListWidget::currentRowChanged, this, [this](int row) {
+            showExamQuestion(row);
+        });
+        QObject::connect(saveAnsBtn, &QPushButton::clicked, this, [this] { saveCurrentExamAnswer(); });
+        QObject::connect(examAnswerEdit_, &QLineEdit::returnPressed, this, [this] { saveCurrentExamAnswer(); });
+        QObject::connect(submitBtn, &QPushButton::clicked, this, [this] { submitCurrentExam(); });
+        QObject::connect(exportBtn, &QPushButton::clicked, this, [this] { exportCurrentCertificate(); });
+
+        refreshDiplomaOverview();
+        tabs_->addTab(tab, QObject::tr("Exams & Diplomas"));
+    }
+
+    QString activeLearnerId() const {
+        return profileStore_ ? profileStore_->activeProfile().id : QStringLiteral("default");
+    }
+
+    QString activeLearnerName() const {
+        return profileStore_ ? profileStore_->activeProfile().displayName : QStringLiteral("Standard");
+    }
+
+    void refreshDiplomaOverview() {
+        const int idx = diplomaTierCombo_ ? diplomaTierCombo_->currentIndex() : -1;
+        if (idx < 0 || static_cast<std::size_t>(idx) >= diplomaTiers_.size() || !examHistory_) return;
+        const auto& tier = diplomaTiers_[static_cast<std::size_t>(idx)];
+        const auto elig = learning::evaluateDiplomaEligibility(tier, activeLearnerId(), store_, *examHistory_);
+        diplomaInfoLabel_->setText(
+            QStringLiteral("<b>%1</b><br>%2<br>%3<br><b>%4:</b> %5/%6 · <b>%7:</b> %8<br><i>%9</i>")
+                .arg(tier.goalsSummary.toHtmlEscaped(),
+                     tier.preparationNotes.toHtmlEscaped(),
+                     QObject::tr("Pass threshold: %1% · Time limit: %2 min")
+                         .arg(QString::number(tier.exam.passThresholdPercent, 'f', 0))
+                         .arg(tier.exam.timeLimitSeconds / 60),
+                     QObject::tr("Required lessons"),
+                     QString::number(elig.completedRequiredLessons),
+                     QString::number(elig.totalRequiredLessons),
+                     QObject::tr("Exam status"),
+                     elig.examPassed ? QObject::tr("Passed (%1%)").arg(QString::number(elig.bestExamScorePercent, 'f', 1))
+                                     : QObject::tr("Not yet passed"),
+                     tier.disclaimer.toHtmlEscaped()));
+        if (diplomaExportBtn_) {
+            diplomaExportBtn_->setEnabled(elig.examPassed);
+        }
+    }
+
+    void startCurrentExam() {
+        const int idx = diplomaTierCombo_ ? diplomaTierCombo_->currentIndex() : -1;
+        if (idx < 0 || static_cast<std::size_t>(idx) >= diplomaTiers_.size()) return;
+        const auto& tier = diplomaTiers_[static_cast<std::size_t>(idx)];
+        activeExamSeed_ = static_cast<std::uint64_t>(examSeedSpin_->value());
+        activeExamQuestions_ = tier.exam.selectQuestions(activeExamSeed_);
+        activeExamAnswers_.clear();
+        activeExamStartedUtc_ = QDateTime::currentDateTimeUtc();
+        examQuestionList_->clear();
+        for (std::size_t i = 0; i < activeExamQuestions_.size(); ++i) {
+            const auto& q = activeExamQuestions_[i];
+            examQuestionList_->addItem(QStringLiteral("%1. [%2 · %3 pt] %4")
+                .arg(static_cast<int>(i + 1))
+                .arg(learning::questionTypeToString(q.type))
+                .arg(QString::number(q.weight, 'f', 1), q.id));
+        }
+        examResultLabel_->clear();
+        if (!activeExamQuestions_.empty()) examQuestionList_->setCurrentRow(0);
+    }
+
+    void showExamQuestion(int row) {
+        if (row < 0 || static_cast<std::size_t>(row) >= activeExamQuestions_.size()) return;
+        const auto& q = activeExamQuestions_[static_cast<std::size_t>(row)];
+        examPromptLabel_->setText(q.prompt);
+        examFenLabel_->setText(q.fen.isEmpty() ? QString() : QObject::tr("Position (FEN): %1").arg(q.fen));
+        const auto it = activeExamAnswers_.find(q.id);
+        examAnswerEdit_->setText(it == activeExamAnswers_.end() ? QString() : it->second);
+    }
+
+    void saveCurrentExamAnswer() {
+        const int row = examQuestionList_->currentRow();
+        if (row < 0 || static_cast<std::size_t>(row) >= activeExamQuestions_.size()) return;
+        activeExamAnswers_[activeExamQuestions_[static_cast<std::size_t>(row)].id] = examAnswerEdit_->text().trimmed();
+    }
+
+    void submitCurrentExam() {
+        saveCurrentExamAnswer();
+        const int idx = diplomaTierCombo_ ? diplomaTierCombo_->currentIndex() : -1;
+        if (idx < 0 || static_cast<std::size_t>(idx) >= diplomaTiers_.size() || !examHistory_ || activeExamQuestions_.empty()) return;
+        const auto& tier = diplomaTiers_[static_cast<std::size_t>(idx)];
+        const int elapsed = static_cast<int>(activeExamStartedUtc_.secsTo(QDateTime::currentDateTimeUtc()));
+        const int attemptNum = examHistory_->attemptCount(activeLearnerId(), tier.exam.id) + 1;
+        const auto res = learning::gradeExamAttempt(
+            tier.exam, activeExamSeed_, activeExamAnswers_, elapsed,
+            activeLearnerId(), activeLearnerName(), attemptNum);
+        (void)examHistory_->recordAttempt(res);
+        examResultLabel_->setText(
+            QObject::tr("Attempt #%1 · Score: %2% (%3/%4 pt) · %5")
+                .arg(res.attemptNumber)
+                .arg(QString::number(res.scorePercent, 'f', 1))
+                .arg(QString::number(res.earnedPoints, 'f', 1))
+                .arg(QString::number(res.maxPoints, 'f', 1))
+                .arg(res.passed ? QObject::tr("PASSED") : QObject::tr("NOT PASSED (retake available)")));
+        refreshDiplomaOverview();
+    }
+
+    void exportCurrentCertificate() {
+        const int idx = diplomaTierCombo_ ? diplomaTierCombo_->currentIndex() : -1;
+        if (idx < 0 || static_cast<std::size_t>(idx) >= diplomaTiers_.size() || !examHistory_) return;
+        const auto& tier = diplomaTiers_[static_cast<std::size_t>(idx)];
+        const auto best = examHistory_->bestPassedAttempt(activeLearnerId(), tier.exam.id);
+        if (!best) return;
+        const auto pdfPath = QFileDialog::getSaveFileName(
+            this, QObject::tr("Export ZelyraChess certificate"),
+            QStringLiteral("ZelyraChess-%1.pdf").arg(tier.id),
+            QObject::tr("PDF files (*.pdf)"));
+        if (pdfPath.isEmpty()) return;
+        const auto html = learning::buildPrintableCertificateHtml(tier, activeLearnerName(), *best, german_);
+        (void)learning::exportCertificatePdf(pdfPath, html);
+    }
+
     void rebuildProfileCombo() {
         if (!profileStore_ || !profileCombo_) return;
         updatingProfileUi_ = true;
@@ -711,12 +912,18 @@ private:
     learning::HistoricalLessonNoteStore* historicalNotes_ = nullptr;
     std::function<void(const learning::HistoricalGameLesson&, int plyIndex)> onLoadHistoricalGame_;
     bool german_ = true;
+    learning::ExamHistoryStore* examHistory_ = nullptr;
     bool updatingProfileUi_ = false;
     std::size_t activeCourseIdx_ = 0;
     std::size_t activeChapterIdx_ = 0;
     std::size_t activeLessonIdx_ = 0;
     std::vector<learning::TacticPuzzleRecord> visibleTactics_;
     std::vector<learning::HistoricalGameLesson> historicalLessons_;
+    std::vector<learning::DiplomaTier> diplomaTiers_;
+    std::uint64_t activeExamSeed_ = 2026;
+    std::vector<learning::ExamQuestion> activeExamQuestions_;
+    std::map<QString, QString> activeExamAnswers_;
+    QDateTime activeExamStartedUtc_;
 
     QTabWidget* tabs_ = nullptr;
     QComboBox* profileCombo_ = nullptr;
@@ -753,6 +960,16 @@ private:
     QCheckBox* histBookmarkCheck_ = nullptr;
     QPlainTextEdit* histPrivateNoteEdit_ = nullptr;
     QLabel* histAttributionLabel_ = nullptr;
+
+    QComboBox* diplomaTierCombo_ = nullptr;
+    QSpinBox* examSeedSpin_ = nullptr;
+    QPushButton* diplomaExportBtn_ = nullptr;
+    QLabel* diplomaInfoLabel_ = nullptr;
+    QListWidget* examQuestionList_ = nullptr;
+    QLabel* examPromptLabel_ = nullptr;
+    QLabel* examFenLabel_ = nullptr;
+    QLineEdit* examAnswerEdit_ = nullptr;
+    QLabel* examResultLabel_ = nullptr;
 };
 
 } // namespace zelyrachess::ui

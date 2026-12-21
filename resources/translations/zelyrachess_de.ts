@@ -739,6 +739,16 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Replay game on board</source><translation>Partie auf Brett abspielen</translation></message>
     <message><source>Bookmark this chapter</source><translation>Lesezeichen für dieses Kapitel setzen</translation></message>
     <message><source>Save bookmark &amp; private note</source><translation>Lesezeichen &amp; private Notiz speichern</translation></message>
+    <message><source>Exams &amp; Diplomas</source><translation>Prüfungen &amp; Diplome</translation></message>
+    <message><source>Start / Retake exam</source><translation>Prüfung starten / wiederholen</translation></message>
+    <message><source>Export certificate (PDF)…</source><translation>Urkunde exportieren (PDF)…</translation></message>
+    <message><source>Save answer</source><translation>Antwort speichern</translation></message>
+    <message><source>Submit &amp; grade exam</source><translation>Prüfung abgeben &amp; bewerten</translation></message>
+    <message><source>Required lessons</source><translation>Pflichtlektionen</translation></message>
+    <message><source>Exam status</source><translation>Prüfungsstatus</translation></message>
+    <message><source>Not yet passed</source><translation>Noch nicht bestanden</translation></message>
+    <message><source>PASSED</source><translation>BESTANDEN</translation></message>
+    <message><source>NOT PASSED (retake available)</source><translation>NICHT BESTANDEN (Wiederholung möglich)</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>
@@ -923,6 +933,16 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Replay game on board</source><translation>Partie auf Brett abspielen</translation></message>
     <message><source>Bookmark this chapter</source><translation>Lesezeichen für dieses Kapitel setzen</translation></message>
     <message><source>Save bookmark &amp; private note</source><translation>Lesezeichen &amp; private Notiz speichern</translation></message>
+    <message><source>Exams &amp; Diplomas</source><translation>Prüfungen &amp; Diplome</translation></message>
+    <message><source>Start / Retake exam</source><translation>Prüfung starten / wiederholen</translation></message>
+    <message><source>Export certificate (PDF)…</source><translation>Urkunde exportieren (PDF)…</translation></message>
+    <message><source>Save answer</source><translation>Antwort speichern</translation></message>
+    <message><source>Submit &amp; grade exam</source><translation>Prüfung abgeben &amp; bewerten</translation></message>
+    <message><source>Required lessons</source><translation>Pflichtlektionen</translation></message>
+    <message><source>Exam status</source><translation>Prüfungsstatus</translation></message>
+    <message><source>Not yet passed</source><translation>Noch nicht bestanden</translation></message>
+    <message><source>PASSED</source><translation>BESTANDEN</translation></message>
+    <message><source>NOT PASSED (retake available)</source><translation>NICHT BESTANDEN (Wiederholung möglich)</translation></message>
     <message><source>Select Syzygy directory</source><translation>Syzygy-Verzeichnis auswählen</translation></message>
     <message><source>Manage Syzygy tablebases…</source><translation>Syzygy-Tabellenbasen verwalten…</translation></message>
     <message><source>Checking local Syzygy tablebases…</source><translation>Lokale Syzygy-Tabellenbasen werden geprüft…</translation></message>
@@ -1395,6 +1415,16 @@ SHA-256 %4</translation></message>
     <message><source>Replay game on board</source><translation>Partie auf Brett abspielen</translation></message>
     <message><source>Bookmark this chapter</source><translation>Lesezeichen für dieses Kapitel setzen</translation></message>
     <message><source>Save bookmark &amp; private note</source><translation>Lesezeichen &amp; private Notiz speichern</translation></message>
+    <message><source>Exams &amp; Diplomas</source><translation>Prüfungen &amp; Diplome</translation></message>
+    <message><source>Start / Retake exam</source><translation>Prüfung starten / wiederholen</translation></message>
+    <message><source>Export certificate (PDF)…</source><translation>Urkunde exportieren (PDF)…</translation></message>
+    <message><source>Save answer</source><translation>Antwort speichern</translation></message>
+    <message><source>Submit &amp; grade exam</source><translation>Prüfung abgeben &amp; bewerten</translation></message>
+    <message><source>Required lessons</source><translation>Pflichtlektionen</translation></message>
+    <message><source>Exam status</source><translation>Prüfungsstatus</translation></message>
+    <message><source>Not yet passed</source><translation>Noch nicht bestanden</translation></message>
+    <message><source>PASSED</source><translation>BESTANDEN</translation></message>
+    <message><source>NOT PASSED (retake available)</source><translation>NICHT BESTANDEN (Wiederholung möglich)</translation></message>
     <message><source>In progress</source><translation>In Bearbeitung</translation></message>
     <message><source>Collection provenance</source><translation>Herkunft der Sammlung</translation></message>
     <message><source>Source</source><translation>Quelle</translation></message>
@@ -1806,6 +1836,16 @@ SHA-256 %4</translation></message>
     <message><source>Replay game on board</source><translation>Partie auf Brett abspielen</translation></message>
     <message><source>Bookmark this chapter</source><translation>Lesezeichen für dieses Kapitel setzen</translation></message>
     <message><source>Save bookmark &amp; private note</source><translation>Lesezeichen &amp; private Notiz speichern</translation></message>
+    <message><source>Exams &amp; Diplomas</source><translation>Prüfungen &amp; Diplome</translation></message>
+    <message><source>Start / Retake exam</source><translation>Prüfung starten / wiederholen</translation></message>
+    <message><source>Export certificate (PDF)…</source><translation>Urkunde exportieren (PDF)…</translation></message>
+    <message><source>Save answer</source><translation>Antwort speichern</translation></message>
+    <message><source>Submit &amp; grade exam</source><translation>Prüfung abgeben &amp; bewerten</translation></message>
+    <message><source>Required lessons</source><translation>Pflichtlektionen</translation></message>
+    <message><source>Exam status</source><translation>Prüfungsstatus</translation></message>
+    <message><source>Not yet passed</source><translation>Noch nicht bestanden</translation></message>
+    <message><source>PASSED</source><translation>BESTANDEN</translation></message>
+    <message><source>NOT PASSED (retake available)</source><translation>NICHT BESTANDEN (Wiederholung möglich)</translation></message>
     <message><source>Select a trusted chess engine</source><translation>Vertrauenswürdige Schach-Engine auswählen</translation></message>
     <message><source>Resources and adjudication</source><translation>Ressourcen und Ergebnisregeln</translation></message>
     <message><source>Pause tournament</source><translation>Turnier pausieren</translation></message>

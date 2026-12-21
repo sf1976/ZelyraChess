@@ -1178,6 +1178,13 @@ public:
             stopEngine_->setEnabled(false); stopEngineAction_->setEnabled(false);
             updatePonderAvailability();
             updateActions();
+            if (pendingRestartPositionAnalysis_) {
+                pendingRestartPositionAnalysis_ = false;
+                if (!gamePaused_ && clockResult_.isEmpty()) {
+                    QTimer::singleShot(0, this, [this] { analyzePosition(); });
+                }
+                return;
+            }
             if (gamePaused_ || !clockResult_.isEmpty()) { clearPendingPremove(); return; }
             if(generation!=activeAnalysisGeneration_) {
                 if (mode_ == Mode::Engine) QTimer::singleShot(0, this, [this] { startEngineTurn(); });
@@ -7873,6 +7880,12 @@ private:
     }
     void analyzePosition() {
         if(engine_.state()!=zelyrachess::engine::UciProcess::State::Ready) return;
+        if (engine_.isSearching()) {
+            pendingRestartPositionAnalysis_ = true;
+            (void)engine_.stopSearch();
+            return;
+        }
+        pendingRestartPositionAnalysis_ = false;
         auto position=board_->game().initialPosition();
         QStringList moves;
         const auto history=board_->game().allMoves();
@@ -8554,6 +8567,7 @@ private:
     QFrame* positionQuickActionsCard_ = nullptr;
     QStringList rightPanelOrder_;
     QStringList rightPanelHidden_;
+    bool pendingRestartPositionAnalysis_ = false;
 
     QAction* trainingStudioAction_ = nullptr;
     QAction* learningCenterAction_ = nullptr;

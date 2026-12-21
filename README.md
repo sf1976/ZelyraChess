@@ -6,14 +6,14 @@ Quellcode, veröffentlichte Versionen und Installationshinweise findest du im [G
 
 ## Herunterladen und installieren
 
-**ZelyraChess 1.7.1** startet die **Standard-UCI-Engine automatisch beim Laden**, synchronisiert die Engine-Auswahl einheitlich zwischen Stellung, Live +5/−5 Graph und Partieanalyse, räumt doppelte Analyse-Schaltflächen auf und macht alle Module der **rechten Spalte frei ein-/ausblendbar und anordnenbar** – aufbauend auf der **SCID-Schachdatenbank** (`v1.7.0`) und **Online-Schach über FICS & Lichess** (`v1.6.0`). [Release 1.7.1](https://github.com/sf1976/ZelyraChess/releases/tag/v1.7.1) · [SCID-Architektur](docs/SCID_DATABASE_ARCHITECTURE.md) · [Datenbibliothek](https://zelyra.eu/downloads/zelyrachess-library/index.html)
+**ZelyraChess 1.7.2** behebt Abbrüche der Live-Analyse bei schnellem Ziehen (sofortiger `stop`-Neustart ohne „Could not start analysis“), startet die **Standard-UCI-Engine automatisch**, synchronisiert die Engine-Auswahl einheitlich und bietet eine **frei konfigurierbare rechte Spalte** – aufbauend auf der **SCID-Schachdatenbank** (`v1.7.0`) und **Online-Schach über FICS & Lichess** (`v1.6.0`). [Release 1.7.2](https://github.com/sf1976/ZelyraChess/releases/tag/v1.7.2) · [SCID-Architektur](docs/SCID_DATABASE_ARCHITECTURE.md) · [Datenbibliothek](https://zelyra.eu/downloads/zelyrachess-library/index.html)
 
 ### Linux-Pakete (x86-64)
 
 - **Debian-13-APT-Repository (automatische Updates).** Richte einmalig den signierten Schlüssel und `/etc/apt/sources.list.d/zelyra.sources` ein (Anleitung auf [zelyra.eu/software/zelyrachess](https://zelyra.eu/software/zelyrachess#installation)) und aktualisiere künftig einfach per `sudo apt update && sudo apt upgrade`.
-- **DEB für Debian 13 (Direktdownload).** Installiere die heruntergeladene Datei aus ihrem Ordner mit `sudo apt install ./zelyrachess_1.7.1_amd64.deb`. [DEB herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.7.1/zelyrachess_1.7.1_amd64.deb)
-- **AppImage.** Mache die Datei ausführbar und starte sie direkt. Der Build setzt eine zu Debian 13 kompatible glibc voraus. [AppImage herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.7.1/ZelyraChess-1.7.1-x86_64.AppImage)
-- [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.7.1/SHA256SUMS-v1.7.1.txt)
+- **DEB für Debian 13 (Direktdownload).** Installiere die heruntergeladene Datei aus ihrem Ordner mit `sudo apt install ./zelyrachess_1.7.2_amd64.deb`. [DEB herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.7.2/zelyrachess_1.7.2_amd64.deb)
+- **AppImage.** Mache die Datei ausführbar und starte sie direkt. Der Build setzt eine zu Debian 13 kompatible glibc voraus. [AppImage herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.7.2/ZelyraChess-1.7.2-x86_64.AppImage)
+- [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.7.2/SHA256SUMS-v1.7.2.txt)
 
 Unter **Datenbank → Lokale Datenbibliothek…** lassen sich lokale Bücher, Tablebases und Partiensammlungen öffnen. [Bedienung der lokalen Bibliothek](docs/local-data-library.md)
 

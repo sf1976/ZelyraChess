@@ -967,6 +967,23 @@ Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
     <message><source>FICS (freechess.org)…</source><translation>FICS (freechess.org)…</translation></message>
     <message><source>Lichess (Board API)…</source><translation>Lichess (Board API)…</translation></message>
     <message><source>Toggle fullscreen (F11)</source><translation>Vollbild umschalten (F11)</translation></message>
+    <message><source>Show engine best-move arrow</source><translation>Engine-Bestzug-Pfeil anzeigen</translation></message>
+    <message><source>Export game report as PDF…</source><translation>Partiebericht als PDF exportieren…</translation></message>
+    <message><source>Export game report as PDF</source><translation>Partiebericht als PDF exportieren</translation></message>
+    <message><source>PDF Documents (*.pdf)</source><translation>PDF-Dokumente (*.pdf)</translation></message>
+    <message><source>ZelyraChess — Game Analysis Report</source><translation>ZelyraChess — Partieanalyse-Bericht</translation></message>
+    <message><source>Evaluation Graph (+5 / −5)</source><translation>Bewertungsgraph (+5 / −5)</translation></message>
+    <message><source>Moves &amp; Comments</source><translation>Züge &amp; Kommentare</translation></message>
+    <message><source>PDF game report saved to %1.</source><translation>PDF-Partiebericht gespeichert unter %1.</translation></message>
+    <message><source>PDF export failed</source><translation>PDF-Export fehlgeschlagen</translation></message>
+    <message><source>Could not write PDF game report.</source><translation>Der PDF-Partiebericht konnte nicht geschrieben werden.</translation></message>
+    <message><source>Top games</source><translation>Top-Partien</translation></message>
+    <message><source>Remember token locally (opt-in)</source><translation>Token lokal merken (optional)</translation></message>
+    <message><source>Watch Lichess TV (no login)</source><translation>Lichess TV live zuschauen (ohne Konto)</translation></message>
+    <message><source>Create friend challenge link</source><translation>Freundes-Herausforderungslink erstellen</translation></message>
+    <message><source>Connecting to live Lichess TV feed…</source><translation>Verbinde mit Lichess TV Live-Stream…</translation></message>
+    <message><source>Creating shareable Lichess friend challenge link…</source><translation>Erstelle teilbaren Lichess-Herausforderungslink…</translation></message>
+    <message><source>Challenge link copied to clipboard: %1</source><translation>Herausforderungslink in die Zwischenablage kopiert: %1</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1384,6 +1401,23 @@ Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
     <message><source>FICS (freechess.org)…</source><translation>FICS (freechess.org)…</translation></message>
     <message><source>Lichess (Board API)…</source><translation>Lichess (Board API)…</translation></message>
     <message><source>Toggle fullscreen (F11)</source><translation>Vollbild umschalten (F11)</translation></message>
+    <message><source>Show engine best-move arrow</source><translation>Engine-Bestzug-Pfeil anzeigen</translation></message>
+    <message><source>Export game report as PDF…</source><translation>Partiebericht als PDF exportieren…</translation></message>
+    <message><source>Export game report as PDF</source><translation>Partiebericht als PDF exportieren</translation></message>
+    <message><source>PDF Documents (*.pdf)</source><translation>PDF-Dokumente (*.pdf)</translation></message>
+    <message><source>ZelyraChess — Game Analysis Report</source><translation>ZelyraChess — Partieanalyse-Bericht</translation></message>
+    <message><source>Evaluation Graph (+5 / −5)</source><translation>Bewertungsgraph (+5 / −5)</translation></message>
+    <message><source>Moves &amp; Comments</source><translation>Züge &amp; Kommentare</translation></message>
+    <message><source>PDF game report saved to %1.</source><translation>PDF-Partiebericht gespeichert unter %1.</translation></message>
+    <message><source>PDF export failed</source><translation>PDF-Export fehlgeschlagen</translation></message>
+    <message><source>Could not write PDF game report.</source><translation>Der PDF-Partiebericht konnte nicht geschrieben werden.</translation></message>
+    <message><source>Top games</source><translation>Top-Partien</translation></message>
+    <message><source>Remember token locally (opt-in)</source><translation>Token lokal merken (optional)</translation></message>
+    <message><source>Watch Lichess TV (no login)</source><translation>Lichess TV live zuschauen (ohne Konto)</translation></message>
+    <message><source>Create friend challenge link</source><translation>Freundes-Herausforderungslink erstellen</translation></message>
+    <message><source>Connecting to live Lichess TV feed…</source><translation>Verbinde mit Lichess TV Live-Stream…</translation></message>
+    <message><source>Creating shareable Lichess friend challenge link…</source><translation>Erstelle teilbaren Lichess-Herausforderungslink…</translation></message>
+    <message><source>Challenge link copied to clipboard: %1</source><translation>Herausforderungslink in die Zwischenablage kopiert: %1</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2090,6 +2124,23 @@ Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
     <message><source>FICS (freechess.org)…</source><translation>FICS (freechess.org)…</translation></message>
     <message><source>Lichess (Board API)…</source><translation>Lichess (Board API)…</translation></message>
     <message><source>Toggle fullscreen (F11)</source><translation>Vollbild umschalten (F11)</translation></message>
+    <message><source>Show engine best-move arrow</source><translation>Engine-Bestzug-Pfeil anzeigen</translation></message>
+    <message><source>Export game report as PDF…</source><translation>Partiebericht als PDF exportieren…</translation></message>
+    <message><source>Export game report as PDF</source><translation>Partiebericht als PDF exportieren</translation></message>
+    <message><source>PDF Documents (*.pdf)</source><translation>PDF-Dokumente (*.pdf)</translation></message>
+    <message><source>ZelyraChess — Game Analysis Report</source><translation>ZelyraChess — Partieanalyse-Bericht</translation></message>
+    <message><source>Evaluation Graph (+5 / −5)</source><translation>Bewertungsgraph (+5 / −5)</translation></message>
+    <message><source>Moves &amp; Comments</source><translation>Züge &amp; Kommentare</translation></message>
+    <message><source>PDF game report saved to %1.</source><translation>PDF-Partiebericht gespeichert unter %1.</translation></message>
+    <message><source>PDF export failed</source><translation>PDF-Export fehlgeschlagen</translation></message>
+    <message><source>Could not write PDF game report.</source><translation>Der PDF-Partiebericht konnte nicht geschrieben werden.</translation></message>
+    <message><source>Top games</source><translation>Top-Partien</translation></message>
+    <message><source>Remember token locally (opt-in)</source><translation>Token lokal merken (optional)</translation></message>
+    <message><source>Watch Lichess TV (no login)</source><translation>Lichess TV live zuschauen (ohne Konto)</translation></message>
+    <message><source>Create friend challenge link</source><translation>Freundes-Herausforderungslink erstellen</translation></message>
+    <message><source>Connecting to live Lichess TV feed…</source><translation>Verbinde mit Lichess TV Live-Stream…</translation></message>
+    <message><source>Creating shareable Lichess friend challenge link…</source><translation>Erstelle teilbaren Lichess-Herausforderungslink…</translation></message>
+    <message><source>Challenge link copied to clipboard: %1</source><translation>Herausforderungslink in die Zwischenablage kopiert: %1</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2734,6 +2785,23 @@ Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
     <message><source>FICS (freechess.org)…</source><translation>FICS (freechess.org)…</translation></message>
     <message><source>Lichess (Board API)…</source><translation>Lichess (Board API)…</translation></message>
     <message><source>Toggle fullscreen (F11)</source><translation>Vollbild umschalten (F11)</translation></message>
+    <message><source>Show engine best-move arrow</source><translation>Engine-Bestzug-Pfeil anzeigen</translation></message>
+    <message><source>Export game report as PDF…</source><translation>Partiebericht als PDF exportieren…</translation></message>
+    <message><source>Export game report as PDF</source><translation>Partiebericht als PDF exportieren</translation></message>
+    <message><source>PDF Documents (*.pdf)</source><translation>PDF-Dokumente (*.pdf)</translation></message>
+    <message><source>ZelyraChess — Game Analysis Report</source><translation>ZelyraChess — Partieanalyse-Bericht</translation></message>
+    <message><source>Evaluation Graph (+5 / −5)</source><translation>Bewertungsgraph (+5 / −5)</translation></message>
+    <message><source>Moves &amp; Comments</source><translation>Züge &amp; Kommentare</translation></message>
+    <message><source>PDF game report saved to %1.</source><translation>PDF-Partiebericht gespeichert unter %1.</translation></message>
+    <message><source>PDF export failed</source><translation>PDF-Export fehlgeschlagen</translation></message>
+    <message><source>Could not write PDF game report.</source><translation>Der PDF-Partiebericht konnte nicht geschrieben werden.</translation></message>
+    <message><source>Top games</source><translation>Top-Partien</translation></message>
+    <message><source>Remember token locally (opt-in)</source><translation>Token lokal merken (optional)</translation></message>
+    <message><source>Watch Lichess TV (no login)</source><translation>Lichess TV live zuschauen (ohne Konto)</translation></message>
+    <message><source>Create friend challenge link</source><translation>Freundes-Herausforderungslink erstellen</translation></message>
+    <message><source>Connecting to live Lichess TV feed…</source><translation>Verbinde mit Lichess TV Live-Stream…</translation></message>
+    <message><source>Creating shareable Lichess friend challenge link…</source><translation>Erstelle teilbaren Lichess-Herausforderungslink…</translation></message>
+    <message><source>Challenge link copied to clipboard: %1</source><translation>Herausforderungslink in die Zwischenablage kopiert: %1</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.

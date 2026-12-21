@@ -6,14 +6,14 @@ Quellcode, veröffentlichte Versionen und Installationshinweise findest du im [G
 
 ## Herunterladen und installieren
 
-**ZelyraChess 1.8.2** vervollständigt die deutschen Übersetzungen (Duplikaterkennung & Spielerlexikon), erklärt Speicherort und Zusammenspiel von **Lokaler Datenbibliothek** & **Datenbankregister** samt Direktverlinkung und vereint **Partien-, Stellungs-, Material- & Zugfolgensuche** in einem gemeinsamen Dialog (`v1.8.1`), aufbauend auf den Live-Panels für **Eröffnung**, **Endspiel** & **Training** (`v1.8.0`), der **SCID-Schachdatenbank** (`v1.7.0`) und **Online-Schach über FICS & Lichess** (`v1.6.0`). [Release 1.8.2](https://github.com/sf1976/ZelyraChess/releases/tag/v1.8.2) · [SCID-Architektur](docs/SCID_DATABASE_ARCHITECTURE.md) · [Datenbibliothek](https://zelyra.eu/downloads/zelyrachess-library/index.html)
+**ZelyraChess 1.9.0** ergänzt **Live-Engine-Bestzug-Pfeile**, **Rechtsklick-Pfeile & Feldmarkierungen (Lichess-/ChessBase-Stil)**, **visuelle Zug-Qualitäts-Badges (`!`, `?!`, `?`, `??`)** auf dem Brett, **druckbare PDF-Partieberichte** sowie **Lichess TV & Freundes-Herausforderungen** im Vollbild-Online-Modus – aufbauend auf der **SCID-Schachdatenbank** (`v1.7.0`) und den Live-Panels für **Eröffnung, Endspiel & Training** (`v1.8.0`). [Release 1.9.0](https://github.com/sf1976/ZelyraChess/releases/tag/v1.9.0) · [SCID-Architektur](docs/SCID_DATABASE_ARCHITECTURE.md) · [Datenbibliothek](https://zelyra.eu/downloads/zelyrachess-library/index.html)
 
 ### Linux-Pakete (x86-64)
 
 - **Debian-13-APT-Repository (automatische Updates).** Richte einmalig den signierten Schlüssel und `/etc/apt/sources.list.d/zelyra.sources` ein (Anleitung auf [zelyra.eu/software/zelyrachess](https://zelyra.eu/software/zelyrachess#installation)) und aktualisiere künftig einfach per `sudo apt update && sudo apt upgrade`.
-- **DEB für Debian 13 (Direktdownload).** Installiere die heruntergeladene Datei aus ihrem Ordner mit `sudo apt install ./zelyrachess_1.8.2_amd64.deb`. [DEB herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.8.2/zelyrachess_1.8.2_amd64.deb)
-- **AppImage.** Mache die Datei ausführbar und starte sie direkt. Der Build setzt eine zu Debian 13 kompatible glibc voraus. [AppImage herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.8.2/ZelyraChess-1.8.2-x86_64.AppImage)
-- [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.8.2/SHA256SUMS-v1.8.2.txt)
+- **DEB für Debian 13 (Direktdownload).** Installiere die heruntergeladene Datei aus ihrem Ordner mit `sudo apt install ./zelyrachess_1.9.0_amd64.deb`. [DEB herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.9.0/zelyrachess_1.9.0_amd64.deb)
+- **AppImage.** Mache die Datei ausführbar und starte sie direkt. Der Build setzt eine zu Debian 13 kompatible glibc voraus. [AppImage herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.9.0/ZelyraChess-1.9.0-x86_64.AppImage)
+- [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.9.0/SHA256SUMS-v1.9.0.txt)
 
 Unter **Datenbank → Lokale Datenbibliothek…** lassen sich lokale Bücher, Tablebases und Partiensammlungen öffnen. [Bedienung der lokalen Bibliothek](docs/local-data-library.md)
 

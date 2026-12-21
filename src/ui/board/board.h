@@ -18,6 +18,7 @@
 #include <QWidget>
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <functional>
 #include <map>
 #include <memory>
@@ -30,6 +31,21 @@ using zelyrachess::game::DrawClaim;
 class Board : public QWidget {
 public:
     using MoveRequestHandler = std::function<bool(Move)>;
+    struct BoardArrow {
+        int from = -1;
+        int to = -1;
+        QColor color{21, 128, 61, 185};
+        double widthScale = 1.0;
+    };
+    struct SquareHighlight {
+        int square = -1;
+        QColor color{21, 128, 61, 130};
+    };
+    struct MoveQualityBadge {
+        int square = -1;
+        QString glyph;
+        QColor color{22, 163, 74};
+    };
     explicit Board(QWidget* parent = nullptr) : Board(*Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"), parent) {}
     explicit Board(Position initial, QWidget* parent = nullptr) : QWidget(parent), game_(std::move(initial)) {
         setMinimumSize(240, 240);
@@ -202,6 +218,55 @@ public:
         if (changedPieces) loadPieces();
         update();
     }
+    void setEngineArrows(std::vector<BoardArrow> arrows) {
+        engineArrows_ = std::move(arrows);
+        update();
+    }
+    void clearEngineArrows() {
+        if (engineArrows_.empty()) return;
+        engineArrows_.clear();
+        update();
+    }
+    [[nodiscard]] const std::vector<BoardArrow>& engineArrows() const { return engineArrows_; }
+    void setMoveQualityBadge(std::optional<MoveQualityBadge> badge) {
+        moveQualityBadge_ = std::move(badge);
+        update();
+    }
+    [[nodiscard]] const std::optional<MoveQualityBadge>& moveQualityBadge() const { return moveQualityBadge_; }
+    void clearUserAnnotations() {
+        if (userArrows_.empty() && userHighlights_.empty()) return;
+        userArrows_.clear();
+        userHighlights_.clear();
+        update();
+    }
+    [[nodiscard]] const std::vector<BoardArrow>& userArrows() const { return userArrows_; }
+    [[nodiscard]] const std::vector<SquareHighlight>& userHighlights() const { return userHighlights_; }
+    [[nodiscard]] QString formatPgnAnnotations() const {
+        auto colorCode = [](const QColor& c) -> QChar {
+            if (c.red() > 190 && c.green() < 100) return QLatin1Char('R');
+            if (c.red() > 190 && c.green() > 150) return QLatin1Char('Y');
+            if (c.blue() > 180 && c.red() < 100) return QLatin1Char('B');
+            return QLatin1Char('G');
+        };
+        QStringList parts;
+        if (!userHighlights_.empty()) {
+            QStringList items;
+            for (const auto& h : userHighlights_) {
+                if (h.square >= 0 && h.square < 64) items << (QString(colorCode(h.color)) + squareName(h.square));
+            }
+            if (!items.isEmpty()) parts << QStringLiteral("[%csl %1]").arg(items.join(QLatin1Char(',')));
+        }
+        if (!userArrows_.empty()) {
+            QStringList items;
+            for (const auto& a : userArrows_) {
+                if (a.from >= 0 && a.from < 64 && a.to >= 0 && a.to < 64) {
+                    items << (QString(colorCode(a.color)) + squareName(a.from) + squareName(a.to));
+                }
+            }
+            if (!items.isEmpty()) parts << QStringLiteral("[%cal %1]").arg(items.join(QLatin1Char(',')));
+        }
+        return parts.join(QLatin1Char(' '));
+    }
 protected:
     void resizeEvent(QResizeEvent* event) override {
         QWidget::resizeEvent(event);
@@ -236,6 +301,9 @@ protected:
             if (premoveIntent_ && (premoveIntent_->from == sq || premoveIntent_->to == sq))
                 p.fillRect(rect, QColor(117, 74, 175, premoveIntent_->from == sq ? 85 : 130));
             if (lastMove && (lastMove->from == sq || lastMove->to == sq)) p.fillRect(rect, QColor(232, 185, 54, 115));
+            for (const auto& hl : userHighlights_) {
+                if (hl.square == sq) p.fillRect(rect, hl.color);
+            }
             const char king = position.sideToMove() == 'w' ? 'K' : 'k';
             if (inCheck && position.at(file, rank) == king) p.fillRect(rect, QColor(199, 55, 55, 170));
             if (ongoing && sq == selected_) p.fillRect(rect, premoveInputEnabled_ ? QColor(117, 74, 175, 150) : QColor(246, 202, 71, 150));
@@ -256,6 +324,63 @@ protected:
             if (row == 7) p.drawText(rect.adjusted(0, 0, -3, -1), Qt::AlignRight | Qt::AlignBottom, QString(QChar::fromLatin1(static_cast<char>('a' + file))));
             if (col == 0) p.drawText(rect.adjusted(3, 1, 0, 0), Qt::AlignLeft | Qt::AlignTop, QString::number(rank + 1));
         }
+        auto squareCenter = [&](int sq) -> QPointF {
+            const int f = sq % 8;
+            const int r = sq / 8;
+            const int c = flipped_ ? 7 - f : f;
+            const int rw = flipped_ ? r : 7 - r;
+            return QPointF(ox + c * cell + cell * 0.5, oy + rw * cell + cell * 0.5);
+        };
+        auto drawArrow = [&](const BoardArrow& arrow) {
+            if (arrow.from < 0 || arrow.from >= 64 || arrow.to < 0 || arrow.to >= 64 || arrow.from == arrow.to) return;
+            const QPointF a = squareCenter(arrow.from);
+            const QPointF b = squareCenter(arrow.to);
+            const double dx = b.x() - a.x();
+            const double dy = b.y() - a.y();
+            const double len = std::hypot(dx, dy);
+            if (len < 4.0) return;
+            const double ux = dx / len;
+            const double uy = dy / len;
+            const double px = -uy;
+            const double py = ux;
+            const double headLen = cell * 0.36 * arrow.widthScale;
+            const double headHalfW = cell * 0.24 * arrow.widthScale;
+            const double shaftW = std::max(4.0, cell * 0.14 * arrow.widthScale);
+            const QPointF shaftEnd(b.x() - ux * headLen * 0.82, b.y() - uy * headLen * 0.82);
+
+            p.save();
+            p.setPen(QPen(arrow.color, shaftW, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(a, shaftEnd);
+            QPolygonF head;
+            head << b
+                 << QPointF(b.x() - ux * headLen + px * headHalfW, b.y() - uy * headLen + py * headHalfW)
+                 << QPointF(b.x() - ux * headLen - px * headHalfW, b.y() - uy * headLen - py * headHalfW);
+            p.setPen(Qt::NoPen);
+            p.setBrush(arrow.color);
+            p.drawPolygon(head);
+            p.restore();
+        };
+        for (const auto& arrow : engineArrows_) drawArrow(arrow);
+        for (const auto& arrow : userArrows_) drawArrow(arrow);
+        if (moveQualityBadge_ && moveQualityBadge_->square >= 0 && moveQualityBadge_->square < 64 && !moveQualityBadge_->glyph.isEmpty()) {
+            const int f = moveQualityBadge_->square % 8;
+            const int r = moveQualityBadge_->square / 8;
+            const int c = flipped_ ? 7 - f : f;
+            const int rw = flipped_ ? r : 7 - r;
+            const double badgeR = std::max(9.0, cell * 0.20);
+            const QPointF center(ox + (c + 1) * cell - badgeR * 0.95, oy + rw * cell + badgeR * 0.95);
+            p.save();
+            p.setBrush(moveQualityBadge_->color);
+            p.setPen(QPen(Qt::white, std::max(1.5, badgeR * 0.16)));
+            p.drawEllipse(center, badgeR, badgeR);
+            QFont bf = p.font();
+            bf.setPixelSize(std::max(9, static_cast<int>(badgeR * 1.15)));
+            bf.setBold(true);
+            p.setFont(bf);
+            p.setPen(Qt::white);
+            p.drawText(QRectF(center.x() - badgeR, center.y() - badgeR, badgeR * 2, badgeR * 2), Qt::AlignCenter, moveQualityBadge_->glyph);
+            p.restore();
+        }
         if (ongoing && dragging_ && selected_ >= 0) {
             const char piece = position.at(selected_ % 8, selected_ / 8);
             const auto renderer = pieces_.find(piece);
@@ -266,8 +391,24 @@ protected:
         }
     }
     void mousePressEvent(QMouseEvent* event) override {
+        const auto squareAtPoint = [&](const QPointF& pt) -> int {
+            const QRect square = boardRect();
+            const int cell = square.width() / 8;
+            if (cell <= 0) return -1;
+            const int x = static_cast<int>(pt.x()) - square.x();
+            const int y = static_cast<int>(pt.y()) - square.y();
+            if (x < 0 || y < 0 || x >= cell * 8 || y >= cell * 8) return -1;
+            const int col = x / cell, row = y / cell;
+            return (flipped_ ? row : 7 - row) * 8 + (flipped_ ? 7 - col : col);
+        };
+        if (event->button() == Qt::RightButton) {
+            rightDragFromSq_ = squareAtPoint(event->position());
+            rightDragModifiers_ = event->modifiers();
+            return;
+        }
         if (!humanInputAllowed_) return;
         if (event->button() != Qt::LeftButton) return;
+        clearUserAnnotations();
         const QRect square = boardRect();
         const int cell = square.width() / 8;
         if (cell <= 0) return;
@@ -351,6 +492,43 @@ protected:
         }
     }
     void mouseReleaseEvent(QMouseEvent* event) override {
+        if (event->button() == Qt::RightButton && rightDragFromSq_ >= 0) {
+            const QRect square = boardRect();
+            const int cell = square.width() / 8;
+            const int fromSq = rightDragFromSq_;
+            rightDragFromSq_ = -1;
+            if (cell <= 0) return;
+            const int x = static_cast<int>(event->position().x()) - square.x();
+            const int y = static_cast<int>(event->position().y()) - square.y();
+            if (x < 0 || y < 0 || x >= cell * 8 || y >= cell * 8) return;
+            const int col = x / cell, row = y / cell;
+            const int toSq = (flipped_ ? row : 7 - row) * 8 + (flipped_ ? 7 - col : col);
+            QColor colArrow(21, 128, 61, 195);
+            QColor colSq(21, 128, 61, 125);
+            if (rightDragModifiers_ & Qt::ShiftModifier) {
+                colArrow = QColor(220, 38, 38, 195);
+                colSq = QColor(220, 38, 38, 125);
+            } else if (rightDragModifiers_ & Qt::AltModifier) {
+                colArrow = QColor(234, 179, 8, 205);
+                colSq = QColor(234, 179, 8, 130);
+            } else if (rightDragModifiers_ & Qt::ControlModifier) {
+                colArrow = QColor(37, 99, 235, 195);
+                colSq = QColor(37, 99, 235, 125);
+            }
+            if (fromSq == toSq) {
+                const auto it = std::find_if(userHighlights_.begin(), userHighlights_.end(),
+                                             [toSq](const SquareHighlight& h) { return h.square == toSq; });
+                if (it != userHighlights_.end()) userHighlights_.erase(it);
+                else userHighlights_.push_back(SquareHighlight{toSq, colSq});
+            } else {
+                const auto it = std::find_if(userArrows_.begin(), userArrows_.end(),
+                                             [fromSq, toSq](const BoardArrow& a) { return a.from == fromSq && a.to == toSq; });
+                if (it != userArrows_.end()) userArrows_.erase(it);
+                else userArrows_.push_back(BoardArrow{fromSq, toSq, colArrow, 1.0});
+            }
+            update();
+            return;
+        }
         if (event->button() != Qt::LeftButton || !dragEnabled_) return;
         dragEnabled_ = false;
         const bool wasDragging = dragging_;
@@ -446,4 +624,10 @@ private:
     char premoveHumanSide_ = 'w';
     zelyrachess::ui::BoardAppearance appearance_;
     bool flipped_ = false;
+    std::vector<BoardArrow> engineArrows_;
+    std::vector<BoardArrow> userArrows_;
+    std::vector<SquareHighlight> userHighlights_;
+    std::optional<MoveQualityBadge> moveQualityBadge_;
+    int rightDragFromSq_ = -1;
+    Qt::KeyboardModifiers rightDragModifiers_ = Qt::NoModifier;
 };

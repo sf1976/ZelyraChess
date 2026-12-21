@@ -6,7 +6,9 @@
 #include "ui/board/board.h"
 #include "ui/widgets/dialog_window.h"
 
+#include <QApplication>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDialog>
@@ -18,6 +20,7 @@
 #include <QListWidget>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSettings>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QTabWidget>
@@ -32,10 +35,12 @@ public:
     explicit OnlinePlayDialog(
         BoardAppearance appearance,
         std::function<void(const game::Game&, const QString& title)> sendToMainBoard,
+        QSettings* settings = nullptr,
         QWidget* parent = nullptr)
         : QDialog(parent)
         , appearance_(std::move(appearance))
         , sendToMainBoard_(std::move(sendToMainBoard))
+        , settings_(settings)
         , fics_(new online::FicsClient(this))
         , lichess_(new online::LichessClient(this)) {
         setObjectName(QStringLiteral("onlinePlayDialog"));
@@ -246,14 +251,18 @@ private:
         auto* obsRow = new QHBoxLayout();
         ficsGamesBtn_ = new QPushButton(tr("List live games"), playBox);
         ficsGamesBtn_->setEnabled(false);
+        ficsMastersBtn_ = new QPushButton(QObject::tr("Top games"), playBox);
+        ficsMastersBtn_->setEnabled(false);
         ficsObserveSpin_ = new QSpinBox(playBox);
         ficsObserveSpin_->setRange(1, 99999);
         ficsObserveSpin_->setPrefix(QStringLiteral("#"));
         ficsObserveBtn_ = new QPushButton(tr("Observe"), playBox);
         ficsObserveBtn_->setEnabled(false);
         connect(ficsGamesBtn_, &QPushButton::clicked, this, [this] { fics_->requestGamesList(); });
+        connect(ficsMastersBtn_, &QPushButton::clicked, this, [this] { fics_->sendCommand(QStringLiteral("games /b")); });
         connect(ficsObserveBtn_, &QPushButton::clicked, this, [this] { fics_->observeGame(ficsObserveSpin_->value()); });
         obsRow->addWidget(ficsGamesBtn_);
+        obsRow->addWidget(ficsMastersBtn_);
         obsRow->addWidget(ficsObserveSpin_);
         obsRow->addWidget(ficsObserveBtn_);
         playLayout->addLayout(obsRow);
@@ -358,11 +367,28 @@ private:
         lichessTokenEdit_->setPlaceholderText(tr("Personal API Token (scope: board:play)"));
         authLayout->addWidget(lichessTokenEdit_);
 
+        lichessRememberTokenCheck_ = new QCheckBox(QObject::tr("Remember token locally (opt-in)"), authBox);
+        lichessRememberTokenCheck_->setObjectName(QStringLiteral("lichessRememberTokenCheck"));
+        if (settings_ && settings_->value(QStringLiteral("online/lichessRememberToken_v1"), false).toBool()) {
+            lichessRememberTokenCheck_->setChecked(true);
+            lichessTokenEdit_->setText(settings_->value(QStringLiteral("online/lichessToken_v1")).toString());
+        }
+        connect(lichessRememberTokenCheck_, &QCheckBox::toggled, this, [this](bool checked) {
+            if (!settings_) return;
+            settings_->setValue(QStringLiteral("online/lichessRememberToken_v1"), checked);
+            if (checked) settings_->setValue(QStringLiteral("online/lichessToken_v1"), lichessTokenEdit_->text().trimmed());
+            else settings_->remove(QStringLiteral("online/lichessToken_v1"));
+        });
+        authLayout->addWidget(lichessRememberTokenCheck_);
+
         auto* authBtns = new QHBoxLayout();
         lichessVerifyBtn_ = new QPushButton(tr("Sign in to Lichess"), authBox);
         lichessVerifyBtn_->setObjectName(QStringLiteral("lichessVerifyBtn"));
         auto* createTokenBtn = new QPushButton(tr("Create token on lichess.org…"), authBox);
         connect(lichessVerifyBtn_, &QPushButton::clicked, this, [this] {
+            if (settings_ && lichessRememberTokenCheck_ && lichessRememberTokenCheck_->isChecked()) {
+                settings_->setValue(QStringLiteral("online/lichessToken_v1"), lichessTokenEdit_->text().trimmed());
+            }
             lichess_->verifyAccount(lichessTokenEdit_->text());
         });
         connect(createTokenBtn, &QPushButton::clicked, this, [] {
@@ -372,6 +398,19 @@ private:
         authBtns->addWidget(lichessVerifyBtn_);
         authBtns->addWidget(createTokenBtn);
         authLayout->addLayout(authBtns);
+
+        auto* quickOnlineRow = new QHBoxLayout();
+        auto* tvBtn = new QPushButton(QObject::tr("Watch Lichess TV (no login)"), authBox);
+        tvBtn->setObjectName(QStringLiteral("lichessWatchTvBtn"));
+        auto* friendBtn = new QPushButton(QObject::tr("Create friend challenge link"), authBox);
+        friendBtn->setObjectName(QStringLiteral("lichessFriendChallengeBtn"));
+        connect(tvBtn, &QPushButton::clicked, this, [this] { lichess_->startLichessTvStream(); });
+        connect(friendBtn, &QPushButton::clicked, this, [this] {
+            lichess_->createOpenChallenge(lichessSeekMinsSpin_->value() * 60, lichessSeekIncSpin_->value());
+        });
+        quickOnlineRow->addWidget(tvBtn);
+        quickOnlineRow->addWidget(friendBtn);
+        authLayout->addLayout(quickOnlineRow);
 
         lichessStatusLabel_ = new QLabel(tr("Not connected. Token is never stored on disk or logged."), authBox);
         lichessStatusLabel_->setWordWrap(true);
@@ -464,6 +503,7 @@ private:
             ficsDisconnectBtn_->setEnabled(connected);
             ficsSeekBtn_->setEnabled(connected);
             ficsGamesBtn_->setEnabled(connected);
+            if (ficsMastersBtn_) ficsMastersBtn_->setEnabled(connected);
             ficsObserveBtn_->setEnabled(connected);
             if (!connected) {
                 ficsMatchHeader_->setText(QObject::tr("Not connected to FICS"));
@@ -536,10 +576,18 @@ private:
                 QObject::tr("%1 (%2) vs %3 (%4)  •  %5")
                     .arg(st.whiteName, wClock, st.blackName, bClock, statusTxt));
         };
+        lichess_->onOpenChallengeCreated = [this](const QString& url, const QString&) {
+            if (auto* cb = QApplication::clipboard()) cb->setText(url);
+        };
+        lichess_->onTvPositionReceived = [this](const chess::Position& pos, const QString& label) {
+            lichessBoard_->loadPosition(pos);
+            lichessMatchHeader_->setText(label);
+        };
     }
 
     BoardAppearance appearance_;
     std::function<void(const game::Game&, const QString&)> sendToMainBoard_;
+    QSettings* settings_ = nullptr;
     online::FicsClient* fics_ = nullptr;
     online::LichessClient* lichess_ = nullptr;
 
@@ -560,6 +608,7 @@ private:
     QCheckBox* ficsRatedCheck_ = nullptr;
     QPushButton* ficsSeekBtn_ = nullptr;
     QPushButton* ficsGamesBtn_ = nullptr;
+    QPushButton* ficsMastersBtn_ = nullptr;
     QSpinBox* ficsObserveSpin_ = nullptr;
     QPushButton* ficsObserveBtn_ = nullptr;
     QPlainTextEdit* ficsConsole_ = nullptr;
@@ -570,6 +619,7 @@ private:
     ::Board* lichessBoard_ = nullptr;
     QLabel* lichessMatchHeader_ = nullptr;
     QLineEdit* lichessTokenEdit_ = nullptr;
+    QCheckBox* lichessRememberTokenCheck_ = nullptr;
     QPushButton* lichessVerifyBtn_ = nullptr;
     QLabel* lichessStatusLabel_ = nullptr;
     QSpinBox* lichessAiLevelSpin_ = nullptr;

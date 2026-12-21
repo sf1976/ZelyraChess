@@ -117,6 +117,8 @@ public:
     std::function<void(const QString&)> onStatusMessage;
     std::function<void(const QVector<LichessOngoingGame>&)> onOngoingGamesReceived;
     std::function<void(const LichessGameState&)> onGameStateUpdated;
+    std::function<void(const QString& url, const QString& gameId)> onOpenChallengeCreated;
+    std::function<void(const chess::Position& pos, const QString& label)> onTvPositionReceived;
 
     explicit LichessClient(QObject* parent = nullptr)
         : QObject(parent), network_(new QNetworkAccessManager(this)) {}
@@ -144,8 +146,94 @@ public:
             seekReply_->deleteLater();
             seekReply_ = nullptr;
         }
+        if (tvStream_) {
+            tvStream_->abort();
+            tvStream_->deleteLater();
+            tvStream_ = nullptr;
+        }
         eventBuffer_.clear();
         gameBuffer_.clear();
+        tvBuffer_.clear();
+    }
+
+    // Watch live Lichess TV top game — works even without a Lichess API token!
+    void startLichessTvStream() {
+        if (tvStream_) {
+            tvStream_->abort();
+            tvStream_->deleteLater();
+            tvStream_ = nullptr;
+        }
+        tvBuffer_.clear();
+        QNetworkRequest req(QUrl(QStringLiteral("https://lichess.org/api/tv/feed")));
+        req.setRawHeader("Accept", "application/x-ndjson");
+        req.setRawHeader("User-Agent", "ZelyraChess/1.9.0");
+        tvStream_ = network_->get(req);
+        if (onStatusMessage) onStatusMessage(QObject::tr("Connecting to live Lichess TV feed…"));
+        connect(tvStream_, &QNetworkReply::readyRead, this, [this] {
+            if (!tvStream_) return;
+            tvBuffer_.append(tvStream_->readAll());
+            while (true) {
+                const int nl = tvBuffer_.indexOf('\n');
+                if (nl < 0) break;
+                const QByteArray line = tvBuffer_.left(nl).trimmed();
+                tvBuffer_.remove(0, nl + 1);
+                if (line.isEmpty()) continue;
+                const QJsonObject obj = QJsonDocument::fromJson(line).object();
+                const QString type = obj.value(QStringLiteral("t")).toString();
+                const QJsonObject d = obj.value(QStringLiteral("d")).toObject();
+                const QString fen = d.value(QStringLiteral("fen")).toString();
+                if (type == QStringLiteral("featured")) {
+                    const QJsonArray players = d.value(QStringLiteral("players")).toArray();
+                    QString wName = QStringLiteral("White"), bName = QStringLiteral("Black");
+                    for (const QJsonValue& pv : players) {
+                        const QJsonObject po = pv.toObject();
+                        const QString name = po.value(QStringLiteral("user")).toObject().value(QStringLiteral("name")).toString(QStringLiteral("GM"));
+                        const int rating = po.value(QStringLiteral("rating")).toInt(0);
+                        const QString lbl = rating > 0 ? QStringLiteral("%1 (%2)").arg(name).arg(rating) : name;
+                        if (po.value(QStringLiteral("color")).toString() == QStringLiteral("white")) wName = lbl;
+                        else bName = lbl;
+                    }
+                    tvLabel_ = QObject::tr("Lichess TV Live: %1 vs %2").arg(wName, bName);
+                }
+                if (!fen.isEmpty()) {
+                    const QString fullFen = fen.contains(QLatin1Char(' ')) ? fen : (fen + QStringLiteral(" w - - 0 1"));
+                    if (const auto parsed = chess::Position::fromFen(fullFen.toStdString())) {
+                        if (onTvPositionReceived) onTvPositionReceived(*parsed, tvLabel_.isEmpty() ? QObject::tr("Lichess TV Live") : tvLabel_);
+                    }
+                }
+            }
+        });
+    }
+
+    // Create a shareable friend challenge link on Lichess!
+    void createOpenChallenge(int clockLimitSeconds, int clockIncrementSeconds) {
+        QUrlQuery form;
+        form.addQueryItem(QStringLiteral("clock.limit"), QString::number(std::max(60, clockLimitSeconds)));
+        form.addQueryItem(QStringLiteral("clock.increment"), QString::number(std::max(0, clockIncrementSeconds)));
+        QNetworkRequest req(QUrl(QStringLiteral("https://lichess.org/api/challenge/open")));
+        req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/x-www-form-urlencoded"));
+        req.setRawHeader("User-Agent", "ZelyraChess/1.9.0");
+        if (!apiToken_.isEmpty()) req.setRawHeader("Authorization", QByteArray("Bearer ") + apiToken_.toUtf8());
+        QNetworkReply* reply = network_->post(req, form.toString(QUrl::FullyEncoded).toUtf8());
+        if (onStatusMessage) onStatusMessage(QObject::tr("Creating shareable Lichess friend challenge link…"));
+        connect(reply, &QNetworkReply::finished, this, [this, reply] {
+            const QByteArray body = reply->readAll();
+            const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+            const auto err = reply->error();
+            reply->deleteLater();
+            if (err != QNetworkReply::NoError || status < 200 || status >= 300) {
+                if (onStatusMessage) onStatusMessage(QObject::tr("Could not create challenge link (HTTP %1).").arg(status));
+                return;
+            }
+            const QJsonObject obj = QJsonDocument::fromJson(body).object();
+            const QJsonObject ch = obj.value(QStringLiteral("challenge")).toObject();
+            const QString url = ch.value(QStringLiteral("url")).toString();
+            const QString id = ch.value(QStringLiteral("id")).toString();
+            if (!url.isEmpty()) {
+                if (onOpenChallengeCreated) onOpenChallengeCreated(url, id);
+                if (onStatusMessage) onStatusMessage(QObject::tr("Challenge link copied to clipboard: %1").arg(url));
+            }
+        });
     }
 
     void verifyAccount(const QString& token) {
@@ -385,8 +473,11 @@ private:
     QNetworkReply* eventStream_ = nullptr;
     QNetworkReply* gameStream_ = nullptr;
     QNetworkReply* seekReply_ = nullptr;
+    QNetworkReply* tvStream_ = nullptr;
     QByteArray eventBuffer_;
     QByteArray gameBuffer_;
+    QByteArray tvBuffer_;
+    QString tvLabel_;
     QString apiToken_;
     QString username_;
     LichessGameState currentGame_;

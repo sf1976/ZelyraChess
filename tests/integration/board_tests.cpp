@@ -5872,6 +5872,50 @@ private slots:
                 endgameType->text().contains(QStringLiteral("Turm"), Qt::CaseInsensitive));
         QCOMPARE(halfmoveBar->value(), 14);
     }
+    void boardAnnotationsEngineArrowsBadgesAndPdfReportWork() {
+        GameWindow window;
+        auto* board = window.board();
+        QVERIFY(board != nullptr);
+        board->resize(400, 400);
+
+        // Engine best-move arrow + quality badge
+        board->setEngineArrows({Board::BoardArrow{12, 28, QColor(15, 118, 110, 185), 1.0}});
+        QCOMPARE(board->engineArrows().size(), std::size_t(1));
+        board->setMoveQualityBadge(Board::MoveQualityBadge{28, QStringLiteral("!"), QColor(22, 163, 74)});
+        QVERIFY(board->moveQualityBadge().has_value());
+        QCOMPARE(board->moveQualityBadge()->glyph, QStringLiteral("!"));
+
+        // Right-click highlight + arrow via synthetic mouse events
+        const QRect rect = board->boardRect();
+        const int cell = rect.width() / 8;
+        const QPointF e2Center(rect.x() + 4 * cell + cell / 2, rect.y() + 6 * cell + cell / 2);
+        const QPointF e4Center(rect.x() + 4 * cell + cell / 2, rect.y() + 4 * cell + cell / 2);
+        QMouseEvent pressHl(QEvent::MouseButtonPress, e4Center, e4Center, Qt::RightButton, Qt::RightButton, Qt::NoModifier);
+        QMouseEvent relHl(QEvent::MouseButtonRelease, e4Center, e4Center, Qt::RightButton, Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(board, &pressHl);
+        QCoreApplication::sendEvent(board, &relHl);
+        QCOMPARE(board->userHighlights().size(), std::size_t(1));
+
+        QMouseEvent pressAr(QEvent::MouseButtonPress, e2Center, e2Center, Qt::RightButton, Qt::RightButton, Qt::ShiftModifier);
+        QMouseEvent relAr(QEvent::MouseButtonRelease, e4Center, e4Center, Qt::RightButton, Qt::NoButton, Qt::ShiftModifier);
+        QCoreApplication::sendEvent(board, &pressAr);
+        QCoreApplication::sendEvent(board, &relAr);
+        QCOMPARE(board->userArrows().size(), std::size_t(1));
+        const QString pgnAnn = board->formatPgnAnnotations();
+        QVERIFY(pgnAnn.contains(QStringLiteral("[%csl Ge4]")));
+        QVERIFY(pgnAnn.contains(QStringLiteral("[%cal Re2e4]")));
+
+        // PDF game report export produces a real PDF file
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString pdfPath = dir.filePath(QStringLiteral("report.pdf"));
+        QVERIFY(zelyrachess::ui::exportGamePdfReport(
+            pdfPath, QStringLiteral("Test Match"), QStringLiteral("C50 Italian"),
+            QStringLiteral("1-0"), board->game(), board, nullptr));
+        QFile pdf(pdfPath);
+        QVERIFY(pdf.open(QIODevice::ReadOnly));
+        QVERIFY(pdf.read(5) == "%PDF-");
+    }
 };
 QTEST_MAIN(BoardTests)
 #include "board_tests.moc"

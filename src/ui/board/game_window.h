@@ -2,6 +2,7 @@
 #include "ui/board/board.h"
 #include "ui/board/captured_material_bar.h"
 #include "ui/board/evaluation_graph.h"
+#include "ui/board/pdf_game_report.h"
 #include "ui/board/position_insight_card.h"
 #include "ui/board/sidebar_insights.h"
 #include "ui/board/game_preset_dialog.h"
@@ -1172,6 +1173,11 @@ public:
                 for(const auto& move:san) moves.push_back(QString::fromStdString(move));
                 enginePv_->setText(tr("PV %1: %2").arg(info->multiPv).arg(moves.join(QLatin1Char(' '))));
                 enginePv_->show();
+                if (board_ && showEngineArrowAction_ && showEngineArrowAction_->isChecked() && info->multiPv == 1) {
+                    if (const auto best = zelyrachess::notation::parseUci(*engineAnalyzedPosition_, info->pvUci.front())) {
+                        board_->setEngineArrows({Board::BoardArrow{best->from, best->to, QColor(15, 118, 110, 185), 1.0}});
+                    }
+                }
             }
         });
         QObject::connect(&engine_,&zelyrachess::engine::UciProcess::infoReceived,this,[this](const QString& line) { engineOutput_->appendPlainText(line); });
@@ -1369,6 +1375,8 @@ public:
         compareGamesAction_->setObjectName("actionCompareGames");
         bookmarksNotesAction_ = gameMenu_->addAction(QObject::tr("Bookmarks & note templates…"), this, [this] { showBookmarksAndNotes(); });
         bookmarksNotesAction_->setObjectName("actionBookmarksAndNotes");
+        exportPdfReportAction_ = gameMenu_->addAction(QObject::tr("Export game report as PDF…"), this, [this] { exportCurrentGamePdfReport(); });
+        exportPdfReportAction_->setObjectName(QStringLiteral("actionExportPdfReport"));
         retryRecovery_ = gameMenu_->addAction(QObject::tr("Retry recovery"));
         retryRecovery_->setObjectName("actionRetryRecovery");
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
@@ -1408,6 +1416,14 @@ public:
             setDualViewEnabled(enabled);
         });
         darkBoard_ = viewMenu_->addAction(QObject::tr("Dark board"));
+        showEngineArrowAction_ = viewMenu_->addAction(QObject::tr("Show engine best-move arrow"));
+        showEngineArrowAction_->setObjectName(QStringLiteral("actionShowEngineArrow"));
+        showEngineArrowAction_->setCheckable(true);
+        showEngineArrowAction_->setChecked(settings_ ? settings_->value(QStringLiteral("ui/showEngineArrow_v1"), true).toBool() : true);
+        QObject::connect(showEngineArrowAction_, &QAction::toggled, this, [this](bool enabled) {
+            if (settings_) settings_->setValue(QStringLiteral("ui/showEngineArrow_v1"), enabled);
+            if (!enabled && board_) board_->clearEngineArrows();
+        });
         darkBoard_->setObjectName("actionDarkBoard");
         darkBoard_->setCheckable(true);
         QObject::connect(darkBoard_, &QAction::toggled, this, [this](bool enabled) {
@@ -2095,6 +2111,8 @@ public:
         pauseGameAction_->setText(gamePaused_ ? QWidget::tr("Resume game") : QWidget::tr("Pause game"));
         if (compareGamesAction_) compareGamesAction_->setText(QObject::tr("Compare games & variations…"));
         if (bookmarksNotesAction_) bookmarksNotesAction_->setText(QObject::tr("Bookmarks & note templates…"));
+        if (exportPdfReportAction_) exportPdfReportAction_->setText(QObject::tr("Export game report as PDF…"));
+        if (showEngineArrowAction_) showEngineArrowAction_->setText(QObject::tr("Show engine best-move arrow"));
         if (onlineMenu_) onlineMenu_->setTitle(QObject::tr("Play Online"));
         if (onlinePlayAction_) onlinePlayAction_->setText(QObject::tr("FICS (freechess.org)…"));
         if (onlinePlayLichessAction_) onlinePlayLichessAction_->setText(QObject::tr("Lichess (Board API)…"));
@@ -4472,6 +4490,55 @@ private:
         openingContext_->setToolTip(openingLabel_->toolTip());
         updatePositionInsightCard();
         updateRichWorkspaceTabs();
+        updateMoveQualityBadgeForCurrentNode();
+        if (board_) board_->clearEngineArrows();
+    }
+    void updateMoveQualityBadgeForCurrentNode() {
+        if (!board_) return;
+        const auto nodeId = board_->game().currentNodeId();
+        const auto lastMove = board_->game().lastMove();
+        const auto it = nodeMoveQualities_.find(nodeId);
+        if (!lastMove || it == nodeMoveQualities_.end()) {
+            board_->setMoveQualityBadge(std::nullopt);
+            return;
+        }
+        using Q = zelyrachess::analysis::MoveQuality;
+        switch (it->second) {
+        case Q::Best:
+            board_->setMoveQualityBadge(Board::MoveQualityBadge{lastMove->to, QStringLiteral("!"), QColor(22, 163, 74)});
+            break;
+        case Q::Inaccuracy:
+            board_->setMoveQualityBadge(Board::MoveQualityBadge{lastMove->to, QStringLiteral("?!"), QColor(217, 119, 6)});
+            break;
+        case Q::Mistake:
+            board_->setMoveQualityBadge(Board::MoveQualityBadge{lastMove->to, QStringLiteral("?"), QColor(234, 88, 12)});
+            break;
+        case Q::Blunder:
+            board_->setMoveQualityBadge(Board::MoveQualityBadge{lastMove->to, QStringLiteral("??"), QColor(220, 38, 38)});
+            break;
+        default:
+            board_->setMoveQualityBadge(std::nullopt);
+            break;
+        }
+    }
+    void exportCurrentGamePdfReport() {
+        if (!board_) return;
+        const QString dest = QFileDialog::getSaveFileName(
+            this, QObject::tr("Export game report as PDF"),
+            QStringLiteral("zelyrachess-game-report.pdf"),
+            QObject::tr("PDF Documents (*.pdf)"));
+        if (dest.isEmpty()) return;
+        const QString title = QObject::tr("ZelyraChess — Game Analysis Report");
+        const QString opening = openingLabel_ ? openingLabel_->text() : QString();
+        const QString result = board_->statusText();
+        QWidget* graph = (liveEvaluationGraph_ && liveEvaluationGraph_->sampleCount() > 0)
+            ? static_cast<QWidget*>(liveEvaluationGraph_)
+            : static_cast<QWidget*>(evaluationGraph_);
+        if (zelyrachess::ui::exportGamePdfReport(dest, title, opening, result, board_->game(), board_, graph)) {
+            statusBar()->showMessage(QObject::tr("PDF game report saved to %1.").arg(dest), 5000);
+        } else {
+            QMessageBox::warning(this, QObject::tr("PDF export failed"), QObject::tr("Could not write PDF game report."));
+        }
     }
     void updateRichWorkspaceTabs() {
         if (!board_) return;
@@ -7716,6 +7783,7 @@ private:
                         before->second.wdl ? &*before->second.wdl : nullptr,
                         after->second.wdl ? &*after->second.wdl : nullptr)
                     : zelyrachess::analysis::MoveQuality::Unknown;
+                if (hasBothScores) nodeMoveQualities_[position.nodeId] = quality;
                 const auto loss = hasBothScores
                     ? zelyrachess::analysis::expectedScoreLoss(before->second.score, after->second.score,
                         position.mover, before->second.wdl ? &*before->second.wdl : nullptr,
@@ -8644,6 +8712,7 @@ private:
                 this->raise();
                 this->activateWindow();
             },
+            settings_,
             nullptr);
         onlinePlayDialog_->selectTab(tabIndex);
         onlinePlayDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
@@ -8822,6 +8891,9 @@ private:
     QMenu* onlineMenu_ = nullptr;
     QAction* onlinePlayAction_ = nullptr;
     QAction* onlinePlayLichessAction_ = nullptr;
+    QAction* exportPdfReportAction_ = nullptr;
+    QAction* showEngineArrowAction_ = nullptr;
+    std::unordered_map<std::size_t, zelyrachess::analysis::MoveQuality> nodeMoveQualities_;
     QVBoxLayout* positionLayout_ = nullptr;
     QToolButton* customizeRightPanelButton_ = nullptr;
     QFrame* engineSummaryCard_ = nullptr;

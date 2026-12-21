@@ -679,6 +679,15 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Shootout mode (extended line verification)</source><translation>Shootout-Modus (erweiterte Variantenprüfung)</translation></message>
     <message><source>Export comments as PGN…</source><translation>Kommentare als PGN exportieren…</translation></message>
     <message><source>Export analysis comments as PGN</source><translation>Analysekommentare als PGN exportieren</translation></message>
+    <message><source>Compare games &amp; variations…</source><translation>Partien &amp; Varianten vergleichen…</translation></message>
+    <message><source>Compare games &amp; variations</source><translation>Partien &amp; Varianten vergleichen</translation></message>
+    <message><source>Merge variation into current game</source><translation>Variante in aktuelle Partie übernehmen</translation></message>
+    <message><source>Undo last merge</source><translation>Letzte Übernahme rückgängig machen</translation></message>
+    <message><source>Bookmarks &amp; note templates…</source><translation>Lesezeichen &amp; Notizvorlagen…</translation></message>
+    <message><source>Bookmarks &amp; note templates</source><translation>Lesezeichen &amp; Notizvorlagen</translation></message>
+    <message><source>Insert note template…</source><translation>Notizvorlage einfügen…</translation></message>
+    <message><source>Add bookmark</source><translation>Lesezeichen hinzufügen</translation></message>
+    <message><source>Remove selected</source><translation>Auswahl entfernen</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>

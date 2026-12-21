@@ -14,6 +14,12 @@ bool TimeControl::valid() const {
     if (rule == ClockRule::Classical && (increment.count() != 0 || delay.count() != 0)) return false;
     if (movesPerPeriod == 0 && periodBonus.count() != 0) return false;
     if (movesPerPeriod > 0 && periodBonus.count() == 0) return false;
+    if (stages.size() > 8) return false;
+    for (std::size_t i = 0; i < stages.size(); ++i) {
+        if (stages[i].bonus.count() < 0 || stages[i].bonus > max
+            || stages[i].increment.count() < 0 || stages[i].increment > max) return false;
+        if (i + 1 < stages.size() && stages[i].moves == 0) return false;
+    }
     return true;
 }
 
@@ -24,7 +30,8 @@ GameClock::GameClock(TimeControl control) : control_(control) {
 }
 
 void GameClock::reset(char firstSide, std::chrono::milliseconds now) {
-    state_ = {control_.initial, control_.initial, 0, 0, firstSide == 'b' ? 'b' : 'w', control_.enabled(), false, control_.delay};
+    state_ = {control_.initial, control_.initial, 0, 0, firstSide == 'b' ? 'b' : 'w', control_.enabled(), false, control_.delay,
+              std::chrono::milliseconds{0}, std::chrono::milliseconds{0}, 0, 0};
     turnStartedAt_ = now;
 }
 
@@ -47,11 +54,29 @@ std::chrono::milliseconds GameClock::settled(char side, std::chrono::millisecond
     auto value = side == 'w' ? state_.white : state_.black;
     if (control_.rule == ClockRule::Bronstein) value -= std::max(std::chrono::milliseconds{0}, duration - state_.delayLeft);
     else value -= duration;
+    if (!control_.stages.empty()) {
+        const auto stageIdx = std::min(side == 'w' ? state_.whiteStageIndex : state_.blackStageIndex,
+                                       control_.stages.size() - 1);
+        const auto& stage = control_.stages[stageIdx];
+        value += stage.increment;
+        const auto moves = side == 'w' ? state_.whiteMovesInPeriod : state_.blackMovesInPeriod;
+        if (stage.moves > 0 && moves + 1 >= stage.moves && stageIdx + 1 < control_.stages.size()) {
+            value += control_.stages[stageIdx + 1].bonus;
+        }
+        return std::max(value, std::chrono::milliseconds{0});
+    }
     if (control_.rule == ClockRule::Fischer) value += control_.increment;
     auto& moves = side == 'w' ? state_.whiteMovesInPeriod : state_.blackMovesInPeriod;
     if (control_.rule == ClockRule::Classical && control_.movesPerPeriod > 0 && moves + 1 >= control_.movesPerPeriod)
         value += control_.periodBonus;
     return std::max(value, std::chrono::milliseconds{0});
+}
+
+std::chrono::milliseconds GameClock::elapsedTotal(char side, std::chrono::milliseconds now) const {
+    if (side != 'w' && side != 'b') return std::chrono::milliseconds{0};
+    const auto base = side == 'w' ? state_.whiteElapsed : state_.blackElapsed;
+    if (!state_.running || state_.activeSide != side) return base;
+    return base + elapsed(now);
 }
 
 std::chrono::milliseconds GameClock::remaining(char side, std::chrono::milliseconds now) const {
@@ -82,12 +107,32 @@ bool GameClock::completeMove(char mover, std::chrono::milliseconds now) {
     auto value = settled(mover, duration);
     if (mover == 'w') {
         state_.white = value;
-        if (control_.rule == ClockRule::Classical && control_.movesPerPeriod > 0) {
+        state_.whiteElapsed += duration;
+        if (!control_.stages.empty()) {
+            const auto stageIdx = std::min(state_.whiteStageIndex, control_.stages.size() - 1);
+            const auto& stage = control_.stages[stageIdx];
+            if (stage.moves > 0 && state_.whiteMovesInPeriod + 1 >= stage.moves && stageIdx + 1 < control_.stages.size()) {
+                state_.whiteMovesInPeriod = 0;
+                state_.whiteStageIndex = stageIdx + 1;
+            } else {
+                ++state_.whiteMovesInPeriod;
+            }
+        } else if (control_.rule == ClockRule::Classical && control_.movesPerPeriod > 0) {
             state_.whiteMovesInPeriod = state_.whiteMovesInPeriod + 1 >= control_.movesPerPeriod ? 0 : state_.whiteMovesInPeriod + 1;
         }
     } else {
         state_.black = value;
-        if (control_.rule == ClockRule::Classical && control_.movesPerPeriod > 0) {
+        state_.blackElapsed += duration;
+        if (!control_.stages.empty()) {
+            const auto stageIdx = std::min(state_.blackStageIndex, control_.stages.size() - 1);
+            const auto& stage = control_.stages[stageIdx];
+            if (stage.moves > 0 && state_.blackMovesInPeriod + 1 >= stage.moves && stageIdx + 1 < control_.stages.size()) {
+                state_.blackMovesInPeriod = 0;
+                state_.blackStageIndex = stageIdx + 1;
+            } else {
+                ++state_.blackMovesInPeriod;
+            }
+        } else if (control_.rule == ClockRule::Classical && control_.movesPerPeriod > 0) {
             state_.blackMovesInPeriod = state_.blackMovesInPeriod + 1 >= control_.movesPerPeriod ? 0 : state_.blackMovesInPeriod + 1;
         }
     }
@@ -101,8 +146,13 @@ void GameClock::stop(std::chrono::milliseconds now) {
     if (!state_.running) return;
     const auto side = state_.activeSide;
     if (flaggedSide(now)) state_.flagged = true;
-    if (side == 'w') state_.white = remaining('w', now);
-    else state_.black = remaining('b', now);
+    if (side == 'w') {
+        state_.whiteElapsed += elapsed(now);
+        state_.white = remaining('w', now);
+    } else {
+        state_.blackElapsed += elapsed(now);
+        state_.black = remaining('b', now);
+    }
     state_.delayLeft = remainingDelay(now);
     state_.running = false;
 }

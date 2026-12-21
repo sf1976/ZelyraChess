@@ -7,6 +7,7 @@
 #include "ui/board/session_store.h"
 #include "ui/board/update_prompt.h"
 #include "ui/board/analysis_job_dialog.h"
+#include "ui/board/game_compare_dialog.h"
 #include "ui/board/engine_install_dialog.h"
 #include "ui/board/workspace_controller.h"
 #include "ui/widgets/dialog_window.h"
@@ -22,6 +23,7 @@
 #include "engine/uci/engine_registry.h"
 #include "analysis/analysis_annotation.h"
 #include "analysis/analysis_evidence.h"
+#include "analysis/game_comparison.h"
 #include "analysis/move_quality.h"
 #include "analysis/opponent_preparation.h"
 #include "core/notation/uci.h"
@@ -243,6 +245,7 @@ public:
               ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/analysis-queue.json")
               : std::move(analysisQueuePath)),
           analysisEvidenceStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/analysis-evidence-v1.json")),
+          bookmarkStore_(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/bookmarks-notes-v1.json")),
           sessionStore_(std::move(recoveryPath)),
           recoveryLease_(std::make_shared<zelyrachess::ui::RecoveryLease>(sessionStore_.filePath())), clockSource_(std::move(clockSource)) {
         databaseBatchAnalyzer_ = std::make_unique<zelyrachess::engine::DatabaseBatchAnalyzer>(analysisManager_, this);
@@ -1191,6 +1194,10 @@ public:
         timeControlAction_->setObjectName("actionTimeControl");
         pauseGameAction_ = gameMenu_->addAction(QWidget::tr("Pause game"), this, [this] { toggleGamePause(); });
         pauseGameAction_->setObjectName("actionPauseGame");
+        compareGamesAction_ = gameMenu_->addAction(QObject::tr("Compare games & variations…"), this, [this] { compareOpenGames(); });
+        compareGamesAction_->setObjectName("actionCompareGames");
+        bookmarksNotesAction_ = gameMenu_->addAction(QObject::tr("Bookmarks & note templates…"), this, [this] { showBookmarksAndNotes(); });
+        bookmarksNotesAction_->setObjectName("actionBookmarksAndNotes");
         retryRecovery_ = gameMenu_->addAction(QObject::tr("Retry recovery"));
         retryRecovery_->setObjectName("actionRetryRecovery");
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
@@ -1895,6 +1902,8 @@ public:
         resign_->setText(QObject::tr("Resign"));
         timeControlAction_->setText(QObject::tr("Time control…"));
         pauseGameAction_->setText(gamePaused_ ? QWidget::tr("Resume game") : QWidget::tr("Pause game"));
+        if (compareGamesAction_) compareGamesAction_->setText(QObject::tr("Compare games & variations…"));
+        if (bookmarksNotesAction_) bookmarksNotesAction_->setText(QObject::tr("Bookmarks & note templates…"));
         retryRecovery_->setText(QObject::tr("Retry recovery"));
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
         viewMenu_->setTitle(QObject::tr("View"));
@@ -3949,6 +3958,10 @@ private:
         const auto snapshot = clock_.snapshot();
         whiteClockLabel_->setText(QWidget::tr("White: %1").arg(formatClock(clock_.remaining('w', now))));
         blackClockLabel_->setText(QWidget::tr("Black: %1").arg(formatClock(clock_.remaining('b', now))));
+        whiteClockLabel_->setToolTip(tr("White remaining: %1 · spent: %2")
+            .arg(formatClock(clock_.remaining('w', now)), formatClock(clock_.elapsedTotal('w', now))));
+        blackClockLabel_->setToolTip(tr("Black remaining: %1 · spent: %2")
+            .arg(formatClock(clock_.remaining('b', now)), formatClock(clock_.elapsedTotal('b', now))));
         const auto setActive = [snapshot](QLabel* label, char side) {
             const bool active = snapshot.running && snapshot.activeSide == side;
             if (label->property("clockActive").toBool() == active) return;
@@ -7795,6 +7808,8 @@ private:
     QSettings* settings_; // non-owning; must outlive the window
     zelyrachess::engine::AnalysisQueue analysisQueue_;
     zelyrachess::analysis::AnalysisEvidenceStore analysisEvidenceStore_;
+    zelyrachess::analysis::BookmarkAndNoteStore bookmarkStore_;
+    zelyrachess::analysis::LocalChangeHistory changeHistory_;
     zelyrachess::engine::AnalysisJobConfig activeJobConfig_;
     zelyrachess::ui::SessionStore sessionStore_;
     std::shared_ptr<zelyrachess::ui::RecoveryLease> recoveryLease_;
@@ -7976,7 +7991,71 @@ private:
     QAction* offerDraw_;
     QAction* resign_;
     QAction* timeControlAction_;
+    void compareOpenGames() {
+        if (!board_ || !tabs_ || tabs_->count() < 2) {
+            statusBar()->showMessage(tr("Open at least two game tabs to compare games and variations."), 5000);
+            return;
+        }
+        const int currentIdx = tabs_->currentIndex();
+        QStringList labels;
+        std::vector<int> indices;
+        for (int i = 0; i < tabs_->count(); ++i) {
+            if (i == currentIdx) continue;
+            labels.push_back(tabs_->tabText(i));
+            indices.push_back(i);
+        }
+        bool ok = false;
+        const auto chosen = QInputDialog::getItem(this, tr("Compare games & variations"),
+            tr("Select game tab to compare with %1:").arg(tabs_->tabText(currentIdx)), labels, 0, false, &ok);
+        if (!ok) return;
+        const int picked = labels.indexOf(chosen);
+        if (picked < 0 || static_cast<std::size_t>(picked) >= indices.size()) return;
+        auto* otherBoard = dynamic_cast<Board*>(tabs_->widget(indices[static_cast<std::size_t>(picked)]));
+        if (!otherBoard) return;
+
+        const auto report = zelyrachess::analysis::compareGameHistories(board_->game(), otherBoard->game());
+        auto onMerge = [this, report, otherName = chosen]() -> bool {
+            if (!report.sameStartPosition || !report.firstDivergencePly || report.mergeableVariationUci.isEmpty()) return false;
+            const auto before = board_->game();
+            auto merged = before;
+            const std::size_t branchPly = report.commonPrefixPlies;
+            if (!merged.selectNode(branchPly)) return false;
+            for (const auto& uciToken : report.mergeableVariationUci) {
+                const auto mv = zelyrachess::notation::parseUci(merged.position(), uciToken.toStdString());
+                if (!mv || !merged.play(*mv)) return false;
+            }
+            changeHistory_.record(tr("Merged variation from %1").arg(otherName), before, merged);
+            board_->loadGame(merged);
+            board_->refresh();
+            statusBar()->showMessage(tr("Merged variation from %1 (reversible via Undo last merge).").arg(otherName), 6000);
+            return true;
+        };
+        auto onUndo = [this]() -> bool {
+            const auto restored = changeHistory_.undo();
+            if (!restored) return false;
+            board_->loadGame(*restored);
+            board_->refresh();
+            statusBar()->showMessage(tr("Reverted last variation merge."), 5000);
+            return true;
+        };
+        zelyrachess::ui::GameCompareDialog dialog(tabs_->tabText(currentIdx), chosen, report,
+            std::move(onMerge), std::move(onUndo), changeHistory_.canUndo(), this);
+        dialog.exec();
+    }
+    void showBookmarksAndNotes() {
+        if (!board_) return;
+        (void)bookmarkStore_.load();
+        zelyrachess::ui::BookmarksNotesDialog dialog(
+            bookmarkStore_,
+            QString::fromStdString(board_->currentPosition().toFen()),
+            board_->game().currentIndex(),
+            this);
+        dialog.exec();
+    }
+
     QAction* pauseGameAction_;
+    QAction* compareGamesAction_ = nullptr;
+    QAction* bookmarksNotesAction_ = nullptr;
     QAction* retryRecovery_;
     QAction* flip_;
     zelyrachess::ui::BoardAppearance gameBoardAppearance_, dualBoardAppearance_;

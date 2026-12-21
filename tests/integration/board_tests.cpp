@@ -4376,6 +4376,72 @@ private slots:
         QVERIFY(pgn.contains(QStringLiteral("1. e4! {")));
         QVERIFY(pgn.contains(QStringLiteral("Lc0")));
     }
+
+    void multiStageClocksGameComparisonUndoHistoryAndBookmarksWork() {
+        using namespace std::chrono_literals;
+        // 1.4.1: Multi-stage time control & total elapsed time tracking
+        zelyrachess::game::TimeControl tc;
+        tc.rule = zelyrachess::game::ClockRule::Fischer;
+        tc.initial = 60s;
+        tc.stages = {
+            {2, 0s, 2s},   // Stage 0: 2 moves, +2s inc
+            {0, 30s, 5s},  // Stage 1: +30s bonus on reaching stage 1, +5s inc
+        };
+        QVERIFY(tc.valid());
+        zelyrachess::game::GameClock clock(tc);
+        clock.reset('w', 0ms);
+        QVERIFY(clock.completeMove('w', 5000ms));  // w move 1: 60 - 5 + 2 = 57s, elapsed 5s
+        QCOMPARE(clock.remaining('w', 5000ms), 57000ms);
+        QCOMPARE(clock.elapsedTotal('w', 5000ms), 5000ms);
+        QVERIFY(clock.completeMove('b', 8000ms));  // b move 1: 3s spent
+        QVERIFY(clock.completeMove('w', 13000ms)); // w move 2: completes stage 0 -> +2s inc + 30s bonus = 57 - 5 + 2 + 30 = 84s!
+        QCOMPARE(clock.remaining('w', 13000ms), 84000ms);
+        QCOMPARE(clock.elapsedTotal('w', 13000ms), 10000ms);
+        QCOMPARE(clock.snapshot().whiteStageIndex, std::size_t(1));
+
+        // 1.4.5 & 1.4.9: Compare two games, preview diff, merge variation, and undo via LocalChangeHistory
+        const auto startPosition = zelyrachess::chess::Position::fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").value();
+        zelyrachess::game::Game left(startPosition);
+        zelyrachess::game::Game right(startPosition);
+        const auto playUci = [](zelyrachess::game::Game& g, const char* uci) {
+            const auto mv = zelyrachess::notation::parseUci(g.position(), uci);
+            QVERIFY(mv.has_value());
+            QVERIFY(g.play(*mv));
+        };
+        playUci(left, "e2e4"); playUci(left, "e7e5"); playUci(left, "g1f3");
+        playUci(right, "e2e4"); playUci(right, "c7c5"); playUci(right, "g1f3");
+
+        const auto report = zelyrachess::analysis::compareGameHistories(left, right);
+        QVERIFY(report.sameStartPosition);
+        QCOMPARE(report.commonPrefixPlies, std::size_t(1));
+        QVERIFY(report.firstDivergencePly.has_value());
+        QCOMPARE(*report.firstDivergencePly, std::size_t(2));
+        QCOMPARE(report.mergeableVariationUci, QStringList({QStringLiteral("c7c5"), QStringLiteral("g1f3")}));
+
+        zelyrachess::analysis::LocalChangeHistory history;
+        auto merged = left;
+        QVERIFY(merged.selectNode(1));
+        playUci(merged, "c7c5");
+        history.record(QStringLiteral("Merge Sicilian"), left, merged);
+        QVERIFY(history.canUndo());
+        const auto undone = history.undo();
+        QVERIFY(undone.has_value());
+        QCOMPARE(undone->nodeCount(), left.nodeCount());
+
+        // 1.4.5: Bookmarks & note templates persistence
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString bmPath = dir.filePath(QStringLiteral("bookmarks.json"));
+        zelyrachess::analysis::BookmarkAndNoteStore store(bmPath);
+        QVERIFY(store.load());
+        QVERIFY(store.templates().size() >= 3);
+        QVERIFY(store.addBookmark({QString::fromStdString(left.position().toFen()), 3,
+            QStringLiteral("Critical tabiya"), QStringLiteral("Check knight outpost"), {}}));
+        zelyrachess::analysis::BookmarkAndNoteStore reloaded(bmPath);
+        QVERIFY(reloaded.load());
+        QCOMPARE(reloaded.bookmarks().size(), std::size_t(1));
+        QCOMPARE(reloaded.bookmarks().front().label, QStringLiteral("Critical tabiya"));
+    }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;
         QTemporaryDir directory;

@@ -673,20 +673,58 @@ private:
 
         auto* right = new QWidget(splitter);
         auto* rightLayout = new QVBoxLayout(right);
+        rightLayout->setContentsMargins(6, 4, 6, 4);
+        rightLayout->setSpacing(6);
         examPromptLabel_ = new QLabel(right);
         examPromptLabel_->setObjectName(QStringLiteral("examPromptLabel"));
         examPromptLabel_->setWordWrap(true);
+        auto promptFont = examPromptLabel_->font();
+        promptFont.setBold(true);
+        examPromptLabel_->setFont(promptFont);
         rightLayout->addWidget(examPromptLabel_);
 
         examFenLabel_ = new QLabel(right);
         examFenLabel_->setWordWrap(true);
         examFenLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+        auto examFenFont = examFenLabel_->font();
+        examFenFont.setPointSize(std::max(8, examFenFont.pointSize() - 1));
+        examFenLabel_->setFont(examFenFont);
         rightLayout->addWidget(examFenLabel_);
+
+        // Large interactive chessboard matching Courses & Training so exam moves can be played directly on the board.
+        examBoard_ = new Board(right);
+        examBoard_->setObjectName(QStringLiteral("examQuestionBoard"));
+        examBoard_->setMinimumSize(340, 340);
+        examBoard_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        examBoard_->setMoveRequestHandler([this](zelyrachess::chess::Move m) -> bool {
+            const int row = examQuestionList_ ? examQuestionList_->currentRow() : -1;
+            if (row < 0 || static_cast<std::size_t>(row) >= activeExamQuestions_.size()) return false;
+            const auto& q = activeExamQuestions_[static_cast<std::size_t>(row)];
+            const auto pos = examBoard_->currentPosition();
+            const auto uciOpt = zelyrachess::notation::formatUci(pos, m);
+            if (!uciOpt) return false;
+            const QString uci = QString::fromStdString(*uciOpt);
+            if (q.type == learning::QuestionType::MoveSequence) {
+                const QString existing = examAnswerEdit_->text().trimmed();
+                examAnswerEdit_->setText(existing.isEmpty() ? uci : (existing + QLatin1Char(' ') + uci));
+            } else {
+                examAnswerEdit_->setText(uci);
+            }
+            saveCurrentExamAnswer();
+            return true;
+        });
+        examBoard_->hide();
+        rightLayout->addWidget(examBoard_, 1);
+
+        examResultLabel_ = new QLabel(right);
+        examResultLabel_->setObjectName(QStringLiteral("examResultLabel"));
+        examResultLabel_->setWordWrap(true);
+        rightLayout->addWidget(examResultLabel_);
 
         auto* ansRow = new QHBoxLayout();
         examAnswerEdit_ = new QLineEdit(right);
         examAnswerEdit_->setObjectName(QStringLiteral("examAnswerEdit"));
-        examAnswerEdit_->setPlaceholderText(QObject::tr("Enter answer for selected exam question…"));
+        examAnswerEdit_->setPlaceholderText(QObject::tr("Play directly on the board or enter UCI/SAN move (e.g. d1d8, O-O)"));
         auto* saveAnsBtn = new QPushButton(QObject::tr("Save answer"), right);
         saveAnsBtn->setObjectName(QStringLiteral("examSaveAnswerButton"));
         auto* submitBtn = new QPushButton(QObject::tr("Submit & grade exam"), right);
@@ -696,14 +734,10 @@ private:
         ansRow->addWidget(submitBtn);
         rightLayout->addLayout(ansRow);
 
-        examResultLabel_ = new QLabel(right);
-        examResultLabel_->setObjectName(QStringLiteral("examResultLabel"));
-        examResultLabel_->setWordWrap(true);
-        rightLayout->addWidget(examResultLabel_);
-        rightLayout->addStretch(1);
-
         splitter->addWidget(examQuestionList_);
         splitter->addWidget(right);
+        splitter->setStretchFactor(0, 1);
+        splitter->setStretchFactor(1, 3);
         layout->addWidget(splitter, 1);
 
         QObject::connect(diplomaTierCombo_, &QComboBox::currentIndexChanged, this, [this](int) {
@@ -781,6 +815,19 @@ private:
         const auto& q = activeExamQuestions_[static_cast<std::size_t>(row)];
         examPromptLabel_->setText(q.prompt);
         examFenLabel_->setText(q.fen.isEmpty() ? QString() : QObject::tr("Position (FEN): %1").arg(q.fen));
+        if (examBoard_) {
+            if (!q.fen.trimmed().isEmpty()) {
+                if (const auto pos = zelyrachess::chess::Position::fromFen(q.fen.toStdString())) {
+                    examBoard_->loadPosition(*pos);
+                    examBoard_->setFlipped(pos->sideToMove() == 'b');
+                    examBoard_->show();
+                } else {
+                    examBoard_->hide();
+                }
+            } else {
+                examBoard_->hide();
+            }
+        }
         const auto it = activeExamAnswers_.find(q.id);
         examAnswerEdit_->setText(it == activeExamAnswers_.end() ? QString() : it->second);
     }
@@ -1622,6 +1669,7 @@ private:
     QListWidget* examQuestionList_ = nullptr;
     QLabel* examPromptLabel_ = nullptr;
     QLabel* examFenLabel_ = nullptr;
+    Board* examBoard_ = nullptr;
     QLineEdit* examAnswerEdit_ = nullptr;
     QLabel* examResultLabel_ = nullptr;
 

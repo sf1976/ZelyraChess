@@ -272,12 +272,13 @@ private:
     void renderActiveChapter() {
         if (activeChapterIdx_ >= book_.chapters.size()) return;
         const auto& ch = book_.chapters[activeChapterIdx_];
+        const QString textColor = textView_->palette().color(QPalette::Text).name();
         const QString escapedBody = ch.contentText.toHtmlEscaped().replace(QLatin1Char('\n'), QStringLiteral("<br>"));
         const QString html = QStringLiteral(
-            "<html><body style=\"font-family:sans-serif;font-size:%1pt;line-height:1.65;max-width:72ch;margin:14px auto;color:#1e293b;\">"
-            "<h2 style=\"margin-top:0;\">%2</h2><p>%3</p></body></html>")
+            "<html><body style=\"font-family:sans-serif;font-size:%1pt;line-height:1.65;max-width:72ch;margin:14px auto;color:%4;\">"
+            "<h2 style=\"margin-top:0;color:%4;\">%2</h2><p>%3</p></body></html>")
             .arg(fontPointSize_)
-            .arg(ch.title.toHtmlEscaped(), escapedBody);
+            .arg(ch.title.toHtmlEscaped(), escapedBody, textColor);
         textView_->setHtml(html);
         prevBtn_->setEnabled(activeChapterIdx_ > 0);
         nextBtn_->setEnabled(activeChapterIdx_ + 1 < book_.chapters.size());

@@ -54,10 +54,15 @@ if [[ -f "$lgpl_license" ]]; then
     install -D "$lgpl_license" "$appdir/usr/share/licenses/zelyrachess/LGPL-3.0.txt"
 fi
 
+if [[ -f "$appdir/usr/share/icons/hicolor/256x256/apps/zelyrachess.png" ]]; then
+    cp "$appdir/usr/share/icons/hicolor/256x256/apps/zelyrachess.png" "$appdir/zelyrachess.png"
+    cp "$appdir/usr/share/icons/hicolor/256x256/apps/zelyrachess.png" "$appdir/.DirIcon"
+fi
+
 cd "$output"
 "$linuxdeploy" --appdir "$appdir" \
     --executable "$appdir/usr/bin/zelyrachess" \
     --desktop-file "$appdir/usr/share/applications/zelyrachess.desktop" \
-    --icon-file "$appdir/usr/share/icons/hicolor/scalable/apps/zelyrachess.svg" \
+    --icon-file "$appdir/usr/share/icons/hicolor/256x256/apps/zelyrachess.png" \
     "${extra_plugins[@]}" \
     --plugin qt --output appimage

@@ -1,6 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect x="4" y="4" width="120" height="120" rx="25" fill="#263a30"/>
-  <path d="M34 88 L94 88 L98 100 L30 100 Z" fill="#e6d9bb"/>
-  <path d="M43 85 L85 85 L79 72 Q93 59 86 43 Q82 34 71 30 L65 20 L59 32 L47 36 L36 51 Q35 57 42 60 L53 55 Q55 64 48 73 Z" fill="#f7f1df" stroke="#b69b6b" stroke-width="3" stroke-linejoin="round"/>
-  <circle cx="64" cy="44" r="3" fill="#263a30"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1b4340"/>
+      <stop offset="55%" stop-color="#132d35"/>
+      <stop offset="100%" stop-color="#0d1f26"/>
+    </linearGradient>
+    <linearGradient id="knight" x1="20%" y1="10%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#fbf6e9"/>
+      <stop offset="100%" stop-color="#e3d3b1"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d7c299"/>
+      <stop offset="50%" stop-color="#efe3c6"/>
+      <stop offset="100%" stop-color="#c6ae81"/>
+    </linearGradient>
+  </defs>
+  <!-- App tile -->
+  <rect x="10" y="10" width="236" height="236" rx="52" fill="url(#bg)"/>
+  <!-- Subtle chessboard accent in background -->
+  <g fill="#2b645c" opacity="0.28">
+    <rect x="34" y="34" width="47" height="47" rx="10"/>
+    <rect x="128" y="34" width="47" height="47" rx="6"/>
+    <rect x="81" y="81" width="47" height="47" rx="6"/>
+    <rect x="175" y="81" width="47" height="47" rx="6"/>
+    <rect x="34" y="128" width="47" height="47" rx="6"/>
+    <rect x="128" y="128" width="47" height="47" rx="6"/>
+    <rect x="81" y="175" width="47" height="47" rx="6"/>
+    <rect x="175" y="175" width="47" height="47" rx="10"/>
+  </g>
+  <!-- Crisp outer border -->
+  <rect x="12" y="12" width="232" height="232" rx="50" fill="none" stroke="#6dd4c0" stroke-opacity="0.38" stroke-width="4"/>
+  <!-- Pedestal -->
+  <path d="M62 184 H194 L202 206 C203 210 200 214 196 214 H60 C56 214 53 210 54 206 Z" fill="url(#base)" stroke="#9e8458" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="74" y="171" width="108" height="14" rx="5" fill="#ede0c2" stroke="#9e8458" stroke-width="3.5"/>
+  <!-- Knight silhouette -->
+  <path d="M84 171 L172 171 L160 143 C184 120 183 84 163 62 C152 50 137 45 123 44 L112 28 L104 49 L81 58 L60 88 C56 95 60 105 68 109 C74 112 81 110 87 106 L104 97 C107 115 97 132 82 146 Z" fill="url(#knight)" stroke="#9e8458" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Mane highlight -->
+  <path d="M133 59 C155 69 164 98 148 128" fill="none" stroke="#c3ab7e" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- Eye & nostril -->
+  <circle cx="101" cy="76" r="5.5" fill="#132d35"/>
+  <circle cx="75" cy="95" r="3" fill="#132d35"/>
 </svg>

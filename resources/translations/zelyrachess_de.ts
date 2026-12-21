@@ -647,6 +647,10 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Updating ZelyraChess</source><translation>ZelyraChess wird aktualisiert</translation></message>
     <message><source>Update installed. Close and reopen ZelyraChess to use it.</source><translation>Aktualisierung installiert. Schließe ZelyraChess und starte es erneut, um die neue Version zu verwenden.</translation></message>
     <message><source>ZelyraChess was updated. Click OK to close and restart ZelyraChess with the new version.</source><translation>ZelyraChess wurde aktualisiert. Klicke auf OK, um das Update-Fenster zu schließen und ZelyraChess mit der neuen Version neu zu starten.</translation></message>
+    <message><source>Report bug / suggest improvement…</source><translation>Fehler / Verbesserung melden…</translation></message>
+    <message><source>Could not open PGN file</source><translation>PGN-Datei konnte nicht geöffnet werden</translation></message>
+    <message><source>Failed to read %1: %2</source><translation>%1 konnte nicht gelesen werden: %2</translation></message>
+    <message><source>The file is larger than 10 MiB. Use Database → Import PGN for large archives.</source><translation>Die Datei ist größer als 10 MiB. Nutze Datenbank → PGN importieren für große Archive.</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>

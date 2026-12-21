@@ -3,10 +3,29 @@
 #include "ui/i18n/language_controller.h"
 #include "ui/themes/appearance_dialog.h"
 #include <QActionGroup>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QIcon>
 #include <QSettings>
 #include <iostream>
 #include <memory>
 #include <string_view>
+
+namespace {
+QIcon buildApplicationIcon() {
+    QIcon icon;
+    for (const int size : {16, 24, 32, 48, 64, 128, 256, 512}) {
+        const auto path = QStringLiteral(":/zelyrachess/icons/hicolor/%1x%1/apps/zelyrachess.png").arg(size);
+        if (QFileInfo::exists(path)) {
+            icon.addFile(path, QSize(size, size));
+        }
+    }
+    if (icon.isNull()) {
+        icon = QIcon(QStringLiteral(":/zelyrachess/icons/zelyrachess.svg"));
+    }
+    return icon;
+}
+} // namespace
 
 int main(int argc, char** argv) {
     if (argc == 2 && (std::string_view(argv[1]) == "--version" || std::string_view(argv[1]) == "-v")) {
@@ -16,12 +35,16 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     QCoreApplication::setApplicationName("ZelyraChess");
     QCoreApplication::setApplicationVersion(QStringLiteral(ZELYRACHESS_VERSION));
+    QGuiApplication::setDesktopFileName(QStringLiteral("zelyrachess"));
+    const QIcon appIcon = buildApplicationIcon();
+    app.setWindowIcon(appIcon);
     QSettings settings("ZelyraChess", "ZelyraChess");
     ThemeController theme(app, settings);
     zelyrachess::ui::LanguageController language(app, settings, QCoreApplication::applicationDirPath());
 
     GameWindow window(&settings, zelyrachess::ui::SessionStore::defaultRecoveryPath());
     window.setWindowTitle(QObject::tr("ZelyraChess"));
+    window.setWindowIcon(appIcon);
 
 #ifdef ZELYRACHESS_GAME_AUDIO
     std::unique_ptr<zelyrachess::ui::GameSounds> sounds;
@@ -90,5 +113,14 @@ int main(int argc, char** argv) {
     if (!window.restoredGeometry()) window.resize(1440, 900);
     window.show();
     window.checkRecovery();
+    const auto args = QCoreApplication::arguments();
+    for (int i = 1; i < args.size(); ++i) {
+        const auto& arg = args.at(i);
+        if (arg.startsWith(QLatin1Char('-'))) continue;
+        if (arg.endsWith(QStringLiteral(".pgn"), Qt::CaseInsensitive) && QFileInfo::exists(arg)) {
+            window.openPgnFileFromPath(arg);
+            break;
+        }
+    }
     return app.exec();
 }

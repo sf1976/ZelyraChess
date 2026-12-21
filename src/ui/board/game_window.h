@@ -1222,6 +1222,12 @@ public:
         QObject::connect(onlineAction_, &QAction::triggered, this, [] {
             (void)QDesktopServices::openUrl(QUrl(QStringLiteral("https://zelyra.eu/software/zelyrachess")));
         });
+        feedbackAction_ = helpMenu_->addAction(QObject::tr("Report bug / suggest improvement…"));
+        feedbackAction_->setObjectName(QStringLiteral("actionReportFeedback"));
+        feedbackAction_->setData(QUrl(QStringLiteral("https://zelyra.eu/software/zelyrachess#feedback")));
+        QObject::connect(feedbackAction_, &QAction::triggered, this, [] {
+            (void)QDesktopServices::openUrl(QUrl(QStringLiteral("https://zelyra.eu/software/zelyrachess#feedback")));
+        });
         if (zelyrachess::ui::SupportDialog::isConfiguredPayPalMeUrl(QString::fromLatin1(ZELYRACHESS_PAYPAL_ME_URL))) {
             supportAction_ = helpMenu_->addAction(QObject::tr("Support development"));
             supportAction_->setObjectName(QStringLiteral("actionSupportDevelopment"));
@@ -1493,6 +1499,32 @@ public:
     }
 
     [[nodiscard]] bool recoveryPending() const { return recoveryQueue_.busy() || recoveryLoading_ || closing_; }
+    bool openPgnFileFromPath(const QString& path) {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) {
+            QMessageBox::warning(this, QObject::tr("Could not open PGN file"),
+                QObject::tr("Failed to read %1: %2").arg(path, file.errorString()));
+            return false;
+        }
+        constexpr qint64 maxDirectPgnBytes = 10 * 1024 * 1024;
+        if (file.size() > maxDirectPgnBytes) {
+            QMessageBox::warning(this, QObject::tr("Could not open PGN file"),
+                QObject::tr("The file is larger than 10 MiB. Use Database → Import PGN for large archives."));
+            return false;
+        }
+        const auto bytes = file.readAll();
+        auto parsed = buildGameFromPgn({bytes.constData(), static_cast<std::size_t>(bytes.size())});
+        if (!parsed.game) {
+            QMessageBox::warning(this, QObject::tr("Could not open PGN file"), parsed.error);
+            return false;
+        }
+        QString error;
+        if (!openGameInNewTab(std::move(*parsed.game), &error)) {
+            QMessageBox::warning(this, QObject::tr("Could not open PGN file"), error);
+            return false;
+        }
+        return true;
+    }
     void checkRecovery() {
         if (!sessionStore_.enabled() || recoveryChecked_) return;
         recoveryChecked_ = true;
@@ -1863,6 +1895,7 @@ public:
         helpMenu_->setTitle(QObject::tr("Help"));
         updateAction_->setText(QObject::tr("Check for updates…"));
         onlineAction_->setText(QObject::tr("ZelyraChess Online"));
+        if (feedbackAction_) feedbackAction_->setText(QObject::tr("Report bug / suggest improvement…"));
         if (supportAction_) supportAction_->setText(QObject::tr("Support development"));
         aboutAction_->setText(QObject::tr("About ZelyraChess"));
         toolbar_->setWindowTitle(QObject::tr("Game"));
@@ -7666,6 +7699,7 @@ private:
     QMenu* helpMenu_;
     QAction* updateAction_ = nullptr;
     QAction* onlineAction_ = nullptr;
+    QAction* feedbackAction_ = nullptr;
     QAction* supportAction_ = nullptr;
     QAction* aboutAction_;
     QNetworkAccessManager* updateNetwork_ = nullptr;

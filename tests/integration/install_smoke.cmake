@@ -8,7 +8,17 @@ if(NOT result EQUAL 0)
   message(FATAL_ERROR "Installation failed: ${error}\n${output}")
 endif()
 foreach(file "${INSTALL_BINDIR}/zelyrachess" "${INSTALL_DATADIR}/applications/zelyrachess.desktop"
-    "${INSTALL_DATADIR}/icons/hicolor/scalable/apps/zelyrachess.svg" "${INSTALL_DATADIR}/zelyrachess/translations/zelyrachess_de.qm"
+    "${INSTALL_DATADIR}/icons/hicolor/scalable/apps/zelyrachess.svg"
+    "${INSTALL_DATADIR}/icons/hicolor/16x16/apps/zelyrachess.png"
+    "${INSTALL_DATADIR}/icons/hicolor/24x24/apps/zelyrachess.png"
+    "${INSTALL_DATADIR}/icons/hicolor/32x32/apps/zelyrachess.png"
+    "${INSTALL_DATADIR}/icons/hicolor/48x48/apps/zelyrachess.png"
+    "${INSTALL_DATADIR}/icons/hicolor/64x64/apps/zelyrachess.png"
+    "${INSTALL_DATADIR}/icons/hicolor/128x128/apps/zelyrachess.png"
+    "${INSTALL_DATADIR}/icons/hicolor/256x256/apps/zelyrachess.png"
+    "${INSTALL_DATADIR}/icons/hicolor/512x512/apps/zelyrachess.png"
+    "${INSTALL_DATADIR}/pixmaps/zelyrachess.png"
+    "${INSTALL_DATADIR}/zelyrachess/translations/zelyrachess_de.qm"
     "${INSTALL_DATADIR}/metainfo/eu.zelyra.ZelyraChess.metainfo.xml"
     "${INSTALL_DATADIR}/doc/zelyrachess/copyright"
     "${INSTALL_DATADIR}/licenses/zelyrachess/LICENSE" "${INSTALL_DATADIR}/licenses/zelyrachess/THIRD_PARTY_LICENSES.md"

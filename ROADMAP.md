@@ -235,6 +235,8 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 
 **Release-Zuschnitt v1.3.8:** Automatisches Schließen des Update-Fensters und direkter Neustart nach Klick auf OK. Alle Arbeitspunkte der 1.3-Roadmap (`1.3.0`–`1.3.11`) sind abgeschlossen. [Release 1.3.8](docs/releases/v1.3.8.md)
 
+**Release-Zuschnitt v1.3.9:** Vollständige Desktop-, Startmenü-, Taskleisten- und AppImage-Symbole (`16×16` bis `512×512` + SVG), direkte `.pgn`-Dateizuordnung (`Exec=zelyrachess %f`) und direkter Feedback-Link im Hilfe-Menü. [Release 1.3.9](docs/releases/v1.3.9.md)
+
 **Quellcode-Updates ab v1.3.6:** Der Desktop-Build verlangt Qt Multimedia für die Spielsignale. Bestehende Debian- und Ubuntu-Installationen können die Build-Abhängigkeit anhand des Hinweises nachinstallieren. [Update-Anleitung](docs/releases/v1.3.6.md#quellcode-update-auf-debian-und-ubuntu)
 
 #### 1.4 – Analyse, Repertoire und Spielablauf

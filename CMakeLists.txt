@@ -287,6 +287,18 @@ if(ZELYRACHESS_BUILD_GUI)
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/sounds"
     FILES resources/sounds/move.wav resources/sounds/capture.wav
           resources/sounds/check.wav resources/sounds/checkmate.wav)
+  qt_add_resources(zelyrachess zelyrachess_icons PREFIX "/zelyrachess/icons"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons"
+    FILES
+      resources/icons/zelyrachess.svg
+      resources/icons/hicolor/16x16/apps/zelyrachess.png
+      resources/icons/hicolor/24x24/apps/zelyrachess.png
+      resources/icons/hicolor/32x32/apps/zelyrachess.png
+      resources/icons/hicolor/48x48/apps/zelyrachess.png
+      resources/icons/hicolor/64x64/apps/zelyrachess.png
+      resources/icons/hicolor/128x128/apps/zelyrachess.png
+      resources/icons/hicolor/256x256/apps/zelyrachess.png
+      resources/icons/hicolor/512x512/apps/zelyrachess.png)
   target_sources(zelyrachess PRIVATE src/ui/board/position_tests_dialog.cpp src/ui/board/workspace_controller.cpp)
   target_link_libraries(zelyrachess PRIVATE zelyrachess_lab_ui zelyrachess_training_ui)
   if(BUILD_TESTING)
@@ -300,6 +312,12 @@ if(ZELYRACHESS_BUILD_GUI)
   install(FILES packaging/linux/eu.zelyra.ZelyraChess.metainfo.xml DESTINATION "${CMAKE_INSTALL_DATADIR}/metainfo")
   install(FILES packaging/linux/copyright DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/zelyrachess")
   install(FILES resources/icons/zelyrachess.svg DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
+  foreach(_icon_size 16 24 32 48 64 128 256 512)
+    install(FILES "resources/icons/hicolor/${_icon_size}x${_icon_size}/apps/zelyrachess.png"
+      DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/${_icon_size}x${_icon_size}/apps")
+  endforeach()
+  install(FILES resources/icons/hicolor/256x256/apps/zelyrachess.png
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/pixmaps")
   install(FILES LICENSE THIRD_PARTY_LICENSES.md
     resources/openings/lichess/COPYING.txt resources/pieces/COPYING-GPL-2.0.txt
     DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/zelyrachess")
@@ -328,6 +346,8 @@ if(ZELYRACHESS_BUILD_GUI)
     "libc6 (>= 2.41), libstdc++6 (>= 14), libqt6widgets6 (>= 6.8.2), libqt6concurrent6 (>= 6.8.2), libqt6network6 (>= 6.8.2), libqt6svg6 (>= 6.8.2), qt6-svg-plugins (>= 6.8.2), qt6-qpa-plugins (>= 6.8.2), libssl3t64, libsqlite3-0, libzip5, ca-certificates")
   string(APPEND CPACK_DEBIAN_PACKAGE_DEPENDS ", libqt6multimedia6 (>= 6.8.2)")
   set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "qt6-wayland, libsecret-tools")
+  set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
+    "${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/postinst;${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/postrm")
   set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
   include(CPack)
   target_compile_options(zelyrachess PRIVATE -Wall -Wextra -Wpedantic)

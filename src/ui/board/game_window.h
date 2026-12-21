@@ -1587,10 +1587,12 @@ public:
         menuBar()->insertMenu(databaseMenu_->menuAction(), engineMenu_);
         onlineMenu_ = menuBar()->addMenu(QObject::tr("Play Online"));
         onlineMenu_->setObjectName(QStringLiteral("onlineMenu"));
-        onlinePlayAction_ = onlineMenu_->addAction(QObject::tr("FICS (freechess.org)…"), this, [this] { showOnlinePlayDialog(0); });
+        onlinePlayZelyraAction_ = onlineMenu_->addAction(QObject::tr("Play over Internet (zelyra.eu)…"), this, [this] { showOnlinePlayDialog(0); });
+        onlinePlayZelyraAction_->setObjectName(QStringLiteral("actionOnlinePlayZelyra"));
+        onlinePlayZelyraAction_->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+O")));
+        onlinePlayAction_ = onlineMenu_->addAction(QObject::tr("FICS (freechess.org)…"), this, [this] { showOnlinePlayDialog(1); });
         onlinePlayAction_->setObjectName(QStringLiteral("actionOnlinePlay"));
-        onlinePlayAction_->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+O")));
-        onlinePlayLichessAction_ = onlineMenu_->addAction(QObject::tr("Lichess (Board API)…"), this, [this] { showOnlinePlayDialog(1); });
+        onlinePlayLichessAction_ = onlineMenu_->addAction(QObject::tr("Lichess (Board API)…"), this, [this] { showOnlinePlayDialog(2); });
         onlinePlayLichessAction_->setObjectName(QStringLiteral("actionOnlinePlayLichess"));
         menuBar()->insertMenu(helpMenu_->menuAction(), onlineMenu_);
 
@@ -9416,6 +9418,7 @@ private:
     QPointer<zelyrachess::ui::PlayerEncyclopediaDialog> playerEncyclopediaDialog_;
     QPointer<zelyrachess::ui::DuplicateCleanupDialog> duplicateCleanupDialog_;
     QMenu* onlineMenu_ = nullptr;
+    QAction* onlinePlayZelyraAction_ = nullptr;
     QAction* onlinePlayAction_ = nullptr;
     QAction* onlinePlayLichessAction_ = nullptr;
     QAction* exportPdfReportAction_ = nullptr;

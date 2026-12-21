@@ -3,8 +3,10 @@
 #include "core/notation/uci.h"
 #include "online/fics_client.h"
 #include "online/lichess_client.h"
+#include "online/zelyra_online_client.h"
 #include "ui/board/board.h"
 #include "ui/widgets/dialog_window.h"
+#include <QRandomGenerator>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -41,13 +43,14 @@ public:
         , appearance_(std::move(appearance))
         , sendToMainBoard_(std::move(sendToMainBoard))
         , settings_(settings)
+        , zelyra_(new online::ZelyraOnlineClient(this))
         , fics_(new online::FicsClient(this))
         , lichess_(new online::LichessClient(this)) {
         setObjectName(QStringLiteral("onlinePlayDialog"));
         setWindowFlag(Qt::Window, true);
         setWindowModality(Qt::NonModal);
-        setWindowTitle(tr("Online Chess — FICS & Lichess"));
-        resize(1080, 720);
+        setWindowTitle(QObject::tr("Play Online — zelyra.eu, FICS & Lichess"));
+        resize(1120, 740);
         enableDialogMaximizing(*this);
 
         auto* root = new QVBoxLayout(this);
@@ -56,8 +59,8 @@ public:
 
         auto* topBar = new QHBoxLayout();
         auto* intro = new QLabel(
-            QObject::tr("Play online on FICS (freechess.org) or Lichess (Board API). "
-                        "ZelyraChess stays strictly offline until you explicitly connect below."),
+            QObject::tr("Play over the Internet via zelyra.eu (with private PIN-protected rooms — cross-play with browsers!), "
+                        "FICS (freechess.org), or Lichess. ZelyraChess stays strictly offline until you connect."),
             this);
         intro->setWordWrap(true);
         intro->setStyleSheet(QStringLiteral("font-weight: 500;"));
@@ -74,21 +77,25 @@ public:
 
         tabs_ = new QTabWidget(this);
         tabs_->setObjectName(QStringLiteral("onlinePlayTabs"));
+        tabs_->addTab(buildZelyraTab(), QObject::tr("zelyra.eu (Internet Play)"));
         tabs_->addTab(buildFicsTab(), tr("FICS (freechess.org)"));
         tabs_->addTab(buildLichessTab(), tr("Lichess (Board API)"));
         root->addWidget(tabs_, 1);
 
+        wireZelyraSignals();
         wireFicsSignals();
         wireLichessSignals();
     }
 
     ~OnlinePlayDialog() override {
+        if (zelyra_) zelyra_->stopAll();
         if (fics_) fics_->disconnectFromServer();
         if (lichess_) lichess_->stopStreams();
     }
 
     void setBoardAppearance(const BoardAppearance& appearance) {
         appearance_ = appearance;
+        if (zelyraBoard_) zelyraBoard_->setBoardAppearance(appearance_);
         if (ficsBoard_) ficsBoard_->setBoardAppearance(appearance_);
         if (lichessBoard_) lichessBoard_->setBoardAppearance(appearance_);
     }
@@ -98,7 +105,7 @@ public:
     }
 
     [[nodiscard]] bool isAnyNetworkActive() const {
-        return (fics_ && fics_->isConnected());
+        return (zelyra_ && zelyra_->isActive()) || (fics_ && fics_->isConnected());
     }
 
 private:
@@ -107,6 +114,222 @@ private:
         const int mins = clamped / 60;
         const int secs = clamped % 60;
         return QStringLiteral("%1:%2").arg(mins, 2, 10, QLatin1Char('0')).arg(secs, 2, 10, QLatin1Char('0'));
+    }
+
+    QWidget* buildZelyraTab() {
+        auto* page = new QWidget(this);
+        page->setObjectName(QStringLiteral("zelyraOnlineTabPage"));
+        auto* splitter = new QSplitter(Qt::Horizontal, page);
+        auto* layout = new QVBoxLayout(page);
+        layout->setContentsMargins(4, 4, 4, 4);
+        layout->addWidget(splitter);
+
+        // Left: Live board + clocks + actions
+        auto* leftPane = new QWidget(splitter);
+        auto* leftLayout = new QVBoxLayout(leftPane);
+        leftLayout->setContentsMargins(0, 0, 6, 0);
+
+        zelyraMatchHeader_ = new QLabel(QObject::tr("Not connected to zelyra.eu"), leftPane);
+        zelyraMatchHeader_->setObjectName(QStringLiteral("zelyraMatchHeader"));
+        zelyraMatchHeader_->setStyleSheet(QStringLiteral("font-weight: 600; font-size: 13px;"));
+        zelyraMatchHeader_->setWordWrap(true);
+        leftLayout->addWidget(zelyraMatchHeader_);
+
+        zelyraBoard_ = new ::Board(leftPane);
+        zelyraBoard_->setObjectName(QStringLiteral("zelyraOnlineBoard"));
+        zelyraBoard_->setBoardAppearance(appearance_);
+        zelyraBoard_->setMinimumSize(380, 380);
+        zelyraBoard_->setHumanInputAllowed(false);
+        zelyraBoard_->setMoveRequestHandler([this](chess::Move m) -> bool {
+            const auto& st = zelyra_->currentState();
+            if (!st.canMove) return false;
+            const auto uci = notation::formatUci(zelyraBoard_->currentPosition(), m);
+            if (!uci || uci->size() < 4) return false;
+            const QString u = QString::fromStdString(*uci);
+            zelyra_->sendMove(u.left(2), u.mid(2, 2), u.size() >= 5 ? u.mid(4, 1) : QString());
+            return false; // Server response updates authoritative board state
+        });
+        leftLayout->addWidget(zelyraBoard_, 1);
+
+        auto* actionRow = new QHBoxLayout();
+        auto* flipBtn = new QPushButton(QObject::tr("Flip"), leftPane);
+        auto* drawBtn = new QPushButton(QObject::tr("Offer / Accept draw"), leftPane);
+        auto* resignBtn = new QPushButton(QObject::tr("Resign"), leftPane);
+        auto* toMainBtn = new QPushButton(QObject::tr("Open on main board"), leftPane);
+        connect(flipBtn, &QPushButton::clicked, this, [this] {
+            zelyraFlippedManual_ = !zelyraFlippedManual_;
+            zelyraBoard_->setFlipped(zelyraFlippedManual_);
+        });
+        connect(drawBtn, &QPushButton::clicked, this, [this] { zelyra_->offerOrAcceptDraw(); });
+        connect(resignBtn, &QPushButton::clicked, this, [this] { zelyra_->resign(); });
+        connect(toMainBtn, &QPushButton::clicked, this, [this] {
+            if (!sendToMainBoard_) return;
+            if (const auto g = zelyra_->buildCurrentGame()) {
+                sendToMainBoard_(*g, QObject::tr("zelyra.eu Internet Game"));
+            }
+        });
+        actionRow->addWidget(flipBtn);
+        actionRow->addWidget(drawBtn);
+        actionRow->addWidget(resignBtn);
+        actionRow->addWidget(toMainBtn);
+        leftLayout->addLayout(actionRow);
+
+        // Right: Private PIN room create / join + Matchmaking + Status
+        auto* rightPane = new QWidget(splitter);
+        auto* rightLayout = new QVBoxLayout(rightPane);
+        rightLayout->setContentsMargins(6, 0, 0, 0);
+
+        auto* createGroup = new QGroupBox(QObject::tr("1. Create private PIN-protected game (zelyra.eu)"), rightPane);
+        auto* createForm = new QFormLayout(createGroup);
+        zelyraNameEdit_ = new QLineEdit(createGroup);
+        zelyraNameEdit_->setPlaceholderText(QObject::tr("Your name (optional, e.g. Stefan)"));
+        if (settings_) {
+            zelyraNameEdit_->setText(settings_->value(QStringLiteral("game/player_name_white_v1")).toString());
+        }
+        zelyraTcCombo_ = new QComboBox(createGroup);
+        zelyraTcCombo_->addItem(QObject::tr("3+0 Blitz"), 180);
+        zelyraTcCombo_->addItem(QObject::tr("5+0 Blitz"), 300);
+        zelyraTcCombo_->addItem(QObject::tr("10+0 Rapid"), 600);
+        zelyraTcCombo_->addItem(QObject::tr("15+0 Rapid"), 900);
+        zelyraTcCombo_->setCurrentIndex(2);
+
+        auto* pinRow = new QHBoxLayout();
+        zelyraCreatePinEdit_ = new QLineEdit(createGroup);
+        zelyraCreatePinEdit_->setObjectName(QStringLiteral("zelyraCreatePinEdit"));
+        zelyraCreatePinEdit_->setPlaceholderText(QObject::tr("Secret PIN (4–32 chars, blocks hijackers)"));
+        zelyraCreatePinEdit_->setText(QString::number(100000 + QRandomGenerator::global()->bounded(900000)));
+        auto* newPinBtn = new QPushButton(QObject::tr("New PIN"), createGroup);
+        connect(newPinBtn, &QPushButton::clicked, this, [this] {
+            zelyraCreatePinEdit_->setText(QString::number(100000 + QRandomGenerator::global()->bounded(900000)));
+        });
+        pinRow->addWidget(zelyraCreatePinEdit_, 1);
+        pinRow->addWidget(newPinBtn);
+
+        auto* createBtn = new QPushButton(QObject::tr("Create private room on zelyra.eu"), createGroup);
+        createBtn->setObjectName(QStringLiteral("zelyraCreateRoomButton"));
+        connect(createBtn, &QPushButton::clicked, this, [this] {
+            zelyra_->createPrivateGame(
+                zelyraTcCombo_->currentData().toInt(),
+                zelyraCreatePinEdit_->text().trimmed(),
+                zelyraNameEdit_->text().trimmed());
+        });
+
+        zelyraInviteInfo_ = new QLineEdit(createGroup);
+        zelyraInviteInfo_->setReadOnly(true);
+        zelyraInviteInfo_->setPlaceholderText(QObject::tr("Room code & link will appear here…"));
+        auto* copyInviteBtn = new QPushButton(QObject::tr("Copy invitation (Link + Code + PIN)"), createGroup);
+        connect(copyInviteBtn, &QPushButton::clicked, this, [this] {
+            if (zelyra_->activeRoomCode().isEmpty()) return;
+            QString text = QObject::tr("ZelyraChess Internet Game\nLink (Browser): %1\nRoom code (Linux App): %2")
+                .arg(zelyra_->activeShareUrl(), zelyra_->activeRoomCode());
+            if (!zelyra_->lastCreatedPin().isEmpty()) {
+                text += QObject::tr("\nSecret PIN: %1").arg(zelyra_->lastCreatedPin());
+            }
+            QApplication::clipboard()->setText(text);
+            zelyraStatusLabel_->setText(QObject::tr("Invitation copied to clipboard (Link + Room code + PIN)."));
+        });
+
+        createForm->addRow(QObject::tr("Your name:"), zelyraNameEdit_);
+        createForm->addRow(QObject::tr("Time control:"), zelyraTcCombo_);
+        createForm->addRow(QObject::tr("Access PIN:"), pinRow);
+        createForm->addRow(createBtn);
+        createForm->addRow(QObject::tr("Room:"), zelyraInviteInfo_);
+        createForm->addRow(copyInviteBtn);
+        rightLayout->addWidget(createGroup);
+
+        auto* joinGroup = new QGroupBox(QObject::tr("2. Join private game (Code or Link + PIN)"), rightPane);
+        auto* joinForm = new QFormLayout(joinGroup);
+        zelyraJoinCodeEdit_ = new QLineEdit(joinGroup);
+        zelyraJoinCodeEdit_->setObjectName(QStringLiteral("zelyraJoinCodeEdit"));
+        zelyraJoinCodeEdit_->setPlaceholderText(QObject::tr("Paste room code or https://zelyra.eu/zelyrachess/online/…"));
+        zelyraJoinPinEdit_ = new QLineEdit(joinGroup);
+        zelyraJoinPinEdit_->setObjectName(QStringLiteral("zelyraJoinPinEdit"));
+        zelyraJoinPinEdit_->setPlaceholderText(QObject::tr("Agreed access PIN"));
+        auto* joinBtn = new QPushButton(QObject::tr("Join private game"), joinGroup);
+        joinBtn->setObjectName(QStringLiteral("zelyraJoinRoomButton"));
+        connect(joinBtn, &QPushButton::clicked, this, [this] {
+            zelyra_->joinPrivateGame(
+                zelyraJoinCodeEdit_->text(),
+                zelyraJoinPinEdit_->text(),
+                zelyraNameEdit_->text().trimmed());
+        });
+        joinForm->addRow(QObject::tr("Code / Link:"), zelyraJoinCodeEdit_);
+        joinForm->addRow(QObject::tr("Access PIN:"), zelyraJoinPinEdit_);
+        joinForm->addRow(joinBtn);
+        rightLayout->addWidget(joinGroup);
+
+        auto* mmGroup = new QGroupBox(QObject::tr("3. Public matchmaking (optional)"), rightPane);
+        auto* mmRow = new QHBoxLayout(mmGroup);
+        auto* findBtn = new QPushButton(QObject::tr("Find random opponent"), mmGroup);
+        auto* cancelBtn = new QPushButton(QObject::tr("Cancel / Disconnect"), mmGroup);
+        connect(findBtn, &QPushButton::clicked, this, [this] {
+            zelyra_->enterMatchmaking(zelyraTcCombo_->currentData().toInt());
+        });
+        connect(cancelBtn, &QPushButton::clicked, this, [this] {
+            zelyra_->leaveMatchmaking();
+            zelyra_->stopAll();
+        });
+        mmRow->addWidget(findBtn);
+        mmRow->addWidget(cancelBtn);
+        rightLayout->addWidget(mmGroup);
+
+        zelyraStatusLabel_ = new QLabel(QObject::tr("Ready — nobody can hijack a PIN-protected room."), rightPane);
+        zelyraStatusLabel_->setObjectName(QStringLiteral("zelyraOnlineStatusLabel"));
+        zelyraStatusLabel_->setWordWrap(true);
+        zelyraStatusLabel_->setStyleSheet(QStringLiteral("padding: 8px; border-radius: 6px; background: rgba(15, 118, 110, 0.12);"));
+        rightLayout->addWidget(zelyraStatusLabel_);
+        rightLayout->addStretch(1);
+
+        splitter->addWidget(leftPane);
+        splitter->addWidget(rightPane);
+        splitter->setStretchFactor(0, 3);
+        splitter->setStretchFactor(1, 2);
+        return page;
+    }
+
+    void wireZelyraSignals() {
+        zelyra_->onStatusChanged = [this](const QString& text) {
+            if (zelyraStatusLabel_) zelyraStatusLabel_->setText(text);
+        };
+        zelyra_->onErrorOccurred = [this](const QString& err) {
+            if (zelyraStatusLabel_) zelyraStatusLabel_->setText(QStringLiteral("⚠ %1").arg(err));
+        };
+        zelyra_->onRoomCreated = [this](const QString& roomCode, const QString& shareUrl, const QString& pin) {
+            if (zelyraInviteInfo_) {
+                zelyraInviteInfo_->setText(pin.isEmpty()
+                    ? shareUrl
+                    : QStringLiteral("%1  |  PIN: %2").arg(roomCode, pin));
+            }
+            if (zelyraStatusLabel_) {
+                zelyraStatusLabel_->setText(
+                    QObject::tr("Private room created! Share code + PIN with your opponent (works in Linux App & Browser). Waiting for Black…"));
+            }
+        };
+        zelyra_->onStateUpdated = [this](const online::ZelyraOnlineState& st) {
+            if (!zelyraBoard_) return;
+            if (const auto pos = chess::Position::fromFen(st.fen.toStdString())) {
+                zelyraBoard_->loadPosition(*pos);
+            }
+            if (st.seat == QStringLiteral("black") && !zelyraFlippedManual_) {
+                zelyraBoard_->setFlipped(true);
+            } else if (st.seat == QStringLiteral("white") && !zelyraFlippedManual_) {
+                zelyraBoard_->setFlipped(false);
+            }
+            zelyraBoard_->setHumanInputAllowed(st.canMove);
+
+            const QString wClk = formatClockSeconds(st.whiteTimeMs / 1000);
+            const QString bClk = formatClockSeconds(st.blackTimeMs / 1000);
+            const QString lockBadge = st.pinProtected ? QStringLiteral("🔒 ") : QString();
+            QString header = QStringLiteral("%1%2 (%3)  vs.  %4 (%5)  ·  %6")
+                .arg(lockBadge, st.whiteName, wClk, st.blackName, bClk,
+                     st.status == QStringLiteral("waiting") ? QObject::tr("Waiting for opponent…")
+                     : st.status == QStringLiteral("finished") ? QObject::tr("Finished (%1)").arg(st.result)
+                     : (st.canMove ? QObject::tr("Your turn!") : QObject::tr("Opponent's turn…")));
+            if (!st.drawOfferBy.isEmpty() && st.status == QStringLiteral("active")) {
+                header += QObject::tr(" · Draw offered");
+            }
+            zelyraMatchHeader_->setText(header);
+        };
     }
 
     QWidget* buildFicsTab() {
@@ -651,10 +874,23 @@ private:
     std::optional<game::PremoveIntent> lichessPremove_;
     std::function<void(const game::Game&, const QString&)> sendToMainBoard_;
     QSettings* settings_ = nullptr;
+    online::ZelyraOnlineClient* zelyra_ = nullptr;
     online::FicsClient* fics_ = nullptr;
     online::LichessClient* lichess_ = nullptr;
 
     QTabWidget* tabs_ = nullptr;
+
+    // zelyra.eu Internet Play widgets
+    ::Board* zelyraBoard_ = nullptr;
+    QLabel* zelyraMatchHeader_ = nullptr;
+    QLineEdit* zelyraNameEdit_ = nullptr;
+    QComboBox* zelyraTcCombo_ = nullptr;
+    QLineEdit* zelyraCreatePinEdit_ = nullptr;
+    QLineEdit* zelyraInviteInfo_ = nullptr;
+    QLineEdit* zelyraJoinCodeEdit_ = nullptr;
+    QLineEdit* zelyraJoinPinEdit_ = nullptr;
+    QLabel* zelyraStatusLabel_ = nullptr;
+    bool zelyraFlippedManual_ = false;
 
     // FICS widgets
     ::Board* ficsBoard_ = nullptr;

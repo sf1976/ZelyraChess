@@ -5720,6 +5720,220 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation>
             <source>No matching Wikipedia article found for "%1".</source>
             <translation>Kein passender Wikipedia-Artikel für „%1“ gefunden.</translation>
         </message>
+        <message>
+            <source>Play over Internet (zelyra.eu)…</source>
+            <translation>Über Internet spielen (zelyra.eu)…</translation>
+        </message>
+        <message>
+            <source>Play Online — zelyra.eu, FICS &amp; Lichess</source>
+            <translation>Online spielen — zelyra.eu, FICS &amp; Lichess</translation>
+        </message>
+        <message>
+            <source>Play over the Internet via zelyra.eu (with private PIN-protected rooms — cross-play with browsers!), FICS (freechess.org), or Lichess. ZelyraChess stays strictly offline until you connect.</source>
+            <translation>Spiele über das Internet via zelyra.eu (mit PIN-geschützten Privaträumen – auch direkt gegen Browser-Spieler!), FICS oder Lichess. ZelyraChess bleibt strikt offline, bis du dich verbindest.</translation>
+        </message>
+        <message>
+            <source>zelyra.eu (Internet Play)</source>
+            <translation>zelyra.eu (Über Internet)</translation>
+        </message>
+        <message>
+            <source>Not connected to zelyra.eu</source>
+            <translation>Nicht mit zelyra.eu verbunden</translation>
+        </message>
+        <message>
+            <source>Offer / Accept draw</source>
+            <translation>Remis anbieten / annehmen</translation>
+        </message>
+        <message>
+            <source>Open on main board</source>
+            <translation>Auf Hauptbrett öffnen</translation>
+        </message>
+        <message>
+            <source>zelyra.eu Internet Game</source>
+            <translation>zelyra.eu-Internetpartie</translation>
+        </message>
+        <message>
+            <source>1. Create private PIN-protected game (zelyra.eu)</source>
+            <translation>1. Private PIN-geschützte Partie erstellen (zelyra.eu)</translation>
+        </message>
+        <message>
+            <source>Your name (optional, e.g. Stefan)</source>
+            <translation>Dein Name (optional, z. B. Stefan)</translation>
+        </message>
+        <message>
+            <source>3+0 Blitz</source>
+            <translation>3+0 Blitz</translation>
+        </message>
+        <message>
+            <source>5+0 Blitz</source>
+            <translation>5+0 Blitz</translation>
+        </message>
+        <message>
+            <source>10+0 Rapid</source>
+            <translation>10+0 Schnellschach</translation>
+        </message>
+        <message>
+            <source>15+0 Rapid</source>
+            <translation>15+0 Schnellschach</translation>
+        </message>
+        <message>
+            <source>Secret PIN (4–32 chars, blocks hijackers)</source>
+            <translation>Geheime PIN (4–32 Zeichen, verhindert fremde Übernahme)</translation>
+        </message>
+        <message>
+            <source>New PIN</source>
+            <translation>Neue PIN</translation>
+        </message>
+        <message>
+            <source>Create private room on zelyra.eu</source>
+            <translation>Privaten Raum auf zelyra.eu erstellen</translation>
+        </message>
+        <message>
+            <source>Room code &amp; link will appear here…</source>
+            <translation>Raum-Code &amp; Link erscheinen hier…</translation>
+        </message>
+        <message>
+            <source>Copy invitation (Link + Code + PIN)</source>
+            <translation>Einladung kopieren (Link + Code + PIN)</translation>
+        </message>
+        <message>
+            <source>ZelyraChess Internet Game
+Link (Browser): %1
+Room code (Linux App): %2</source>
+            <translation>ZelyraChess-Internetpartie
+Link (Browser): %1
+Raum-Code (Linux-App): %2</translation>
+        </message>
+        <message>
+            <source>
+Secret PIN: %1</source>
+            <translation>
+Zugangs-PIN: %1</translation>
+        </message>
+        <message>
+            <source>Invitation copied to clipboard (Link + Room code + PIN).</source>
+            <translation>Einladung in die Zwischenablage kopiert (Link + Raum-Code + PIN).</translation>
+        </message>
+        <message>
+            <source>Your name:</source>
+            <translation>Dein Name:</translation>
+        </message>
+        <message>
+            <source>Time control:</source>
+            <translation>Bedenkzeit:</translation>
+        </message>
+        <message>
+            <source>Access PIN:</source>
+            <translation>Zugangs-PIN:</translation>
+        </message>
+        <message>
+            <source>Room:</source>
+            <translation>Raum:</translation>
+        </message>
+        <message>
+            <source>2. Join private game (Code or Link + PIN)</source>
+            <translation>2. Privater Partie beitreten (Code oder Link + PIN)</translation>
+        </message>
+        <message>
+            <source>Paste room code or https://zelyra.eu/zelyrachess/online/…</source>
+            <translation>Raum-Code oder https://zelyra.eu/zelyrachess/online/… einfügen</translation>
+        </message>
+        <message>
+            <source>Agreed access PIN</source>
+            <translation>Vereinbarte Zugangs-PIN</translation>
+        </message>
+        <message>
+            <source>Join private game</source>
+            <translation>Privater Partie beitreten</translation>
+        </message>
+        <message>
+            <source>Code / Link:</source>
+            <translation>Code / Link:</translation>
+        </message>
+        <message>
+            <source>3. Public matchmaking (optional)</source>
+            <translation>3. Öffentliche Gegnersuche (optional)</translation>
+        </message>
+        <message>
+            <source>Find random opponent</source>
+            <translation>Zufälligen Gegner suchen</translation>
+        </message>
+        <message>
+            <source>Cancel / Disconnect</source>
+            <translation>Abbrechen / Trennen</translation>
+        </message>
+        <message>
+            <source>Ready — nobody can hijack a PIN-protected room.</source>
+            <translation>Bereit – niemand Fremdes kann einen PIN-geschützten Raum übernehmen.</translation>
+        </message>
+        <message>
+            <source>Private room created! Share code + PIN with your opponent (works in Linux App &amp; Browser). Waiting for Black…</source>
+            <translation>Privater Raum erstellt! Teile Code + PIN mit deinem Gegner (funktioniert in Linux-App &amp; Browser). Warte auf Schwarz…</translation>
+        </message>
+        <message>
+            <source>Waiting for opponent…</source>
+            <translation>Warte auf Gegner…</translation>
+        </message>
+        <message>
+            <source>Finished (%1)</source>
+            <translation>Beendet (%1)</translation>
+        </message>
+        <message>
+            <source>Your turn!</source>
+            <translation>Du bist am Zug!</translation>
+        </message>
+        <message>
+            <source>Opponent's turn…</source>
+            <translation>Gegner ist am Zug…</translation>
+        </message>
+        <message>
+            <source> · Draw offered</source>
+            <translation> · Remis angeboten</translation>
+        </message>
+        <message>
+            <source>Disconnected from zelyra.eu</source>
+            <translation>Von zelyra.eu getrennt</translation>
+        </message>
+        <message>
+            <source>Creating private room on zelyra.eu…</source>
+            <translation>Erstelle privaten Raum auf zelyra.eu…</translation>
+        </message>
+        <message>
+            <source>Please enter a valid room code or invite link.</source>
+            <translation>Bitte gib einen gültigen Raum-Code oder Einladungslink ein.</translation>
+        </message>
+        <message>
+            <source>Joining private room %1…</source>
+            <translation>Trete privatem Raum %1 bei…</translation>
+        </message>
+        <message>
+            <source>Room is already full (spectator mode).</source>
+            <translation>Der Raum ist bereits voll (Zuschauermodus).</translation>
+        </message>
+        <message>
+            <source>Joined room %1 as %2.</source>
+            <translation>Raum %1 als %2 beigetreten.</translation>
+        </message>
+        <message>
+            <source>Searching for an opponent on zelyra.eu…</source>
+            <translation>Suche Gegner auf zelyra.eu…</translation>
+        </message>
+        <message>
+            <source>Waiting for opponent on zelyra.eu…</source>
+            <translation>Warte auf Gegner auf zelyra.eu…</translation>
+        </message>
+        <message>
+            <source>Matchmaking cancelled.</source>
+            <translation>Gegnersuche abgebrochen.</translation>
+        </message>
+        <message>
+            <source>Matchmaking ended (%1).</source>
+            <translation>Gegnersuche beendet (%1).</translation>
+        </message>
+        <message>
+            <source>Opponent found! Connected to room %1.</source>
+            <translation>Gegner gefunden! Verbunden mit Raum %1.</translation>
+        </message>
     </context>
     <context>
         <name>DatabaseRegistryDialog</name>

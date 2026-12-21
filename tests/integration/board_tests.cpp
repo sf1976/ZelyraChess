@@ -5818,9 +5818,12 @@ private slots:
         QVERIFY(!dlg->isAnyNetworkActive());
         auto* tabs = dlg->findChild<QTabWidget*>("onlinePlayTabs");
         QVERIFY(tabs != nullptr);
-        QCOMPARE(tabs->count(), 2);
+        QCOMPARE(tabs->count(), 3);
+        QVERIFY(dlg->findChild<QWidget*>("zelyraOnlineBoard") != nullptr);
         QVERIFY(dlg->findChild<QWidget*>("ficsBoard") != nullptr);
         QVERIFY(dlg->findChild<QWidget*>("lichessBoard") != nullptr);
+        QCOMPARE(zelyrachess::online::ZelyraOnlineClient::extractRoomCode(
+            QStringLiteral("https://zelyra.eu/zelyrachess/online/AbCd1234?foo=1")), QStringLiteral("AbCd1234"));
         dlg->close();
         QCoreApplication::processEvents();
     }

@@ -23,6 +23,7 @@
 #include <QSettings>
 #include <QSpinBox>
 #include <QSplitter>
+#include <QTabWidget>
 #include <QTableWidget>
 #include <QTemporaryFile>
 #include <QVBoxLayout>
@@ -141,11 +142,18 @@ GameSearchDialog::GameSearchDialog(const QStringList& paths, const QString& ownG
     }
     enableDialogMaximizing(*this);
     setObjectName(QStringLiteral("gameSearchDialog"));
-    setWindowTitle(tr("Search games"));
-    resize(1080, 680);
-    auto* layout = new QVBoxLayout(this);
-    auto* splitter = new QSplitter(Qt::Horizontal, this);
+    setWindowTitle(tr("Search database"));
+    resize(1080, 700);
+    auto* outerLayout = new QVBoxLayout(this);
+    outerLayout->setContentsMargins(8, 8, 8, 8);
+    searchTabs_ = new QTabWidget(this);
+    searchTabs_->setObjectName(QStringLiteral("databaseSearchTabs"));
+    outerLayout->addWidget(searchTabs_, 1);
+    auto* gamesTab = new QWidget(searchTabs_);
+    auto* layout = new QVBoxLayout(gamesTab);
+    auto* splitter = new QSplitter(Qt::Horizontal, gamesTab);
     layout->addWidget(splitter);
+    searchTabs_->addTab(gamesTab, tr("Games & Metadata"));
 
     auto* sourcePanel = new QWidget(splitter);
     auto* sourceLayout = new QVBoxLayout(sourcePanel);
@@ -387,6 +395,12 @@ GameSearchDialog::GameSearchDialog(const QStringList& paths, const QString& ownG
 
 GameSearchDialog::~GameSearchDialog() {
     if (stop_) stop_->store(true, std::memory_order_relaxed);
+}
+
+void GameSearchDialog::attachPositionSearchTab(QWidget* positionSearchWidget, const QString& label) {
+    if (searchTabs_ && positionSearchWidget) {
+        searchTabs_->addTab(positionSearchWidget, label);
+    }
 }
 
 QVector<GameSearchDialog::Selection> GameSearchDialog::selectedGames() const {

@@ -40,6 +40,11 @@ public:
         resize(1060, 480);
 
         auto* layout = new QVBoxLayout(this);
+        auto* hint = new QLabel(
+            tr("The Database Registry tracks your registered SQLite game databases from any folder on disk (independent of the Local Data Library folder) together with role, tags, favorites, and provenance."),
+            this);
+        hint->setWordWrap(true);
+        layout->addWidget(hint);
         table_ = new QTableWidget(paths.size(), ColumnCount, this);
         table_->setObjectName(QStringLiteral("databaseRegistryEntries"));
         table_->setHorizontalHeaderLabels({tr("Database path"), tr("Format"), tr("Size"), tr("Games"), tr("Modified"),

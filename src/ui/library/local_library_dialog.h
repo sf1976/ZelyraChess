@@ -22,7 +22,7 @@ namespace zelyrachess::ui {
 class LocalLibraryDialog final : public QDialog {
 public:
     enum class Kind { Book, Tablebase, Database, Pgn, Epd };
-    enum class Action { Use, Online, SignedPackages, ImportOwn, SaveCurrent, ViewOwn };
+    enum class Action { Use, Online, SignedPackages, ImportOwn, SaveCurrent, ViewOwn, OpenRegistry };
     struct Entry { Kind kind; QString path; };
 
     LocalLibraryDialog(const QDir& root, QWidget* parent) : QDialog(parent) {
@@ -31,9 +31,15 @@ public:
         setWindowTitle(QObject::tr("Local data library"));
         resize(780, 440);
         auto* layout = new QVBoxLayout(this);
-        auto* location = new QLabel(root.absolutePath(), this);
+        auto* hint = new QLabel(
+            QObject::tr("The local data library lists all chess files (opening books, Syzygy tablebases, PGN/EPD & SQLite databases) stored inside your local library folder. Choosing \"Use selected\" on a SQLite database automatically registers it in the Database Registry."),
+            this);
+        hint->setWordWrap(true);
+        layout->addWidget(hint);
+        auto* location = new QLabel(QObject::tr("Library folder: %1").arg(root.absolutePath()), this);
         location->setTextFormat(Qt::PlainText);
         location->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        location->setStyleSheet(QStringLiteral("font-weight: 600;"));
         layout->addWidget(location);
 
         list_ = new QTreeWidget(this);
@@ -63,6 +69,8 @@ public:
 
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
         auto* openFolder = buttons->addButton(QObject::tr("Open library folder"), QDialogButtonBox::ActionRole);
+        auto* openRegistry = buttons->addButton(QObject::tr("Database registry…"), QDialogButtonBox::ActionRole);
+        connect(openRegistry, &QPushButton::clicked, this, [this] { action_ = Action::OpenRegistry; accept(); });
         auto* online = buttons->addButton(QObject::tr("Online catalog…"), QDialogButtonBox::ActionRole);
         auto* signedPackages = buttons->addButton(QObject::tr("Signed packages…"), QDialogButtonBox::ActionRole);
         signedPackages->setObjectName(QStringLiteral("browseOfficialSignedPackages"));

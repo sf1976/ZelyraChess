@@ -6001,6 +6001,21 @@ private:
             return;
         }
         auto* dialog = new zelyrachess::ui::GameSearchDialog(databaseCatalog_, ownGamesDatabasePath(), selectedDatabasePath_, settings_, this);
+        const QString posDbPath = selectedDatabasePath_.isEmpty() ? ownGamesDatabasePath() : selectedDatabasePath_;
+        if (!posDbPath.isEmpty() && board_) {
+            auto* posTab = new zelyrachess::ui::PositionSearchDialog(posDbPath, board_->currentPosition(), dialog);
+            posTab->setWindowFlags(Qt::Widget);
+            connect(posTab, &QDialog::accepted, this, [this, dialog, posTab] {
+                const auto selected = posTab->selectedPosition();
+                if (!selected) return;
+                QString error;
+                if (!openGameInNewTab(zelyrachess::game::Game(*selected), &error))
+                    QMessageBox::information(this, tr("Open position"), error);
+                dialog->close();
+            });
+            connect(posTab, &QDialog::rejected, dialog, &QDialog::close);
+            dialog->attachPositionSearchTab(posTab, QObject::tr("Position, Material & Moves"));
+        }
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         connect(dialog, &QDialog::accepted, this, [this, dialog] {
             auto selected = dialog->selectedGames();
@@ -6180,20 +6195,8 @@ private:
         }
         ownGamesAction_->setText(QObject::tr("Own games…"));
         databaseMenu_->addAction(ownGamesAction_);
-        auto* search = databaseMenu_->addAction(QObject::tr("Search games…"), this, [this] { showGameSearch(); });
+        auto* search = databaseMenu_->addAction(QObject::tr("Search database (games, positions & moves)…"), this, [this] { showGameSearch(); });
         search->setObjectName(QStringLiteral("actionSearchGames"));
-        auto* positions = databaseMenu_->addAction(QObject::tr("Search positions and move sequences…"), this, [this] {
-            if (selectedDatabasePath_.isEmpty()) return;
-            zelyrachess::ui::PositionSearchDialog dialog(selectedDatabasePath_, board_->currentPosition(), this);
-            if (dialog.exec() != QDialog::Accepted) return;
-            const auto selected = dialog.selectedPosition();
-            if (!selected) return;
-            QString error;
-            if (!openGameInNewTab(zelyrachess::game::Game(*selected), &error))
-                QMessageBox::information(this, tr("Open position"), error);
-        });
-        positions->setEnabled(!selectedDatabasePath_.isEmpty());
-        positions->setObjectName(QStringLiteral("actionSearchPositions"));
         localLibraryAction_->setText(QObject::tr("Local data library…"));
         databaseMenu_->addAction(localLibraryAction_);
         auto* registry = databaseMenu_->addAction(QObject::tr("Database registry…"), this, [this] {
@@ -6549,6 +6552,14 @@ private:
         case Library::Action::SignedPackages: browsePackageCatalog(true); return;
         case Library::Action::SaveCurrent: saveCompletedGame(board_, true); return;
         case Library::Action::ViewOwn: showOwnGames(); return;
+        case Library::Action::OpenRegistry: {
+            zelyrachess::ui::DatabaseRegistryDialog reg(databaseCatalog_, selectedDatabasePath_,
+                ownGamesDatabasePath(), settings_, this);
+            if (reg.exec() == QDialog::Accepted && !reg.selectedDatabase().isEmpty()) {
+                selectDatabase(reg.selectedDatabase());
+            }
+            return;
+        }
         case Library::Action::ImportOwn: {
             const auto source = QFileDialog::getOpenFileName(this, QWidget::tr("Import own PGN…"), {},
                 QWidget::tr("PGN files (*.pgn);;All files (*)"));

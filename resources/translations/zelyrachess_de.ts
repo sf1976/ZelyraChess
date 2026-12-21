@@ -921,6 +921,48 @@ Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
     <message><source>King is in check — compare all %1 legal evasions carefully.</source><translation>Der König steht im Schach — vergleiche alle %1 legalen Antworten sorgfältig.</translation></message>
     <message><source>Candidate move check: inspect %1 check(s) and %2 capture(s) first (CCT method).</source><translation>Kandidatenzüge prüfen: Schaue zuerst die %1 Schachgebot(e) und %2 Schlagzüge an (CCT-Methode).</translation></message>
     <message><source>Quiet position — look for piece improvement, center control, or a pawn break.</source><translation>Ruhige Stellung — suche nach Figurenverbesserung, Zentrumskontrolle oder einem Bauernhebel.</translation></message>
+    <message><source>Search database (games, positions &amp; moves)…</source><translation>Datenbank durchsuchen (Partien, Stellungen &amp; Zugfolgen)…</translation></message>
+    <message><source>Position, Material &amp; Moves</source><translation>Stellung, Material &amp; Zugfolgen</translation></message>
+    <message><source>Ready to scan database for duplicates and data quality issues.</source><translation>Bereit, die Datenbank nach Duplikaten und Datenqualitätsproblemen zu durchsuchen.</translation></message>
+    <message><source>Scanning database…</source><translation>Datenbank wird durchsucht…</translation></message>
+    <message><source>Scan failed: %1</source><translation>Scan fehlgeschlagen: %1</translation></message>
+    <message><source>Scanned %1 games: %2 duplicate move group(s), %3 incomplete, %4 malformed, %5 conflicting result(s).</source><translation>%1 Partien geprüft: %2 Duplikatgruppe(n), %3 unvollständig, %4 fehlerhafte PGNs, %5 widersprüchliche Ergebnisse.</translation></message>
+    <message><source>Keep ID</source><translation>Behalten-ID</translation></message>
+    <message><source>Duplicate ID</source><translation>Duplikat-ID</translation></message>
+    <message><source>Keep Game</source><translation>Behaltene Partie</translation></message>
+    <message><source>Duplicate Game</source><translation>Duplikat-Partie</translation></message>
+    <message><source>Differences</source><translation>Unterschiede</translation></message>
+    <message><source>Plies</source><translation>Halbzüge</translation></message>
+    <message><source>No automatic deletion — every merge moves duplicates safely to Trash.</source><translation>Keine automatische Löschung — jede Zusammenführung verschiebt Duplikate sicher in den Papierkorb.</translation></message>
+    <message><source>Game ID</source><translation>Partie-ID</translation></message>
+    <message><source>Issue</source><translation>Problem</translation></message>
+    <message><source>Players differ</source><translation>Spieler weichen ab</translation></message>
+    <message><source>Metadata differs</source><translation>Metadaten weichen ab</translation></message>
+    <message><source>Identical</source><translation>Identisch</translation></message>
+    <message><source>Merge failed</source><translation>Zusammenführen fehlgeschlagen</translation></message>
+    <message><source>Merged game #%1 into #%2 (duplicate moved to trash).</source><translation>Partie #%1 in #%2 zusammengeführt (Duplikat in den Papierkorb verschoben).</translation></message>
+    <message><source>Not enough Elo data points for chart</source><translation>Nicht genügend Elo-Datenpunkte für das Diagramm</translation></message>
+    <message><source>Player</source><translation>Spieler</translation></message>
+    <message><source>Games</source><translation>Partien</translation></message>
+    <message><source>Score</source><translation>Punkte</translation></message>
+    <message><source>Peak Elo</source><translation>Höchst-Elo</translation></message>
+    <message><source>Openings</source><translation>Eröffnungen</translation></message>
+    <message><source>Opponent</source><translation>Gegner</translation></message>
+    <message><source>Opponents</source><translation>Gegner</translation></message>
+    <message><source>Tournaments</source><translation>Turniere</translation></message>
+    <message><source>Elo Group</source><translation>Elo-Gruppe</translation></message>
+    <message><source>Year</source><translation>Jahr</translation></message>
+    <message><source>Loading database statistics…</source><translation>Datenbankstatistiken werden geladen…</translation></message>
+    <message><source>Analyzed %1 games — White wins: %2 · Draws: %3 · Black wins: %4</source><translation>%1 Partien ausgewertet — Weiß-Siege: %2 · Remis: %3 · Schwarz-Siege: %4</translation></message>
+    <message><source>Total: %1 games (+%2 =%3 -%4 · %5)  |  White: %6 (%7)  |  Black: %8 (%9)  |  Peak Elo: %10%11</source><translation>Gesamt: %1 Partien (+%2 =%3 -%4 · %5)  |  Weiß: %6 (%7)  |  Schwarz: %8 (%9)  |  Höchst-Elo: %10%11</translation></message>
+    <message><source>Merge player spelling alias</source><translation>Spieler-Schreibweise als Alias zusammenführen</translation></message>
+    <message><source>Set FIDE ID</source><translation>FIDE-ID setzen</translation></message>
+    <message><source>Search</source><translation>Suchen</translation></message>
+    <message><source>W</source><translation>G</translation></message>
+    <message><source>D</source><translation>R</translation></message>
+    <message><source>L</source><translation>V</translation></message>
+    <message><source>The local data library lists all chess files (opening books, Syzygy tablebases, PGN/EPD &amp; SQLite databases) stored inside your local library folder. Choosing "Use selected" on a SQLite database automatically registers it in the Database Registry.</source><translation>Die lokale Datenbibliothek zeigt alle Schachdateien (Eröffnungsbücher, Syzygy-Tablebases, PGN/EPD &amp; SQLite-Datenbanken) in deinem lokalen Bibliotheksordner. Klick auf „Auswahl verwenden“ bei einer SQLite-Datenbank trägt sie automatisch ins Datenbankregister ein.</translation></message>
+    <message><source>Library folder: %1</source><translation>Bibliotheksordner: %1</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1292,6 +1334,48 @@ Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
     <message><source>King is in check — compare all %1 legal evasions carefully.</source><translation>Der König steht im Schach — vergleiche alle %1 legalen Antworten sorgfältig.</translation></message>
     <message><source>Candidate move check: inspect %1 check(s) and %2 capture(s) first (CCT method).</source><translation>Kandidatenzüge prüfen: Schaue zuerst die %1 Schachgebot(e) und %2 Schlagzüge an (CCT-Methode).</translation></message>
     <message><source>Quiet position — look for piece improvement, center control, or a pawn break.</source><translation>Ruhige Stellung — suche nach Figurenverbesserung, Zentrumskontrolle oder einem Bauernhebel.</translation></message>
+    <message><source>Search database (games, positions &amp; moves)…</source><translation>Datenbank durchsuchen (Partien, Stellungen &amp; Zugfolgen)…</translation></message>
+    <message><source>Position, Material &amp; Moves</source><translation>Stellung, Material &amp; Zugfolgen</translation></message>
+    <message><source>Ready to scan database for duplicates and data quality issues.</source><translation>Bereit, die Datenbank nach Duplikaten und Datenqualitätsproblemen zu durchsuchen.</translation></message>
+    <message><source>Scanning database…</source><translation>Datenbank wird durchsucht…</translation></message>
+    <message><source>Scan failed: %1</source><translation>Scan fehlgeschlagen: %1</translation></message>
+    <message><source>Scanned %1 games: %2 duplicate move group(s), %3 incomplete, %4 malformed, %5 conflicting result(s).</source><translation>%1 Partien geprüft: %2 Duplikatgruppe(n), %3 unvollständig, %4 fehlerhafte PGNs, %5 widersprüchliche Ergebnisse.</translation></message>
+    <message><source>Keep ID</source><translation>Behalten-ID</translation></message>
+    <message><source>Duplicate ID</source><translation>Duplikat-ID</translation></message>
+    <message><source>Keep Game</source><translation>Behaltene Partie</translation></message>
+    <message><source>Duplicate Game</source><translation>Duplikat-Partie</translation></message>
+    <message><source>Differences</source><translation>Unterschiede</translation></message>
+    <message><source>Plies</source><translation>Halbzüge</translation></message>
+    <message><source>No automatic deletion — every merge moves duplicates safely to Trash.</source><translation>Keine automatische Löschung — jede Zusammenführung verschiebt Duplikate sicher in den Papierkorb.</translation></message>
+    <message><source>Game ID</source><translation>Partie-ID</translation></message>
+    <message><source>Issue</source><translation>Problem</translation></message>
+    <message><source>Players differ</source><translation>Spieler weichen ab</translation></message>
+    <message><source>Metadata differs</source><translation>Metadaten weichen ab</translation></message>
+    <message><source>Identical</source><translation>Identisch</translation></message>
+    <message><source>Merge failed</source><translation>Zusammenführen fehlgeschlagen</translation></message>
+    <message><source>Merged game #%1 into #%2 (duplicate moved to trash).</source><translation>Partie #%1 in #%2 zusammengeführt (Duplikat in den Papierkorb verschoben).</translation></message>
+    <message><source>Not enough Elo data points for chart</source><translation>Nicht genügend Elo-Datenpunkte für das Diagramm</translation></message>
+    <message><source>Player</source><translation>Spieler</translation></message>
+    <message><source>Games</source><translation>Partien</translation></message>
+    <message><source>Score</source><translation>Punkte</translation></message>
+    <message><source>Peak Elo</source><translation>Höchst-Elo</translation></message>
+    <message><source>Openings</source><translation>Eröffnungen</translation></message>
+    <message><source>Opponent</source><translation>Gegner</translation></message>
+    <message><source>Opponents</source><translation>Gegner</translation></message>
+    <message><source>Tournaments</source><translation>Turniere</translation></message>
+    <message><source>Elo Group</source><translation>Elo-Gruppe</translation></message>
+    <message><source>Year</source><translation>Jahr</translation></message>
+    <message><source>Loading database statistics…</source><translation>Datenbankstatistiken werden geladen…</translation></message>
+    <message><source>Analyzed %1 games — White wins: %2 · Draws: %3 · Black wins: %4</source><translation>%1 Partien ausgewertet — Weiß-Siege: %2 · Remis: %3 · Schwarz-Siege: %4</translation></message>
+    <message><source>Total: %1 games (+%2 =%3 -%4 · %5)  |  White: %6 (%7)  |  Black: %8 (%9)  |  Peak Elo: %10%11</source><translation>Gesamt: %1 Partien (+%2 =%3 -%4 · %5)  |  Weiß: %6 (%7)  |  Schwarz: %8 (%9)  |  Höchst-Elo: %10%11</translation></message>
+    <message><source>Merge player spelling alias</source><translation>Spieler-Schreibweise als Alias zusammenführen</translation></message>
+    <message><source>Set FIDE ID</source><translation>FIDE-ID setzen</translation></message>
+    <message><source>Search</source><translation>Suchen</translation></message>
+    <message><source>W</source><translation>G</translation></message>
+    <message><source>D</source><translation>R</translation></message>
+    <message><source>L</source><translation>V</translation></message>
+    <message><source>The local data library lists all chess files (opening books, Syzygy tablebases, PGN/EPD &amp; SQLite databases) stored inside your local library folder. Choosing "Use selected" on a SQLite database automatically registers it in the Database Registry.</source><translation>Die lokale Datenbibliothek zeigt alle Schachdateien (Eröffnungsbücher, Syzygy-Tablebases, PGN/EPD &amp; SQLite-Datenbanken) in deinem lokalen Bibliotheksordner. Klick auf „Auswahl verwenden“ bei einer SQLite-Datenbank trägt sie automatisch ins Datenbankregister ein.</translation></message>
+    <message><source>Library folder: %1</source><translation>Bibliotheksordner: %1</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1425,6 +1509,7 @@ Kostenlos und quelloffen unter GPL-3.0-or-later.</translation></message>
   </context>
 <context>
     <name>DatabaseRegistryDialog</name>
+    <message><source>The Database Registry tracks your registered SQLite game databases from any folder on disk (independent of the Local Data Library folder) together with role, tags, favorites, and provenance.</source><translation>Das Datenbankregister verwaltet deine registrierten SQLite-Partiedatenbanken von beliebigen Speicherorten auf der Festplatte (unabhängig vom lokalen Bibliotheksordner) samt Rolle, Tags, Favoriten und Herkunft.</translation></message>
     <message><source>Database registry</source><translation>Datenbankregister</translation></message>
     <message><source>Database path</source><translation>Datenbankpfad</translation></message>
     <message><source>Format</source><translation>Format</translation></message>
@@ -1951,6 +2036,48 @@ Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
     <message><source>King is in check — compare all %1 legal evasions carefully.</source><translation>Der König steht im Schach — vergleiche alle %1 legalen Antworten sorgfältig.</translation></message>
     <message><source>Candidate move check: inspect %1 check(s) and %2 capture(s) first (CCT method).</source><translation>Kandidatenzüge prüfen: Schaue zuerst die %1 Schachgebot(e) und %2 Schlagzüge an (CCT-Methode).</translation></message>
     <message><source>Quiet position — look for piece improvement, center control, or a pawn break.</source><translation>Ruhige Stellung — suche nach Figurenverbesserung, Zentrumskontrolle oder einem Bauernhebel.</translation></message>
+    <message><source>Search database (games, positions &amp; moves)…</source><translation>Datenbank durchsuchen (Partien, Stellungen &amp; Zugfolgen)…</translation></message>
+    <message><source>Position, Material &amp; Moves</source><translation>Stellung, Material &amp; Zugfolgen</translation></message>
+    <message><source>Ready to scan database for duplicates and data quality issues.</source><translation>Bereit, die Datenbank nach Duplikaten und Datenqualitätsproblemen zu durchsuchen.</translation></message>
+    <message><source>Scanning database…</source><translation>Datenbank wird durchsucht…</translation></message>
+    <message><source>Scan failed: %1</source><translation>Scan fehlgeschlagen: %1</translation></message>
+    <message><source>Scanned %1 games: %2 duplicate move group(s), %3 incomplete, %4 malformed, %5 conflicting result(s).</source><translation>%1 Partien geprüft: %2 Duplikatgruppe(n), %3 unvollständig, %4 fehlerhafte PGNs, %5 widersprüchliche Ergebnisse.</translation></message>
+    <message><source>Keep ID</source><translation>Behalten-ID</translation></message>
+    <message><source>Duplicate ID</source><translation>Duplikat-ID</translation></message>
+    <message><source>Keep Game</source><translation>Behaltene Partie</translation></message>
+    <message><source>Duplicate Game</source><translation>Duplikat-Partie</translation></message>
+    <message><source>Differences</source><translation>Unterschiede</translation></message>
+    <message><source>Plies</source><translation>Halbzüge</translation></message>
+    <message><source>No automatic deletion — every merge moves duplicates safely to Trash.</source><translation>Keine automatische Löschung — jede Zusammenführung verschiebt Duplikate sicher in den Papierkorb.</translation></message>
+    <message><source>Game ID</source><translation>Partie-ID</translation></message>
+    <message><source>Issue</source><translation>Problem</translation></message>
+    <message><source>Players differ</source><translation>Spieler weichen ab</translation></message>
+    <message><source>Metadata differs</source><translation>Metadaten weichen ab</translation></message>
+    <message><source>Identical</source><translation>Identisch</translation></message>
+    <message><source>Merge failed</source><translation>Zusammenführen fehlgeschlagen</translation></message>
+    <message><source>Merged game #%1 into #%2 (duplicate moved to trash).</source><translation>Partie #%1 in #%2 zusammengeführt (Duplikat in den Papierkorb verschoben).</translation></message>
+    <message><source>Not enough Elo data points for chart</source><translation>Nicht genügend Elo-Datenpunkte für das Diagramm</translation></message>
+    <message><source>Player</source><translation>Spieler</translation></message>
+    <message><source>Games</source><translation>Partien</translation></message>
+    <message><source>Score</source><translation>Punkte</translation></message>
+    <message><source>Peak Elo</source><translation>Höchst-Elo</translation></message>
+    <message><source>Openings</source><translation>Eröffnungen</translation></message>
+    <message><source>Opponent</source><translation>Gegner</translation></message>
+    <message><source>Opponents</source><translation>Gegner</translation></message>
+    <message><source>Tournaments</source><translation>Turniere</translation></message>
+    <message><source>Elo Group</source><translation>Elo-Gruppe</translation></message>
+    <message><source>Year</source><translation>Jahr</translation></message>
+    <message><source>Loading database statistics…</source><translation>Datenbankstatistiken werden geladen…</translation></message>
+    <message><source>Analyzed %1 games — White wins: %2 · Draws: %3 · Black wins: %4</source><translation>%1 Partien ausgewertet — Weiß-Siege: %2 · Remis: %3 · Schwarz-Siege: %4</translation></message>
+    <message><source>Total: %1 games (+%2 =%3 -%4 · %5)  |  White: %6 (%7)  |  Black: %8 (%9)  |  Peak Elo: %10%11</source><translation>Gesamt: %1 Partien (+%2 =%3 -%4 · %5)  |  Weiß: %6 (%7)  |  Schwarz: %8 (%9)  |  Höchst-Elo: %10%11</translation></message>
+    <message><source>Merge player spelling alias</source><translation>Spieler-Schreibweise als Alias zusammenführen</translation></message>
+    <message><source>Set FIDE ID</source><translation>FIDE-ID setzen</translation></message>
+    <message><source>Search</source><translation>Suchen</translation></message>
+    <message><source>W</source><translation>G</translation></message>
+    <message><source>D</source><translation>R</translation></message>
+    <message><source>L</source><translation>V</translation></message>
+    <message><source>The local data library lists all chess files (opening books, Syzygy tablebases, PGN/EPD &amp; SQLite databases) stored inside your local library folder. Choosing "Use selected" on a SQLite database automatically registers it in the Database Registry.</source><translation>Die lokale Datenbibliothek zeigt alle Schachdateien (Eröffnungsbücher, Syzygy-Tablebases, PGN/EPD &amp; SQLite-Datenbanken) in deinem lokalen Bibliotheksordner. Klick auf „Auswahl verwenden“ bei einer SQLite-Datenbank trägt sie automatisch ins Datenbankregister ein.</translation></message>
+    <message><source>Library folder: %1</source><translation>Bibliotheksordner: %1</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2549,6 +2676,48 @@ Isolierte: %3 vs %4  |  Doppelbauern: %5 vs %6</translation></message>
     <message><source>King is in check — compare all %1 legal evasions carefully.</source><translation>Der König steht im Schach — vergleiche alle %1 legalen Antworten sorgfältig.</translation></message>
     <message><source>Candidate move check: inspect %1 check(s) and %2 capture(s) first (CCT method).</source><translation>Kandidatenzüge prüfen: Schaue zuerst die %1 Schachgebot(e) und %2 Schlagzüge an (CCT-Methode).</translation></message>
     <message><source>Quiet position — look for piece improvement, center control, or a pawn break.</source><translation>Ruhige Stellung — suche nach Figurenverbesserung, Zentrumskontrolle oder einem Bauernhebel.</translation></message>
+    <message><source>Search database (games, positions &amp; moves)…</source><translation>Datenbank durchsuchen (Partien, Stellungen &amp; Zugfolgen)…</translation></message>
+    <message><source>Position, Material &amp; Moves</source><translation>Stellung, Material &amp; Zugfolgen</translation></message>
+    <message><source>Ready to scan database for duplicates and data quality issues.</source><translation>Bereit, die Datenbank nach Duplikaten und Datenqualitätsproblemen zu durchsuchen.</translation></message>
+    <message><source>Scanning database…</source><translation>Datenbank wird durchsucht…</translation></message>
+    <message><source>Scan failed: %1</source><translation>Scan fehlgeschlagen: %1</translation></message>
+    <message><source>Scanned %1 games: %2 duplicate move group(s), %3 incomplete, %4 malformed, %5 conflicting result(s).</source><translation>%1 Partien geprüft: %2 Duplikatgruppe(n), %3 unvollständig, %4 fehlerhafte PGNs, %5 widersprüchliche Ergebnisse.</translation></message>
+    <message><source>Keep ID</source><translation>Behalten-ID</translation></message>
+    <message><source>Duplicate ID</source><translation>Duplikat-ID</translation></message>
+    <message><source>Keep Game</source><translation>Behaltene Partie</translation></message>
+    <message><source>Duplicate Game</source><translation>Duplikat-Partie</translation></message>
+    <message><source>Differences</source><translation>Unterschiede</translation></message>
+    <message><source>Plies</source><translation>Halbzüge</translation></message>
+    <message><source>No automatic deletion — every merge moves duplicates safely to Trash.</source><translation>Keine automatische Löschung — jede Zusammenführung verschiebt Duplikate sicher in den Papierkorb.</translation></message>
+    <message><source>Game ID</source><translation>Partie-ID</translation></message>
+    <message><source>Issue</source><translation>Problem</translation></message>
+    <message><source>Players differ</source><translation>Spieler weichen ab</translation></message>
+    <message><source>Metadata differs</source><translation>Metadaten weichen ab</translation></message>
+    <message><source>Identical</source><translation>Identisch</translation></message>
+    <message><source>Merge failed</source><translation>Zusammenführen fehlgeschlagen</translation></message>
+    <message><source>Merged game #%1 into #%2 (duplicate moved to trash).</source><translation>Partie #%1 in #%2 zusammengeführt (Duplikat in den Papierkorb verschoben).</translation></message>
+    <message><source>Not enough Elo data points for chart</source><translation>Nicht genügend Elo-Datenpunkte für das Diagramm</translation></message>
+    <message><source>Player</source><translation>Spieler</translation></message>
+    <message><source>Games</source><translation>Partien</translation></message>
+    <message><source>Score</source><translation>Punkte</translation></message>
+    <message><source>Peak Elo</source><translation>Höchst-Elo</translation></message>
+    <message><source>Openings</source><translation>Eröffnungen</translation></message>
+    <message><source>Opponent</source><translation>Gegner</translation></message>
+    <message><source>Opponents</source><translation>Gegner</translation></message>
+    <message><source>Tournaments</source><translation>Turniere</translation></message>
+    <message><source>Elo Group</source><translation>Elo-Gruppe</translation></message>
+    <message><source>Year</source><translation>Jahr</translation></message>
+    <message><source>Loading database statistics…</source><translation>Datenbankstatistiken werden geladen…</translation></message>
+    <message><source>Analyzed %1 games — White wins: %2 · Draws: %3 · Black wins: %4</source><translation>%1 Partien ausgewertet — Weiß-Siege: %2 · Remis: %3 · Schwarz-Siege: %4</translation></message>
+    <message><source>Total: %1 games (+%2 =%3 -%4 · %5)  |  White: %6 (%7)  |  Black: %8 (%9)  |  Peak Elo: %10%11</source><translation>Gesamt: %1 Partien (+%2 =%3 -%4 · %5)  |  Weiß: %6 (%7)  |  Schwarz: %8 (%9)  |  Höchst-Elo: %10%11</translation></message>
+    <message><source>Merge player spelling alias</source><translation>Spieler-Schreibweise als Alias zusammenführen</translation></message>
+    <message><source>Set FIDE ID</source><translation>FIDE-ID setzen</translation></message>
+    <message><source>Search</source><translation>Suchen</translation></message>
+    <message><source>W</source><translation>G</translation></message>
+    <message><source>D</source><translation>R</translation></message>
+    <message><source>L</source><translation>V</translation></message>
+    <message><source>The local data library lists all chess files (opening books, Syzygy tablebases, PGN/EPD &amp; SQLite databases) stored inside your local library folder. Choosing "Use selected" on a SQLite database automatically registers it in the Database Registry.</source><translation>Die lokale Datenbibliothek zeigt alle Schachdateien (Eröffnungsbücher, Syzygy-Tablebases, PGN/EPD &amp; SQLite-Datenbanken) in deinem lokalen Bibliotheksordner. Klick auf „Auswahl verwenden“ bei einer SQLite-Datenbank trägt sie automatisch ins Datenbankregister ein.</translation></message>
+    <message><source>Library folder: %1</source><translation>Bibliotheksordner: %1</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2839,6 +3008,8 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
   </context>
   <context>
     <name>GameSearchDialog</name>
+    <message><source>Search database</source><translation>Datenbank durchsuchen</translation></message>
+    <message><source>Games &amp; Metadata</source><translation>Partien &amp; Metadaten</translation></message>
     <message><source>Search games</source><translation>Partien suchen</translation></message>
     <message><source>Search sources</source><translation>Datenbanken auswählen</translation></message>
     <message><source>Own games</source><translation>Eigene Partien</translation></message>

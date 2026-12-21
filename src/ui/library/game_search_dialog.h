@@ -22,6 +22,7 @@ class QPlainTextEdit;
 class QPushButton;
 class QSettings;
 class QSpinBox;
+class QTabWidget;
 class QTableWidget;
 
 namespace zelyrachess::ui {
@@ -38,6 +39,7 @@ public:
                      QSettings* settings, QWidget* parent);
     ~GameSearchDialog() override;
     [[nodiscard]] QVector<Selection> selectedGames() const;
+    void attachPositionSearchTab(QWidget* positionSearchWidget, const QString& label);
 
 private:
     void startSearch();
@@ -86,6 +88,7 @@ private:
     QPushButton* removeRule_;
     QTableWidget* rules_;
     QSettings* settings_;
+    QTabWidget* searchTabs_ = nullptr;
     QVariantList savedQueries_;
     QVariantList history_;
     std::optional<QVariantMap> pendingHistory_;

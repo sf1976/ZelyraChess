@@ -849,6 +849,44 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Malformed PGNs</source><translation>Fehlerhafte PGNs</translation></message>
     <message><source>Conflicting Results</source><translation>Widersprüchliche Ergebnisse</translation></message>
     <message><source>Merge metadata &amp; move duplicate to trash</source><translation>Metadaten zusammenführen &amp; Duplikat in Papierkorb</translation></message>
+    <message><source>Customize sidebar…</source><translation>Rechte Spalte anpassen…</translation></message>
+    <message><source>Customize Right Sidebar</source><translation>Rechte Spalte anpassen</translation></message>
+    <message><source>Check modules to show or hide them. Drag items or use Up/Down to arrange the order:</source><translation>Module per Häkchen ein- oder ausblenden. Per Ziehen oder Hoch/Runter frei anordnen:</translation></message>
+    <message><source>Position Telemetry Dashboard</source><translation>Stellungs-Dashboard (ECO, Phase, Vorteil)</translation></message>
+    <message><source>Live +5/−5 Evaluation Graph</source><translation>Live +5/−5 Bewertungsgraph</translation></message>
+    <message><source>Engine Evaluation &amp; Principal Variation</source><translation>Engine-Auswertung &amp; Hauptvariante</translation></message>
+    <message><source>Engine Controls</source><translation>Engine-Steuerung</translation></message>
+    <message><source>Move up</source><translation>Nach oben</translation></message>
+    <message><source>Move down</source><translation>Nach unten</translation></message>
+    <message><source>Reset defaults</source><translation>Standard wiederherstellen</translation></message>
+    <message><source>Configure a resumable analysis job for the whole game or a selected move range. Findings and auto-comments are stored separately from the original PGN and user comments.</source><translation>Konfiguriere einen fortsetzbaren Analyseauftrag für die gesamte Partie oder einen ausgewählten Zugbereich. Ergebnisse und automatische Kommentare werden getrennt vom Original-PGN und eigenen Kommentaren gespeichert.</translation></message>
+    <message><source>Custom</source><translation>Benutzerdefiniert</translation></message>
+    <message><source>Quick check (depth 12)</source><translation>Schnellprüfung (Tiefe 12)</translation></message>
+    <message><source>Deep game review (backward, depth 20, MultiPV 2)</source><translation>Tiefe Partieanalyse (rückwärts, Tiefe 20, MultiPV 2)</translation></message>
+    <message><source>Mate &amp; threat hunt (depth 18, MultiPV 3)</source><translation>Matt- &amp; Drohungssuche (Tiefe 18, MultiPV 3)</translation></message>
+    <message><source>White preparation (White only, depth 18)</source><translation>Weiß-Vorbereitung (nur Weiß, Tiefe 18)</translation></message>
+    <message><source>Black preparation (Black only, depth 18)</source><translation>Schwarz-Vorbereitung (nur Schwarz, Tiefe 18)</translation></message>
+    <message><source>Analysis profile:</source><translation>Analyseprofil:</translation></message>
+    <message><source>All active engines (%1)</source><translation>Alle aktiven Engines (%1)</translation></message>
+    <message><source>Engine:</source><translation>Engine:</translation></message>
+    <message><source>Both sides</source><translation>Beide Seiten</translation></message>
+    <message><source>White moves only</source><translation>Nur Weiß-Züge</translation></message>
+    <message><source>Black moves only</source><translation>Nur Schwarz-Züge</translation></message>
+    <message><source>Side:</source><translation>Seite:</translation></message>
+    <message><source>Start ply:</source><translation>Start-Halbzug:</translation></message>
+    <message><source>End ply:</source><translation>End-Halbzug:</translation></message>
+    <message><source>Depth (plies)</source><translation>Suchtiefe (Halbzüge)</translation></message>
+    <message><source>Time per position (ms)</source><translation>Zeit pro Stellung (ms)</translation></message>
+    <message><source>Budget mode:</source><translation>Budget-Modus:</translation></message>
+    <message><source>Depth:</source><translation>Suchtiefe:</translation></message>
+    <message><source>Time limit:</source><translation>Zeitlimit:</translation></message>
+    <message><source>MultiPV:</source><translation>Varianten (MultiPV):</translation></message>
+    <message><source>Optional UCI moves to exclude, e.g. e2e4 d2d4</source><translation>Optionale auszuschließende UCI-Züge, z. B. e2e4 d2d4</translation></message>
+    <message><source>Exclude moves:</source><translation>Züge ausschließen:</translation></message>
+    <message><source>Backward analysis (from end of game to start)</source><translation>Rückwärtsanalyse (vom Partieende zum Anfang)</translation></message>
+    <message><source>Mate &amp; threat context analysis</source><translation>Matt- &amp; Drohungskontext analysieren</translation></message>
+    <message><source>Shootout mode (extended line verification)</source><translation>Shootout-Modus (erweiterte Variantenprüfung)</translation></message>
+    <message><source>Current position is at ply %1.</source><translation>Aktuelle Stellung liegt bei Halbzug %1.</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1148,6 +1186,44 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Malformed PGNs</source><translation>Fehlerhafte PGNs</translation></message>
     <message><source>Conflicting Results</source><translation>Widersprüchliche Ergebnisse</translation></message>
     <message><source>Merge metadata &amp; move duplicate to trash</source><translation>Metadaten zusammenführen &amp; Duplikat in Papierkorb</translation></message>
+    <message><source>Customize sidebar…</source><translation>Rechte Spalte anpassen…</translation></message>
+    <message><source>Customize Right Sidebar</source><translation>Rechte Spalte anpassen</translation></message>
+    <message><source>Check modules to show or hide them. Drag items or use Up/Down to arrange the order:</source><translation>Module per Häkchen ein- oder ausblenden. Per Ziehen oder Hoch/Runter frei anordnen:</translation></message>
+    <message><source>Position Telemetry Dashboard</source><translation>Stellungs-Dashboard (ECO, Phase, Vorteil)</translation></message>
+    <message><source>Live +5/−5 Evaluation Graph</source><translation>Live +5/−5 Bewertungsgraph</translation></message>
+    <message><source>Engine Evaluation &amp; Principal Variation</source><translation>Engine-Auswertung &amp; Hauptvariante</translation></message>
+    <message><source>Engine Controls</source><translation>Engine-Steuerung</translation></message>
+    <message><source>Move up</source><translation>Nach oben</translation></message>
+    <message><source>Move down</source><translation>Nach unten</translation></message>
+    <message><source>Reset defaults</source><translation>Standard wiederherstellen</translation></message>
+    <message><source>Configure a resumable analysis job for the whole game or a selected move range. Findings and auto-comments are stored separately from the original PGN and user comments.</source><translation>Konfiguriere einen fortsetzbaren Analyseauftrag für die gesamte Partie oder einen ausgewählten Zugbereich. Ergebnisse und automatische Kommentare werden getrennt vom Original-PGN und eigenen Kommentaren gespeichert.</translation></message>
+    <message><source>Custom</source><translation>Benutzerdefiniert</translation></message>
+    <message><source>Quick check (depth 12)</source><translation>Schnellprüfung (Tiefe 12)</translation></message>
+    <message><source>Deep game review (backward, depth 20, MultiPV 2)</source><translation>Tiefe Partieanalyse (rückwärts, Tiefe 20, MultiPV 2)</translation></message>
+    <message><source>Mate &amp; threat hunt (depth 18, MultiPV 3)</source><translation>Matt- &amp; Drohungssuche (Tiefe 18, MultiPV 3)</translation></message>
+    <message><source>White preparation (White only, depth 18)</source><translation>Weiß-Vorbereitung (nur Weiß, Tiefe 18)</translation></message>
+    <message><source>Black preparation (Black only, depth 18)</source><translation>Schwarz-Vorbereitung (nur Schwarz, Tiefe 18)</translation></message>
+    <message><source>Analysis profile:</source><translation>Analyseprofil:</translation></message>
+    <message><source>All active engines (%1)</source><translation>Alle aktiven Engines (%1)</translation></message>
+    <message><source>Engine:</source><translation>Engine:</translation></message>
+    <message><source>Both sides</source><translation>Beide Seiten</translation></message>
+    <message><source>White moves only</source><translation>Nur Weiß-Züge</translation></message>
+    <message><source>Black moves only</source><translation>Nur Schwarz-Züge</translation></message>
+    <message><source>Side:</source><translation>Seite:</translation></message>
+    <message><source>Start ply:</source><translation>Start-Halbzug:</translation></message>
+    <message><source>End ply:</source><translation>End-Halbzug:</translation></message>
+    <message><source>Depth (plies)</source><translation>Suchtiefe (Halbzüge)</translation></message>
+    <message><source>Time per position (ms)</source><translation>Zeit pro Stellung (ms)</translation></message>
+    <message><source>Budget mode:</source><translation>Budget-Modus:</translation></message>
+    <message><source>Depth:</source><translation>Suchtiefe:</translation></message>
+    <message><source>Time limit:</source><translation>Zeitlimit:</translation></message>
+    <message><source>MultiPV:</source><translation>Varianten (MultiPV):</translation></message>
+    <message><source>Optional UCI moves to exclude, e.g. e2e4 d2d4</source><translation>Optionale auszuschließende UCI-Züge, z. B. e2e4 d2d4</translation></message>
+    <message><source>Exclude moves:</source><translation>Züge ausschließen:</translation></message>
+    <message><source>Backward analysis (from end of game to start)</source><translation>Rückwärtsanalyse (vom Partieende zum Anfang)</translation></message>
+    <message><source>Mate &amp; threat context analysis</source><translation>Matt- &amp; Drohungskontext analysieren</translation></message>
+    <message><source>Shootout mode (extended line verification)</source><translation>Shootout-Modus (erweiterte Variantenprüfung)</translation></message>
+    <message><source>Current position is at ply %1.</source><translation>Aktuelle Stellung liegt bei Halbzug %1.</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1735,6 +1811,44 @@ SHA-256 %4</translation></message>
     <message><source>Malformed PGNs</source><translation>Fehlerhafte PGNs</translation></message>
     <message><source>Conflicting Results</source><translation>Widersprüchliche Ergebnisse</translation></message>
     <message><source>Merge metadata &amp; move duplicate to trash</source><translation>Metadaten zusammenführen &amp; Duplikat in Papierkorb</translation></message>
+    <message><source>Customize sidebar…</source><translation>Rechte Spalte anpassen…</translation></message>
+    <message><source>Customize Right Sidebar</source><translation>Rechte Spalte anpassen</translation></message>
+    <message><source>Check modules to show or hide them. Drag items or use Up/Down to arrange the order:</source><translation>Module per Häkchen ein- oder ausblenden. Per Ziehen oder Hoch/Runter frei anordnen:</translation></message>
+    <message><source>Position Telemetry Dashboard</source><translation>Stellungs-Dashboard (ECO, Phase, Vorteil)</translation></message>
+    <message><source>Live +5/−5 Evaluation Graph</source><translation>Live +5/−5 Bewertungsgraph</translation></message>
+    <message><source>Engine Evaluation &amp; Principal Variation</source><translation>Engine-Auswertung &amp; Hauptvariante</translation></message>
+    <message><source>Engine Controls</source><translation>Engine-Steuerung</translation></message>
+    <message><source>Move up</source><translation>Nach oben</translation></message>
+    <message><source>Move down</source><translation>Nach unten</translation></message>
+    <message><source>Reset defaults</source><translation>Standard wiederherstellen</translation></message>
+    <message><source>Configure a resumable analysis job for the whole game or a selected move range. Findings and auto-comments are stored separately from the original PGN and user comments.</source><translation>Konfiguriere einen fortsetzbaren Analyseauftrag für die gesamte Partie oder einen ausgewählten Zugbereich. Ergebnisse und automatische Kommentare werden getrennt vom Original-PGN und eigenen Kommentaren gespeichert.</translation></message>
+    <message><source>Custom</source><translation>Benutzerdefiniert</translation></message>
+    <message><source>Quick check (depth 12)</source><translation>Schnellprüfung (Tiefe 12)</translation></message>
+    <message><source>Deep game review (backward, depth 20, MultiPV 2)</source><translation>Tiefe Partieanalyse (rückwärts, Tiefe 20, MultiPV 2)</translation></message>
+    <message><source>Mate &amp; threat hunt (depth 18, MultiPV 3)</source><translation>Matt- &amp; Drohungssuche (Tiefe 18, MultiPV 3)</translation></message>
+    <message><source>White preparation (White only, depth 18)</source><translation>Weiß-Vorbereitung (nur Weiß, Tiefe 18)</translation></message>
+    <message><source>Black preparation (Black only, depth 18)</source><translation>Schwarz-Vorbereitung (nur Schwarz, Tiefe 18)</translation></message>
+    <message><source>Analysis profile:</source><translation>Analyseprofil:</translation></message>
+    <message><source>All active engines (%1)</source><translation>Alle aktiven Engines (%1)</translation></message>
+    <message><source>Engine:</source><translation>Engine:</translation></message>
+    <message><source>Both sides</source><translation>Beide Seiten</translation></message>
+    <message><source>White moves only</source><translation>Nur Weiß-Züge</translation></message>
+    <message><source>Black moves only</source><translation>Nur Schwarz-Züge</translation></message>
+    <message><source>Side:</source><translation>Seite:</translation></message>
+    <message><source>Start ply:</source><translation>Start-Halbzug:</translation></message>
+    <message><source>End ply:</source><translation>End-Halbzug:</translation></message>
+    <message><source>Depth (plies)</source><translation>Suchtiefe (Halbzüge)</translation></message>
+    <message><source>Time per position (ms)</source><translation>Zeit pro Stellung (ms)</translation></message>
+    <message><source>Budget mode:</source><translation>Budget-Modus:</translation></message>
+    <message><source>Depth:</source><translation>Suchtiefe:</translation></message>
+    <message><source>Time limit:</source><translation>Zeitlimit:</translation></message>
+    <message><source>MultiPV:</source><translation>Varianten (MultiPV):</translation></message>
+    <message><source>Optional UCI moves to exclude, e.g. e2e4 d2d4</source><translation>Optionale auszuschließende UCI-Züge, z. B. e2e4 d2d4</translation></message>
+    <message><source>Exclude moves:</source><translation>Züge ausschließen:</translation></message>
+    <message><source>Backward analysis (from end of game to start)</source><translation>Rückwärtsanalyse (vom Partieende zum Anfang)</translation></message>
+    <message><source>Mate &amp; threat context analysis</source><translation>Matt- &amp; Drohungskontext analysieren</translation></message>
+    <message><source>Shootout mode (extended line verification)</source><translation>Shootout-Modus (erweiterte Variantenprüfung)</translation></message>
+    <message><source>Current position is at ply %1.</source><translation>Aktuelle Stellung liegt bei Halbzug %1.</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2261,6 +2375,44 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Malformed PGNs</source><translation>Fehlerhafte PGNs</translation></message>
     <message><source>Conflicting Results</source><translation>Widersprüchliche Ergebnisse</translation></message>
     <message><source>Merge metadata &amp; move duplicate to trash</source><translation>Metadaten zusammenführen &amp; Duplikat in Papierkorb</translation></message>
+    <message><source>Customize sidebar…</source><translation>Rechte Spalte anpassen…</translation></message>
+    <message><source>Customize Right Sidebar</source><translation>Rechte Spalte anpassen</translation></message>
+    <message><source>Check modules to show or hide them. Drag items or use Up/Down to arrange the order:</source><translation>Module per Häkchen ein- oder ausblenden. Per Ziehen oder Hoch/Runter frei anordnen:</translation></message>
+    <message><source>Position Telemetry Dashboard</source><translation>Stellungs-Dashboard (ECO, Phase, Vorteil)</translation></message>
+    <message><source>Live +5/−5 Evaluation Graph</source><translation>Live +5/−5 Bewertungsgraph</translation></message>
+    <message><source>Engine Evaluation &amp; Principal Variation</source><translation>Engine-Auswertung &amp; Hauptvariante</translation></message>
+    <message><source>Engine Controls</source><translation>Engine-Steuerung</translation></message>
+    <message><source>Move up</source><translation>Nach oben</translation></message>
+    <message><source>Move down</source><translation>Nach unten</translation></message>
+    <message><source>Reset defaults</source><translation>Standard wiederherstellen</translation></message>
+    <message><source>Configure a resumable analysis job for the whole game or a selected move range. Findings and auto-comments are stored separately from the original PGN and user comments.</source><translation>Konfiguriere einen fortsetzbaren Analyseauftrag für die gesamte Partie oder einen ausgewählten Zugbereich. Ergebnisse und automatische Kommentare werden getrennt vom Original-PGN und eigenen Kommentaren gespeichert.</translation></message>
+    <message><source>Custom</source><translation>Benutzerdefiniert</translation></message>
+    <message><source>Quick check (depth 12)</source><translation>Schnellprüfung (Tiefe 12)</translation></message>
+    <message><source>Deep game review (backward, depth 20, MultiPV 2)</source><translation>Tiefe Partieanalyse (rückwärts, Tiefe 20, MultiPV 2)</translation></message>
+    <message><source>Mate &amp; threat hunt (depth 18, MultiPV 3)</source><translation>Matt- &amp; Drohungssuche (Tiefe 18, MultiPV 3)</translation></message>
+    <message><source>White preparation (White only, depth 18)</source><translation>Weiß-Vorbereitung (nur Weiß, Tiefe 18)</translation></message>
+    <message><source>Black preparation (Black only, depth 18)</source><translation>Schwarz-Vorbereitung (nur Schwarz, Tiefe 18)</translation></message>
+    <message><source>Analysis profile:</source><translation>Analyseprofil:</translation></message>
+    <message><source>All active engines (%1)</source><translation>Alle aktiven Engines (%1)</translation></message>
+    <message><source>Engine:</source><translation>Engine:</translation></message>
+    <message><source>Both sides</source><translation>Beide Seiten</translation></message>
+    <message><source>White moves only</source><translation>Nur Weiß-Züge</translation></message>
+    <message><source>Black moves only</source><translation>Nur Schwarz-Züge</translation></message>
+    <message><source>Side:</source><translation>Seite:</translation></message>
+    <message><source>Start ply:</source><translation>Start-Halbzug:</translation></message>
+    <message><source>End ply:</source><translation>End-Halbzug:</translation></message>
+    <message><source>Depth (plies)</source><translation>Suchtiefe (Halbzüge)</translation></message>
+    <message><source>Time per position (ms)</source><translation>Zeit pro Stellung (ms)</translation></message>
+    <message><source>Budget mode:</source><translation>Budget-Modus:</translation></message>
+    <message><source>Depth:</source><translation>Suchtiefe:</translation></message>
+    <message><source>Time limit:</source><translation>Zeitlimit:</translation></message>
+    <message><source>MultiPV:</source><translation>Varianten (MultiPV):</translation></message>
+    <message><source>Optional UCI moves to exclude, e.g. e2e4 d2d4</source><translation>Optionale auszuschließende UCI-Züge, z. B. e2e4 d2d4</translation></message>
+    <message><source>Exclude moves:</source><translation>Züge ausschließen:</translation></message>
+    <message><source>Backward analysis (from end of game to start)</source><translation>Rückwärtsanalyse (vom Partieende zum Anfang)</translation></message>
+    <message><source>Mate &amp; threat context analysis</source><translation>Matt- &amp; Drohungskontext analysieren</translation></message>
+    <message><source>Shootout mode (extended line verification)</source><translation>Shootout-Modus (erweiterte Variantenprüfung)</translation></message>
+    <message><source>Current position is at ply %1.</source><translation>Aktuelle Stellung liegt bei Halbzug %1.</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2712,6 +2864,42 @@ Ziel %2
 Stichprobe: %3 gültig, %4 abgelehnt, %5 Duplikate. Import starten oder fortsetzen?</translation></message>
     <message><source>This source has already been imported.</source><translation>Diese Quelle wurde bereits importiert.</translation></message>
     <message><source>PGN import log</source><translation>PGN-Importprotokoll</translation></message>
+    <message><source>Own games</source><translation>Eigene Partien</translation></message>
+    <message><source>Completed games are saved automatically in this private local database.</source><translation>Abgeschlossene Partien werden automatisch in dieser privaten lokalen Datenbank gespeichert.</translation></message>
+    <message><source>Date</source><translation>Datum</translation></message>
+    <message><source>White</source><translation>Weiß</translation></message>
+    <message><source>Black</source><translation>Schwarz</translation></message>
+    <message><source>Result</source><translation>Ergebnis</translation></message>
+    <message><source>Event</source><translation>Turnier</translation></message>
+    <message><source>Load game</source><translation>Partie laden</translation></message>
+    <message><source>Close</source><translation>Schließen</translation></message>
+    <message><source>Select a chess database</source><translation>Schachdatenbank auswählen</translation></message>
+    <message><source>Opponent preparation</source><translation>Gegnervorbereitung</translation></message>
+    <message><source>Enter the exact player name as it appears in the database:</source><translation>Gib den exakten Spielernamen ein, wie er in der Datenbank steht:</translation></message>
+    <message><source>Your repertoire color</source><translation>Deine Repertoirefarbe</translation></message>
+    <message><source>Which color should your repertoire cover?</source><translation>Welche Farbe soll dein Repertoire abdecken?</translation></message>
+    <message><source>Open a repertoire PGN</source><translation>Repertoire-PGN öffnen</translation></message>
+    <message><source>PGN files (*.pgn *.txt);;All files (*)</source><translation>PGN-Dateien (*.pgn *.txt);;Alle Dateien (*)</translation></message>
+    <message><source>The repertoire file could not be read or exceeds 8 MiB.</source><translation>Die Repertoiredatei konnte nicht gelesen werden oder ist größer als 8 MiB.</translation></message>
+    <message><source>Invalid repertoire PGN</source><translation>Ungültige Repertoire-PGN</translation></message>
+    <message><source>Reading opponent games and comparing repertoire lines…</source><translation>Gegnerpartien werden gelesen und mit den Repertoirevarianten verglichen…</translation></message>
+    <message><source>Opponent preparation cancelled.</source><translation>Gegnervorbereitung abgebrochen.</translation></message>
+    <message><source>Opponent preparation failed</source><translation>Gegnervorbereitung fehlgeschlagen</translation></message>
+    <message><source>Opponent: %1
+Games read: %2
+Matching color: %3
+Skipped games: %4
+Invalid PGNs: %5
+Repertoire gaps: %6</source><translation>Gegner: %1
+Gelesene Partien: %2
+Passende Farbe: %3
+Übersprungene Partien: %4
+Ungültige PGNs: %5
+Repertoirelücken: %6</translation></message>
+    <message><source>Observed replies missing from your repertoire (not engine evaluations):</source><translation>Beobachtete Antworten, die in deinem Repertoire fehlen (keine Engine-Bewertungen):</translation></message>
+    <message><source>No uncovered replies were found in the matching games.</source><translation>In den passenden Partien wurden keine fehlenden Antworten gefunden.</translation></message>
+    <message><source>Showing the first %1 gaps.</source><translation>Es werden die ersten %1 Lücken angezeigt.</translation></message>
+    <message><source>Analyzed %1 matching games for %2; found %3 repertoire gaps.</source><translation>%1 passende Partien für %2 ausgewertet; %3 Repertoirelücken gefunden.</translation></message>
   </context>
   <context>
     <name>PositionSearchDialog</name>

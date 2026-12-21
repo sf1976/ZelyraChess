@@ -524,8 +524,11 @@ public:
         continuousAnalysis_->setObjectName("continuousAnalysis");
         autoLiveAnalysis_ = new QCheckBox(QObject::tr("Live +5/−5 Graph (auto-analyze every move)"), engineControls);
         autoLiveAnalysis_->setObjectName(QStringLiteral("autoLiveAnalysisCheck"));
+        const bool defaultAutoLive = (QGuiApplication::platformName() != QLatin1String("offscreen"));
         if (settings_) {
-            autoLiveAnalysis_->setChecked(settings_->value(QStringLiteral("engine/auto_live_graph_v1"), false).toBool());
+            autoLiveAnalysis_->setChecked(settings_->value(QStringLiteral("engine/auto_live_graph_v1"), defaultAutoLive).toBool());
+        } else {
+            autoLiveAnalysis_->setChecked(defaultAutoLive);
         }
         liveAnalysisTimer_ = new QTimer(this);
         liveAnalysisTimer_->setSingleShot(true);
@@ -619,8 +622,8 @@ public:
         engineSelectionLayout->addWidget(addAnalysisEngine_, 0, 0);
         engineSelectionLayout->addWidget(removeAnalysisEngine_, 0, 1);
         engineSelectionLayout->addWidget(analysisMultiPv_, 1, 0, 1, 2);
-        analysisControlsLayout->addWidget(analyzeWithEngines_, 0, 0);
-        analysisControlsLayout->addWidget(analyzeFullGame_, 0, 1);
+        engineSelectionLayout->addWidget(analyzeWithEngines_, 2, 0, 1, 2);
+        analysisControlsLayout->addWidget(analyzeFullGame_, 0, 0, 1, 2);
         analysisControlsLayout->addWidget(stopAnalyses_, 1, 0);
         analysisControlsLayout->addWidget(resumeFullGame_, 1, 1);
         for (auto* control : {chooseEngine_, analyzeEngine_, stopEngine_, addAnalysisEngine_, removeAnalysisEngine_,
@@ -638,16 +641,25 @@ public:
         auto* positionPage = new QWidget(analysisWorkspace_);
         positionPage->setObjectName(QStringLiteral("positionAnalysisTab"));
         positionPage->setMinimumSize(0, 0);
-        auto* positionLayout = new QVBoxLayout(positionPage);
+        auto* positionLayout = positionLayout_ = new QVBoxLayout(positionPage);
         positionLayout->setContentsMargins(8, 9, 8, 8);
         positionLayout->setSpacing(9);
 
+        auto* panelHeaderRow = new QHBoxLayout();
+        panelHeaderRow->setContentsMargins(0, 0, 0, 0);
+        panelHeaderRow->addStretch(1);
+        customizeRightPanelButton_ = new QToolButton(positionPage);
+        customizeRightPanelButton_->setObjectName(QStringLiteral("customizeRightPanelButton"));
+        customizeRightPanelButton_->setText(QObject::tr("Customize sidebar…"));
+        customizeRightPanelButton_->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        QObject::connect(customizeRightPanelButton_, &QToolButton::clicked, this, [this] { customizeRightPanelLayout(); });
+        panelHeaderRow->addWidget(customizeRightPanelButton_);
+        positionLayout->addLayout(panelHeaderRow);
+
         // Graphical real-time Position Telemetry & Advantage Gauge Card
         positionInsightCard_ = new zelyrachess::ui::PositionInsightCard(positionPage);
-        positionLayout->addWidget(positionInsightCard_);
-        positionLayout->addWidget(liveEvaluationGraph_);
 
-        auto* engineSummary = new QFrame(positionPage);
+        auto* engineSummary = engineSummaryCard_ = new QFrame(positionPage);
         engineSummary->setObjectName(QStringLiteral("engineSummaryCard"));
         auto* summaryLayout = new QVBoxLayout(engineSummary);
         summaryLayout->setContentsMargins(12, 10, 12, 10);
@@ -656,11 +668,10 @@ public:
         summaryLayout->addWidget(engineScore_);
         summaryLayout->addWidget(engineMetrics_);
         summaryLayout->addWidget(enginePv_);
-        positionLayout->addWidget(engineSummary);
-        positionLayout->addWidget(engineControls);
+        engineControlsCard_ = engineControls;
 
         // Studio Quick-Launch Card (gives new users instant 1-click access to all flagship features)
-        auto* quickCard = new QFrame(positionPage);
+        auto* quickCard = positionQuickActionsCard_ = new QFrame(positionPage);
         quickCard->setObjectName(QStringLiteral("positionQuickActionsCard"));
         auto* quickLayout = new QVBoxLayout(quickCard);
         quickLayout->setContentsMargins(12, 10, 12, 10);
@@ -688,8 +699,9 @@ public:
         quickGrid->addWidget(makeQuickBtn(QStringLiteral("quickPositionEditorBtn"), QObject::tr("Position Editor"), QStringLiteral("actionEditPosition")), 1, 1);
         quickGrid->addWidget(makeQuickBtn(QStringLiteral("quickOnlinePlayBtn"), QObject::tr("Online Play (FICS / Lichess)"), QStringLiteral("actionOnlinePlay")), 2, 0, 1, 2);
         quickLayout->addLayout(quickGrid);
-        positionLayout->addWidget(quickCard);
-        positionLayout->addStretch(1);
+
+        loadRightPanelLayoutSettings();
+        applyRightPanelLayout();
 
         auto* gamePage = new QWidget(analysisWorkspace_);
         gamePage->setObjectName(QStringLiteral("gameAnalysisTab"));
@@ -1605,6 +1617,7 @@ public:
             resizeDocks({engineDock_, dock_}, {height() / 3, height() / 3}, Qt::Vertical);
             resizeDocks({engineOutputDock_}, {height() / 4}, Qt::Vertical);
         });
+        QTimer::singleShot(250, this, [this] { autoStartDefaultEngine(false); });
     }
 
     [[nodiscard]] Board* board() const { return board_; }
@@ -2070,6 +2083,7 @@ public:
         if (compareGamesAction_) compareGamesAction_->setText(QObject::tr("Compare games & variations…"));
         if (bookmarksNotesAction_) bookmarksNotesAction_->setText(QObject::tr("Bookmarks & note templates…"));
         if (onlinePlayAction_) onlinePlayAction_->setText(QObject::tr("Play online (FICS / Lichess)…"));
+        if (customizeRightPanelButton_) customizeRightPanelButton_->setText(QObject::tr("Customize sidebar…"));
         retryRecovery_->setText(QObject::tr("Retry recovery"));
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
         viewMenu_->setTitle(QObject::tr("View"));
@@ -2790,17 +2804,17 @@ private:
         };
         if (compact) {
             relocate(engineActionsLayout_, {{chooseEngine_,{0,0,1,1}}, {depth_,{1,0,1,1}}, {continuousAnalysis_,{2,0,1,1}},
-                {analyzeEngine_,{3,0,1,1}}, {stopEngine_,{4,0,1,1}}});
+                {analyzeEngine_,{3,0,1,1}}, {stopEngine_,{4,0,1,1}}, {autoLiveAnalysis_,{5,0,1,1}}});
             relocate(analysisEngineActionsLayout_, {{addAnalysisEngine_,{0,0,1,1}}, {removeAnalysisEngine_,{1,0,1,1}},
-                {analysisMultiPv_,{2,0,1,1}}});
-            relocate(analysisActionsLayout_, {{analyzeWithEngines_,{0,0,1,1}}, {analyzeFullGame_,{1,0,1,1}},
-                {stopAnalyses_,{2,0,1,1}}, {resumeFullGame_,{3,0,1,1}}});
+                {analysisMultiPv_,{2,0,1,1}}, {analyzeWithEngines_,{3,0,1,1}}});
+            relocate(analysisActionsLayout_, {{analyzeFullGame_,{0,0,1,1}},
+                {stopAnalyses_,{1,0,1,1}}, {resumeFullGame_,{2,0,1,1}}});
         } else {
             relocate(engineActionsLayout_, {{chooseEngine_,{0,0,1,1}}, {depth_,{0,1,1,2}}, {continuousAnalysis_,{1,0,1,1}},
-                {analyzeEngine_,{1,1,1,1}}, {stopEngine_,{1,2,1,1}}});
+                {analyzeEngine_,{1,1,1,1}}, {stopEngine_,{1,2,1,1}}, {autoLiveAnalysis_,{2,0,1,3}}});
             relocate(analysisEngineActionsLayout_, {{addAnalysisEngine_,{0,0,1,1}}, {removeAnalysisEngine_,{0,1,1,1}},
-                {analysisMultiPv_,{1,0,1,2}}});
-            relocate(analysisActionsLayout_, {{analyzeWithEngines_,{0,0,1,1}}, {analyzeFullGame_,{0,1,1,1}},
+                {analysisMultiPv_,{1,0,1,2}}, {analyzeWithEngines_,{2,0,1,2}}});
+            relocate(analysisActionsLayout_, {{analyzeFullGame_,{0,0,1,2}},
                 {stopAnalyses_,{1,0,1,1}}, {resumeFullGame_,{1,1,1,1}}});
         }
         for (int col = 0; col < 8; ++col) {
@@ -6915,10 +6929,13 @@ private:
         if (id) (void)analysisManager_.removeEngine(id);
     }
     void analyzeWithEngines() {
+        if (analysisManager_.engineCount() == 0 && !engineProgram_.isEmpty()) {
+            syncPrimaryEngineToAnalysisManager(engineProgram_, engineArguments_);
+        }
         if (analysisManager_.engineCount() == 0) {
             QMessageBox::information(
                 this, QObject::tr("No analysis engine loaded"),
-                QObject::tr("No analysis engine is currently active.\n\nSwitch to the \"Engines\" tab or open \"Engine -> Manage -> Manage engines…\" to add an installed engine (e.g. Stockfish)."));
+                QObject::tr("No analysis engine is currently active.\n\nChoose an engine under \"Position -> Choose engine…\" or add one in the \"Engines\" tab (e.g. Stockfish)."));
             if (analysisWorkspace_) analysisWorkspace_->setCurrentIndex(2);
             return;
         }
@@ -7025,7 +7042,11 @@ private:
         analyzeGameWithConfig(cfg, 0);
     }
     void analyzeGameWithConfig(const zelyrachess::engine::AnalysisJobConfig& config, quint64 selectedEngineId) {
-        if (fullGameAnalysisRunning_ || analysisManager_.engineCount() == 0) return;
+        if (fullGameAnalysisRunning_) return;
+        if (analysisManager_.engineCount() == 0 && !engineProgram_.isEmpty()) {
+            syncPrimaryEngineToAnalysisManager(engineProgram_, engineArguments_);
+        }
+        if (analysisManager_.engineCount() == 0) return;
         auto engineIds = analysisManager_.engineIds();
         if (selectedEngineId != 0) {
             engineIds.erase(std::remove_if(engineIds.begin(), engineIds.end(),
@@ -7712,6 +7733,50 @@ private:
         }
         startEngineProgram(program,arguments,argumentsText);
     }
+    void syncPrimaryEngineToAnalysisManager(const QString& program, const QStringList& arguments) {
+        if (program.isEmpty()) return;
+        // Automatically mirror the engine selected in the Position tab into AnalysisManager
+        // so the Live +5/-5 graph and full-game analysis work without selecting an engine twice.
+        if (analysisManager_.engineCount() == 0) {
+            const QString displayName = QFileInfo(program).completeBaseName();
+            if (analysisManager_.addEngine({program, arguments, displayName})) {
+                stopAnalyses_->setEnabled(true);
+            }
+        }
+        if (gameAnalysisNoEngineHint_) {
+            gameAnalysisNoEngineHint_->setVisible(analysisManager_.engineCount() == 0);
+        }
+    }
+
+    void autoStartDefaultEngine(bool force = false) {
+        if (!force && QGuiApplication::platformName() == QLatin1String("offscreen")) return;
+        if (engine_.state() != zelyrachess::engine::UciProcess::State::Stopped && analysisManager_.engineCount() > 0) return;
+
+        QString program;
+        QStringList arguments;
+        if (settings_) {
+            const QString saved = settings_->value(QStringLiteral("engine/uci_program_v1")).toString().trimmed();
+            if (!saved.isEmpty() && QFileInfo::exists(saved) && QFileInfo(saved).isExecutable()) {
+                program = saved;
+                arguments = settings_->value(QStringLiteral("engine/uci_arguments_v1")).toStringList();
+            }
+        }
+        if (program.isEmpty()) {
+            const auto detected = zelyrachess::engine::detectInstalledEngines();
+            if (!detected.empty()) {
+                program = detected.front().program;
+                arguments = detected.front().arguments;
+            }
+        }
+        if (program.isEmpty()) return;
+
+        launchEngine(program, arguments, arguments.join(QLatin1Char(' ')));
+        syncPrimaryEngineToAnalysisManager(program, arguments);
+        if (autoLiveAnalysis_ && autoLiveAnalysis_->isChecked() && liveAnalysisTimer_) {
+            liveAnalysisTimer_->start(350);
+        }
+    }
+
     void startEngine(const QString& program, const QStringList& arguments, const QString& argumentsText) {
         engineProgram_=program;
         engineArguments_=arguments;
@@ -7721,6 +7786,12 @@ private:
         if(settings_) settings_->setValue("engine/uci_arguments_text_v1",argumentsText.isEmpty()?arguments.join(QLatin1Char(' ')):argumentsText);
         engineOutput_->clear();
         if(!engine_.start(engineProgram_,engineArguments_)) engineOutput_->appendPlainText(tr("Could not start engine."));
+        if (analyzeFullGame_) analyzeFullGame_->setEnabled(true);
+        if (analyzeFullGameAction_) analyzeFullGameAction_->setEnabled(true);
+        if (analyzeWithEngines_) analyzeWithEngines_->setEnabled(true);
+        if (analyzeWithEnginesAction_) analyzeWithEnginesAction_->setEnabled(true);
+        if (configureAnalysisJobAction_) configureAnalysisJobAction_->setEnabled(true);
+        if (gameAnalysisNoEngineHint_) gameAnalysisNoEngineHint_->setVisible(false);
     }
     QString engineOptionSettingKey(const QString& option) const {
         const auto engineId=QCryptographicHash::hash(engineProgram_.toUtf8(),QCryptographicHash::Sha256).toHex();
@@ -8311,11 +8382,178 @@ private:
         onlinePlayDialog_->activateWindow();
     }
 
+    static QStringList defaultRightPanelOrder() {
+        return {
+            QStringLiteral("insight"),
+            QStringLiteral("liveGraph"),
+            QStringLiteral("engineSummary"),
+            QStringLiteral("engineControls"),
+            QStringLiteral("quickAccess")
+        };
+    }
+
+    QWidget* rightPanelWidgetForKey(const QString& key) const {
+        if (key == QLatin1String("insight")) return positionInsightCard_;
+        if (key == QLatin1String("liveGraph")) return liveEvaluationGraph_;
+        if (key == QLatin1String("engineSummary")) return engineSummaryCard_;
+        if (key == QLatin1String("engineControls")) return engineControlsCard_;
+        if (key == QLatin1String("quickAccess")) return positionQuickActionsCard_;
+        return nullptr;
+    }
+
+    static QString rightPanelLabelForKey(const QString& key) {
+        if (key == QLatin1String("insight")) return QObject::tr("Position Telemetry Dashboard");
+        if (key == QLatin1String("liveGraph")) return QObject::tr("Live +5/−5 Evaluation Graph");
+        if (key == QLatin1String("engineSummary")) return QObject::tr("Engine Evaluation & Principal Variation");
+        if (key == QLatin1String("engineControls")) return QObject::tr("Engine Controls");
+        if (key == QLatin1String("quickAccess")) return QObject::tr("Studio Quick Access");
+        return key;
+    }
+
+    void loadRightPanelLayoutSettings() {
+        const QStringList defaults = defaultRightPanelOrder();
+        QStringList loaded = settings_
+            ? settings_->value(QStringLiteral("ui/rightPanelOrder_v1"), defaults).toStringList()
+            : defaults;
+        rightPanelOrder_.clear();
+        for (const auto& k : loaded) {
+            if (defaults.contains(k) && !rightPanelOrder_.contains(k)) rightPanelOrder_.append(k);
+        }
+        for (const auto& k : defaults) {
+            if (!rightPanelOrder_.contains(k)) rightPanelOrder_.append(k);
+        }
+        rightPanelHidden_ = settings_
+            ? settings_->value(QStringLiteral("ui/rightPanelHidden_v1")).toStringList()
+            : QStringList{};
+    }
+
+    void applyRightPanelLayout() {
+        if (!positionLayout_) return;
+        for (const auto& key : defaultRightPanelOrder()) {
+            if (auto* w = rightPanelWidgetForKey(key)) positionLayout_->removeWidget(w);
+        }
+        // Remove trailing stretch items before re-adding widgets in the user's chosen order.
+        for (int i = positionLayout_->count() - 1; i >= 1; --i) {
+            if (positionLayout_->itemAt(i)->spacerItem()) {
+                delete positionLayout_->takeAt(i);
+            }
+        }
+        for (const auto& key : rightPanelOrder_) {
+            if (auto* w = rightPanelWidgetForKey(key)) {
+                positionLayout_->addWidget(w);
+                w->setVisible(!rightPanelHidden_.contains(key));
+            }
+        }
+        positionLayout_->addStretch(1);
+    }
+
+    void setRightPanelOrderAndHidden(const QStringList& order, const QStringList& hidden) {
+        const QStringList defaults = defaultRightPanelOrder();
+        rightPanelOrder_.clear();
+        for (const auto& k : order) {
+            if (defaults.contains(k) && !rightPanelOrder_.contains(k)) rightPanelOrder_.append(k);
+        }
+        for (const auto& k : defaults) {
+            if (!rightPanelOrder_.contains(k)) rightPanelOrder_.append(k);
+        }
+        rightPanelHidden_ = hidden;
+        if (settings_) {
+            settings_->setValue(QStringLiteral("ui/rightPanelOrder_v1"), rightPanelOrder_);
+            settings_->setValue(QStringLiteral("ui/rightPanelHidden_v1"), rightPanelHidden_);
+        }
+        applyRightPanelLayout();
+    }
+
+    [[nodiscard]] QStringList rightPanelOrder() const { return rightPanelOrder_; }
+    [[nodiscard]] QStringList rightPanelHidden() const { return rightPanelHidden_; }
+
+    void customizeRightPanelLayout() {
+        QDialog dlg(this);
+        dlg.setObjectName(QStringLiteral("customizeRightPanelDialog"));
+        dlg.setWindowTitle(QObject::tr("Customize Right Sidebar"));
+        dlg.resize(440, 360);
+        auto* root = new QVBoxLayout(&dlg);
+        auto* info = new QLabel(
+            QObject::tr("Check modules to show or hide them. Drag items or use Up/Down to arrange the order:"), &dlg);
+        info->setWordWrap(true);
+        root->addWidget(info);
+
+        auto* list = new QListWidget(&dlg);
+        list->setObjectName(QStringLiteral("rightPanelModulesList"));
+        list->setDragDropMode(QAbstractItemView::InternalMove);
+        list->setDefaultDropAction(Qt::MoveAction);
+        for (const auto& key : rightPanelOrder_) {
+            auto* item = new QListWidgetItem(rightPanelLabelForKey(key), list);
+            item->setData(Qt::UserRole, key);
+            item->setFlags(item->flags() | Qt::ItemIsUserCheckable | Qt::ItemIsDragEnabled);
+            item->setCheckState(rightPanelHidden_.contains(key) ? Qt::Unchecked : Qt::Checked);
+        }
+        root->addWidget(list, 1);
+
+        auto* moveRow = new QHBoxLayout();
+        auto* upBtn = new QPushButton(QObject::tr("Move up"), &dlg);
+        auto* downBtn = new QPushButton(QObject::tr("Move down"), &dlg);
+        auto* resetBtn = new QPushButton(QObject::tr("Reset defaults"), &dlg);
+        QObject::connect(upBtn, &QPushButton::clicked, &dlg, [list] {
+            const int r = list->currentRow();
+            if (r > 0) {
+                auto* it = list->takeItem(r);
+                list->insertItem(r - 1, it);
+                list->setCurrentRow(r - 1);
+            }
+        });
+        QObject::connect(downBtn, &QPushButton::clicked, &dlg, [list] {
+            const int r = list->currentRow();
+            if (r >= 0 && r < list->count() - 1) {
+                auto* it = list->takeItem(r);
+                list->insertItem(r + 1, it);
+                list->setCurrentRow(r + 1);
+            }
+        });
+        QObject::connect(resetBtn, &QPushButton::clicked, &dlg, [list] {
+            list->clear();
+            for (const auto& key : defaultRightPanelOrder()) {
+                auto* item = new QListWidgetItem(rightPanelLabelForKey(key), list);
+                item->setData(Qt::UserRole, key);
+                item->setFlags(item->flags() | Qt::ItemIsUserCheckable | Qt::ItemIsDragEnabled);
+                item->setCheckState(Qt::Checked);
+            }
+        });
+        moveRow->addWidget(upBtn);
+        moveRow->addWidget(downBtn);
+        moveRow->addStretch(1);
+        moveRow->addWidget(resetBtn);
+        root->addLayout(moveRow);
+
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+        QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+        root->addWidget(buttons);
+
+        if (dlg.exec() != QDialog::Accepted) return;
+        QStringList newOrder;
+        QStringList newHidden;
+        for (int i = 0; i < list->count(); ++i) {
+            auto* item = list->item(i);
+            const QString key = item->data(Qt::UserRole).toString();
+            newOrder.append(key);
+            if (item->checkState() != Qt::Checked) newHidden.append(key);
+        }
+        setRightPanelOrderAndHidden(newOrder, newHidden);
+    }
+
     QPointer<zelyrachess::ui::OnlinePlayDialog> onlinePlayDialog_;
     QPointer<zelyrachess::ui::DatabaseManagerDialog> databaseManagerDialog_;
     QPointer<zelyrachess::ui::PlayerEncyclopediaDialog> playerEncyclopediaDialog_;
     QPointer<zelyrachess::ui::DuplicateCleanupDialog> duplicateCleanupDialog_;
     QAction* onlinePlayAction_ = nullptr;
+    QVBoxLayout* positionLayout_ = nullptr;
+    QToolButton* customizeRightPanelButton_ = nullptr;
+    QFrame* engineSummaryCard_ = nullptr;
+    QWidget* engineControlsCard_ = nullptr;
+    QFrame* positionQuickActionsCard_ = nullptr;
+    QStringList rightPanelOrder_;
+    QStringList rightPanelHidden_;
 
     QAction* trainingStudioAction_ = nullptr;
     QAction* learningCenterAction_ = nullptr;

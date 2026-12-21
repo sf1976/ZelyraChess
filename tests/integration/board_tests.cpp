@@ -5824,6 +5824,32 @@ private slots:
         dlg->close();
         QCoreApplication::processEvents();
     }
+    void rightSidebarIsCustomizableAndDeduplicated() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QSettings settings(dir.filePath(QStringLiteral("sidebar.ini")), QSettings::IniFormat);
+        settings.setValue(QStringLiteral("ui/rightPanelOrder_v1"),
+                          QStringList{QStringLiteral("quickAccess"), QStringLiteral("liveGraph"),
+                                      QStringLiteral("insight"), QStringLiteral("engineSummary"),
+                                      QStringLiteral("engineControls")});
+        settings.setValue(QStringLiteral("ui/rightPanelHidden_v1"), QStringList{QStringLiteral("quickAccess")});
+        settings.sync();
+
+        GameWindow window(&settings);
+        QVERIFY(window.findChild<QToolButton*>(QStringLiteral("customizeRightPanelButton")) != nullptr);
+        auto* quickCard = window.findChild<QFrame*>(QStringLiteral("positionQuickActionsCard"));
+        QVERIFY(quickCard != nullptr);
+        QVERIFY(quickCard->isHidden());
+
+        // Analyze with engines belongs to the Engines tab, not duplicated in the Game tab
+        auto* enginesTab = window.findChild<QWidget*>(QStringLiteral("analysisEnginesTab"));
+        auto* gameTab = window.findChild<QWidget*>(QStringLiteral("gameAnalysisTab"));
+        QVERIFY(enginesTab != nullptr);
+        QVERIFY(gameTab != nullptr);
+        QVERIFY(enginesTab->findChild<QToolButton*>(QStringLiteral("analyzeWithEnginesButton")) != nullptr);
+        QVERIFY(gameTab->findChild<QToolButton*>(QStringLiteral("analyzeWithEnginesButton")) == nullptr);
+        QVERIFY(gameTab->findChild<QToolButton*>(QStringLiteral("analyzeFullGameButton")) != nullptr);
+    }
 };
 QTEST_MAIN(BoardTests)
 #include "board_tests.moc"

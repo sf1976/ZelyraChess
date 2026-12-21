@@ -3536,6 +3536,18 @@ Repertoirelücken: %6</translation></message>
     <message><source>Atomic Chess: Every capture triggers an explosion removing the target square and all adjacent non-pawn pieces. Moves that explode your own King are illegal; exploding the enemy King wins immediately.</source><translation>Atomic Chess: Jeder Schlagzug sprengt das Zielfeld samt allen angrenzenden Nicht-Bauern. Der eigene König darf nicht gesprengt werden; den gegnerischen König zu sprengen gewinnt sofort.</translation></message>
     <message><source>No Castling Chess: Classical chess rules with all castling rights removed for both sides, encouraging fresh hand-crafted King safety.</source><translation>No Castling Chess: Klassisches Schach vollständig ohne Rochaderechte für beide Seiten.</translation></message>
     <message><source>Double Fischer Random: Both White and Black receive independently randomized Chess960 back ranks, creating asymmetric positions from move 1.</source><translation>Double Fischer Random: Weiß und Schwarz erhalten zwei unabhängig ausgeloste Chess960-Grundreihen – asymmetrische Partien ab Zug 1.</translation></message>
+    <message><source>Data packages &amp; keys</source><translation>Datenpakete &amp; Schlüssel</translation></message>
+    <message><source>View trusted keys…</source><translation>Vertrauenswürdige Schlüssel anzeigen…</translation></message>
+    <message><source>Trusted Package Publisher Keys</source><translation>Vertrauenswürdige Paket-Herausgeberschlüssel</translation></message>
+    <message><source>All Ed25519 publisher keys currently trusted by ZelyraChess to verify signed data packages:</source><translation>Alle Ed25519-Herausgeberschlüssel, denen ZelyraChess aktuell zur Prüfung signierter Datenpakete vertraut:</translation></message>
+    <message><source>Origin</source><translation>Herkunft</translation></message>
+    <message><source>Key ID</source><translation>Schlüssel-ID</translation></message>
+    <message><source>SHA-256 Fingerprint</source><translation>SHA-256-Fingerabdruck</translation></message>
+    <message><source>Official (built-in)</source><translation>Offiziell (integriert)</translation></message>
+    <message><source>User-trusted</source><translation>Benutzerdefiniert</translation></message>
+    <message><source>Trust new key…</source><translation>Neuen Schlüssel hinzufügen…</translation></message>
+    <message><source>Revoke selected key</source><translation>Ausgewählten Schlüssel widerrufen</translation></message>
+    <message><source>Built-in official keys cannot be revoked.</source><translation>Fest integrierte offizielle Schlüssel können nicht widerrufen werden.</translation></message>
     <message><source>Local 2 Players</source><translation>Lokal (2 Spieler)</translation></message>
     <message><source>Traditional Chinese characters (帅/将)</source><translation>Traditionelle chinesische Zeichen (帅/将)</translation></message>
     <message><source>Flip</source><translation>Drehen</translation></message>

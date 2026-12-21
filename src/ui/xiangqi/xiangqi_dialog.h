@@ -27,6 +27,7 @@
 #include <QPdfWriter>
 #include <QPixmap>
 #include <QPushButton>
+#include <QShortcut>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -256,12 +257,21 @@ public:
         saveDbBtn->setObjectName(QStringLiteral("xiangqiSaveDbButton"));
         auto* openDbBtn = new QPushButton(QObject::tr("Xiangqi Database…"), this);
         openDbBtn->setObjectName(QStringLiteral("xiangqiOpenDbButton"));
+        auto* fullScreenBtn = new QPushButton(QObject::tr("Toggle fullscreen (F11)"), this);
+        fullScreenBtn->setObjectName(QStringLiteral("xiangqiFullscreenButton"));
         connect(openPgnBtn, &QPushButton::clicked, this, [this] { openPgnFile(); });
         connect(savePgnBtn, &QPushButton::clicked, this, [this] { savePgnFile(); });
         connect(exportPngBtn, &QPushButton::clicked, this, [this] { exportBoardPng(); });
         connect(exportPdfBtn, &QPushButton::clicked, this, [this] { exportPdfReport(); });
         connect(saveDbBtn, &QPushButton::clicked, this, [this] { saveToDatabase(); });
         connect(openDbBtn, &QPushButton::clicked, this, [this] { openDatabaseDialog(); });
+        auto toggleFs = [this] {
+            if (isFullScreen()) showNormal();
+            else showFullScreen();
+        };
+        connect(fullScreenBtn, &QPushButton::clicked, this, toggleFs);
+        auto* f11 = new QShortcut(QKeySequence(Qt::Key_F11), this);
+        connect(f11, &QShortcut::activated, this, toggleFs);
         toolRow->addWidget(openPgnBtn);
         toolRow->addWidget(savePgnBtn);
         toolRow->addWidget(exportPngBtn);
@@ -269,6 +279,7 @@ public:
         toolRow->addWidget(saveDbBtn);
         toolRow->addWidget(openDbBtn);
         toolRow->addStretch();
+        toolRow->addWidget(fullScreenBtn);
         outer->addLayout(toolRow);
 
         auto* root = new QHBoxLayout();

@@ -1347,18 +1347,24 @@ public:
         });
         positionTestsAction_->setObjectName("actionPositionTests");
         fileMenu_->addSeparator();
-        installDataPackageAction_ = fileMenu_->addAction(QObject::tr("Install data package…"), this, [this] { installDataPackage(); });
+        installDataPackageAction_ = new QAction(QObject::tr("Install data package…"), this);
         installDataPackageAction_->setObjectName("actionInstallDataPackage");
+        QObject::connect(installDataPackageAction_, &QAction::triggered, this, [this] { installDataPackage(); });
         browsePackageCatalogAction_ = new QAction(QObject::tr("Custom package catalog (URL)…"), this);
         browsePackageCatalogAction_->setObjectName("actionBrowsePackageCatalog");
         QObject::connect(browsePackageCatalogAction_, &QAction::triggered, this, [this] { browsePackageCatalog(); });
-        managePackagesAction_ = fileMenu_->addAction(QObject::tr("Manage installed data packages…"), this, [this] { manageInstalledPackages(); });
+        managePackagesAction_ = new QAction(QObject::tr("Manage installed data packages…"), this);
         managePackagesAction_->setObjectName("actionManagePackages");
-        trustPackageKeyAction_ = fileMenu_->addAction(QObject::tr("Trust package publisher key…"), this, [this] { trustPackagePublisherKey(); });
+        QObject::connect(managePackagesAction_, &QAction::triggered, this, [this] { manageInstalledPackages(); });
+        viewTrustedPackageKeysAction_ = new QAction(QObject::tr("View trusted keys…"), this);
+        viewTrustedPackageKeysAction_->setObjectName(QStringLiteral("actionViewTrustedPackageKeys"));
+        QObject::connect(viewTrustedPackageKeysAction_, &QAction::triggered, this, [this] { showTrustedPackageKeys(); });
+        trustPackageKeyAction_ = new QAction(QObject::tr("Trust package publisher key…"), this);
         trustPackageKeyAction_->setObjectName("actionTrustPackageKey");
-        revokePackageKeyAction_ = fileMenu_->addAction(QObject::tr("Revoke package publisher key…"), this, [this] { revokePackagePublisherKey(); });
+        QObject::connect(trustPackageKeyAction_, &QAction::triggered, this, [this] { trustPackagePublisherKey(); });
+        revokePackageKeyAction_ = new QAction(QObject::tr("Revoke package publisher key…"), this);
         revokePackageKeyAction_->setObjectName("actionRevokePackageKey");
-        fileMenu_->addSeparator();
+        QObject::connect(revokePackageKeyAction_, &QAction::triggered, this, [this] { revokePackagePublisherKey(); });
         exitAction_ = fileMenu_->addAction(QObject::tr("Exit"), this, [this] { close(); });
         exitAction_->setObjectName("actionExit");
         exitAction_->setShortcut(QKeySequence::Quit);
@@ -2173,6 +2179,7 @@ public:
         if (moveNoteEdit_) moveNoteEdit_->setPlaceholderText(QObject::tr("Add a personal note for the current move…"));
         updateMoveNoteEditor();
         managePackagesAction_->setText(QObject::tr("Manage installed data packages…"));
+        if (viewTrustedPackageKeysAction_) viewTrustedPackageKeysAction_->setText(QObject::tr("View trusted keys…"));
         trustPackageKeyAction_->setText(QObject::tr("Trust package publisher key…"));
         revokePackageKeyAction_->setText(QObject::tr("Revoke package publisher key…"));
         newGame_->setText(QObject::tr("New game"));
@@ -4660,7 +4667,7 @@ private:
             });
             xiangqiDialog_->setAttribute(Qt::WA_DeleteOnClose);
         }
-        xiangqiDialog_->show();
+        xiangqiDialog_->showFullScreen();
         xiangqiDialog_->raise();
         xiangqiDialog_->activateWindow();
     }
@@ -5570,6 +5577,85 @@ private:
         const auto directory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
         return directory.isEmpty() ? QString{} : directory + QStringLiteral("/trusted-package-keys.json");
     }
+    void showTrustedPackageKeys() {
+        QDialog dlg(this);
+        dlg.setWindowTitle(QObject::tr("Trusted Package Publisher Keys"));
+        dlg.setObjectName(QStringLiteral("trustedPackageKeysDialog"));
+        dlg.resize(740, 420);
+        auto* lay = new QVBoxLayout(&dlg);
+        auto* info = new QLabel(
+            QObject::tr("All Ed25519 publisher keys currently trusted by ZelyraChess to verify signed data packages:"),
+            &dlg);
+        info->setWordWrap(true);
+        lay->addWidget(info);
+
+        auto* table = new QTableWidget(&dlg);
+        table->setObjectName(QStringLiteral("trustedPackageKeysTable"));
+        table->setColumnCount(3);
+        table->setHorizontalHeaderLabels({QObject::tr("Origin"), QObject::tr("Key ID"), QObject::tr("SHA-256 Fingerprint")});
+        table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+        table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+        table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+        table->setSelectionBehavior(QAbstractItemView::SelectRows);
+        table->setSelectionMode(QAbstractItemView::SingleSelection);
+        table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        lay->addWidget(table, 1);
+
+        auto reload = [&] {
+            table->setRowCount(0);
+            const auto official = zelyrachess::packages::officialPackageKeys();
+            for (auto it = official.cbegin(); it != official.cend(); ++it) {
+                const int row = table->rowCount();
+                table->insertRow(row);
+                table->setItem(row, 0, new QTableWidgetItem(QObject::tr("Official (built-in)")));
+                table->setItem(row, 1, new QTableWidgetItem(it.key()));
+                table->setItem(row, 2, new QTableWidgetItem(zelyrachess::packages::packageKeyFingerprint(it.value())));
+            }
+            const auto custom = zelyrachess::packages::loadTrustedPackageKeys(packageTrustStorePath());
+            if (custom) {
+                for (auto it = custom.keys.cbegin(); it != custom.keys.cend(); ++it) {
+                    const int row = table->rowCount();
+                    table->insertRow(row);
+                    auto* originItem = new QTableWidgetItem(QObject::tr("User-trusted"));
+                    originItem->setData(Qt::UserRole, true);
+                    table->setItem(row, 0, originItem);
+                    table->setItem(row, 1, new QTableWidgetItem(it.key()));
+                    table->setItem(row, 2, new QTableWidgetItem(zelyrachess::packages::packageKeyFingerprint(it.value())));
+                }
+            }
+        };
+        reload();
+
+        auto* btns = new QHBoxLayout();
+        auto* addBtn = new QPushButton(QObject::tr("Trust new key…"), &dlg);
+        auto* revokeBtn = new QPushButton(QObject::tr("Revoke selected key"), &dlg);
+        auto* closeBtn = new QPushButton(QObject::tr("Close"), &dlg);
+        btns->addWidget(addBtn);
+        btns->addWidget(revokeBtn);
+        btns->addStretch();
+        btns->addWidget(closeBtn);
+        lay->addLayout(btns);
+
+        QObject::connect(addBtn, &QPushButton::clicked, &dlg, [&] {
+            trustPackagePublisherKey();
+            reload();
+        });
+        QObject::connect(revokeBtn, &QPushButton::clicked, &dlg, [&] {
+            const int row = table->currentRow();
+            if (row < 0) return;
+            const auto* origin = table->item(row, 0);
+            if (!origin || !origin->data(Qt::UserRole).toBool()) {
+                QMessageBox::information(&dlg, QObject::tr("Trusted Package Publisher Keys"),
+                    QObject::tr("Built-in official keys cannot be revoked."));
+                return;
+            }
+            const QString keyId = table->item(row, 1)->text();
+            (void)zelyrachess::packages::revokePackageKey(packageTrustStorePath(), keyId);
+            reload();
+        });
+        QObject::connect(closeBtn, &QPushButton::clicked, &dlg, &QDialog::accept);
+        dlg.exec();
+    }
     void trustPackagePublisherKey() {
         const auto path = QFileDialog::getOpenFileName(this, QObject::tr("Trust package publisher key"), {},
             QObject::tr("ZelyraChess publisher keys (*.zkey *.json);;All files (*)"));
@@ -6409,10 +6495,18 @@ private:
         search->setObjectName(QStringLiteral("actionSearchGames"));
         localLibraryAction_->setText(QObject::tr("Local data library…"));
         databaseMenu_->addAction(localLibraryAction_);
+        auto* packagesSub = databaseMenu_->addMenu(QObject::tr("Data packages & keys"));
+        packagesSub->setObjectName(QStringLiteral("dataPackagesSubMenu"));
+        if (installDataPackageAction_) packagesSub->addAction(installDataPackageAction_);
+        if (managePackagesAction_) packagesSub->addAction(managePackagesAction_);
         if (browsePackageCatalogAction_) {
             browsePackageCatalogAction_->setText(QObject::tr("Custom package catalog (URL)…"));
-            databaseMenu_->addAction(browsePackageCatalogAction_);
+            packagesSub->addAction(browsePackageCatalogAction_);
         }
+        packagesSub->addSeparator();
+        if (viewTrustedPackageKeysAction_) packagesSub->addAction(viewTrustedPackageKeysAction_);
+        if (trustPackageKeyAction_) packagesSub->addAction(trustPackageKeyAction_);
+        if (revokePackageKeyAction_) packagesSub->addAction(revokePackageKeyAction_);
         auto* registry = databaseMenu_->addAction(QObject::tr("Database registry…"), this, [this] {
             zelyrachess::ui::DatabaseRegistryDialog dialog(databaseCatalog_, selectedDatabasePath_,
                 ownGamesDatabasePath(), settings_, this);
@@ -9300,6 +9394,7 @@ private:
     QAction* installDataPackageAction_ = nullptr;
     QAction* browsePackageCatalogAction_ = nullptr;
     QAction* managePackagesAction_ = nullptr;
+    QAction* viewTrustedPackageKeysAction_ = nullptr;
     QAction* trustPackageKeyAction_ = nullptr;
     QAction* revokePackageKeyAction_ = nullptr;
     QFutureWatcher<zelyrachess::packages::PackageStoreReport>* packageInstallWatcher_ = nullptr;

@@ -6021,6 +6021,13 @@ private slots:
         }
         zelyrachess::ui::ChessVariantsDialog varDlg(zelyrachess::ui::BoardAppearance{}, &window);
         QVERIFY(varDlg.findChild<QWidget*>(QStringLiteral("chessVariantBoard")) != nullptr);
+
+        // Verify v2.3.1: File menu cleaned up, trusted keys viewer present, Xiangqi fullscreen toggle present
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionViewTrustedPackageKeys")) != nullptr);
+        QVERIFY(xqDialog.findChild<QPushButton*>(QStringLiteral("xiangqiFullscreenButton")) != nullptr);
+        const auto fileActions = window.fileMenu()->actions();
+        QVERIFY(!fileActions.contains(window.findChild<QAction*>(QStringLiteral("actionInstallDataPackage"))));
+        QVERIFY(!fileActions.contains(window.findChild<QAction*>(QStringLiteral("actionManagePackages"))));
     }
 };
 QTEST_MAIN(BoardTests)

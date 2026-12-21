@@ -790,7 +790,313 @@ inline std::vector<DiplomaTier> builtInDiplomaTiers(bool german) {
         tiers.push_back(std::move(t));
     }
 
+    // Tier 3: ZelyraChess Eröffnungs- & Kombinations-Nachweis
+    {
+        DiplomaTier t;
+        t.id = QStringLiteral("zelyra-diploma-tier-3");
+        t.title = german ? QStringLiteral("ZelyraChess Lernstufe III – Eröffnungs- & Kombinations-Nachweis")
+                         : QStringLiteral("ZelyraChess Level III – Opening & Combinations Certificate");
+        t.goalsSummary = german
+            ? QStringLiteral("Sichere Beherrschung klassischer Eröffnungsstrukturen, Fesselungen, Abzugsangriffe und taktischer Kombinationen.")
+            : QStringLiteral("Mastery of classical opening structures, pins, discovered attacks, and tactical combinations.");
+        t.preparationNotes = german
+            ? QStringLiteral("Empfohlene Vorbereitung: Taktikbibliothek (1400–1750) und Prüfungspaket von zelyra.eu.")
+            : QStringLiteral("Recommended preparation: Tactics Library (1400–1750) and exam question pack from zelyra.eu.");
+        t.requiredCourseId = QStringLiteral("zelyra-strategy-endgame-v1");
+        t.requiredLessonIds = {QStringLiteral("lesson-se-opposition")};
+        t.disclaimer = disclaimer;
+        ExamBlueprint bp;
+        bp.id = QStringLiteral("exam-tier-3-v1");
+        bp.title = german ? QStringLiteral("Prüfung Lernstufe III (Eröffnung & Kombination)")
+                          : QStringLiteral("Level III Exam (Openings & Combinations)");
+        bp.description = german ? QStringLiteral("Prüfung zu Eröffnungstheorie, Fesselungen und taktischen Kombinationen.")
+                                : QStringLiteral("Exam on opening theory, pins, and tactical combinations.");
+        bp.timeLimitSeconds = 1200;
+        bp.passThresholdPercent = 75.0;
+        bp.allowRetake = true;
+        bp.questionCount = 5;
+        {
+            ExamQuestion q;
+            q.id = QStringLiteral("q3-eco-sicilian");
+            q.type = QuestionType::SingleMove;
+            q.prompt = german ? QStringLiteral("[Eröffnung] Welcher schwarze Antwortzug auf 1. e4 eröffnet die Sizilianische Verteidigung?")
+                              : QStringLiteral("[Opening] Which Black reply to 1. e4 opens the Sicilian Defense?");
+            q.fen = QStringLiteral("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1");
+            q.acceptedSingleMovesUci = {QStringLiteral("c7c5")};
+            q.weight = 1.5;
+            q.topic = QStringLiteral("opening");
+            q.explanation = german ? QStringLiteral("1...c5 (c7c5) leitet die Sizilianische Verteidigung ein.") : QStringLiteral("1...c5 (c7c5) initiates the Sicilian Defense.");
+            bp.questionPool.push_back(std::move(q));
+        }
+        t.exam = std::move(bp);
+        tiers.push_back(std::move(t));
+    }
+
+    // Tier 4: ZelyraChess Turnierspieler-Nachweis
+    {
+        DiplomaTier t;
+        t.id = QStringLiteral("zelyra-diploma-tier-4");
+        t.title = german ? QStringLiteral("ZelyraChess Lernstufe IV – Turnierspieler-Nachweis")
+                         : QStringLiteral("ZelyraChess Level IV – Tournament Player Certificate");
+        t.goalsSummary = german
+            ? QStringLiteral("Präzise Variantenberechnung, Turnier-Taktik (1750–1950) und typische Mittelspielpläne.")
+            : QStringLiteral("Accurate calculation, tournament tactics (1750–1950), and typical middlegame plans.");
+        t.preparationNotes = german
+            ? QStringLiteral("Empfohlene Vorbereitung: Taktikbibliothek (1750–1950) & Meister-Lehrpartien.")
+            : QStringLiteral("Recommended preparation: Tactics Library (1750–1950) & master teaching games.");
+        t.requiredCourseId = QStringLiteral("zelyra-strategy-endgame-v1");
+        t.requiredLessonIds = {QStringLiteral("lesson-se-zugzwang")};
+        t.disclaimer = disclaimer;
+        ExamBlueprint bp;
+        bp.id = QStringLiteral("exam-tier-4-v1");
+        bp.title = german ? QStringLiteral("Prüfung Lernstufe IV (Turnierspieler)")
+                          : QStringLiteral("Level IV Exam (Tournament Player)");
+        bp.description = german ? QStringLiteral("Anspruchsvolle Turniertaktik und theoretische Eröffnungskenntnisse.")
+                                : QStringLiteral("Challenging tournament tactics and theoretical opening knowledge.");
+        bp.timeLimitSeconds = 1500;
+        bp.passThresholdPercent = 75.0;
+        bp.allowRetake = true;
+        bp.questionCount = 5;
+        {
+            ExamQuestion q;
+            q.id = QStringLiteral("q4-eco-ruy");
+            q.type = QuestionType::SingleMove;
+            q.prompt = german ? QStringLiteral("[Eröffnung] Welcher Läuferzug nach 1. e4 e5 2. Sf3 Sc6 leitet die Spanische Partie (Ruy Lopez) ein?")
+                              : QStringLiteral("[Opening] Which bishop move after 1. e4 e5 2. Nf3 Nc6 starts the Ruy Lopez?");
+            q.fen = QStringLiteral("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3");
+            q.acceptedSingleMovesUci = {QStringLiteral("f1b5")};
+            q.weight = 1.5;
+            q.topic = QStringLiteral("opening");
+            q.explanation = german ? QStringLiteral("3. Lb5 (f1b5) eröffnet die Spanische Partie.") : QStringLiteral("3. Bb5 (f1b5) opens the Ruy Lopez.");
+            bp.questionPool.push_back(std::move(q));
+        }
+        t.exam = std::move(bp);
+        tiers.push_back(std::move(t));
+    }
+
+    // Tier 5: ZelyraChess Meisterklassen-Analyse
+    {
+        DiplomaTier t;
+        t.id = QStringLiteral("zelyra-diploma-tier-5");
+        t.title = german ? QStringLiteral("ZelyraChess Lernstufe V – Meisterklassen-Analyse")
+                         : QStringLiteral("ZelyraChess Level V – Masterclass Analysis Certificate");
+        t.goalsSummary = german
+            ? QStringLiteral("Tiefe taktische Berechnung (1950–2150), Opfermotive und tiefe ECO-Variantenkenntnis.")
+            : QStringLiteral("Deep tactical calculation (1950–2150), sacrificial motifs, and deep ECO variation mastery.");
+        t.preparationNotes = german
+            ? QStringLiteral("Empfohlene Vorbereitung: Taktik- & Prüfungspaket von zelyra.eu installieren.")
+            : QStringLiteral("Recommended preparation: install the tactics & exam pack from zelyra.eu.");
+        t.requiredCourseId = QStringLiteral("zelyra-strategy-endgame-v1");
+        t.requiredLessonIds = {QStringLiteral("lesson-se-opposition")};
+        t.disclaimer = disclaimer;
+        ExamBlueprint bp;
+        bp.id = QStringLiteral("exam-tier-5-v1");
+        bp.title = german ? QStringLiteral("Prüfung Lernstufe V (Meisterklasse)")
+                          : QStringLiteral("Level V Exam (Masterclass)");
+        bp.description = german ? QStringLiteral("Meisterliche Taktikstellungen und fortgeschrittene Eröffnungstheorie.")
+                                : QStringLiteral("Master-level tactical positions and advanced opening theory.");
+        bp.timeLimitSeconds = 1800;
+        bp.passThresholdPercent = 80.0;
+        bp.allowRetake = true;
+        bp.questionCount = 5;
+        {
+            ExamQuestion q;
+            q.id = QStringLiteral("q5-eco-qg");
+            q.type = QuestionType::SingleMove;
+            q.prompt = german ? QStringLiteral("[Eröffnung] Welcher Zug nach 1. d4 d5 bildet das Damengambit?")
+                              : QStringLiteral("[Opening] Which move after 1. d4 d5 forms the Queen's Gambit?");
+            q.fen = QStringLiteral("rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2");
+            q.acceptedSingleMovesUci = {QStringLiteral("c2c4")};
+            q.weight = 1.5;
+            q.topic = QStringLiteral("opening");
+            q.explanation = german ? QStringLiteral("2. c4 (c2c4) ist das Damengambit.") : QStringLiteral("2. c4 (c2c4) is the Queen's Gambit.");
+            bp.questionPool.push_back(std::move(q));
+        }
+        t.exam = std::move(bp);
+        tiers.push_back(std::move(t));
+    }
+
+    // Tier 6: ZelyraChess Großmeister-Theorie & Berechnung
+    {
+        DiplomaTier t;
+        t.id = QStringLiteral("zelyra-diploma-tier-6");
+        t.title = german ? QStringLiteral("ZelyraChess Lernstufe VI – Großmeister-Theorie")
+                         : QStringLiteral("ZelyraChess Level VI – Grandmaster Theory Certificate");
+        t.goalsSummary = german
+            ? QStringLiteral("Höchste ZelyraChess-Prüfungsstufe: Meister-Kombinationen (2150+) und tiefe Eröffnungstheorie.")
+            : QStringLiteral("Highest ZelyraChess exam tier: master combinations (2150+) and deep opening theory.");
+        t.preparationNotes = german
+            ? QStringLiteral("Empfohlene Vorbereitung: Vollständige Lernpakete von zelyra.eu installieren.")
+            : QStringLiteral("Recommended preparation: install the full learning packs from zelyra.eu.");
+        t.requiredCourseId = QStringLiteral("zelyra-strategy-endgame-v1");
+        t.requiredLessonIds = {QStringLiteral("lesson-se-zugzwang")};
+        t.disclaimer = disclaimer;
+        ExamBlueprint bp;
+        bp.id = QStringLiteral("exam-tier-6-v1");
+        bp.title = german ? QStringLiteral("Prüfung Lernstufe VI (Großmeister-Theorie)")
+                          : QStringLiteral("Level VI Exam (Grandmaster Theory)");
+        bp.description = german ? QStringLiteral("Höchste Schwierigkeitsstufe mit 2150+-Meisterstellungen und Theoriefragen.")
+                                : QStringLiteral("Top difficulty exam with 2150+ master positions and deep theory questions.");
+        bp.timeLimitSeconds = 1800;
+        bp.passThresholdPercent = 80.0;
+        bp.allowRetake = true;
+        bp.questionCount = 5;
+        {
+            ExamQuestion q;
+            q.id = QStringLiteral("q6-eco-king-indian");
+            q.type = QuestionType::SingleMove;
+            q.prompt = german ? QStringLiteral("[Eröffnung] Welcher Zug nach 1. d4 Sf6 2. c4 bereitet das Königsindische Fianchetto vor?")
+                              : QStringLiteral("[Opening] Which move after 1. d4 Nf6 2. c4 prepares the King's Indian fianchetto?");
+            q.fen = QStringLiteral("rnbqkb1r/pppppppp/5n2/8/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2");
+            q.acceptedSingleMovesUci = {QStringLiteral("g7g6")};
+            q.weight = 1.5;
+            q.topic = QStringLiteral("opening");
+            q.explanation = german ? QStringLiteral("2...g6 (g7g6) leitet die Königsindische / Grünfeld-Struktur ein.") : QStringLiteral("2...g6 (g7g6) initiates the King's Indian / Grünfeld structure.");
+            bp.questionPool.push_back(std::move(q));
+        }
+        t.exam = std::move(bp);
+        tiers.push_back(std::move(t));
+    }
+
     return tiers;
 }
+
+// Persistent local store for downloaded exam question banks (thousands of core-verified questions).
+class ExamQuestionBankStore final {
+public:
+    static constexpr int kFormatVersion = 1;
+
+    explicit ExamQuestionBankStore(QString filePath) : filePath_(std::move(filePath)) {}
+
+    bool load() {
+        byTier_.clear();
+        QFile file(filePath_);
+        if (!file.exists()) return true;
+        if (!file.open(QIODevice::ReadOnly) || file.size() > 32 * 1024 * 1024) return false;
+        const auto doc = QJsonDocument::fromJson(file.readAll());
+        if (!doc.isObject()) return false;
+        parseQuestionsArray(doc.object().value(QStringLiteral("questions")).toArray(), byTier_);
+        return true;
+    }
+
+    std::size_t importFromJsonBytes(const QByteArray& bytes) {
+        const auto doc = QJsonDocument::fromJson(bytes);
+        if (!doc.isObject()) return 0;
+        std::map<QString, std::vector<ExamQuestion>> incoming;
+        parseQuestionsArray(doc.object().value(QStringLiteral("questions")).toArray(), incoming);
+        std::size_t added = 0;
+        for (auto& [tierId, qs] : incoming) {
+            auto& dst = byTier_[tierId];
+            std::map<QString, std::size_t> seen;
+            for (std::size_t i = 0; i < dst.size(); ++i) seen[dst[i].id] = i;
+            for (auto& q : qs) {
+                if (const auto it = seen.find(q.id); it != seen.end()) {
+                    dst[it->second] = std::move(q);
+                } else {
+                    seen[q.id] = dst.size();
+                    dst.push_back(std::move(q));
+                    ++added;
+                }
+            }
+        }
+        (void)persist();
+        return added;
+    }
+
+    void mergeIntoTiers(std::vector<DiplomaTier>& tiers) const {
+        for (auto& tier : tiers) {
+            const auto it = byTier_.find(tier.id);
+            if (it == byTier_.end() || it->second.empty()) continue;
+            tier.exam.questionPool.reserve(tier.exam.questionPool.size() + it->second.size());
+            for (const auto& q : it->second) {
+                tier.exam.questionPool.push_back(q);
+            }
+            if (tier.exam.questionPool.size() >= 10) {
+                tier.exam.questionCount = 10;
+            }
+        }
+    }
+
+    [[nodiscard]] std::size_t totalQuestionCount() const {
+        std::size_t n = 0;
+        for (const auto& [k, v] : byTier_) n += v.size();
+        return n;
+    }
+
+private:
+    static void parseQuestionsArray(const QJsonArray& arr, std::map<QString, std::vector<ExamQuestion>>& out) {
+        for (const auto& item : arr) {
+            if (!item.isObject()) continue;
+            const auto o = item.toObject();
+            const QString tierId = o.value(QStringLiteral("tierId")).toString(QStringLiteral("zelyra-diploma-tier-1"));
+            ExamQuestion q;
+            q.id = o.value(QStringLiteral("id")).toString();
+            q.type = questionTypeFromString(o.value(QStringLiteral("type")).toString(QStringLiteral("single_move")));
+            q.prompt = o.value(QStringLiteral("prompt")).toString();
+            q.fen = o.value(QStringLiteral("fen")).toString();
+            for (const auto& v : o.value(QStringLiteral("acceptedTextAnswers")).toArray()) {
+                if (v.isString()) q.acceptedTextAnswers.push_back(v.toString());
+            }
+            for (const auto& v : o.value(QStringLiteral("acceptedSingleMovesUci")).toArray()) {
+                if (v.isString()) q.acceptedSingleMovesUci.push_back(v.toString());
+            }
+            for (const auto& v : o.value(QStringLiteral("expectedMoveSequenceUci")).toArray()) {
+                if (v.isString()) q.expectedMoveSequenceUci.push_back(v.toString());
+            }
+            q.weight = o.value(QStringLiteral("weight")).toDouble(1.0);
+            q.allowPartialCredit = o.value(QStringLiteral("allowPartialCredit")).toBool(true);
+            q.topic = o.value(QStringLiteral("topic")).toString(QStringLiteral("general"));
+            q.explanation = o.value(QStringLiteral("explanation")).toString();
+            q.source = o.value(QStringLiteral("source")).toString(QStringLiteral("zelyra.eu"));
+            q.license = o.value(QStringLiteral("license")).toString(QStringLiteral("CC0-1.0"));
+            if (!q.id.isEmpty() && !q.prompt.isEmpty()) {
+                out[tierId].push_back(std::move(q));
+            }
+        }
+    }
+
+    bool persist() const {
+        if (filePath_.isEmpty()) return false;
+        if (!QDir().mkpath(QFileInfo(filePath_).absolutePath())) return false;
+        QJsonArray arr;
+        for (const auto& [tierId, qs] : byTier_) {
+            for (const auto& q : qs) {
+                QJsonArray ta, sm, ms;
+                for (const auto& s : q.acceptedTextAnswers) ta.append(s);
+                for (const auto& s : q.acceptedSingleMovesUci) sm.append(s);
+                for (const auto& s : q.expectedMoveSequenceUci) ms.append(s);
+                arr.append(QJsonObject{
+                    {QStringLiteral("tierId"), tierId},
+                    {QStringLiteral("id"), q.id},
+                    {QStringLiteral("type"), questionTypeToString(q.type)},
+                    {QStringLiteral("prompt"), q.prompt},
+                    {QStringLiteral("fen"), q.fen},
+                    {QStringLiteral("acceptedTextAnswers"), ta},
+                    {QStringLiteral("acceptedSingleMovesUci"), sm},
+                    {QStringLiteral("expectedMoveSequenceUci"), ms},
+                    {QStringLiteral("weight"), q.weight},
+                    {QStringLiteral("allowPartialCredit"), q.allowPartialCredit},
+                    {QStringLiteral("topic"), q.topic},
+                    {QStringLiteral("explanation"), q.explanation},
+                    {QStringLiteral("source"), q.source},
+                    {QStringLiteral("license"), q.license},
+                });
+            }
+        }
+        const auto bytes = QJsonDocument(QJsonObject{
+            {QStringLiteral("version"), kFormatVersion},
+            {QStringLiteral("questions"), arr},
+        }).toJson(QJsonDocument::Compact);
+        QSaveFile f(filePath_);
+        if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size()) {
+            f.cancelWriting();
+            return false;
+        }
+        return f.commit();
+    }
+
+    QString filePath_;
+    std::map<QString, std::vector<ExamQuestion>> byTier_;
+};
 
 } // namespace zelyrachess::learning

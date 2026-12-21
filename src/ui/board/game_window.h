@@ -1372,8 +1372,6 @@ public:
         newChess960Game_->setObjectName("actionNewChess960Game");
         xiangqiAction_ = gameMenu_->addAction(QObject::tr("Xiangqi (Chinese Chess)…"), this, [this] { openXiangqi(); });
         xiangqiAction_->setObjectName(QStringLiteral("actionPlayXiangqi"));
-        chessVariantsAction_ = gameMenu_->addAction(QObject::tr("Chess variants (8 modes)…"), this, [this] { openChessVariants(); });
-        chessVariantsAction_->setObjectName(QStringLiteral("actionPlayChessVariants"));
         QObject::connect(newChess960Game_, &QAction::triggered, this, [this] { startChess960Game(); });
         newTab_ = gameMenu_->addAction(QWidget::tr("New game tab"));
         newTab_->setObjectName("actionNewGameTab");
@@ -1425,8 +1423,11 @@ public:
         compareGamesAction_->setObjectName("actionCompareGames");
         bookmarksNotesAction_ = gameMenu_->addAction(QObject::tr("Bookmarks & note templates…"), this, [this] { showBookmarksAndNotes(); });
         bookmarksNotesAction_->setObjectName("actionBookmarksAndNotes");
-        exportPdfReportAction_ = gameMenu_->addAction(QObject::tr("Export game report as PDF…"), this, [this] { exportCurrentGamePdfReport(); });
+        exportPdfReportAction_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_FileDialogDetailedView), QObject::tr("Export game report as PDF…"), this, [this] { exportCurrentGamePdfReport(); });
         exportPdfReportAction_->setObjectName(QStringLiteral("actionExportPdfReport"));
+        exportPgnToolbarAction_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_DialogSaveButton), QObject::tr("Export PGN…"), this, [this] { exportCurrentGamePgn(); });
+        exportPgnToolbarAction_->setObjectName(QStringLiteral("actionExportCurrentPgn"));
+        exportPgnToolbarAction_->setToolTip(QObject::tr("Save current game as PGN file"));
         sharePgnOnlineAction_ = gameMenu_->addAction(QObject::tr("Share game as link on zelyra.eu…"), this, [this] { shareCurrentGameOnZelyra(); });
         sharePgnOnlineAction_->setObjectName(QStringLiteral("actionSharePgnOnline"));
         retryRecovery_ = gameMenu_->addAction(QObject::tr("Retry recovery"));
@@ -1581,6 +1582,12 @@ public:
         toolbar_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         toolbar_->addAction(newGame_); toolbar_->addAction(undo_); toolbar_->addAction(redo_);
         toolbar_->addSeparator(); toolbar_->addAction(flip_);
+        toolbar_->addSeparator();
+        toolbar_->addAction(exportPgnToolbarAction_);
+        auto* pdfToolbarAction = toolbar_->addAction(style()->standardIcon(QStyle::SP_FileDialogDetailedView), QObject::tr("PDF Export"), this, [this] { exportCurrentGamePdfReport(); });
+        pdfToolbarAction->setObjectName(QStringLiteral("actionToolbarPdfExport"));
+        pdfToolbarAction->setToolTip(QObject::tr("Export current game report as printable A4 PDF"));
+        toolbarPdfExportAction_ = pdfToolbarAction;
         viewMenu_->addSeparator();
         moveHistoryVisibilityAction_ = new QAction(QObject::tr("Move history"), this);
         moveHistoryVisibilityAction_->setObjectName(QStringLiteral("actionToggleMoveHistoryDock"));
@@ -2207,9 +2214,10 @@ public:
         if (compareGamesAction_) compareGamesAction_->setText(QObject::tr("Compare games & variations…"));
         if (bookmarksNotesAction_) bookmarksNotesAction_->setText(QObject::tr("Bookmarks & note templates…"));
         if (exportPdfReportAction_) exportPdfReportAction_->setText(QObject::tr("Export game report as PDF…"));
+        if (exportPgnToolbarAction_) exportPgnToolbarAction_->setText(QObject::tr("Export PGN…"));
+        if (toolbarPdfExportAction_) toolbarPdfExportAction_->setText(QObject::tr("PDF Export"));
         if (sharePgnOnlineAction_) sharePgnOnlineAction_->setText(QObject::tr("Share game as link on zelyra.eu…"));
         if (xiangqiAction_) xiangqiAction_->setText(QObject::tr("Xiangqi (Chinese Chess)…"));
-        if (chessVariantsAction_) chessVariantsAction_->setText(QObject::tr("Chess variants (8 modes)…"));
         if (boardThemeMenu_) boardThemeMenu_->setTitle(QObject::tr("Board theme"));
         if (boardThemeSlateAction_) boardThemeSlateAction_->setText(QObject::tr("Zelyra Slate (Default)"));
         if (boardThemeWoodAction_) boardThemeWoodAction_->setText(QObject::tr("Classic Wood"));
@@ -2997,8 +3005,10 @@ private:
     }
     void startChess960Game() {
         bool accepted = false;
+        int defaultIdx = static_cast<int>(QRandomGenerator::global()->bounded(960));
+        if (defaultIdx == 518) defaultIdx = (defaultIdx + 1) % 960;
         const int index = QInputDialog::getInt(this, tr("New Chess960 game"),
-            tr("Scharnagl position (0–959):"), 518, 0, 959, 1, &accepted);
+            tr("Scharnagl position (0–959, 518 = Standard):"), defaultIdx, 0, 959, 1, &accepted);
         if (!accepted || !board_->confirmDiscard()) return;
         const auto initial = zelyrachess::chess::Position::chess960Start(static_cast<unsigned>(index));
         if (!initial) return;
@@ -4628,6 +4638,28 @@ private:
             break;
         }
     }
+    void exportCurrentGamePgn() {
+        if (!board_) return;
+        const auto pgnOpt = zelyrachess::notation::formatGamePgn(board_->game());
+        if (!pgnOpt || pgnOpt->empty()) {
+            QMessageBox::warning(this, QObject::tr("Export PGN"), QObject::tr("Could not format the current game as PGN."));
+            return;
+        }
+        const QString defaultName = QDir::homePath() + QStringLiteral("/zelyrachess-game.pgn");
+        const QString path = QFileDialog::getSaveFileName(
+            this, QObject::tr("Export current game as PGN"), defaultName,
+            QObject::tr("PGN files (*.pgn);;All files (*)"));
+        if (path.isEmpty()) return;
+        QFile f(path);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            QMessageBox::warning(this, QObject::tr("Export PGN"), QObject::tr("Could not write PGN file: %1").arg(f.errorString()));
+            return;
+        }
+        const QByteArray bytes = QString::fromStdString(*pgnOpt).toUtf8();
+        f.write(bytes);
+        f.close();
+        statusBar()->showMessage(QObject::tr("PGN exported: %1").arg(path), 4000);
+    }
     void exportCurrentGamePdfReport() {
         if (!board_) return;
         const QString dest = QFileDialog::getSaveFileName(
@@ -4671,13 +4703,18 @@ private:
         xiangqiDialog_->raise();
         xiangqiDialog_->activateWindow();
     }
-    void openChessVariants() {
+    void openChessVariants(std::optional<zelyrachess::variants::VariantKind> initialKind = std::nullopt,
+                           bool vsAi = true,
+                           bool humanPlaysWhite = true) {
         if (!chessVariantsDialog_) {
             chessVariantsDialog_ = new zelyrachess::ui::ChessVariantsDialog(
                 gameBoardAppearance_, this, [this](zelyrachess::ui::GameSound s) {
                     if (gameSoundHandler_) gameSoundHandler_(s);
                 });
             chessVariantsDialog_->setAttribute(Qt::WA_DeleteOnClose);
+        }
+        if (initialKind) {
+            chessVariantsDialog_->selectVariantAndMode(*initialKind, vsAi, humanPlaysWhite);
         }
         chessVariantsDialog_->show();
         chessVariantsDialog_->raise();
@@ -4894,24 +4931,44 @@ private:
         auto* variant = new QComboBox(general);
         variant->setObjectName(QStringLiteral("newGameVariant"));
         prepareSetupSelection(variant);
-        variant->addItem(QObject::tr("Standard chess"), false);
-        variant->addItem(QObject::tr("Chess960"), true);
+        variant->addItem(QObject::tr("Standard chess"), 0);
+        variant->addItem(QObject::tr("Chess960"), 1);
+        variant->addItem(QObject::tr("King of the Hill"), 10);
+        variant->addItem(QObject::tr("Three-Check"), 11);
+        variant->addItem(QObject::tr("Racing Kings"), 12);
+        variant->addItem(QObject::tr("Horde Chess"), 13);
+        variant->addItem(QObject::tr("Antichess (Räuberschach)"), 14);
+        variant->addItem(QObject::tr("Atomic Chess"), 15);
+        variant->addItem(QObject::tr("No Castling Chess"), 16);
+        variant->addItem(QObject::tr("Double Fischer Random"), 17);
         auto* chess960Index = new QSpinBox(general);
         chess960Index->setObjectName(QStringLiteral("newGameChess960Index"));
         chess960Index->setFont(setupFieldFont);
         chess960Index->setFixedHeight(setupFieldHeight);
         chess960Index->setRange(0, 959);
-        chess960Index->setValue(518);
+        int initial960 = static_cast<int>(QRandomGenerator::global()->bounded(960));
+        if (initial960 == 518) initial960 = 519;
+        chess960Index->setValue(initial960);
+        auto* random960Btn = new QPushButton(QObject::tr("Random"), general);
+        random960Btn->setFixedHeight(setupFieldHeight);
+        QObject::connect(random960Btn, &QPushButton::clicked, &dialog, [chess960Index] {
+            int idx = static_cast<int>(QRandomGenerator::global()->bounded(960));
+            if (idx == 518) idx = (idx + 1) % 960;
+            chess960Index->setValue(idx);
+        });
         auto* variantRow = new QWidget(general);
         auto* variantLayout = new QHBoxLayout(variantRow);
         variantLayout->setContentsMargins(0, 0, 0, 0);
         variantLayout->addWidget(variant, 1);
         variantLayout->addWidget(new QLabel(QObject::tr("Position"), variantRow));
         variantLayout->addWidget(chess960Index);
+        variantLayout->addWidget(random960Btn);
         generalForm->addRow(QObject::tr("Variant"), variantRow);
         std::optional<zelyrachess::ui::GamePreset> chosenPreset;
+        const auto isChess960Selected = [variant] { return variant->currentData().toInt() == 1; };
+        const auto isSpecialVariantSelected = [variant] { return variant->currentData().toInt() >= 10; };
         const auto initialPreset = [&] {
-            if (variant->currentData().toBool()) {
+            if (isChess960Selected()) {
                 if (const auto position = zelyrachess::chess::Position::chess960Start(chess960Index->value()))
                     return zelyrachess::ui::GamePreset{QString::fromStdString(position->toFen()), {}};
             }
@@ -4923,7 +4980,7 @@ private:
         QObject::connect(presetButton, &QPushButton::clicked, &dialog, [&] {
             const auto base = initialPreset();
             zelyrachess::ui::GamePresetDialog editor(base, chosenPreset.value_or(base),
-                variant->currentData().toBool(), settings_, &dialog);
+                isChess960Selected(), settings_, &dialog);
             if (editor.exec() != QDialog::Accepted) return;
             chosenPreset = editor.preset();
             presetButton->setText(QObject::tr("Edit game preset…"));
@@ -4932,7 +4989,14 @@ private:
             chosenPreset.reset();
             presetButton->setText(QObject::tr("Set up game preset…"));
         };
-        QObject::connect(variant, &QComboBox::currentIndexChanged, &dialog, clearPreset);
+        QObject::connect(variant, &QComboBox::currentIndexChanged, &dialog, [&, chess960Index] {
+            clearPreset();
+            if (isChess960Selected() && chess960Index->value() == 518) {
+                int idx = static_cast<int>(QRandomGenerator::global()->bounded(960));
+                if (idx == 518) idx = (idx + 1) % 960;
+                chess960Index->setValue(idx);
+            }
+        });
         QObject::connect(chess960Index, &QSpinBox::valueChanged, &dialog, clearPreset);
         auto* timeControl = new QComboBox(general);
         timeControl->setObjectName(QStringLiteral("newGameTimeControl"));
@@ -5123,7 +5187,10 @@ private:
             dualViewChoice->setVisible(selectedMode == SetupMode::Local);
             const bool isMatch = selectedMode == SetupMode::EngineMatch;
             variant->setEnabled(!isMatch);
-            chess960Index->setEnabled(!isMatch && variant->currentData().toBool());
+            const bool allow960 = !isMatch && isChess960Selected();
+            chess960Index->setEnabled(allow960);
+            random960Btn->setEnabled(allow960);
+            presetButton->setEnabled(!isMatch && !isSpecialVariantSelected());
             manageEngines->setVisible(selectedMode != SetupMode::Local || profiles.isEmpty());
         };
         QObject::connect(modeGroup, &QButtonGroup::idToggled, &dialog, [&] { updateSections(); });
@@ -5152,10 +5219,30 @@ private:
         clearPendingPremove();
 
         const auto selectedMode = static_cast<SetupMode>(modeGroup->checkedId());
+        if (isSpecialVariantSelected()) {
+            using VK = zelyrachess::variants::VariantKind;
+            VK kind = VK::KingOfTheHill;
+            switch (variant->currentData().toInt()) {
+                case 10: kind = VK::KingOfTheHill; break;
+                case 11: kind = VK::ThreeCheck; break;
+                case 12: kind = VK::RacingKings; break;
+                case 13: kind = VK::Horde; break;
+                case 14: kind = VK::Antichess; break;
+                case 15: kind = VK::Atomic; break;
+                case 16: kind = VK::NoCastling; break;
+                case 17: kind = VK::DoubleFischerRandom; break;
+                default: break;
+            }
+            const bool vsAi = (selectedMode == SetupMode::HumanVsEngine);
+            const int sideIdx = sideChoice->currentData().toInt();
+            const bool humanWhite = sideIdx == 2 ? (QRandomGenerator::global()->bounded(2) == 0) : (sideIdx != 1);
+            openChessVariants(kind, vsAi, humanWhite);
+            return;
+        }
         if (selectedMode != SetupMode::Local) setDualViewEnabled(false);
         const auto preset = chosenPreset.value_or(initialPreset());
         auto initialGame = zelyrachess::game::buildPresetGame(preset.fen.toStdString(),
-            variant->currentData().toBool(), preset.moves.toStdString());
+            isChess960Selected(), preset.moves.toStdString());
         if (!initialGame) return;
         const int timeIndex = timeControl->currentIndex();
         applyTimeControlPreset(timeIndex);
@@ -9178,10 +9265,11 @@ private:
     QAction* onlinePlayAction_ = nullptr;
     QAction* onlinePlayLichessAction_ = nullptr;
     QAction* exportPdfReportAction_ = nullptr;
+    QAction* exportPgnToolbarAction_ = nullptr;
+    QAction* toolbarPdfExportAction_ = nullptr;
     QAction* sharePgnOnlineAction_ = nullptr;
     QAction* xiangqiAction_ = nullptr;
     QPointer<zelyrachess::ui::XiangqiDialog> xiangqiDialog_;
-    QAction* chessVariantsAction_ = nullptr;
     QPointer<zelyrachess::ui::ChessVariantsDialog> chessVariantsDialog_;
     QAction* repertoireDrillAction_ = nullptr;
     zelyrachess::ui::GameAccuracySummary lastGameAccuracy_;

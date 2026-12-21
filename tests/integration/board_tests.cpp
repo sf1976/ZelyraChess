@@ -4850,7 +4850,7 @@ private slots:
         // 1.5.8 & 1.5.9: All built-in diploma tiers & exam blueprints validate against chess core
         for (const bool german : {true, false}) {
             const auto tiers = builtInDiplomaTiers(german);
-            QCOMPARE(tiers.size(), std::size_t(2));
+            QCOMPARE(tiers.size(), std::size_t(6));
             QString err;
             for (const auto& t : tiers) {
                 QVERIFY2(t.exam.validateAgainstCore(&err), qPrintable(t.id + QStringLiteral(": ") + err));
@@ -6000,8 +6000,10 @@ private slots:
         QFile xqPdf(xqPdfPath);
         QVERIFY(xqPdf.open(QIODevice::ReadOnly) && xqPdf.read(5) == "%PDF-");
 
-        // Verify v2.3.0: all 8 chess variants rules, AI & dialog
-        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionPlayChessVariants")) != nullptr);
+        // Verify v2.4.0: chess variants integrated in New Game (no redundant Game menu item) + toolbar PGN/PDF export
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionPlayChessVariants")) == nullptr);
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionExportCurrentPgn")) != nullptr);
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionToolbarPdfExport")) != nullptr);
         for (int v = 0; v < static_cast<int>(zelyrachess::variants::VariantKind::Count); ++v) {
             const auto kind = static_cast<zelyrachess::variants::VariantKind>(v);
             zelyrachess::variants::VariantPosition vp(kind, 12345u);

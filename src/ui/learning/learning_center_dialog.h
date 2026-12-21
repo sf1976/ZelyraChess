@@ -74,7 +74,16 @@ public:
         setWindowTitle(QObject::tr("Learning center"));
         setAccessibleName(QObject::tr("ZelyraChess Learning Center"));
         setAccessibleDescription(QObject::tr("Offline chess courses, learning paths, tactics library, historical teaching games, learner profiles, and interactive exercises."));
-        resize(1080, 680);
+        resize(1180, 780);
+
+        if (!progressBaseDir_.isEmpty()) {
+            historicalLibrary_ = std::make_unique<learning::HistoricalLessonLibrary>(
+                progressBaseDir_ + QStringLiteral("/historical_lessons.json"));
+            (void)historicalLibrary_->load();
+            examQuestionBank_ = std::make_unique<learning::ExamQuestionBankStore>(
+                progressBaseDir_ + QStringLiteral("/exam_question_bank.json"));
+            (void)examQuestionBank_->load();
+        }
 
         auto* root = new QVBoxLayout(this);
 
@@ -162,11 +171,13 @@ public:
         tree_->setObjectName(QStringLiteral("learningCourseTree"));
         tree_->setAccessibleName(QObject::tr("Course and lesson navigation"));
         tree_->setHeaderLabels({QObject::tr("Course / Lesson"), QObject::tr("Status")});
-        tree_->setMinimumWidth(420);
-        tree_->setColumnWidth(0, 300);
+        tree_->setMinimumWidth(300);
+        tree_->setColumnWidth(0, 230);
 
         auto* detailPane = new QWidget(splitter);
         auto* detailLayout = new QVBoxLayout(detailPane);
+        detailLayout->setContentsMargins(6, 4, 6, 4);
+        detailLayout->setSpacing(6);
 
         lessonTitle_ = new QLabel(detailPane);
         lessonTitle_->setObjectName(QStringLiteral("learningLessonTitle"));
@@ -193,13 +204,16 @@ public:
         fenLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
         fenLabel_->setWordWrap(true);
         fenLabel_->setAccessibleName(QObject::tr("Exercise position FEN"));
+        auto fenFont = fenLabel_->font();
+        fenFont.setPointSize(std::max(8, fenFont.pointSize() - 1));
+        fenLabel_->setFont(fenFont);
         detailLayout->addWidget(fenLabel_);
 
-        // Embedded live interactive chessboard so learners can play & visually follow every exercise!
+        // Embedded live interactive chessboard — expands to fill the available vertical and horizontal space.
         exerciseBoard_ = new Board(detailPane);
         exerciseBoard_->setObjectName(QStringLiteral("learningExerciseBoard"));
-        exerciseBoard_->setMinimumSize(290, 290);
-        exerciseBoard_->setMaximumSize(380, 380);
+        exerciseBoard_->setMinimumSize(340, 340);
+        exerciseBoard_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         exerciseBoard_->setMoveRequestHandler([this](zelyrachess::chess::Move m) -> bool {
             const auto* ex = currentExercise();
             if (!ex) return false;
@@ -211,8 +225,24 @@ public:
             }
             return false;
         });
-        detailLayout->addWidget(exerciseBoard_, 0, Qt::AlignHCenter);
+        detailLayout->addWidget(exerciseBoard_, 1);
 
+        feedbackLabel_ = new QLabel(detailPane);
+        feedbackLabel_->setObjectName(QStringLiteral("learningFeedbackLabel"));
+        feedbackLabel_->setAccessibleName(QObject::tr("Exercise feedback and explanation"));
+        feedbackLabel_->setWordWrap(true);
+        detailLayout->addWidget(feedbackLabel_);
+
+        attributionLabel_ = new QLabel(detailPane);
+        attributionLabel_->setObjectName(QStringLiteral("learningAttributionLabel"));
+        attributionLabel_->setAccessibleName(QObject::tr("Exercise source, license, and version"));
+        attributionLabel_->setWordWrap(true);
+        auto attrFont = attributionLabel_->font();
+        attrFont.setPointSize(std::max(8, attrFont.pointSize() - 1));
+        attributionLabel_->setFont(attrFont);
+        detailLayout->addWidget(attributionLabel_);
+
+        // Answer & action bar pinned at the very bottom so the chessboard gets maximum vertical room.
         auto* answerRow = new QHBoxLayout();
         answerEdit_ = new QLineEdit(detailPane);
         answerEdit_->setObjectName(QStringLiteral("learningAnswerEdit"));
@@ -237,23 +267,10 @@ public:
         answerRow->addWidget(loadBoardBtn_);
         detailLayout->addLayout(answerRow);
 
-        feedbackLabel_ = new QLabel(detailPane);
-        feedbackLabel_->setObjectName(QStringLiteral("learningFeedbackLabel"));
-        feedbackLabel_->setAccessibleName(QObject::tr("Exercise feedback and explanation"));
-        feedbackLabel_->setWordWrap(true);
-        detailLayout->addWidget(feedbackLabel_);
-
-        attributionLabel_ = new QLabel(detailPane);
-        attributionLabel_->setObjectName(QStringLiteral("learningAttributionLabel"));
-        attributionLabel_->setAccessibleName(QObject::tr("Exercise source, license, and version"));
-        attributionLabel_->setWordWrap(true);
-        detailLayout->addWidget(attributionLabel_);
-        detailLayout->addStretch(1);
-
         splitter->addWidget(tree_);
         splitter->addWidget(detailPane);
         splitter->setStretchFactor(0, 1);
-        splitter->setStretchFactor(1, 2);
+        splitter->setStretchFactor(1, 3);
         coursesLayout->addWidget(splitter, 1);
         tabs_->addTab(coursesTab, QObject::tr("Courses & Training"));
 
@@ -325,8 +342,11 @@ private:
         tacticsMaxRating_->setValue(2600);
         tacticsMaxRating_->setPrefix(QObject::tr("Max: "));
         auto* applyBtn = new QPushButton(QObject::tr("Filter"), tab);
+        auto* tacDownloadBtn = new QPushButton(QObject::tr("Download packs from zelyra.eu…"), tab);
+        tacDownloadBtn->setObjectName(QStringLiteral("tacticsDownloadCatalogButton"));
 
         filterBar->addWidget(tacticsImportBtn_);
+        filterBar->addWidget(tacDownloadBtn);
         filterBar->addWidget(tacticsThemeCombo_, 1);
         filterBar->addWidget(tacticsPhaseCombo_);
         filterBar->addWidget(tacticsMinRating_);
@@ -368,6 +388,7 @@ private:
             refreshTacticsList();
         });
         QObject::connect(applyBtn, &QPushButton::clicked, this, [this] { refreshTacticsList(); });
+        QObject::connect(tacDownloadBtn, &QPushButton::clicked, this, [this] { openZelyraCatalogDownloader(); });
         QObject::connect(loadTacticBtn, &QPushButton::clicked, this, [this] {
             const int row = tacticsList_->currentRow();
             if (row >= 0 && static_cast<std::size_t>(row) < visibleTactics_.size() && onLoadPosition_) {
@@ -395,7 +416,7 @@ private:
             tacticsPhaseCombo_->currentData().toString(),
             tacticsMinRating_->value(),
             tacticsMaxRating_->value(),
-            100);
+            500);
         tacticsList_->clear();
         for (const auto& rec : visibleTactics_) {
             tacticsList_->addItem(QStringLiteral("%1 · Rating %2 · %3 · %4 [%5]")
@@ -403,25 +424,67 @@ private:
                 .arg(rec.rating)
                 .arg(rec.gamePhase, rec.themes.join(QStringLiteral(", ")), rec.license));
         }
-        if (tacticsStatusLabel_->text().isEmpty()) {
-            tacticsStatusLabel_->setText(
-                QObject::tr("Indexed puzzles: %1 (showing %2). Import a local Lichess CSV file to expand.")
-                    .arg(static_cast<qulonglong>(tacticsLibrary_->size()))
-                    .arg(static_cast<qulonglong>(visibleTactics_.size())));
+        tacticsStatusLabel_->setText(
+            QObject::tr("Indexed puzzles: %1 (showing %2). Download packs from zelyra.eu or import a local Lichess CSV file.")
+                .arg(static_cast<qulonglong>(tacticsLibrary_->size()))
+                .arg(static_cast<qulonglong>(visibleTactics_.size())));
+    }
+
+    void reloadHistoricalLessonsList() {
+        historicalLessons_ = historicalLibrary_
+            ? historicalLibrary_->allLessons(german_)
+            : learning::builtInHistoricalLessons(german_);
+        if (!histLessonCombo_) return;
+        const QString q = histSearchEdit_ ? histSearchEdit_->text().trimmed().toLower() : QString();
+        histLessonCombo_->blockSignals(true);
+        histLessonCombo_->clear();
+        visibleHistoricalIndices_.clear();
+        std::size_t matched = 0;
+        for (std::size_t i = 0; i < historicalLessons_.size(); ++i) {
+            const auto& l = historicalLessons_[i];
+            if (!q.isEmpty()) {
+                const bool hit = l.title.toLower().contains(q) || l.players.toLower().contains(q)
+                    || l.event.toLower().contains(q) || l.summary.toLower().contains(q);
+                if (!hit) continue;
+            }
+            ++matched;
+            if (visibleHistoricalIndices_.size() < 500) {
+                visibleHistoricalIndices_.push_back(i);
+                histLessonCombo_->addItem(QStringLiteral("%1 (%2)").arg(l.title).arg(l.year), l.id);
+            }
         }
+        histLessonCombo_->blockSignals(false);
+        if (histCountLabel_) {
+            histCountLabel_->setText(
+                QObject::tr("Teaching games: %1 total · %2 matching (showing %3)")
+                    .arg(static_cast<qulonglong>(historicalLessons_.size()))
+                    .arg(static_cast<qulonglong>(matched))
+                    .arg(static_cast<qulonglong>(visibleHistoricalIndices_.size())));
+        }
+        refreshHistoricalLesson();
     }
 
     void buildHistoricalTab() {
-        historicalLessons_ = learning::builtInHistoricalLessons(german_);
         auto* tab = new QWidget(tabs_);
         auto* layout = new QVBoxLayout(tab);
+
+        auto* filterRow = new QHBoxLayout();
+        histSearchEdit_ = new QLineEdit(tab);
+        histSearchEdit_->setObjectName(QStringLiteral("historicalSearchEdit"));
+        histSearchEdit_->setPlaceholderText(QObject::tr("Search player, ECO, opening, or event…"));
+        auto* histDownloadBtn = new QPushButton(QObject::tr("Download packs from zelyra.eu…"), tab);
+        histDownloadBtn->setObjectName(QStringLiteral("historicalDownloadCatalogButton"));
+        filterRow->addWidget(histSearchEdit_, 1);
+        filterRow->addWidget(histDownloadBtn);
+        layout->addLayout(filterRow);
+
+        histCountLabel_ = new QLabel(tab);
+        histCountLabel_->setWordWrap(true);
+        layout->addWidget(histCountLabel_);
 
         auto* topRow = new QHBoxLayout();
         histLessonCombo_ = new QComboBox(tab);
         histLessonCombo_->setObjectName(QStringLiteral("historicalLessonCombo"));
-        for (const auto& l : historicalLessons_) {
-            histLessonCombo_->addItem(QStringLiteral("%1 (%2)").arg(l.title).arg(l.year), l.id);
-        }
         auto* openBoardBtn = new QPushButton(QObject::tr("Replay game on board"), tab);
         openBoardBtn->setObjectName(QStringLiteral("historicalReplayBoardButton"));
         topRow->addWidget(histLessonCombo_, 1);
@@ -471,6 +534,12 @@ private:
         splitter->addWidget(right);
         layout->addWidget(splitter, 1);
 
+        QObject::connect(histSearchEdit_, &QLineEdit::textChanged, this, [this](const QString&) {
+            reloadHistoricalLessonsList();
+        });
+        QObject::connect(histDownloadBtn, &QPushButton::clicked, this, [this] {
+            openZelyraCatalogDownloader();
+        });
         QObject::connect(histLessonCombo_, &QComboBox::currentIndexChanged, this, [this](int) {
             refreshHistoricalLesson();
         });
@@ -481,30 +550,37 @@ private:
             if (!historicalNotes_) return;
             const int li = histLessonCombo_->currentIndex();
             const int ci = histChaptersList_->currentRow();
-            if (li < 0 || static_cast<std::size_t>(li) >= historicalLessons_.size()) return;
-            const auto& lesson = historicalLessons_[static_cast<std::size_t>(li)];
+            if (li < 0 || static_cast<std::size_t>(li) >= visibleHistoricalIndices_.size()) return;
+            const auto& lesson = historicalLessons_[visibleHistoricalIndices_[static_cast<std::size_t>(li)]];
             if (ci < 0 || static_cast<std::size_t>(ci) >= lesson.chapters.size()) return;
             const int ply = lesson.chapters[static_cast<std::size_t>(ci)].plyIndex;
             (void)historicalNotes_->saveNote(lesson.id, ply, histBookmarkCheck_->isChecked(), histPrivateNoteEdit_->toPlainText());
         });
         QObject::connect(openBoardBtn, &QPushButton::clicked, this, [this] {
             const int li = histLessonCombo_->currentIndex();
-            if (li < 0 || static_cast<std::size_t>(li) >= historicalLessons_.size() || !onLoadHistoricalGame_) return;
-            const auto& lesson = historicalLessons_[static_cast<std::size_t>(li)];
+            if (li < 0 || static_cast<std::size_t>(li) >= visibleHistoricalIndices_.size() || !onLoadHistoricalGame_) return;
+            const auto& lesson = historicalLessons_[visibleHistoricalIndices_[static_cast<std::size_t>(li)]];
             const int ci = histChaptersList_->currentRow();
             const int ply = (ci >= 0 && static_cast<std::size_t>(ci) < lesson.chapters.size())
                 ? lesson.chapters[static_cast<std::size_t>(ci)].plyIndex : 0;
             onLoadHistoricalGame_(lesson, ply);
         });
 
-        refreshHistoricalLesson();
+        reloadHistoricalLessonsList();
         tabs_->addTab(tab, QObject::tr("Historical Teaching Games"));
     }
 
     void refreshHistoricalLesson() {
         const int li = histLessonCombo_->currentIndex();
-        if (li < 0 || static_cast<std::size_t>(li) >= historicalLessons_.size()) return;
-        const auto& lesson = historicalLessons_[static_cast<std::size_t>(li)];
+        if (li < 0 || static_cast<std::size_t>(li) >= visibleHistoricalIndices_.size()) {
+            histSummaryLabel_->clear();
+            histCommentaryLabel_->clear();
+            histVariationLabel_->clear();
+            histAttributionLabel_->clear();
+            histChaptersList_->clear();
+            return;
+        }
+        const auto& lesson = historicalLessons_[visibleHistoricalIndices_[static_cast<std::size_t>(li)]];
         histSummaryLabel_->setText(QStringLiteral("<b>%1</b> (%2)<br>%3").arg(lesson.players, lesson.event, lesson.summary));
         histAttributionLabel_->setText(QObject::tr("Source: %1 · License: %2").arg(lesson.source, lesson.license));
         histChaptersList_->clear();
@@ -517,8 +593,8 @@ private:
     void refreshHistoricalChapter() {
         const int li = histLessonCombo_->currentIndex();
         const int ci = histChaptersList_->currentRow();
-        if (li < 0 || static_cast<std::size_t>(li) >= historicalLessons_.size()) return;
-        const auto& lesson = historicalLessons_[static_cast<std::size_t>(li)];
+        if (li < 0 || static_cast<std::size_t>(li) >= visibleHistoricalIndices_.size()) return;
+        const auto& lesson = historicalLessons_[visibleHistoricalIndices_[static_cast<std::size_t>(li)]];
         if (ci < 0 || static_cast<std::size_t>(ci) >= lesson.chapters.size()) return;
         const auto& ch = lesson.chapters[static_cast<std::size_t>(ci)];
         histCommentaryLabel_->setText(ch.commentary);
@@ -535,17 +611,35 @@ private:
         }
     }
 
-    void buildExamsAndDiplomasTab() {
+    void reloadDiplomaTiers() {
+        const int prevIdx = diplomaTierCombo_ ? diplomaTierCombo_->currentIndex() : 0;
         diplomaTiers_ = learning::builtInDiplomaTiers(german_);
+        if (examQuestionBank_) {
+            examQuestionBank_->mergeIntoTiers(diplomaTiers_);
+        }
+        if (diplomaTierCombo_) {
+            diplomaTierCombo_->blockSignals(true);
+            diplomaTierCombo_->clear();
+            for (const auto& t : diplomaTiers_) {
+                diplomaTierCombo_->addItem(
+                    QStringLiteral("%1 (%2 %3)").arg(t.title).arg(t.exam.questionPool.size()).arg(QObject::tr("questions")),
+                    t.id);
+            }
+            if (prevIdx >= 0 && prevIdx < diplomaTierCombo_->count()) {
+                diplomaTierCombo_->setCurrentIndex(prevIdx);
+            }
+            diplomaTierCombo_->blockSignals(false);
+        }
+        refreshDiplomaOverview();
+    }
+
+    void buildExamsAndDiplomasTab() {
         auto* tab = new QWidget(tabs_);
         auto* layout = new QVBoxLayout(tab);
 
         auto* tierRow = new QHBoxLayout();
         diplomaTierCombo_ = new QComboBox(tab);
         diplomaTierCombo_->setObjectName(QStringLiteral("diplomaTierCombo"));
-        for (const auto& t : diplomaTiers_) {
-            diplomaTierCombo_->addItem(t.title, t.id);
-        }
         examSeedSpin_ = new QSpinBox(tab);
         examSeedSpin_->setObjectName(QStringLiteral("examSeedSpin"));
         examSeedSpin_->setRange(1, 999999);
@@ -556,12 +650,15 @@ private:
         startBtn->setObjectName(QStringLiteral("examStartButton"));
         auto* exportBtn = new QPushButton(QObject::tr("Export certificate (PDF)…"), tab);
         exportBtn->setObjectName(QStringLiteral("diplomaExportCertificateButton"));
+        auto* examDownloadBtn = new QPushButton(QObject::tr("Download packs from zelyra.eu…"), tab);
+        examDownloadBtn->setObjectName(QStringLiteral("examDownloadCatalogButton"));
         diplomaExportBtn_ = exportBtn;
 
         tierRow->addWidget(diplomaTierCombo_, 1);
         tierRow->addWidget(examSeedSpin_);
         tierRow->addWidget(startBtn);
         tierRow->addWidget(exportBtn);
+        tierRow->addWidget(examDownloadBtn);
         layout->addLayout(tierRow);
 
         diplomaInfoLabel_ = new QLabel(tab);
@@ -620,8 +717,9 @@ private:
         QObject::connect(examAnswerEdit_, &QLineEdit::returnPressed, this, [this] { saveCurrentExamAnswer(); });
         QObject::connect(submitBtn, &QPushButton::clicked, this, [this] { submitCurrentExam(); });
         QObject::connect(exportBtn, &QPushButton::clicked, this, [this] { exportCurrentCertificate(); });
+        QObject::connect(examDownloadBtn, &QPushButton::clicked, this, [this] { openZelyraCatalogDownloader(); });
 
-        refreshDiplomaOverview();
+        reloadDiplomaTiers();
         tabs_->addTab(tab, QObject::tr("Exams & Diplomas"));
     }
 
@@ -642,7 +740,8 @@ private:
             QStringLiteral("<b>%1</b><br>%2<br>%3<br><b>%4:</b> %5/%6 · <b>%7:</b> %8<br><i>%9</i>")
                 .arg(tier.goalsSummary.toHtmlEscaped(),
                      tier.preparationNotes.toHtmlEscaped(),
-                     QObject::tr("Pass threshold: %1% · Time limit: %2 min")
+                     QObject::tr("Question pool: %1 · Pass threshold: %2% · Time limit: %3 min")
+                         .arg(static_cast<qulonglong>(tier.exam.questionPool.size()))
                          .arg(QString::number(tier.exam.passThresholdPercent, 'f', 0))
                          .arg(tier.exam.timeLimitSeconds / 60),
                      QObject::tr("Required lessons"),
@@ -738,6 +837,9 @@ private:
         bookLangCombo_->addItem(QObject::tr("All languages"), QStringLiteral("all"));
         bookLangCombo_->addItem(QObject::tr("German (de)"), QStringLiteral("de"));
         bookLangCombo_->addItem(QObject::tr("English (en)"), QStringLiteral("en"));
+        bookSearchEdit_ = new QLineEdit(tab);
+        bookSearchEdit_->setObjectName(QStringLiteral("bookSearchEdit"));
+        bookSearchEdit_->setPlaceholderText(QObject::tr("Search title, ECO, or author…"));
         auto* importFileBtn = new QPushButton(QObject::tr("Import book file…"), tab);
         importFileBtn->setObjectName(QStringLiteral("bookImportFileButton"));
         auto* importDirBtn = new QPushButton(QObject::tr("Batch import folder…"), tab);
@@ -745,10 +847,10 @@ private:
         auto* openReaderBtn = new QPushButton(QObject::tr("Open in Reader…"), tab);
         openReaderBtn->setObjectName(QStringLiteral("bookOpenReaderButton"));
         topRow->addWidget(bookLangCombo_);
+        topRow->addWidget(bookSearchEdit_, 1);
         topRow->addWidget(importFileBtn);
         topRow->addWidget(importDirBtn);
         topRow->addWidget(openReaderBtn);
-        topRow->addStretch(1);
         layout->addLayout(topRow);
 
         auto* secondRow = new QHBoxLayout();
@@ -790,6 +892,7 @@ private:
         layout->addWidget(splitter, 1);
 
         QObject::connect(bookLangCombo_, &QComboBox::currentIndexChanged, this, [this](int) { refreshBookLibraryList(); });
+        QObject::connect(bookSearchEdit_, &QLineEdit::textChanged, this, [this](const QString&) { refreshBookLibraryList(); });
         QObject::connect(importFileBtn, &QPushButton::clicked, this, [this] { importSingleBookWithPreview(); });
         QObject::connect(importDirBtn, &QPushButton::clicked, this, [this] { importBookFolderBatch(); });
         QObject::connect(openReaderBtn, &QPushButton::clicked, this, [this] { openSelectedBookInReader(); });
@@ -807,19 +910,36 @@ private:
     void refreshBookLibraryList() {
         if (!bookLibrary_ || !bookList_) return;
         const QString langFilter = bookLangCombo_ ? bookLangCombo_->currentData().toString() : QStringLiteral("all");
+        const QString q = bookSearchEdit_ ? bookSearchEdit_->text().trimmed().toLower() : QString();
         bookList_->clear();
         visibleBookIndices_.clear();
         const auto& all = bookLibrary_->books();
+        std::size_t matched = 0;
         for (std::size_t i = 0; i < all.size(); ++i) {
             const auto& b = all[i];
             if (langFilter != QStringLiteral("all") && !b.language.isEmpty()
                 && b.language.compare(langFilter, Qt::CaseInsensitive) != 0) {
                 continue;
             }
-            visibleBookIndices_.push_back(i);
-            const QString tag = b.isPublicCatalog ? QObject::tr("[Curated]") : QObject::tr("[Own]");
-            bookList_->addItem(QStringLiteral("%1 %2 (%3 · %4)")
-                .arg(tag, b.title, b.originalFormat.toUpper(), b.language.isEmpty() ? QStringLiteral("–") : b.language));
+            if (!q.isEmpty()) {
+                const bool hit = b.title.toLower().contains(q) || b.author.toLower().contains(q)
+                    || b.source.toLower().contains(q);
+                if (!hit) continue;
+            }
+            ++matched;
+            if (visibleBookIndices_.size() < 500) {
+                visibleBookIndices_.push_back(i);
+                const QString tag = b.isPublicCatalog ? QObject::tr("[Curated]") : QObject::tr("[Own]");
+                bookList_->addItem(QStringLiteral("%1 %2 (%3 · %4)")
+                    .arg(tag, b.title, b.originalFormat.toUpper(), b.language.isEmpty() ? QStringLiteral("–") : b.language));
+            }
+        }
+        if (bookStatusLabel_) {
+            bookStatusLabel_->setText(
+                QObject::tr("Books in library: %1 total · %2 matching (showing %3)")
+                    .arg(static_cast<qulonglong>(all.size()))
+                    .arg(static_cast<qulonglong>(matched))
+                    .arg(static_cast<qulonglong>(visibleBookIndices_.size())));
         }
         if (visibleBookIndices_.empty()) {
             bookMetaLabel_->setText(QObject::tr("No matching books yet. Click \"Add curated DE/EN books\", \"Download packs from zelyra.eu…\", or import your own files."));
@@ -1044,6 +1164,7 @@ private:
         }
 
         QStringList items;
+        items.push_back(QObject::tr("★ Install ALL packs from zelyra.eu (Tactics, Teaching Games, Exams & Books)"));
         for (const auto& p : catalog.packs) {
             items.push_back(QStringLiteral("%1 [%2 · %3 · %4 KB · %5]")
                 .arg(p.title, p.language.toUpper(), p.license)
@@ -1056,55 +1177,73 @@ private:
             QObject::tr("Select a SHA-256 verified offline pack to download and install:"),
             items, 0, false, &ok);
         if (!ok) return;
-        const int idx = items.indexOf(chosen);
-        if (idx < 0 || static_cast<std::size_t>(idx) >= catalog.packs.size()) return;
-        const auto& pack = catalog.packs[static_cast<std::size_t>(idx)];
+        const int chosenIdx = items.indexOf(chosen);
+        if (chosenIdx < 0) return;
 
-        QByteArray packBytes;
-        if (!fetchSync(QUrl(pack.downloadUrl), packBytes, err)) {
-            bookStatusLabel_->setText(QObject::tr("Download failed: %1").arg(err));
-            return;
-        }
-        const QString actualSha = QString::fromLatin1(QCryptographicHash::hash(packBytes, QCryptographicHash::Sha256).toHex());
-        if (actualSha.compare(pack.sha256Hex, Qt::CaseInsensitive) != 0) {
-            bookStatusLabel_->setText(QObject::tr("SHA-256 checksum mismatch! Pack rejected for safety."));
-            return;
+        std::vector<const learning::RemoteLearningPackEntry*> toInstall;
+        if (chosenIdx == 0) {
+            for (const auto& p : catalog.packs) toInstall.push_back(&p);
+        } else {
+            const std::size_t pIdx = static_cast<std::size_t>(chosenIdx - 1);
+            if (pIdx >= catalog.packs.size()) return;
+            toInstall.push_back(&catalog.packs[pIdx]);
         }
 
-        if (pack.kind == QStringLiteral("tactics-csv") && tacticsLibrary_) {
-            const auto summary = tacticsLibrary_->importLichessCsvText(
-                QString::fromUtf8(packBytes), {}, pack.source, pack.license);
-            bookStatusLabel_->setText(
-                QObject::tr("Installed %1 (SHA-256 verified): %2 puzzles imported into Tactics Library.")
-                    .arg(pack.title).arg(static_cast<qulonglong>(summary.imported)));
-            refreshTacticsList();
-        } else if (pack.kind == QStringLiteral("tactics-epd") && tacticsLibrary_) {
-            const auto summary = tacticsLibrary_->importEpdText(
-                QString::fromUtf8(packBytes), pack.source, pack.license);
-            bookStatusLabel_->setText(
-                QObject::tr("Installed %1 (SHA-256 verified): %2 puzzles imported into Tactics Library.")
-                    .arg(pack.title).arg(static_cast<qulonglong>(summary.imported)));
-            refreshTacticsList();
-        } else if (pack.kind == QStringLiteral("book-json")) {
-            const auto jdoc = QJsonDocument::fromJson(packBytes);
-            int added = 0;
-            if (jdoc.isObject() && jdoc.object().contains(QStringLiteral("books"))) {
-                for (const auto& bVal : jdoc.object().value(QStringLiteral("books")).toArray()) {
-                    learning::BookDocument bd;
-                    if (bVal.isObject() && learning::BookDocument::fromJson(bVal.toObject(), bd)) {
-                        if (bookLibrary_->commitBook(std::move(bd), true).has_value()) ++added;
-                    }
-                }
-            } else if (jdoc.isObject()) {
-                learning::BookDocument bd;
-                if (learning::BookDocument::fromJson(jdoc.object(), bd) && bookLibrary_->commitBook(std::move(bd), true).has_value()) {
-                    ++added;
-                }
+        QStringList reportLines;
+        for (const auto* packPtr : toInstall) {
+            const auto& pack = *packPtr;
+            QByteArray packBytes;
+            if (!fetchSync(QUrl(pack.downloadUrl), packBytes, err)) {
+                reportLines.push_back(QObject::tr("Download failed (%1): %2").arg(pack.title, err));
+                continue;
             }
-            bookStatusLabel_->setText(
-                QObject::tr("Installed %1 (SHA-256 verified): %2 book(s) added to library.")
-                    .arg(pack.title).arg(added));
-            refreshBookLibraryList();
+            const QString actualSha = QString::fromLatin1(QCryptographicHash::hash(packBytes, QCryptographicHash::Sha256).toHex());
+            if (actualSha.compare(pack.sha256Hex, Qt::CaseInsensitive) != 0) {
+                reportLines.push_back(QObject::tr("SHA-256 mismatch (%1): rejected.").arg(pack.title));
+                continue;
+            }
+
+            if (pack.kind == QStringLiteral("tactics-csv") && tacticsLibrary_) {
+                const auto summary = tacticsLibrary_->importLichessCsvText(
+                    QString::fromUtf8(packBytes), {}, pack.source, pack.license);
+                reportLines.push_back(QObject::tr("Installed %1: %2 tactics").arg(pack.title).arg(static_cast<qulonglong>(summary.imported)));
+                refreshTacticsList();
+            } else if (pack.kind == QStringLiteral("tactics-epd") && tacticsLibrary_) {
+                const auto summary = tacticsLibrary_->importEpdText(
+                    QString::fromUtf8(packBytes), pack.source, pack.license);
+                reportLines.push_back(QObject::tr("Installed %1: %2 tactics").arg(pack.title).arg(static_cast<qulonglong>(summary.imported)));
+                refreshTacticsList();
+            } else if (pack.kind == QStringLiteral("historical-json") && historicalLibrary_) {
+                const auto added = historicalLibrary_->importFromJsonBytes(packBytes);
+                reportLines.push_back(QObject::tr("Installed %1: %2 teaching games").arg(pack.title).arg(static_cast<qulonglong>(added)));
+                reloadHistoricalLessonsList();
+            } else if (pack.kind == QStringLiteral("exam-json") && examQuestionBank_) {
+                const auto added = examQuestionBank_->importFromJsonBytes(packBytes);
+                reportLines.push_back(QObject::tr("Installed %1: %2 exam questions").arg(pack.title).arg(static_cast<qulonglong>(added)));
+                reloadDiplomaTiers();
+            } else if (pack.kind == QStringLiteral("book-json") && bookLibrary_) {
+                const auto jdoc = QJsonDocument::fromJson(packBytes);
+                std::vector<learning::BookDocument> docs;
+                if (jdoc.isObject() && jdoc.object().contains(QStringLiteral("books"))) {
+                    for (const auto& bVal : jdoc.object().value(QStringLiteral("books")).toArray()) {
+                        learning::BookDocument bd;
+                        if (bVal.isObject() && learning::BookDocument::fromJson(bVal.toObject(), bd)) {
+                            docs.push_back(std::move(bd));
+                        }
+                    }
+                } else if (jdoc.isObject()) {
+                    learning::BookDocument bd;
+                    if (learning::BookDocument::fromJson(jdoc.object(), bd)) docs.push_back(std::move(bd));
+                }
+                const auto added = bookLibrary_->commitBooksBulk(std::move(docs), true);
+                reportLines.push_back(QObject::tr("Installed %1: %2 books").arg(pack.title).arg(static_cast<qulonglong>(added)));
+                refreshBookLibraryList();
+            }
+        }
+        const QString summaryText = reportLines.join(QLatin1Char('\n'));
+        if (bookStatusLabel_) bookStatusLabel_->setText(summaryText);
+        if (!reportLines.isEmpty()) {
+            QMessageBox::information(this, QObject::tr("Learning packs installed"), summaryText);
         }
     }
 
@@ -1421,7 +1560,10 @@ private:
     std::size_t activeChapterIdx_ = 0;
     std::size_t activeLessonIdx_ = 0;
     std::vector<learning::TacticPuzzleRecord> visibleTactics_;
+    std::unique_ptr<learning::HistoricalLessonLibrary> historicalLibrary_;
+    std::unique_ptr<learning::ExamQuestionBankStore> examQuestionBank_;
     std::vector<learning::HistoricalGameLesson> historicalLessons_;
+    std::vector<std::size_t> visibleHistoricalIndices_;
     std::vector<learning::DiplomaTier> diplomaTiers_;
     std::uint64_t activeExamSeed_ = 2026;
     std::vector<learning::ExamQuestion> activeExamQuestions_;
@@ -1462,6 +1604,8 @@ private:
     QLabel* tacticsStatusLabel_ = nullptr;
     QListWidget* tacticsList_ = nullptr;
 
+    QLineEdit* histSearchEdit_ = nullptr;
+    QLabel* histCountLabel_ = nullptr;
     QComboBox* histLessonCombo_ = nullptr;
     QListWidget* histChaptersList_ = nullptr;
     QLabel* histSummaryLabel_ = nullptr;
@@ -1482,6 +1626,7 @@ private:
     QLabel* examResultLabel_ = nullptr;
 
     QComboBox* bookLangCombo_ = nullptr;
+    QLineEdit* bookSearchEdit_ = nullptr;
     QLabel* bookStatusLabel_ = nullptr;
     QListWidget* bookList_ = nullptr;
     QLabel* bookMetaLabel_ = nullptr;

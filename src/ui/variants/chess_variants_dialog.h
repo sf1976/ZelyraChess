@@ -298,6 +298,18 @@ public:
         startNewGame();
     }
 
+    void selectVariantAndMode(variants::VariantKind kind, bool vsAi, bool humanPlaysWhite) {
+        if (variantCombo_) {
+            const int vIdx = variantCombo_->findData(static_cast<int>(kind));
+            if (vIdx >= 0) variantCombo_->setCurrentIndex(vIdx);
+        }
+        if (modeCombo_) {
+            const int targetMode = !vsAi ? 0 : (humanPlaysWhite ? 1 : 2);
+            if (targetMode < modeCombo_->count()) modeCombo_->setCurrentIndex(targetMode);
+        }
+        startNewGame();
+    }
+
     static QString ruleExplanation(variants::VariantKind kind) {
         switch (kind) {
         case variants::VariantKind::KingOfTheHill:

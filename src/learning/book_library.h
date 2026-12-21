@@ -840,6 +840,49 @@ public:
         return uniqueId;
     }
 
+    // Fast bulk commit for large downloaded packs (writes index once at the end).
+    std::size_t commitBooksBulk(std::vector<BookDocument> docs, bool rejectDuplicate = true) {
+        if (docs.empty()) return 0;
+        const QString booksDir = rootDir_ + QStringLiteral("/books");
+        if (!QDir().mkpath(booksDir)) return 0;
+
+        QSet<QString> existingSha;
+        QSet<QString> existingIds;
+        for (const auto& b : index_) {
+            if (!b.sha256Hex.isEmpty()) existingSha.insert(b.sha256Hex.toLower());
+            existingIds.insert(b.id);
+        }
+
+        std::size_t added = 0;
+        for (auto& doc : docs) {
+            const QString shaLow = doc.metadata.sha256Hex.toLower();
+            if (rejectDuplicate && !shaLow.isEmpty() && existingSha.contains(shaLow)) continue;
+            if (doc.metadata.id.trimmed().isEmpty()) {
+                doc.metadata.id = QStringLiteral("book-%1").arg(shaLow.left(12));
+            }
+            QString uniqueId = doc.metadata.id;
+            int suffix = 2;
+            while (existingIds.contains(uniqueId)) {
+                uniqueId = QStringLiteral("%1-%2").arg(doc.metadata.id).arg(suffix++);
+            }
+            doc.metadata.id = uniqueId;
+            const QString copyPath = booksDir + QStringLiteral("/%1.json").arg(uniqueId);
+            doc.metadata.managedCopyPath = copyPath;
+
+            const auto bytes = QJsonDocument(doc.toJson()).toJson(QJsonDocument::Compact);
+            QFile f(copyPath);
+            if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size()) continue;
+            f.close();
+
+            existingIds.insert(uniqueId);
+            if (!shaLow.isEmpty()) existingSha.insert(shaLow);
+            index_.push_back(doc.metadata);
+            ++added;
+        }
+        if (added > 0) (void)persistIndex();
+        return added;
+    }
+
     [[nodiscard]] std::optional<BookDocument> loadBook(const QString& bookId) const {
         for (const auto& b : index_) {
             if (b.id == bookId) {

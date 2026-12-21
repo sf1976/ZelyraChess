@@ -273,4 +273,124 @@ inline std::vector<HistoricalGameLesson> builtInHistoricalLessons(bool german) {
     return lessons;
 }
 
+// Persistent local library of downloaded/imported historical & master teaching games.
+class HistoricalLessonLibrary final {
+public:
+    static constexpr int kFormatVersion = 1;
+
+    explicit HistoricalLessonLibrary(QString filePath) : filePath_(std::move(filePath)) {}
+
+    bool load() {
+        imported_.clear();
+        QFile file(filePath_);
+        if (!file.exists()) return true;
+        if (!file.open(QIODevice::ReadOnly) || file.size() > 64 * 1024 * 1024) return false;
+        const auto doc = QJsonDocument::fromJson(file.readAll());
+        if (!doc.isObject()) return false;
+        parseLessonsArray(doc.object().value(QStringLiteral("lessons")).toArray(), imported_);
+        return true;
+    }
+
+    std::size_t importFromJsonBytes(const QByteArray& bytes) {
+        const auto doc = QJsonDocument::fromJson(bytes);
+        if (!doc.isObject()) return 0;
+        std::vector<HistoricalGameLesson> incoming;
+        parseLessonsArray(doc.object().value(QStringLiteral("lessons")).toArray(), incoming);
+        std::map<QString, std::size_t> byId;
+        for (std::size_t i = 0; i < imported_.size(); ++i) byId[imported_[i].id] = i;
+        std::size_t added = 0;
+        for (auto& lesson : incoming) {
+            if (lesson.id.isEmpty() || lesson.pgn.isEmpty()) continue;
+            if (const auto it = byId.find(lesson.id); it != byId.end()) {
+                imported_[it->second] = std::move(lesson);
+            } else {
+                byId[lesson.id] = imported_.size();
+                imported_.push_back(std::move(lesson));
+                ++added;
+            }
+        }
+        (void)persist();
+        return added;
+    }
+
+    [[nodiscard]] std::vector<HistoricalGameLesson> allLessons(bool german) const {
+        auto out = builtInHistoricalLessons(german);
+        out.reserve(out.size() + imported_.size());
+        for (const auto& l : imported_) out.push_back(l);
+        return out;
+    }
+
+    [[nodiscard]] std::size_t importedCount() const { return imported_.size(); }
+
+private:
+    static void parseLessonsArray(const QJsonArray& arr, std::vector<HistoricalGameLesson>& out) {
+        for (const auto& item : arr) {
+            if (!item.isObject()) continue;
+            const auto o = item.toObject();
+            HistoricalGameLesson l;
+            l.id = o.value(QStringLiteral("id")).toString();
+            l.title = o.value(QStringLiteral("title")).toString();
+            l.players = o.value(QStringLiteral("players")).toString();
+            l.event = o.value(QStringLiteral("event")).toString();
+            l.year = o.value(QStringLiteral("year")).toInt(2026);
+            l.pgn = o.value(QStringLiteral("pgn")).toString();
+            l.source = o.value(QStringLiteral("source")).toString(QStringLiteral("zelyra.eu"));
+            l.license = o.value(QStringLiteral("license")).toString(QStringLiteral("CC0-1.0"));
+            l.summary = o.value(QStringLiteral("summary")).toString();
+            for (const auto& chVal : o.value(QStringLiteral("chapters")).toArray()) {
+                const auto co = chVal.toObject();
+                l.chapters.push_back({
+                    co.value(QStringLiteral("title")).toString(),
+                    std::max(0, co.value(QStringLiteral("plyIndex")).toInt(0)),
+                    co.value(QStringLiteral("commentary")).toString(),
+                    co.value(QStringLiteral("variationSan")).toString()
+                });
+            }
+            if (!l.id.isEmpty() && !l.pgn.isEmpty()) out.push_back(std::move(l));
+        }
+    }
+
+    bool persist() const {
+        if (filePath_.isEmpty()) return false;
+        if (!QDir().mkpath(QFileInfo(filePath_).absolutePath())) return false;
+        QJsonArray arr;
+        for (const auto& l : imported_) {
+            QJsonArray chs;
+            for (const auto& c : l.chapters) {
+                chs.append(QJsonObject{
+                    {QStringLiteral("title"), c.title},
+                    {QStringLiteral("plyIndex"), c.plyIndex},
+                    {QStringLiteral("commentary"), c.commentary},
+                    {QStringLiteral("variationSan"), c.variationSan},
+                });
+            }
+            arr.append(QJsonObject{
+                {QStringLiteral("id"), l.id},
+                {QStringLiteral("title"), l.title},
+                {QStringLiteral("players"), l.players},
+                {QStringLiteral("event"), l.event},
+                {QStringLiteral("year"), l.year},
+                {QStringLiteral("pgn"), l.pgn},
+                {QStringLiteral("source"), l.source},
+                {QStringLiteral("license"), l.license},
+                {QStringLiteral("summary"), l.summary},
+                {QStringLiteral("chapters"), chs},
+            });
+        }
+        const auto bytes = QJsonDocument(QJsonObject{
+            {QStringLiteral("version"), kFormatVersion},
+            {QStringLiteral("lessons"), arr},
+        }).toJson(QJsonDocument::Compact);
+        QSaveFile f(filePath_);
+        if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size()) {
+            f.cancelWriting();
+            return false;
+        }
+        return f.commit();
+    }
+
+    QString filePath_;
+    std::vector<HistoricalGameLesson> imported_;
+};
+
 } // namespace zelyrachess::learning

@@ -809,6 +809,8 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Dock back into main window</source><translation>Wieder andocken</translation></message>
     <message><source>ZelyraChess — Black view (2nd monitor)</source><translation>ZelyraChess — Schwarz-Ansicht (2. Monitor)</translation></message>
     <message><source>Live +5/−5 Graph (auto-analyze every move)</source><translation>Live +5/−5 Graph (jeden Zug automatisch analysieren)</translation></message>
+    <message><source>Play online (FICS / Lichess)…</source><translation>Online spielen (FICS / Lichess)…</translation></message>
+    <message><source>Online Play (FICS / Lichess)</source><translation>Online spielen (FICS / Lichess)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1068,6 +1070,8 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Dock back into main window</source><translation>Wieder andocken</translation></message>
     <message><source>ZelyraChess — Black view (2nd monitor)</source><translation>ZelyraChess — Schwarz-Ansicht (2. Monitor)</translation></message>
     <message><source>Live +5/−5 Graph (auto-analyze every move)</source><translation>Live +5/−5 Graph (jeden Zug automatisch analysieren)</translation></message>
+    <message><source>Play online (FICS / Lichess)…</source><translation>Online spielen (FICS / Lichess)…</translation></message>
+    <message><source>Online Play (FICS / Lichess)</source><translation>Online spielen (FICS / Lichess)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1615,6 +1619,8 @@ SHA-256 %4</translation></message>
     <message><source>Dock back into main window</source><translation>Wieder andocken</translation></message>
     <message><source>ZelyraChess — Black view (2nd monitor)</source><translation>ZelyraChess — Schwarz-Ansicht (2. Monitor)</translation></message>
     <message><source>Live +5/−5 Graph (auto-analyze every move)</source><translation>Live +5/−5 Graph (jeden Zug automatisch analysieren)</translation></message>
+    <message><source>Play online (FICS / Lichess)…</source><translation>Online spielen (FICS / Lichess)…</translation></message>
+    <message><source>Online Play (FICS / Lichess)</source><translation>Online spielen (FICS / Lichess)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2101,6 +2107,8 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Dock back into main window</source><translation>Wieder andocken</translation></message>
     <message><source>ZelyraChess — Black view (2nd monitor)</source><translation>ZelyraChess — Schwarz-Ansicht (2. Monitor)</translation></message>
     <message><source>Live +5/−5 Graph (auto-analyze every move)</source><translation>Live +5/−5 Graph (jeden Zug automatisch analysieren)</translation></message>
+    <message><source>Play online (FICS / Lichess)…</source><translation>Online spielen (FICS / Lichess)…</translation></message>
+    <message><source>Online Play (FICS / Lichess)</source><translation>Online spielen (FICS / Lichess)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2598,5 +2606,60 @@ Stichprobe: %3 gültig, %4 abgelehnt, %5 Duplikate. Import starten oder fortsetz
     <message><source>Network file</source><translation>Netzdatei</translation></message>
     <message><source>Additional arguments</source><translation>Zusätzliche Argumente</translation></message>
     <message><source>Browse…</source><translation>Durchsuchen…</translation></message>
+  </context>
+  <context>
+    <name>QDialog</name>
+    <message><source>Online Chess — FICS &amp; Lichess</source><translation>Online-Schach — FICS &amp; Lichess</translation></message>
+    <message><source>Play online on FICS (freechess.org) or Lichess (Board API). ZelyraChess stays strictly offline until you explicitly connect below.</source><translation>Spiele online auf FICS (freechess.org) oder Lichess (Board API). ZelyraChess bleibt strikt offline, bis du unten ausdrücklich eine Verbindung startest.</translation></message>
+    <message><source>FICS (freechess.org)</source><translation>FICS (freechess.org)</translation></message>
+    <message><source>Lichess (Board API)</source><translation>Lichess (Board API)</translation></message>
+    <message><source>Not connected to FICS</source><translation>Nicht mit FICS verbunden</translation></message>
+    <message><source>Resign</source><translation>Aufgeben</translation></message>
+    <message><source>Offer draw</source><translation>Remis anbieten</translation></message>
+    <message><source>Flip board</source><translation>Brett drehen</translation></message>
+    <message><source>Send position to main board</source><translation>Stellung ans Hauptbrett senden</translation></message>
+    <message><source>Send game to main board</source><translation>Partie ans Hauptbrett senden</translation></message>
+    <message><source>FICS Connection</source><translation>FICS-Verbindung</translation></message>
+    <message><source>Server:</source><translation>Server:</translation></message>
+    <message><source>Login as Guest (no account required)</source><translation>Als Gast anmelden (kein Konto erforderlich)</translation></message>
+    <message><source>FICS handle</source><translation>FICS-Benutzername</translation></message>
+    <message><source>Handle:</source><translation>Benutzername:</translation></message>
+    <message><source>Password</source><translation>Passwort</translation></message>
+    <message><source>Password:</source><translation>Passwort:</translation></message>
+    <message><source>Connect to FICS</source><translation>Mit FICS verbinden</translation></message>
+    <message><source>Disconnect</source><translation>Trennen</translation></message>
+    <message><source>Seek &amp; Observe</source><translation>Spielsuche &amp; Zuschauen</translation></message>
+    <message><source> min</source><translation> Min</translation></message>
+    <message><source> s</source><translation> s</translation></message>
+    <message><source>Rated</source><translation>Gewertet</translation></message>
+    <message><source>Seek game</source><translation>Partie suchen</translation></message>
+    <message><source>List live games</source><translation>Laufende Partien</translation></message>
+    <message><source>Observe</source><translation>Zuschauen</translation></message>
+    <message><source>FICS command (e.g. sought, games, finger)…</source><translation>FICS-Befehl (z. B. sought, games, finger)…</translation></message>
+    <message><source>Send</source><translation>Senden</translation></message>
+    <message><source>Not signed in to Lichess</source><translation>Nicht bei Lichess angemeldet</translation></message>
+    <message><source>Lichess Account (Board API)</source><translation>Lichess-Konto (Board API)</translation></message>
+    <message><source>Personal API Token (scope: board:play)</source><translation>Persönlicher API-Token (Berechtigung: board:play)</translation></message>
+    <message><source>Sign in to Lichess</source><translation>Bei Lichess anmelden</translation></message>
+    <message><source>Create token on lichess.org…</source><translation>Token auf lichess.org erstellen…</translation></message>
+    <message><source>Not connected. Token is never stored on disk or logged.</source><translation>Nicht verbunden. Der Token wird niemals auf der Festplatte gespeichert oder protokolliert.</translation></message>
+    <message><source>Play vs. Lichess Stockfish AI</source><translation>Gegen Lichess Stockfish-KI spielen</translation></message>
+    <message><source>Lvl </source><translation>Stufe </translation></message>
+    <message><source>Random</source><translation>Zufall</translation></message>
+    <message><source>White</source><translation>Weiß</translation></message>
+    <message><source>Black</source><translation>Schwarz</translation></message>
+    <message><source>Start AI game</source><translation>KI-Partie starten</translation></message>
+    <message><source>Open Seek (Rapid / Classical, &gt;= 10 min)</source><translation>Offene Spielsuche (Rapid / Klassisch, &gt;= 10 Min)</translation></message>
+    <message><source>Find opponent</source><translation>Gegner suchen</translation></message>
+    <message><source>Active Lichess Games</source><translation>Laufende Lichess-Partien</translation></message>
+    <message><source>Refresh active games</source><translation>Aktive Partien aktualisieren</translation></message>
+    <message><source>Your turn</source><translation>Du bist am Zug</translation></message>
+    <message><source>Opponent's turn</source><translation>Gegner am Zug</translation></message>
+    <message><source>Observing #%1</source><translation>Zuschauen #%1</translation></message>
+    <message><source>Signed in as %1 — start or select a game</source><translation>Angemeldet als %1 — Partie starten oder auswählen</translation></message>
+    <message><source>Waiting</source><translation>Wartet</translation></message>
+    <message><source>White to move</source><translation>Weiß am Zug</translation></message>
+    <message><source>Black to move</source><translation>Schwarz am Zug</translation></message>
+    <message><source>Finished (%1%2)</source><translation>Beendet (%1%2)</translation></message>
   </context>
 </TS>

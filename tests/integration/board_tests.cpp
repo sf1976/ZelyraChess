@@ -5762,6 +5762,68 @@ private slots:
         const int markerX = 46 + static_cast<int>(std::lround((graph.width() - 58) * (2.0 / 3.0)));
         QVERIFY(rendered.pixelColor(markerX, 65) != rendered.pixelColor(markerX + 5, 65));
     }
+    void ficsStyle12ParserDecodesBoardClocksAndTurn() {
+        const QString line = QStringLiteral(
+            "<12> rnbqkbnr pppppppp -------- -------- ----P--- -------- PPPP-PPP RNBQKBNR "
+            "B 4 1 1 1 1 0 42 GuestWhite GuestBlack 1 5 3 39 39 298 300 1 P/e2-e4 (0:02) e4 0 1 0");
+        const auto state = zelyrachess::online::parseFicsStyle12Line(line);
+        QVERIFY(state.has_value());
+        QCOMPARE(state->fen, QStringLiteral("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"));
+        QCOMPARE(state->whiteName, QStringLiteral("GuestWhite"));
+        QCOMPARE(state->blackName, QStringLiteral("GuestBlack"));
+        QCOMPARE(state->gameNumber, 42);
+        QCOMPARE(state->whiteSeconds, 298);
+        QCOMPARE(state->blackSeconds, 300);
+        QVERIFY(state->isPlaying());
+        QVERIFY(state->isMyTurn());
+        QVERIFY(state->userPlaysBlack());
+        QCOMPARE(state->lastMoveSan, QStringLiteral("e4"));
+    }
+    void lichessBoardApiParserReplaysMovesAndClocks() {
+        zelyrachess::online::LichessGameState state;
+        const QByteArray fullJson =
+            "{\"type\":\"gameFull\",\"id\":\"abc12345\",\"initialFen\":\"startpos\",\"speed\":\"rapid\",\"rated\":false,"
+            "\"white\":{\"name\":\"Alice\",\"rating\":1750},\"black\":{\"aiLevel\":3},"
+            "\"state\":{\"moves\":\"e2e4 e7e5 g1f3\",\"wtime\":595000,\"btime\":600000,\"status\":\"started\"}}";
+        QVERIFY(zelyrachess::online::parseLichessGameJson(fullJson, state));
+        QCOMPARE(state.gameId, QStringLiteral("abc12345"));
+        QCOMPARE(state.whiteName, QStringLiteral("Alice (1750)"));
+        QCOMPARE(state.blackName, QStringLiteral("Stockfish AI (Level 3)"));
+        QCOMPARE(state.whiteTimeMs, qint64(595000));
+        QCOMPARE(state.position.sideToMove(), 'b');
+        QVERIFY(!state.isFinished());
+
+        const QByteArray updateJson =
+            "{\"type\":\"gameState\",\"moves\":\"e2e4 e7e5 g1f3 b8c6\",\"wtime\":595000,\"btime\":592000,\"status\":\"started\"}";
+        QVERIFY(zelyrachess::online::parseLichessGameJson(updateJson, state));
+        QCOMPARE(state.position.sideToMove(), 'w');
+        QCOMPARE(state.blackTimeMs, qint64(592000));
+    }
+    void onlinePlayDialogOpensNonModallyOfflineWithFicsAndLichessTabs() {
+        GameWindow window;
+        auto* onlineAction = window.findChild<QAction*>("actionOnlinePlay");
+        QVERIFY(onlineAction != nullptr);
+        onlineAction->trigger();
+        QCoreApplication::processEvents();
+
+        zelyrachess::ui::OnlinePlayDialog* dlg = nullptr;
+        for (QWidget* w : QApplication::topLevelWidgets()) {
+            if (auto* candidate = dynamic_cast<zelyrachess::ui::OnlinePlayDialog*>(w)) {
+                dlg = candidate;
+                break;
+            }
+        }
+        QVERIFY(dlg != nullptr);
+        QCOMPARE(dlg->windowModality(), Qt::NonModal);
+        QVERIFY(!dlg->isAnyNetworkActive());
+        auto* tabs = dlg->findChild<QTabWidget*>("onlinePlayTabs");
+        QVERIFY(tabs != nullptr);
+        QCOMPARE(tabs->count(), 2);
+        QVERIFY(dlg->findChild<QWidget*>("ficsBoard") != nullptr);
+        QVERIFY(dlg->findChild<QWidget*>("lichessBoard") != nullptr);
+        dlg->close();
+        QCoreApplication::processEvents();
+    }
 };
 QTEST_MAIN(BoardTests)
 #include "board_tests.moc"

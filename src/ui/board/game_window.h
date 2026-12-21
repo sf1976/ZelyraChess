@@ -64,6 +64,7 @@
 #include "learning/tactics_library.h"
 #include "learning/training_and_strategy_courses.h"
 #include "ui/learning/learning_center_dialog.h"
+#include "ui/online/online_play_dialog.h"
 #include "ui/opening/opening_dialog.h"
 #include "ui/opening/repertoire_report_dialog.h"
 #include "ui/tablebase/endgame_dialog.h"
@@ -682,6 +683,7 @@ public:
         quickGrid->addWidget(makeQuickBtn(QStringLiteral("quickOpeningAdvisorBtn"), QObject::tr("Opening Advisor"), QStringLiteral("actionOpeningAdvisor")), 0, 1);
         quickGrid->addWidget(makeQuickBtn(QStringLiteral("quickTrainingStudioBtn"), QObject::tr("Training Studio"), QStringLiteral("actionTrainingStudio")), 1, 0);
         quickGrid->addWidget(makeQuickBtn(QStringLiteral("quickPositionEditorBtn"), QObject::tr("Position Editor"), QStringLiteral("actionEditPosition")), 1, 1);
+        quickGrid->addWidget(makeQuickBtn(QStringLiteral("quickOnlinePlayBtn"), QObject::tr("Online Play (FICS / Lichess)"), QStringLiteral("actionOnlinePlay")), 2, 0, 1, 2);
         quickLayout->addLayout(quickGrid);
         positionLayout->addWidget(quickCard);
         positionLayout->addStretch(1);
@@ -1344,6 +1346,9 @@ public:
         compareGamesAction_->setObjectName("actionCompareGames");
         bookmarksNotesAction_ = gameMenu_->addAction(QObject::tr("Bookmarks & note templates…"), this, [this] { showBookmarksAndNotes(); });
         bookmarksNotesAction_->setObjectName("actionBookmarksAndNotes");
+        onlinePlayAction_ = gameMenu_->addAction(QObject::tr("Play online (FICS / Lichess)…"), this, [this] { showOnlinePlayDialog(); });
+        onlinePlayAction_->setObjectName("actionOnlinePlay");
+        onlinePlayAction_->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+O")));
         retryRecovery_ = gameMenu_->addAction(QObject::tr("Retry recovery"));
         retryRecovery_->setObjectName("actionRetryRecovery");
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
@@ -2061,6 +2066,7 @@ public:
         pauseGameAction_->setText(gamePaused_ ? QWidget::tr("Resume game") : QWidget::tr("Pause game"));
         if (compareGamesAction_) compareGamesAction_->setText(QObject::tr("Compare games & variations…"));
         if (bookmarksNotesAction_) bookmarksNotesAction_->setText(QObject::tr("Bookmarks & note templates…"));
+        if (onlinePlayAction_) onlinePlayAction_->setText(QObject::tr("Play online (FICS / Lichess)…"));
         retryRecovery_->setText(QObject::tr("Retry recovery"));
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
         viewMenu_->setTitle(QObject::tr("View"));
@@ -8216,6 +8222,35 @@ private:
     }
 
     QPointer<zelyrachess::ui::LearningCenterDialog> learningCenterDialog_;
+
+    void showOnlinePlayDialog() {
+        if (onlinePlayDialog_) {
+            onlinePlayDialog_->showNormal();
+            onlinePlayDialog_->raise();
+            onlinePlayDialog_->activateWindow();
+            return;
+        }
+        const auto appearance = board_ ? board_->boardAppearance() : zelyrachess::ui::BoardAppearance{};
+        onlinePlayDialog_ = new zelyrachess::ui::OnlinePlayDialog(
+            appearance,
+            [this](const zelyrachess::game::Game& onlineGame, const QString& /*title*/) {
+                QString error;
+                (void)openGameInNewTab(onlineGame, &error);
+                this->raise();
+                this->activateWindow();
+            },
+            nullptr);
+        onlinePlayDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
+        onlinePlayDialog_->setWindowModality(Qt::NonModal);
+        onlinePlayDialog_->setWindowFlag(Qt::Window, true);
+        QObject::connect(this, &QObject::destroyed, onlinePlayDialog_, &QWidget::close);
+        onlinePlayDialog_->show();
+        onlinePlayDialog_->raise();
+        onlinePlayDialog_->activateWindow();
+    }
+
+    QPointer<zelyrachess::ui::OnlinePlayDialog> onlinePlayDialog_;
+    QAction* onlinePlayAction_ = nullptr;
 
     QAction* trainingStudioAction_ = nullptr;
     QAction* learningCenterAction_ = nullptr;

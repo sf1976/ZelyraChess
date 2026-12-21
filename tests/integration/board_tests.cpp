@@ -5326,6 +5326,11 @@ private slots:
         QVERIFY(detachedPanel->isWindow());
         detachDual->setChecked(false);
         QVERIFY(!detachedPanel->isWindow());
+
+        // 6. Verify Live +5/-5 Evaluation Graph and Auto-Live toggle exist in right sidebar
+        auto* liveGraph = dynamic_cast<EvaluationGraph*>(window.findChild<QWidget*>("liveEvaluationGraph"));
+        auto* autoLive = window.findChild<QCheckBox*>("autoLiveAnalysisCheck");
+        QVERIFY(liveGraph && autoLive);
     }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;

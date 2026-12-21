@@ -6,14 +6,14 @@ Quellcode, veröffentlichte Versionen und Installationshinweise findest du im [G
 
 ## Herunterladen und installieren
 
-**ZelyraChess 1.5.10** unterstützt die **Duale Ansicht auf 2 Monitoren** (Schwarz-Ansicht automatisch auf den 2. Bildschirm auslagerbar & wieder andockbar), bietet das grafische Live-Dashboard in der rechten Spalte sowie **6 vorinstallierte Debian-13-UCI-Engines** (*Stockfish, Fairy-Stockfish, Ethereal, GNU Chess, Toga II, Glaurung*). [Release 1.5.10](https://github.com/sf1976/ZelyraChess/releases/tag/v1.5.10) · [Datenbibliothek](https://zelyra.eu/downloads/zelyrachess-library/index.html)
+**ZelyraChess 1.5.11** ergänzt die **dauerhafte Live +5/−5 Analyse** mit fortlaufend gezeichnetem Bewertungsgraph direkt im Stellung-Dashboard, automatischer Zug-für-Zug-Neuanalyse, **Dualer Ansicht auf 2 Monitoren** sowie **6 vorinstallierten Debian-13-UCI-Engines**. [Release 1.5.11](https://github.com/sf1976/ZelyraChess/releases/tag/v1.5.11) · [Datenbibliothek](https://zelyra.eu/downloads/zelyrachess-library/index.html)
 
 ### Linux-Pakete (x86-64)
 
 - **Debian-13-APT-Repository (automatische Updates).** Richte einmalig den signierten Schlüssel und `/etc/apt/sources.list.d/zelyra.sources` ein (Anleitung auf [zelyra.eu/software/zelyrachess](https://zelyra.eu/software/zelyrachess#installation)) und aktualisiere künftig einfach per `sudo apt update && sudo apt upgrade`.
-- **DEB für Debian 13 (Direktdownload).** Installiere die heruntergeladene Datei aus ihrem Ordner mit `sudo apt install ./zelyrachess_1.5.10_amd64.deb`. [DEB herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.5.10/zelyrachess_1.5.10_amd64.deb)
-- **AppImage.** Mache die Datei ausführbar und starte sie direkt. Der Build setzt eine zu Debian 13 kompatible glibc voraus. [AppImage herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.5.10/ZelyraChess-1.5.10-x86_64.AppImage)
-- [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.5.10/SHA256SUMS-v1.5.10.txt)
+- **DEB für Debian 13 (Direktdownload).** Installiere die heruntergeladene Datei aus ihrem Ordner mit `sudo apt install ./zelyrachess_1.5.11_amd64.deb`. [DEB herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.5.11/zelyrachess_1.5.11_amd64.deb)
+- **AppImage.** Mache die Datei ausführbar und starte sie direkt. Der Build setzt eine zu Debian 13 kompatible glibc voraus. [AppImage herunterladen](https://github.com/sf1976/ZelyraChess/releases/download/v1.5.11/ZelyraChess-1.5.11-x86_64.AppImage)
+- [SHA-256-Prüfsummen](https://github.com/sf1976/ZelyraChess/releases/download/v1.5.11/SHA256SUMS-v1.5.11.txt)
 
 Unter **Datenbank → Lokale Datenbibliothek…** lassen sich lokale Bücher, Tablebases und Partiensammlungen öffnen. [Bedienung der lokalen Bibliothek](docs/local-data-library.md)
 

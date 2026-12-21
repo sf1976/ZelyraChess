@@ -463,6 +463,13 @@ public:
         evaluationGraph_->setNodeSelectionHandler([this](std::size_t nodeId) {
             if (canNavigateGame()) (void)board_->selectGameNode(nodeId);
         });
+        liveEvaluationGraph_ = new zelyrachess::ui::EvaluationGraph(enginePanel);
+        liveEvaluationGraph_->setObjectName(QStringLiteral("liveEvaluationGraph"));
+        liveEvaluationGraph_->setMinimumHeight(140);
+        liveEvaluationGraph_->setMaximumHeight(170);
+        liveEvaluationGraph_->setNodeSelectionHandler([this](std::size_t nodeId) {
+            if (canNavigateGame()) (void)board_->selectGameNode(nodeId);
+        });
         analysisTree_ = new QTreeWidget(enginePanel);
         analysisTree_->setObjectName("multiEngineAnalysis");
         analysisTree_->setHeaderLabels({QObject::tr("Analysis engine and lines"), QObject::tr("Evaluation")});
@@ -511,11 +518,44 @@ public:
         depth_->setPrefix(QObject::tr("Depth "));
         continuousAnalysis_ = new QCheckBox(QObject::tr("Continuous"),engineControls);
         continuousAnalysis_->setObjectName("continuousAnalysis");
+        autoLiveAnalysis_ = new QCheckBox(QObject::tr("Live +5/−5 Graph (auto-analyze every move)"), engineControls);
+        autoLiveAnalysis_->setObjectName(QStringLiteral("autoLiveAnalysisCheck"));
+        if (settings_) {
+            autoLiveAnalysis_->setChecked(settings_->value(QStringLiteral("engine/auto_live_graph_v1"), false).toBool());
+        }
+        liveAnalysisTimer_ = new QTimer(this);
+        liveAnalysisTimer_->setSingleShot(true);
+        liveAnalysisTimer_->setInterval(120);
+        QObject::connect(liveAnalysisTimer_, &QTimer::timeout, this, [this] {
+            if (!autoLiveAnalysis_ || !autoLiveAnalysis_->isChecked() || !board_) return;
+            if (board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing) return;
+            if (engineProgram_.isEmpty()) {
+                const auto profiles = availableEngineProfiles();
+                if (!profiles.isEmpty()) {
+                    engineProgram_ = profiles.front().program;
+                    engineArguments_ = profiles.front().arguments;
+                    engineStatus_->setText(profiles.front().name);
+                }
+            }
+            if (!engineProgram_.isEmpty()) {
+                analyzePosition();
+            }
+        });
+        QObject::connect(autoLiveAnalysis_, &QCheckBox::toggled, this, [this](bool enabled) {
+            if (settings_) settings_->setValue(QStringLiteral("engine/auto_live_graph_v1"), enabled);
+            if (enabled) {
+                liveAnalysisTimer_->start(40);
+            } else {
+                liveAnalysisTimer_->stop();
+                if (engine_.isSearching()) (void)engine_.stopSearch();
+            }
+        });
         controlsLayout->addWidget(chooseEngine_, 0, 0);
         controlsLayout->addWidget(depth_, 0, 1, 1, 2);
         controlsLayout->addWidget(continuousAnalysis_, 1, 0);
         controlsLayout->addWidget(analyzeEngine_, 1, 1);
         controlsLayout->addWidget(stopEngine_, 1, 2);
+        controlsLayout->addWidget(autoLiveAnalysis_, 2, 0, 1, 3);
         auto* engineSelectionControls = engineSelectionGroup_ = new QGroupBox(QWidget::tr("Analysis engines"), enginePanel);
         engineSelectionControls->setObjectName("analysisEngineGroup");
         auto* engineSelectionLayout = analysisEngineActionsLayout_ = new QGridLayout(engineSelectionControls);
@@ -601,6 +641,7 @@ public:
         // Graphical real-time Position Telemetry & Advantage Gauge Card
         positionInsightCard_ = new zelyrachess::ui::PositionInsightCard(positionPage);
         positionLayout->addWidget(positionInsightCard_);
+        positionLayout->addWidget(liveEvaluationGraph_);
 
         auto* engineSummary = new QFrame(positionPage);
         engineSummary->setObjectName(QStringLiteral("engineSummaryCard"));
@@ -1091,6 +1132,18 @@ public:
                 const auto scoreText=QString::fromStdString(zelyrachess::engine::formatWhiteScore(score));
                 engineScore_->setText(scoreText);
                 engineMetrics_->setText(detail);
+                if (positionInsightCard_ && board_) {
+                    double evalPawns = 0.0;
+                    if (score.type == zelyrachess::engine::ScoreType::Mate) {
+                        evalPawns = score.value > 0 ? 12.0 : -12.0;
+                    } else {
+                        evalPawns = static_cast<double>(score.value) / 100.0;
+                    }
+                    const QString opening = (openingLabel_ && !openingLabel_->text().contains(QStringLiteral("not classified"), Qt::CaseInsensitive)
+                                             && !openingLabel_->text().contains(QStringLiteral("nicht klassifiziert"), Qt::CaseInsensitive))
+                        ? openingLabel_->text() : QString();
+                    positionInsightCard_->updateFromPosition(board_->currentPosition(), opening, evalPawns, scoreText);
+                }
             } else if (wdl) {
                 engineScore_->setText(QString::fromStdString(zelyrachess::engine::formatWhiteWdl(*wdl)));
                 engineMetrics_->clear();
@@ -2849,6 +2902,10 @@ private:
             } else if(engine_.isSearching() && engineAnalyzedPosition_ &&
                (engineAnalyzedPosition_->toFen()!=board_->game().position().toFen() || board_->game().status().outcome != zelyrachess::game::Outcome::Ongoing)) {
                 (void)engine_.stopSearch();
+            }
+            if (autoLiveAnalysis_ && autoLiveAnalysis_->isChecked() && liveAnalysisTimer_
+                && board_->game().status().outcome == zelyrachess::game::Outcome::Ongoing) {
+                liveAnalysisTimer_->start();
             }
             if (mode_ == Mode::Engine) {
                 const bool engineTurn = board_->game().position().sideToMove() != humanSide_;
@@ -7456,6 +7513,7 @@ private:
             if (lhs.seriesId != rhs.seriesId) return lhs.seriesId < rhs.seriesId;
             return lhs.ply < rhs.ply;
         });
+        if (liveEvaluationGraph_) liveEvaluationGraph_->setSamples(samples, reversePath);
         evaluationGraph_->setSamples(std::move(samples), std::move(reversePath));
     }
     void resetEvaluationGraphForBoard(Board* target) {
@@ -8186,6 +8244,9 @@ private:
     bool tablebaseProbeRunning_ = false;
     bool tablebaseProbePending_ = false;
     zelyrachess::ui::EvaluationGraph* evaluationGraph_ = nullptr;
+    zelyrachess::ui::EvaluationGraph* liveEvaluationGraph_ = nullptr;
+    QCheckBox* autoLiveAnalysis_ = nullptr;
+    QTimer* liveAnalysisTimer_ = nullptr;
     QPlainTextEdit* engineOutput_;
     QTreeWidget* analysisTree_ = nullptr;
     QToolButton* addAnalysisEngine_ = nullptr;

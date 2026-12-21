@@ -808,6 +808,7 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Move to 2nd monitor</source><translation>Auf 2. Monitor</translation></message>
     <message><source>Dock back into main window</source><translation>Wieder andocken</translation></message>
     <message><source>ZelyraChess — Black view (2nd monitor)</source><translation>ZelyraChess — Schwarz-Ansicht (2. Monitor)</translation></message>
+    <message><source>Live +5/−5 Graph (auto-analyze every move)</source><translation>Live +5/−5 Graph (jeden Zug automatisch analysieren)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1066,6 +1067,7 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Move to 2nd monitor</source><translation>Auf 2. Monitor</translation></message>
     <message><source>Dock back into main window</source><translation>Wieder andocken</translation></message>
     <message><source>ZelyraChess — Black view (2nd monitor)</source><translation>ZelyraChess — Schwarz-Ansicht (2. Monitor)</translation></message>
+    <message><source>Live +5/−5 Graph (auto-analyze every move)</source><translation>Live +5/−5 Graph (jeden Zug automatisch analysieren)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -1612,6 +1614,7 @@ SHA-256 %4</translation></message>
     <message><source>Move to 2nd monitor</source><translation>Auf 2. Monitor</translation></message>
     <message><source>Dock back into main window</source><translation>Wieder andocken</translation></message>
     <message><source>ZelyraChess — Black view (2nd monitor)</source><translation>ZelyraChess — Schwarz-Ansicht (2. Monitor)</translation></message>
+    <message><source>Live +5/−5 Graph (auto-analyze every move)</source><translation>Live +5/−5 Graph (jeden Zug automatisch analysieren)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
@@ -2097,6 +2100,7 @@ Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engi
     <message><source>Move to 2nd monitor</source><translation>Auf 2. Monitor</translation></message>
     <message><source>Dock back into main window</source><translation>Wieder andocken</translation></message>
     <message><source>ZelyraChess — Black view (2nd monitor)</source><translation>ZelyraChess — Schwarz-Ansicht (2. Monitor)</translation></message>
+    <message><source>Live +5/−5 Graph (auto-analyze every move)</source><translation>Live +5/−5 Graph (jeden Zug automatisch analysieren)</translation></message>
     <message><source>No analysis engine is currently active.
 
 Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.

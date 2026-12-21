@@ -347,7 +347,7 @@ if(ZELYRACHESS_BUILD_GUI)
   set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
   set(CPACK_DEBIAN_PACKAGE_SECTION "games")
   set(CPACK_DEBIAN_PACKAGE_DEPENDS
-    "libc6 (>= 2.41), libstdc++6 (>= 14), libqt6widgets6 (>= 6.8.2), libqt6concurrent6 (>= 6.8.2), libqt6network6 (>= 6.8.2), libqt6svg6 (>= 6.8.2), qt6-svg-plugins (>= 6.8.2), qt6-qpa-plugins (>= 6.8.2), libssl3t64, libsqlite3-0, libzip5, ca-certificates")
+    "libc6 (>= 2.41), libstdc++6 (>= 14), libqt6widgets6 (>= 6.8.2), libqt6concurrent6 (>= 6.8.2), libqt6network6 (>= 6.8.2), libqt6svg6 (>= 6.8.2), qt6-svg-plugins (>= 6.8.2), qt6-qpa-plugins (>= 6.8.2), libssl3t64, libsqlite3-0, libzip5, ca-certificates, stockfish, fairy-stockfish, ethereal-chess, gnuchess, toga2, glaurung")
   string(APPEND CPACK_DEBIAN_PACKAGE_DEPENDS ", libqt6multimedia6 (>= 6.8.2)")
   set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "qt6-wayland, libsecret-tools")
   set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA

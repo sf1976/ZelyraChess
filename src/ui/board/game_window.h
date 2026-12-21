@@ -2,6 +2,7 @@
 #include "ui/board/board.h"
 #include "ui/board/captured_material_bar.h"
 #include "ui/board/evaluation_graph.h"
+#include "ui/board/position_insight_card.h"
 #include "ui/board/game_preset_dialog.h"
 #include "ui/board/position_editor_dialog.h"
 #include "ui/board/position_tests_dialog.h"
@@ -438,6 +439,7 @@ public:
         enginePv_->setWordWrap(true);
         enginePv_->setMinimumWidth(0);
         enginePv_->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+        enginePv_->hide();
         tablebaseStatus_ = new QLabel(QObject::tr("Syzygy tablebases are not configured"), enginePanel);
         tablebaseStatus_->setObjectName("tablebaseStatus");
         tablebaseStatus_->setWordWrap(true);
@@ -580,17 +582,52 @@ public:
         auto* positionLayout = new QVBoxLayout(positionPage);
         positionLayout->setContentsMargins(8, 9, 8, 8);
         positionLayout->setSpacing(9);
+
+        // Graphical real-time Position Telemetry & Advantage Gauge Card
+        positionInsightCard_ = new zelyrachess::ui::PositionInsightCard(positionPage);
+        positionLayout->addWidget(positionInsightCard_);
+
         auto* engineSummary = new QFrame(positionPage);
         engineSummary->setObjectName(QStringLiteral("engineSummaryCard"));
         auto* summaryLayout = new QVBoxLayout(engineSummary);
         summaryLayout->setContentsMargins(12, 10, 12, 10);
-        summaryLayout->setSpacing(4);
+        summaryLayout->setSpacing(6);
         summaryLayout->addWidget(engineStatus_);
         summaryLayout->addWidget(engineScore_);
         summaryLayout->addWidget(engineMetrics_);
         summaryLayout->addWidget(enginePv_);
         positionLayout->addWidget(engineSummary);
         positionLayout->addWidget(engineControls);
+
+        // Studio Quick-Launch Card (gives new users instant 1-click access to all flagship features)
+        auto* quickCard = new QFrame(positionPage);
+        quickCard->setObjectName(QStringLiteral("positionQuickActionsCard"));
+        auto* quickLayout = new QVBoxLayout(quickCard);
+        quickLayout->setContentsMargins(12, 10, 12, 10);
+        quickLayout->setSpacing(7);
+        auto* quickTitle = new QLabel(QObject::tr("Studio Quick Access"), quickCard);
+        quickTitle->setObjectName(QStringLiteral("positionQuickActionsTitle"));
+        quickLayout->addWidget(quickTitle);
+        auto* quickGrid = new QGridLayout();
+        quickGrid->setContentsMargins(0, 0, 0, 0);
+        quickGrid->setSpacing(6);
+        auto makeQuickBtn = [&](const QString& objName, const QString& label, const QString& targetActionName) {
+            auto* btn = new QToolButton(quickCard);
+            btn->setObjectName(objName);
+            btn->setText(label);
+            btn->setToolButtonStyle(Qt::ToolButtonTextOnly);
+            btn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            QObject::connect(btn, &QToolButton::clicked, this, [this, targetActionName] {
+                if (auto* act = findChild<QAction*>(targetActionName)) act->trigger();
+            });
+            return btn;
+        };
+        quickGrid->addWidget(makeQuickBtn(QStringLiteral("quickLearningCenterBtn"), QObject::tr("Learning Center"), QStringLiteral("actionLearningCenter")), 0, 0);
+        quickGrid->addWidget(makeQuickBtn(QStringLiteral("quickOpeningAdvisorBtn"), QObject::tr("Opening Advisor"), QStringLiteral("actionOpeningAdvisor")), 0, 1);
+        quickGrid->addWidget(makeQuickBtn(QStringLiteral("quickTrainingStudioBtn"), QObject::tr("Training Studio"), QStringLiteral("actionTrainingStudio")), 1, 0);
+        quickGrid->addWidget(makeQuickBtn(QStringLiteral("quickPositionEditorBtn"), QObject::tr("Position Editor"), QStringLiteral("actionEditPosition")), 1, 1);
+        quickLayout->addLayout(quickGrid);
+        positionLayout->addWidget(quickCard);
         positionLayout->addStretch(1);
 
         auto* gamePage = new QWidget(analysisWorkspace_);
@@ -599,6 +636,14 @@ public:
         auto* gameLayout = new QVBoxLayout(gamePage);
         gameLayout->setContentsMargins(8, 9, 8, 8);
         gameLayout->setSpacing(9);
+        gameAnalysisNoEngineHint_ = new QLabel(
+            QObject::tr("No analysis engine loaded yet. Open the \"Engines\" tab or \"Manage engines…\" to add one (e.g. Stockfish)."),
+            gamePage);
+        gameAnalysisNoEngineHint_->setObjectName(QStringLiteral("gameAnalysisNoEngineHint"));
+        gameAnalysisNoEngineHint_->setWordWrap(true);
+        gameAnalysisNoEngineHint_->setStyleSheet(QStringLiteral(
+            "background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 8px; padding: 7px 10px; font-size: 9pt;"));
+        gameLayout->addWidget(gameAnalysisNoEngineHint_);
         gameLayout->addWidget(analysisControls);
         evaluationGraph_->setMinimumHeight(170);
         gameLayout->addWidget(evaluationGraph_, 1);
@@ -638,6 +683,7 @@ public:
         addDockWidget(Qt::RightDockWidgetArea, engineDock_);
         splitDockWidget(engineDock_, dock_, Qt::Vertical);
         addDockWidget(Qt::BottomDockWidgetArea, engineOutputDock_);
+        resizeDocks({engineDock_, engineOutputDock_}, {680, 110}, Qt::Vertical);
         fileMenu_ = menuBar()->addMenu(QObject::tr("File"));
         fileMenu_->setObjectName("fileMenu");
         databaseMenu_ = menuBar()->addMenu(QObject::tr("Database"));
@@ -1039,6 +1085,7 @@ public:
                 QStringList moves; moves.reserve(static_cast<qsizetype>(san.size()));
                 for(const auto& move:san) moves.push_back(QString::fromStdString(move));
                 enginePv_->setText(tr("PV %1: %2").arg(info->multiPv).arg(moves.join(QLatin1Char(' '))));
+                enginePv_->show();
             }
         });
         QObject::connect(&engine_,&zelyrachess::engine::UciProcess::infoReceived,this,[this](const QString& line) { engineOutput_->appendPlainText(line); });
@@ -3310,7 +3357,8 @@ private:
         zelyrachess::ui::enableDialogMaximizing(dialog);
         dialog.setObjectName(QStringLiteral("engineManagerDialog"));
         dialog.setWindowTitle(QObject::tr("Manage engines"));
-        dialog.setMinimumWidth(560);
+        dialog.setMinimumSize(780, 520);
+        dialog.resize(860, 620);
         auto* layout = new QVBoxLayout(&dialog);
         auto* title = new QLabel(QObject::tr("Your chess engines"), &dialog);
         title->setObjectName(QStringLiteral("newGameTitle"));
@@ -3334,7 +3382,9 @@ private:
         status->setObjectName(QStringLiteral("engineInstallStatus"));
         status->setWordWrap(true);
         layout->addWidget(status);
-        auto* controls = new QHBoxLayout;
+        auto* controls = new QGridLayout;
+        controls->setHorizontalSpacing(8);
+        controls->setVerticalSpacing(8);
         auto* addEngine = new QPushButton(QObject::tr("Add engine from file…"), &dialog);
         addEngine->setObjectName(QStringLiteral("addEngineFromFileButton"));
         auto* install = new QPushButton(tr("Install or update…"), &dialog);
@@ -3347,13 +3397,16 @@ private:
         probe->setObjectName(QStringLiteral("testEngineProfile"));
         use->setObjectName(QStringLiteral("useSelectedEngineProfile"));
         forget->setObjectName(QStringLiteral("removeSavedEngineProfile"));
-        controls->addWidget(addEngine);
-        controls->addWidget(probe);
-        controls->addWidget(use);
-        controls->addWidget(forget);
-        controls->addStretch(1);
-        controls->addWidget(install);
-        controls->addWidget(uninstall);
+        for (auto* btn : {addEngine, probe, use, forget, install, uninstall}) {
+            btn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            btn->setMinimumHeight(34);
+        }
+        controls->addWidget(addEngine, 0, 0);
+        controls->addWidget(probe, 0, 1);
+        controls->addWidget(use, 0, 2);
+        controls->addWidget(forget, 1, 0);
+        controls->addWidget(install, 1, 1);
+        controls->addWidget(uninstall, 1, 2);
         layout->addLayout(controls);
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
         layout->addWidget(buttons);
@@ -4096,6 +4149,7 @@ private:
         }
         openingContext_->setText(openingLabel_->text());
         openingContext_->setToolTip(openingLabel_->toolTip());
+        updatePositionInsightCard();
     }
     static QStringList gameDifficultyNames() {
         return {QObject::tr("Beginner"), QObject::tr("Casual"), QObject::tr("Club"),
@@ -4842,6 +4896,9 @@ private:
         syncAnalysisMenuActions();
     }
     void syncAnalysisMenuActions() {
+        if (gameAnalysisNoEngineHint_) {
+            gameAnalysisNoEngineHint_->setVisible(analysisManager_.engineCount() == 0);
+        }
         if (analyzeWithEnginesAction_ && analyzeWithEngines_) analyzeWithEnginesAction_->setEnabled(analyzeWithEngines_->isEnabled());
         if (analyzeFullGameAction_ && analyzeFullGame_) analyzeFullGameAction_->setEnabled(analyzeFullGame_->isEnabled());
         if (pauseAnalysisAction_ && stopAnalyses_) pauseAnalysisAction_->setEnabled(stopAnalyses_->isEnabled());
@@ -6654,7 +6711,13 @@ private:
         if (id) (void)analysisManager_.removeEngine(id);
     }
     void analyzeWithEngines() {
-        if (analysisManager_.engineCount() == 0) return;
+        if (analysisManager_.engineCount() == 0) {
+            QMessageBox::information(
+                this, QObject::tr("No analysis engine loaded"),
+                QObject::tr("No analysis engine is currently active.\n\nSwitch to the \"Engines\" tab or open \"Engine -> Manage -> Manage engines…\" to add an installed engine (e.g. Stockfish)."));
+            if (analysisWorkspace_) analysisWorkspace_->setCurrentIndex(2);
+            return;
+        }
         auto position = board_->game().initialPosition();
         QStringList moves;
         const auto history = board_->game().allMoves();
@@ -7642,6 +7705,7 @@ private:
 
     void updateMoves() {
         updateCapturedMaterialBars();
+        updatePositionInsightCard();
         rebuildingMoves_ = true;
         const QSignalBlocker blocker(moves_);
         moves_->clear();
@@ -7845,7 +7909,17 @@ private:
         }
     }
 
+    void updatePositionInsightCard() {
+        if (!board_ || !positionInsightCard_) return;
+        const QString opening = (openingLabel_ && !openingLabel_->text().isEmpty()
+                                 && !openingLabel_->text().contains(QStringLiteral("not classified"), Qt::CaseInsensitive)
+                                 && !openingLabel_->text().contains(QStringLiteral("nicht klassifiziert"), Qt::CaseInsensitive))
+            ? openingLabel_->text() : QString();
+        positionInsightCard_->updateFromPosition(board_->currentPosition(), opening);
+    }
+
     QLabel* whiteViewLabel_ = nullptr;
+    zelyrachess::ui::PositionInsightCard* positionInsightCard_ = nullptr;
     zelyrachess::ui::CapturedMaterialBar* topCapturedBar_ = nullptr;
     zelyrachess::ui::CapturedMaterialBar* bottomCapturedBar_ = nullptr;
     QLabel* whiteViewStatus_ = nullptr;
@@ -8020,6 +8094,7 @@ private:
     QLabel* engineScore_;
     QLabel* engineMetrics_ = nullptr;
     QLabel* analysisEnginesHint_ = nullptr;
+    QLabel* gameAnalysisNoEngineHint_ = nullptr;
     QLabel* enginePv_;
     QLabel* tablebaseStatus_ = nullptr;
     QFutureWatcher<std::pair<quint64, zelyrachess::tablebase::Probe>>* tablebaseWatcher_ = nullptr;

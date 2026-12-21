@@ -781,6 +781,34 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>○ Black</source><translation>○ Schwarz</translation></message>
     <message><source>Material captured by White</source><translation>Von Weiß geschlagenes Material</translation></message>
     <message><source>Material captured by Black</source><translation>Von Schwarz geschlagenes Material</translation></message>
+    <message><source>No analysis yet</source><translation>Bereit zur Engine-Analyse</translation></message>
+    <message><source>Starting Position</source><translation>Grundstellung</translation></message>
+    <message><source>Turn &amp; Status</source><translation>Am Zug &amp; Status</translation></message>
+    <message><source>Mobility</source><translation>Mobilität</translation></message>
+    <message><source>Material</source><translation>Material</translation></message>
+    <message><source>Castling</source><translation>Rochade</translation></message>
+    <message><source>Opening · %1</source><translation>Eröffnung · %1</translation></message>
+    <message><source>Middlegame · %1</source><translation>Mittelspiel · %1</translation></message>
+    <message><source>Endgame · %1</source><translation>Endspiel · %1</translation></message>
+    <message><source>%1 legal moves</source><translation>%1 legale Züge</translation></message>
+    <message><source>Balanced (0)</source><translation>Ausgeglichen (0)</translation></message>
+    <message><source>White +%1</source><translation>Weiß +%1</translation></message>
+    <message><source>Black +%1</source><translation>Schwarz +%1</translation></message>
+    <message><source>Check!</source><translation>Schach!</translation></message>
+    <message><source>Checkmate</source><translation>Schachmatt</translation></message>
+    <message><source>Stalemate</source><translation>Patt</translation></message>
+    <message><source>Studio Quick Access</source><translation>Studio-Schnellzugriff</translation></message>
+    <message><source>Learning Center</source><translation>Lernzentrum</translation></message>
+    <message><source>Opening Advisor</source><translation>Eröffnungsberater</translation></message>
+    <message><source>Training Studio</source><translation>Trainingsstudio</translation></message>
+    <message><source>Position Editor</source><translation>Stellungseditor</translation></message>
+    <message><source>No analysis engine loaded yet. Open the "Engines" tab or "Manage engines…" to add one (e.g. Stockfish).</source><translation>Noch keine Analyse-Engine geladen. Öffne den Reiter „Engines“ oder „Engines verwalten…“, um eine installierte Engine (z. B. Stockfish) hinzuzufügen.</translation></message>
+    <message><source>No analysis engine loaded</source><translation>Keine Analyse-Engine geladen</translation></message>
+    <message><source>No analysis engine is currently active.
+
+Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
+
+Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engines verwalten…“, um eine installierte Engine (z. B. Stockfish) hinzuzufügen.</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>
@@ -1007,6 +1035,34 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>○ Black</source><translation>○ Schwarz</translation></message>
     <message><source>Material captured by White</source><translation>Von Weiß geschlagenes Material</translation></message>
     <message><source>Material captured by Black</source><translation>Von Schwarz geschlagenes Material</translation></message>
+    <message><source>No analysis yet</source><translation>Bereit zur Engine-Analyse</translation></message>
+    <message><source>Starting Position</source><translation>Grundstellung</translation></message>
+    <message><source>Turn &amp; Status</source><translation>Am Zug &amp; Status</translation></message>
+    <message><source>Mobility</source><translation>Mobilität</translation></message>
+    <message><source>Material</source><translation>Material</translation></message>
+    <message><source>Castling</source><translation>Rochade</translation></message>
+    <message><source>Opening · %1</source><translation>Eröffnung · %1</translation></message>
+    <message><source>Middlegame · %1</source><translation>Mittelspiel · %1</translation></message>
+    <message><source>Endgame · %1</source><translation>Endspiel · %1</translation></message>
+    <message><source>%1 legal moves</source><translation>%1 legale Züge</translation></message>
+    <message><source>Balanced (0)</source><translation>Ausgeglichen (0)</translation></message>
+    <message><source>White +%1</source><translation>Weiß +%1</translation></message>
+    <message><source>Black +%1</source><translation>Schwarz +%1</translation></message>
+    <message><source>Check!</source><translation>Schach!</translation></message>
+    <message><source>Checkmate</source><translation>Schachmatt</translation></message>
+    <message><source>Stalemate</source><translation>Patt</translation></message>
+    <message><source>Studio Quick Access</source><translation>Studio-Schnellzugriff</translation></message>
+    <message><source>Learning Center</source><translation>Lernzentrum</translation></message>
+    <message><source>Opening Advisor</source><translation>Eröffnungsberater</translation></message>
+    <message><source>Training Studio</source><translation>Trainingsstudio</translation></message>
+    <message><source>Position Editor</source><translation>Stellungseditor</translation></message>
+    <message><source>No analysis engine loaded yet. Open the "Engines" tab or "Manage engines…" to add one (e.g. Stockfish).</source><translation>Noch keine Analyse-Engine geladen. Öffne den Reiter „Engines“ oder „Engines verwalten…“, um eine installierte Engine (z. B. Stockfish) hinzuzufügen.</translation></message>
+    <message><source>No analysis engine loaded</source><translation>Keine Analyse-Engine geladen</translation></message>
+    <message><source>No analysis engine is currently active.
+
+Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
+
+Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engines verwalten…“, um eine installierte Engine (z. B. Stockfish) hinzuzufügen.</translation></message>
     <message><source>Select Syzygy directory</source><translation>Syzygy-Verzeichnis auswählen</translation></message>
     <message><source>Manage Syzygy tablebases…</source><translation>Syzygy-Tabellenbasen verwalten…</translation></message>
     <message><source>Checking local Syzygy tablebases…</source><translation>Lokale Syzygy-Tabellenbasen werden geprüft…</translation></message>
@@ -1521,6 +1577,34 @@ SHA-256 %4</translation></message>
     <message><source>○ Black</source><translation>○ Schwarz</translation></message>
     <message><source>Material captured by White</source><translation>Von Weiß geschlagenes Material</translation></message>
     <message><source>Material captured by Black</source><translation>Von Schwarz geschlagenes Material</translation></message>
+    <message><source>No analysis yet</source><translation>Bereit zur Engine-Analyse</translation></message>
+    <message><source>Starting Position</source><translation>Grundstellung</translation></message>
+    <message><source>Turn &amp; Status</source><translation>Am Zug &amp; Status</translation></message>
+    <message><source>Mobility</source><translation>Mobilität</translation></message>
+    <message><source>Material</source><translation>Material</translation></message>
+    <message><source>Castling</source><translation>Rochade</translation></message>
+    <message><source>Opening · %1</source><translation>Eröffnung · %1</translation></message>
+    <message><source>Middlegame · %1</source><translation>Mittelspiel · %1</translation></message>
+    <message><source>Endgame · %1</source><translation>Endspiel · %1</translation></message>
+    <message><source>%1 legal moves</source><translation>%1 legale Züge</translation></message>
+    <message><source>Balanced (0)</source><translation>Ausgeglichen (0)</translation></message>
+    <message><source>White +%1</source><translation>Weiß +%1</translation></message>
+    <message><source>Black +%1</source><translation>Schwarz +%1</translation></message>
+    <message><source>Check!</source><translation>Schach!</translation></message>
+    <message><source>Checkmate</source><translation>Schachmatt</translation></message>
+    <message><source>Stalemate</source><translation>Patt</translation></message>
+    <message><source>Studio Quick Access</source><translation>Studio-Schnellzugriff</translation></message>
+    <message><source>Learning Center</source><translation>Lernzentrum</translation></message>
+    <message><source>Opening Advisor</source><translation>Eröffnungsberater</translation></message>
+    <message><source>Training Studio</source><translation>Trainingsstudio</translation></message>
+    <message><source>Position Editor</source><translation>Stellungseditor</translation></message>
+    <message><source>No analysis engine loaded yet. Open the "Engines" tab or "Manage engines…" to add one (e.g. Stockfish).</source><translation>Noch keine Analyse-Engine geladen. Öffne den Reiter „Engines“ oder „Engines verwalten…“, um eine installierte Engine (z. B. Stockfish) hinzuzufügen.</translation></message>
+    <message><source>No analysis engine loaded</source><translation>Keine Analyse-Engine geladen</translation></message>
+    <message><source>No analysis engine is currently active.
+
+Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
+
+Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engines verwalten…“, um eine installierte Engine (z. B. Stockfish) hinzuzufügen.</translation></message>
     <message><source>In progress</source><translation>In Bearbeitung</translation></message>
     <message><source>Collection provenance</source><translation>Herkunft der Sammlung</translation></message>
     <message><source>Source</source><translation>Quelle</translation></message>
@@ -1974,6 +2058,34 @@ SHA-256 %4</translation></message>
     <message><source>○ Black</source><translation>○ Schwarz</translation></message>
     <message><source>Material captured by White</source><translation>Von Weiß geschlagenes Material</translation></message>
     <message><source>Material captured by Black</source><translation>Von Schwarz geschlagenes Material</translation></message>
+    <message><source>No analysis yet</source><translation>Bereit zur Engine-Analyse</translation></message>
+    <message><source>Starting Position</source><translation>Grundstellung</translation></message>
+    <message><source>Turn &amp; Status</source><translation>Am Zug &amp; Status</translation></message>
+    <message><source>Mobility</source><translation>Mobilität</translation></message>
+    <message><source>Material</source><translation>Material</translation></message>
+    <message><source>Castling</source><translation>Rochade</translation></message>
+    <message><source>Opening · %1</source><translation>Eröffnung · %1</translation></message>
+    <message><source>Middlegame · %1</source><translation>Mittelspiel · %1</translation></message>
+    <message><source>Endgame · %1</source><translation>Endspiel · %1</translation></message>
+    <message><source>%1 legal moves</source><translation>%1 legale Züge</translation></message>
+    <message><source>Balanced (0)</source><translation>Ausgeglichen (0)</translation></message>
+    <message><source>White +%1</source><translation>Weiß +%1</translation></message>
+    <message><source>Black +%1</source><translation>Schwarz +%1</translation></message>
+    <message><source>Check!</source><translation>Schach!</translation></message>
+    <message><source>Checkmate</source><translation>Schachmatt</translation></message>
+    <message><source>Stalemate</source><translation>Patt</translation></message>
+    <message><source>Studio Quick Access</source><translation>Studio-Schnellzugriff</translation></message>
+    <message><source>Learning Center</source><translation>Lernzentrum</translation></message>
+    <message><source>Opening Advisor</source><translation>Eröffnungsberater</translation></message>
+    <message><source>Training Studio</source><translation>Trainingsstudio</translation></message>
+    <message><source>Position Editor</source><translation>Stellungseditor</translation></message>
+    <message><source>No analysis engine loaded yet. Open the "Engines" tab or "Manage engines…" to add one (e.g. Stockfish).</source><translation>Noch keine Analyse-Engine geladen. Öffne den Reiter „Engines“ oder „Engines verwalten…“, um eine installierte Engine (z. B. Stockfish) hinzuzufügen.</translation></message>
+    <message><source>No analysis engine loaded</source><translation>Keine Analyse-Engine geladen</translation></message>
+    <message><source>No analysis engine is currently active.
+
+Switch to the "Engines" tab or open "Engine -&gt; Manage -&gt; Manage engines…" to add an installed engine (e.g. Stockfish).</source><translation>Es ist derzeit keine Analyse-Engine aktiv.
+
+Wechsle in den Reiter „Engines“ oder öffne „Engine → Verwalten → Engines verwalten…“, um eine installierte Engine (z. B. Stockfish) hinzuzufügen.</translation></message>
     <message><source>Select a trusted chess engine</source><translation>Vertrauenswürdige Schach-Engine auswählen</translation></message>
     <message><source>Resources and adjudication</source><translation>Ressourcen und Ergebnisregeln</translation></message>
     <message><source>Pause tournament</source><translation>Turnier pausieren</translation></message>

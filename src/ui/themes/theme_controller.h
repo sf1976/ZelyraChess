@@ -184,11 +184,15 @@ private:
             QHeaderView::section { background: %9; color: %10; border: none; border-bottom: 1px solid %4; padding: 7px 9px; font-weight: 700; }
             QTreeWidget::item, QTableView::item { padding: 5px 4px; }
             QTreeWidget::item:selected, QTableView::item:selected { background: %8; color: %1; }
-            QLabel#engineStatus { color: %10; background: %11; border: 1px solid %4; border-radius: 8px; padding: 7px 10px; font-weight: 600; }
+            QFrame#positionInsightCard, QFrame#engineSummaryCard, QFrame#positionQuickActionsCard { background: %3; border: 1px solid %4; border-radius: 10px; }
+            QLabel#positionQuickActionsTitle { color: %13; font-size: 9pt; font-weight: 800; }
+            QFrame#positionQuickActionsCard QToolButton { background: %11; color: %1; border: 1px solid %4; border-radius: 8px; padding: 8px 10px; font-weight: 650; }
+            QFrame#positionQuickActionsCard QToolButton:hover { background: %5; border-color: %13; }
+            QLabel#engineStatus { color: %10; background: %11; border: 1px solid %4; border-radius: 8px; padding: 6px 10px; font-weight: 600; font-size: 9pt; }
             QWidget#engineControls QToolButton, QWidget#analysisControls QToolButton { background: %11; color: %1; border: 1px solid %4; border-radius: 8px; min-width: 38px; min-height: 38px; padding: 2px; }
             QWidget#engineControls QToolButton:hover, QWidget#analysisControls QToolButton:hover { background: %5; border-color: %13; }
             QWidget#engineControls QToolButton:disabled, QWidget#analysisControls QToolButton:disabled { color: %6; background: %11; border-color: %4; }
-            QLabel#engineScore { color: %1; background: %11; border-left: 3px solid %13; border-radius: 6px; padding: 10px 12px; font-size: 16pt; font-weight: 700; }
+            QLabel#engineScore { color: %1; background: %11; border-left: 4px solid %13; border-radius: 8px; padding: 9px 12px; font-size: 13pt; font-weight: 700; }
             QLabel#enginePrincipalVariation { color: %10; background: %3; border: 1px solid %4; border-radius: 6px; padding: 8px 10px; }
             QStatusBar { background: %3; color: %10; border-top: 1px solid %4; }
             QStatusBar::item { border: none; }

@@ -5303,6 +5303,13 @@ private slots:
         QCOMPARE(bottomBar->capturedCount(), 1);
         QCOMPARE(topBar->advantageText(), QString());
         lcWindow->close();
+
+        // 4. Verify graphical PositionInsightCard & Studio Quick Access in right sidebar
+        auto* insight = dynamic_cast<PositionInsightCard*>(window.findChild<QWidget*>("positionInsightCard"));
+        auto* quickBtn = window.findChild<QToolButton*>("quickLearningCenterBtn");
+        QVERIFY(insight && quickBtn);
+        QVERIFY(insight->mobilityText().contains(QStringLiteral("legal")) || insight->mobilityText().contains(QStringLiteral("Züge")));
+        QVERIFY(!insight->phaseText().isEmpty());
     }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;

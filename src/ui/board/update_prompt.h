@@ -2,6 +2,7 @@
 
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QPlainTextEdit>
@@ -15,6 +16,26 @@
 #include "ui/widgets/dialog_window.h"
 
 namespace zelyrachess::ui {
+
+enum class InstallationKind {
+    Source,
+    DebianPackage,
+    AppImage,
+};
+
+inline InstallationKind detectInstallationKind(const QString& executablePath,
+                                               const QString& appImageEnv,
+                                               const QString& appDirEnv = {}) {
+    if (!appImageEnv.trimmed().isEmpty() || !appDirEnv.trimmed().isEmpty()) {
+        return InstallationKind::AppImage;
+    }
+    const auto normalized = QDir::cleanPath(executablePath);
+    if (normalized.startsWith(QStringLiteral("/usr/bin/")) ||
+        normalized.startsWith(QStringLiteral("/usr/games/"))) {
+        return InstallationKind::DebianPackage;
+    }
+    return InstallationKind::Source;
+}
 
 inline QVersionNumber parseUpdateVersion(const QString& text) {
     static const QRegularExpression format(QStringLiteral("\\A[0-9]+\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?\\z"));
@@ -62,7 +83,8 @@ private:
 
 class UpdatePromptDialog final : public QDialog {
 public:
-    UpdatePromptDialog(const QString& title, const QString& message, QWidget* parent = nullptr)
+    UpdatePromptDialog(const QString& title, const QString& message, QWidget* parent = nullptr,
+                       const QString& acceptLabel = {})
         : QDialog(parent) {
         zelyrachess::ui::enableDialogMaximizing(*this);
         setObjectName(QStringLiteral("updatePromptDialog"));
@@ -79,7 +101,8 @@ public:
         layout->addWidget(releaseNotes, 1);
 
         auto* buttons = new QDialogButtonBox(this);
-        auto* installButton = buttons->addButton(QObject::tr("Build and install"), QDialogButtonBox::AcceptRole);
+        const auto actionText = acceptLabel.isEmpty() ? QObject::tr("Build and install") : acceptLabel;
+        auto* installButton = buttons->addButton(actionText, QDialogButtonBox::AcceptRole);
         installButton->setObjectName(QStringLiteral("updateBuildInstallButton"));
         auto* cancelButton = buttons->addButton(QDialogButtonBox::Cancel);
         cancelButton->setObjectName(QStringLiteral("updateCancelButton"));

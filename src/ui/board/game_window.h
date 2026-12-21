@@ -2220,6 +2220,36 @@ private:
             text += QStringLiteral("\n\n%1\n%2").arg(update.tag, update.notes.trimmed().isEmpty()
                 ? QObject::tr("Release notes are not available.") : update.notes.trimmed());
         }
+        const auto installKind = zelyrachess::ui::detectInstallationKind(
+            QCoreApplication::applicationFilePath(),
+            qEnvironmentVariable("APPIMAGE"),
+            qEnvironmentVariable("APPDIR"));
+        if (installKind == zelyrachess::ui::InstallationKind::DebianPackage) {
+            text += QStringLiteral("\n\n") + QObject::tr(
+                "This installation is managed by the Debian package manager (APT).\n"
+                "Update ZelyraChess without compiling via:\n"
+                "  sudo apt update && sudo apt upgrade\n\n"
+                "Setup instructions for the signed Zelyra APT repository:\n"
+                "  https://zelyra.eu/software/zelyrachess#installation");
+            zelyrachess::ui::UpdatePromptDialog prompt(
+                QObject::tr("A new version is available"), text, this, QObject::tr("Open installation page"));
+            if (prompt.exec() == QDialog::Accepted) {
+                (void)QDesktopServices::openUrl(QUrl(QStringLiteral("https://zelyra.eu/software/zelyrachess#installation")));
+            }
+            return;
+        }
+        if (installKind == zelyrachess::ui::InstallationKind::AppImage) {
+            const auto releaseUrl = QStringLiteral("https://github.com/sf1976/ZelyraChess/releases/tag/") + tag;
+            text += QStringLiteral("\n\n") + QObject::tr(
+                "ZelyraChess is running as an AppImage. Download the new AppImage for %1 from GitHub Releases and replace your current file:\n"
+                "  %2").arg(tag, releaseUrl);
+            zelyrachess::ui::UpdatePromptDialog prompt(
+                QObject::tr("A new version is available"), text, this, QObject::tr("Open GitHub release"));
+            if (prompt.exec() == QDialog::Accepted) {
+                (void)QDesktopServices::openUrl(QUrl(releaseUrl));
+            }
+            return;
+        }
         text += QStringLiteral("\n\n") + QObject::tr("It will be built and installed under %1.")
             .arg(QDir::homePath() + QStringLiteral("/.local"));
         zelyrachess::ui::UpdatePromptDialog prompt(QObject::tr("A new version is available"), text, this);

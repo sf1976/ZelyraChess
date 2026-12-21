@@ -231,6 +231,8 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 
 **Release-Zuschnitt v1.3.6:** Der PGN- und EPD-Export aus 1.3.6 ist Teil des Releases. Das Wartungsrelease ergänzt kompatiblen PGN-Import, fortsetzbare Bibliotheksdownloads, kumulative Update-Hinweise, zentrale Einstellungen, Trainingsaufgaben und weitere Engine-Profile. [Arbeitspaket](docs/development/issues/1.3.6.md)
 
+**Release-Zuschnitt v1.3.7:** Paketbewusste Update-Prüfung (getrennte Hinweise für Debian-APT-Pakete, AppImage und Quellcode-Installationen) sowie Unterstützung für das signierte Debian-13-APT-Repository unter `https://zelyra.eu/apt`. [Release 1.3.7](docs/releases/v1.3.7.md)
+
 **Quellcode-Updates ab v1.3.6:** Der Desktop-Build verlangt Qt Multimedia für die Spielsignale. Bestehende Debian- und Ubuntu-Installationen können die Build-Abhängigkeit anhand des Hinweises nachinstallieren. [Update-Anleitung](docs/releases/v1.3.6.md#quellcode-update-auf-debian-und-ubuntu)
 
 #### 1.4 – Analyse, Repertoire und Spielablauf

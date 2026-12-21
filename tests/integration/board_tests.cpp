@@ -4202,6 +4202,27 @@ private slots:
         QVERIFY(install->isVisible());
         QVERIFY(releaseNotes->verticalScrollBar()->maximum() > 0);
     }
+
+    void updateDetectsPackagingAndSupportsCustomPromptAction() {
+        using namespace zelyrachess::ui;
+        QCOMPARE(detectInstallationKind(QStringLiteral("/usr/bin/zelyrachess"), {}), InstallationKind::DebianPackage);
+        QCOMPARE(detectInstallationKind(QStringLiteral("/usr/games/zelyrachess"), {}), InstallationKind::DebianPackage);
+        QCOMPARE(detectInstallationKind(QStringLiteral("/tmp/.mount_Zelyra/usr/bin/zelyrachess"),
+                                        QStringLiteral("/home/user/ZelyraChess.AppImage")),
+                 InstallationKind::AppImage);
+        QCOMPARE(detectInstallationKind(QStringLiteral("/usr/bin/zelyrachess"), {},
+                                        QStringLiteral("/tmp/.mount_Zelyra")),
+                 InstallationKind::AppImage);
+        QCOMPARE(detectInstallationKind(QStringLiteral("/home/user/.local/bin/zelyrachess"), {}),
+                 InstallationKind::Source);
+
+        UpdatePromptDialog debDialog(QStringLiteral("A new version is available"),
+                                     QStringLiteral("Update via apt"), nullptr,
+                                     QStringLiteral("Open installation page"));
+        auto* action = debDialog.findChild<QPushButton*>("updateBuildInstallButton");
+        QVERIFY(action);
+        QCOMPARE(action->text(), QStringLiteral("Open installation page"));
+    }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;
         QTemporaryDir directory;

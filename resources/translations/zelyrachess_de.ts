@@ -626,6 +626,22 @@ Die automatische Wiederherstellung ist für diese Sitzung deaktiviert.</translat
     <message><source>It will be built and installed under %1.</source><translation>Sie wird gebaut und unter %1 installiert.</translation></message>
     <message><source>Release notes are not available.</source><translation>Es liegen keine Versionshinweise vor.</translation></message>
     <message><source>Build and install</source><translation>Bauen und installieren</translation></message>
+    <message><source>Open installation page</source><translation>Installationsseite öffnen</translation></message>
+    <message><source>Open GitHub release</source><translation>GitHub-Release öffnen</translation></message>
+    <message><source>This installation is managed by the Debian package manager (APT).
+Update ZelyraChess without compiling via:
+  sudo apt update &amp;&amp; sudo apt upgrade
+
+Setup instructions for the signed Zelyra APT repository:
+  https://zelyra.eu/software/zelyrachess#installation</source><translation>Diese Installation wird über den Debian-Paketmanager (APT) verwaltet.
+Aktualisiere ZelyraChess ohne Kompilieren mit:
+  sudo apt update &amp;&amp; sudo apt upgrade
+
+Anleitung für das signierte Zelyra-APT-Repository:
+  https://zelyra.eu/software/zelyrachess#installation</translation></message>
+    <message><source>ZelyraChess is running as an AppImage. Download the new AppImage for %1 from GitHub Releases and replace your current file:
+  %2</source><translation>ZelyraChess läuft als AppImage. Lade das neue AppImage für %1 von GitHub Releases herunter und ersetze deine bisherige Datei:
+  %2</translation></message>
     <message><source>Updater unavailable</source><translation>Aktualisierung nicht verfügbar</translation></message>
     <message><source>The local update script could not be found. Reinstall this application from a complete package.</source><translation>Das lokale Aktualisierungsskript wurde nicht gefunden. Installiere die Anwendung erneut aus einem vollständigen Paket.</translation></message>
     <message><source>Updating ZelyraChess</source><translation>ZelyraChess wird aktualisiert</translation></message>

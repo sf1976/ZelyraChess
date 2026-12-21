@@ -12,6 +12,13 @@ if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
     exit 2
 fi
 
+for tool in git cmake ninja; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        printf 'Required build tool is missing: %s\n' "$tool" >&2
+        exit 127
+    fi
+done
+
 prefix=${2:-"${HOME}/.local"}
 prefix=$(mkdir -p -- "$prefix" && cd -- "$prefix" && pwd -P)
 stage_root="$prefix/share/zelyrachess/update-staging"
@@ -42,15 +49,8 @@ rollback() {
 }
 trap rollback EXIT
 
-for tool in git cmake ninja; do
-    if ! command -v "$tool" >/dev/null 2>&1; then
-        printf 'Required build tool is missing: %s\n' "$tool" >&2
-        exit 127
-    fi
-done
-
 printf 'Downloading source tag %s from the official ZelyraChess repository…\n' "$tag"
-git clone --depth 1 --single-branch --branch "$tag" \
+git -c advice.detachedHead=false clone --depth 1 --single-branch --branch "$tag" \
     https://github.com/sf1976/ZelyraChess.git "$stage/source"
 checked_out_tag=$(git -C "$stage/source" describe --tags --exact-match HEAD)
 if [[ "$checked_out_tag" != "$tag" ]]; then
@@ -96,7 +96,7 @@ for source in "${staged_files[@]}"; do
     mv -f -- "$source" "$target"
 done
 
-installed_version=$($prefix/bin/zelyrachess --version 2>/dev/null || true)
+installed_version=$("$prefix/bin/zelyrachess" --version 2>/dev/null || true)
 if [[ "$installed_version" != "ZelyraChess ${tag#v}" ]]; then
     printf 'Installed executable reported an unexpected version: %s\n' "${installed_version:-<no version>}" >&2
     exit 1

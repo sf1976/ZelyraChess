@@ -1,5 +1,9 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Beim Quellcode-Update erklärt der Build, wie sich das fehlende Qt-Multimedia-Entwicklungspaket installieren lässt. Der temporäre Git-Checkout und der Beginn des Build-Protokolls sind übersichtlicher.
+
 ## [1.3.6] – 2026-12-21
 
 - Das Datenbankregister verdoppelt Breite und Höhe der Rollenauswahl. Gefilterte und ausgewählte Partien lassen sich als PGN exportieren. Der EPD-Export übernimmt ausgewählte Standardstellungen.

@@ -5140,6 +5140,97 @@ private slots:
         QCOMPARE(prog.completionPercent(2), 100);
         QCOMPARE(reloaded.adoptedTrainingExercises().size(), std::size_t(1));
     }
+
+    void bookAuthoringVersionDiffCuratedLibraryAndLiveBoardLearningWork() {
+        using namespace zelyrachess::learning;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        // 1.5.1.6: Curated DE & EN book collections have separate language filters & verified licenses
+        const auto deBooks = builtInCuratedBooks(QStringLiteral("de"));
+        const auto enBooks = builtInCuratedBooks(QStringLiteral("en"));
+        QVERIFY(deBooks.size() >= 3);
+        QVERIFY(enBooks.size() >= 2);
+        for (const auto& b : deBooks) {
+            QCOMPARE(b.metadata.language, QStringLiteral("de"));
+            QVERIFY(b.metadata.isFreelyRedistributable());
+            QVERIFY(b.metadata.isPublicCatalog);
+            QVERIFY(!b.chapters.empty());
+        }
+        for (const auto& b : enBooks) {
+            QCOMPARE(b.metadata.language, QStringLiteral("en"));
+            QVERIFY(b.metadata.isFreelyRedistributable());
+        }
+
+        // 1.5.1.4: Free BookEditorDialog validates FEN/PGN and exports native JSON & Markdown
+        zelyrachess::ui::BookEditorDialog editor;
+        auto* titleEdit = editor.findChild<QLineEdit*>("bookEditorTitleEdit");
+        auto* bodyEdit = editor.findChild<QPlainTextEdit*>("bookEditorChapterBodyEdit");
+        auto* valBtn = editor.findChild<QPushButton*>("bookEditorValidateButton");
+        auto* valLbl = editor.findChild<QLabel*>("bookEditorValidationLabel");
+        QVERIFY(titleEdit && bodyEdit && valBtn && valLbl);
+        titleEdit->setText(QStringLiteral("Mein Endspielbuch"));
+        bodyEdit->setPlainText(QStringLiteral("Opposition: 4k3/8/3K4/4P3/8/8/8/8 w - - 0 1\n1. e4 e5 2. Nf3 Nc6"));
+        valBtn->click();
+        QVERIFY(valLbl->text().contains(QStringLiteral("1 core-verified FEN")));
+        QVERIFY(valLbl->text().contains(QStringLiteral("1 core-verified PGN")));
+        const QString jsonOut = dir.filePath(QStringLiteral("authored.json"));
+        const QString mdOut = dir.filePath(QStringLiteral("authored.md"));
+        QVERIFY(saveBookExportFile(jsonOut, editor.resultDocument(), false));
+        QVERIFY(saveBookExportFile(mdOut, editor.resultDocument(), true));
+        QVERIFY(BookImporter::previewFile(jsonOut).ok);
+
+        // 1.5.1.5: Version comparison & traceable annotation/bookmark re-mapping
+        BookDocument v1 = deBooks.front();
+        BookDocument v2 = v1;
+        v2.metadata.version = QStringLiteral("2.0.0");
+        v2.chapters[0].contentText += QStringLiteral("\nZusatzhinweis in Version 2.");
+        v2.chapters[1].id = QStringLiteral("ch-2-renamed"); // same title, new ID -> title-match remap!
+        v2.chapters.push_back({QStringLiteral("ch-new"), QStringLiteral("Neues Bonuskapitel"), QStringLiteral("Inhalt"), {}, {}, {}});
+
+        BookReaderStore notes(dir.filePath(QStringLiteral("remap-notes.json")));
+        QVERIFY(notes.load());
+        QVERIFY(notes.saveAnnotation(v1.metadata.id, v1.chapters[0].id, true, QStringLiteral("Wichtig!")));
+        QVERIFY(notes.saveAnnotation(v1.metadata.id, v1.chapters[1].id, true, QStringLiteral("Merken!")));
+
+        const auto cmp = compareBookVersions(v1, v2, &notes);
+        QCOMPARE(cmp.oldVersion, QStringLiteral("1.0.0"));
+        QCOMPARE(cmp.newVersion, QStringLiteral("2.0.0"));
+        QCOMPARE(cmp.annotationRemaps.size(), std::size_t(2));
+        QCOMPARE(cmp.annotationRemaps[0].matchReason, QStringLiteral("exact-id"));
+        QCOMPARE(cmp.annotationRemaps[1].matchReason, QStringLiteral("title-match"));
+        QCOMPARE(cmp.annotationRemaps[1].newChapterId, QStringLiteral("ch-2-renamed"));
+
+        // EPD tactics import & RemoteLearningCatalog parser
+        IndexedTacticsLibrary tlib(dir.filePath(QStringLiteral("epd-tactics.json")));
+        const auto epdSum = tlib.importEpdText(QStringLiteral(
+            "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - bm Rd8#; id \"TestMate1\";\n"));
+        QCOMPARE(epdSum.imported, std::size_t(1));
+        QCOMPARE(tlib.size(), std::size_t(1));
+
+        RemoteLearningCatalog cat;
+        const QByteArray sampleCatalogJson =
+            "{\"schemaVersion\":1,\"generatedUtc\":\"2026-12-21T00:00:00Z\",\"packs\":[{\"id\":\"p1\",\"title\":\"Pack 1\","
+            "\"description\":\"Desc\",\"kind\":\"tactics-epd\",\"language\":\"de\",\"license\":\"CC0-1.0\","
+            "\"source\":\"zelyra.eu\",\"downloadUrl\":\"https://zelyra.eu/test.epd\",\"sha256\":\"abc123\",\"sizeBytes\":1024,\"itemCount\":500}]}";
+        QVERIFY(RemoteLearningCatalog::fromJsonBytes(sampleCatalogJson, cat));
+        QCOMPARE(cat.packs.size(), std::size_t(1));
+
+        // Live embedded Board + Hint + Show Solution + XP/Streak in LearningCenterDialog
+        LearningProgressStore progress(dir.filePath(QStringLiteral("prog.json")));
+        QVERIFY(progress.load());
+        zelyrachess::ui::LearningCenterDialog dialog(builtInCurriculumCourses(true), progress);
+        auto* exBoard = dynamic_cast<Board*>(dialog.findChild<QWidget*>("learningExerciseBoard"));
+        auto* hintBtn = dialog.findChild<QPushButton*>("learningHintButton");
+        auto* solBtn = dialog.findChild<QPushButton*>("learningShowSolutionButton");
+        auto* streakLbl = dialog.findChild<QLabel*>("learningStreakLabel");
+        auto* feedbackLbl = dialog.findChild<QLabel*>("learningFeedbackLabel");
+        QVERIFY(exBoard && hintBtn && solBtn && streakLbl && feedbackLbl);
+        hintBtn->click();
+        QVERIFY(feedbackLbl->text().contains(QStringLiteral("d1")));
+        solBtn->click();
+        QVERIFY(feedbackLbl->text().contains(QStringLiteral("d1d8")));
+    }
     void boardProfilesPersistAndApplyToOpenViews() {
         using namespace zelyrachess::ui;
         QTemporaryDir directory;

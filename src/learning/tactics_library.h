@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/chess/position.h"
+#include "core/notation/san.h"
 #include "core/notation/uci.h"
 #include "learning/learning_model.h"
 #include <QDir>
@@ -294,6 +295,75 @@ public:
         QFile file(csvPath);
         if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return {};
         return importLichessCsvText(QString::fromUtf8(file.readAll()), filter, source, license);
+    }
+
+    // Import EPD tactics packs (e.g. Lichess 500 Tactics CC0 EPD from zelyra.eu):
+    // <4-field FEN> bm <SAN>; id "<PuzzleId>";
+    TacticImportSummary importEpdText(
+        const QString& epdText,
+        const QString& source = QStringLiteral("Lichess Open Puzzle Database (EPD)"),
+        const QString& license = QStringLiteral("CC0-1.0")) {
+        TacticImportSummary summary;
+        QString copy = epdText;
+        QTextStream stream(&copy);
+        int seq = 1;
+        while (!stream.atEnd()) {
+            const auto line = stream.readLine().trimmed();
+            if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) continue;
+            const auto parts = line.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+            if (parts.size() < 6) {
+                ++summary.rejectedInvalid;
+                continue;
+            }
+            const QString fenStr = parts.mid(0, 4).join(QLatin1Char(' ')) + QStringLiteral(" 0 1");
+            const auto pos = chess::Position::fromFen(fenStr.toStdString());
+            if (!pos) {
+                ++summary.rejectedInvalid;
+                continue;
+            }
+            const int bmIdx = line.indexOf(QStringLiteral(" bm "));
+            if (bmIdx < 0) {
+                ++summary.rejectedInvalid;
+                continue;
+            }
+            QString bmRest = line.mid(bmIdx + 4);
+            const int semi = bmRest.indexOf(QLatin1Char(';'));
+            if (semi >= 0) bmRest = bmRest.left(semi);
+            const QString sanMove = bmRest.trimmed().split(QLatin1Char(' '), Qt::SkipEmptyParts).value(0);
+            const auto parsedMove = notation::parseSan(*pos, sanMove.toStdString());
+            if (!parsedMove || !pos->played(*parsedMove)) {
+                ++summary.rejectedInvalid;
+                continue;
+            }
+            const auto uciOpt = notation::formatUci(*pos, *parsedMove);
+            if (!uciOpt) {
+                ++summary.rejectedInvalid;
+                continue;
+            }
+            QString puzzleId = QStringLiteral("epd-%1").arg(seq++);
+            const int idIdx = line.indexOf(QStringLiteral("id \""));
+            if (idIdx >= 0) {
+                const int endQ = line.indexOf(QLatin1Char('"'), idIdx + 4);
+                if (endQ > idIdx + 4) puzzleId = line.mid(idIdx + 4, endQ - (idIdx + 4)).trimmed();
+            }
+            if (idToIndex_.find(puzzleId.toStdString()) != idToIndex_.end()) continue;
+
+            TacticPuzzleRecord rec;
+            rec.id = puzzleId;
+            rec.fen = QString::fromStdString(pos->toFen());
+            rec.puzzleFen = rec.fen;
+            rec.movesUci = {QStringLiteral("0000"), QString::fromStdString(*uciOpt)};
+            rec.rating = 1500;
+            rec.themes = {QStringLiteral("tactics")};
+            rec.gamePhase = TacticPuzzleRecord::inferGamePhase(rec.themes, rec.puzzleFen);
+            rec.source = source;
+            rec.license = license;
+            puzzles_.push_back(std::move(rec));
+            ++summary.imported;
+        }
+        rebuildIndexes();
+        (void)persist();
+        return summary;
     }
 
     [[nodiscard]] std::size_t size() const { return puzzles_.size(); }

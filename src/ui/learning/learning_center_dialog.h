@@ -1,9 +1,19 @@
 #pragma once
 
+#include "learning/book_authoring_and_catalog.h"
 #include "learning/book_library.h"
 #include "learning/book_reader_store.h"
 #include "learning/exam_and_diploma.h"
+#include "ui/learning/book_editor_dialog.h"
 #include "ui/learning/book_reader_dialog.h"
+#include "ui/board/board.h"
+#include <QCryptographicHash>
+#include <QEventLoop>
+#include <QMessageBox>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QUrl>
 #include "learning/historical_lessons.h"
 #include "learning/learner_profile.h"
 #include "learning/learning_model.h"
@@ -134,6 +144,11 @@ public:
         progressBar_->setAccessibleName(QObject::tr("Course completion progress"));
         topBar->addWidget(progressBar_, 1);
 
+        streakLabel_ = new QLabel(coursesTab);
+        streakLabel_->setObjectName(QStringLiteral("learningStreakLabel"));
+        streakLabel_->setAccessibleName(QObject::tr("Learning XP, streak, and rank"));
+        topBar->addWidget(streakLabel_);
+
         nextBtn_ = new QPushButton(QObject::tr("Next lesson"), coursesTab);
         nextBtn_->setObjectName(QStringLiteral("learningNextLessonButton"));
         nextBtn_->setAccessibleName(QObject::tr("Jump to next recommended or due review lesson"));
@@ -178,19 +193,45 @@ public:
         fenLabel_->setAccessibleName(QObject::tr("Exercise position FEN"));
         detailLayout->addWidget(fenLabel_);
 
+        // Embedded live interactive chessboard so learners can play & visually follow every exercise!
+        exerciseBoard_ = new Board(detailPane);
+        exerciseBoard_->setObjectName(QStringLiteral("learningExerciseBoard"));
+        exerciseBoard_->setMinimumSize(290, 290);
+        exerciseBoard_->setMaximumSize(380, 380);
+        exerciseBoard_->setMoveRequestHandler([this](zelyrachess::chess::Move m) -> bool {
+            const auto* ex = currentExercise();
+            if (!ex) return false;
+            const auto pos = exerciseBoard_->currentPosition();
+            if (const auto uciOpt = zelyrachess::notation::formatUci(pos, m)) {
+                answerEdit_->setText(QString::fromStdString(*uciOpt));
+                checkCurrentAnswer();
+                return ex->checkAnswerUci(QString::fromStdString(*uciOpt));
+            }
+            return false;
+        });
+        detailLayout->addWidget(exerciseBoard_, 0, Qt::AlignHCenter);
+
         auto* answerRow = new QHBoxLayout();
         answerEdit_ = new QLineEdit(detailPane);
         answerEdit_->setObjectName(QStringLiteral("learningAnswerEdit"));
         answerEdit_->setAccessibleName(QObject::tr("Enter move or exercise answer"));
-        answerEdit_->setPlaceholderText(QObject::tr("Enter move (UCI/SAN, e.g. d1d8, O-O) or answer and press Enter"));
+        answerEdit_->setPlaceholderText(QObject::tr("Play directly on the board or enter UCI/SAN move (e.g. d1d8, O-O)"));
         checkBtn_ = new QPushButton(QObject::tr("Check answer"), detailPane);
         checkBtn_->setObjectName(QStringLiteral("learningCheckButton"));
         checkBtn_->setAccessibleName(QObject::tr("Verify entered answer against chess core"));
+        hintBtn_ = new QPushButton(QObject::tr("Hint"), detailPane);
+        hintBtn_->setObjectName(QStringLiteral("learningHintButton"));
+        hintBtn_->setAccessibleName(QObject::tr("Show a helpful hint for the current exercise"));
+        showSolutionBtn_ = new QPushButton(QObject::tr("Show solution"), detailPane);
+        showSolutionBtn_->setObjectName(QStringLiteral("learningShowSolutionButton"));
+        showSolutionBtn_->setAccessibleName(QObject::tr("Play the solution move on the board and show explanation"));
         loadBoardBtn_ = new QPushButton(QObject::tr("Load on board"), detailPane);
         loadBoardBtn_->setObjectName(QStringLiteral("learningLoadBoardButton"));
         loadBoardBtn_->setAccessibleName(QObject::tr("Load exercise position onto the main board"));
         answerRow->addWidget(answerEdit_, 1);
         answerRow->addWidget(checkBtn_);
+        answerRow->addWidget(hintBtn_);
+        answerRow->addWidget(showSolutionBtn_);
         answerRow->addWidget(loadBoardBtn_);
         detailLayout->addLayout(answerRow);
 
@@ -241,6 +282,8 @@ public:
         });
         QObject::connect(checkBtn_, &QPushButton::clicked, this, [this] { checkCurrentAnswer(); });
         QObject::connect(answerEdit_, &QLineEdit::returnPressed, this, [this] { checkCurrentAnswer(); });
+        QObject::connect(hintBtn_, &QPushButton::clicked, this, [this] { showCurrentHint(); });
+        QObject::connect(showSolutionBtn_, &QPushButton::clicked, this, [this] { playSolutionOnBoard(); });
         QObject::connect(nextBtn_, &QPushButton::clicked, this, [this] { selectNextRecommended(); });
         QObject::connect(loadBoardBtn_, &QPushButton::clicked, this, [this] {
             if (const auto* ex = currentExercise(); ex && onLoadPosition_) {
@@ -250,6 +293,7 @@ public:
 
         rebuildProfileCombo();
         refreshProfileSummary();
+        refreshStreakBanner();
         rebuildTree();
         selectNextRecommended();
     }
@@ -687,17 +731,39 @@ private:
         auto* layout = new QVBoxLayout(tab);
 
         auto* topRow = new QHBoxLayout();
+        bookLangCombo_ = new QComboBox(tab);
+        bookLangCombo_->setObjectName(QStringLiteral("bookLanguageFilterCombo"));
+        bookLangCombo_->addItem(QObject::tr("All languages"), QStringLiteral("all"));
+        bookLangCombo_->addItem(QObject::tr("German (de)"), QStringLiteral("de"));
+        bookLangCombo_->addItem(QObject::tr("English (en)"), QStringLiteral("en"));
         auto* importFileBtn = new QPushButton(QObject::tr("Import book file…"), tab);
         importFileBtn->setObjectName(QStringLiteral("bookImportFileButton"));
         auto* importDirBtn = new QPushButton(QObject::tr("Batch import folder…"), tab);
         importDirBtn->setObjectName(QStringLiteral("bookImportFolderButton"));
         auto* openReaderBtn = new QPushButton(QObject::tr("Open in Reader…"), tab);
         openReaderBtn->setObjectName(QStringLiteral("bookOpenReaderButton"));
+        topRow->addWidget(bookLangCombo_);
         topRow->addWidget(importFileBtn);
         topRow->addWidget(importDirBtn);
         topRow->addWidget(openReaderBtn);
         topRow->addStretch(1);
         layout->addLayout(topRow);
+
+        auto* secondRow = new QHBoxLayout();
+        auto* curatedBtn = new QPushButton(QObject::tr("Add curated DE/EN books"), tab);
+        curatedBtn->setObjectName(QStringLiteral("bookLoadCuratedButton"));
+        auto* editorBtn = new QPushButton(QObject::tr("Write / Edit book…"), tab);
+        editorBtn->setObjectName(QStringLiteral("bookEditorButton"));
+        auto* diffBtn = new QPushButton(QObject::tr("Compare versions…"), tab);
+        diffBtn->setObjectName(QStringLiteral("bookCompareVersionsButton"));
+        auto* remoteBtn = new QPushButton(QObject::tr("Download packs from zelyra.eu…"), tab);
+        remoteBtn->setObjectName(QStringLiteral("bookDownloadCatalogButton"));
+        secondRow->addWidget(curatedBtn);
+        secondRow->addWidget(editorBtn);
+        secondRow->addWidget(diffBtn);
+        secondRow->addWidget(remoteBtn);
+        secondRow->addStretch(1);
+        layout->addLayout(secondRow);
 
         bookStatusLabel_ = new QLabel(tab);
         bookStatusLabel_->setObjectName(QStringLiteral("bookStatusLabel"));
@@ -721,9 +787,14 @@ private:
         splitter->setStretchFactor(1, 2);
         layout->addWidget(splitter, 1);
 
+        QObject::connect(bookLangCombo_, &QComboBox::currentIndexChanged, this, [this](int) { refreshBookLibraryList(); });
         QObject::connect(importFileBtn, &QPushButton::clicked, this, [this] { importSingleBookWithPreview(); });
         QObject::connect(importDirBtn, &QPushButton::clicked, this, [this] { importBookFolderBatch(); });
         QObject::connect(openReaderBtn, &QPushButton::clicked, this, [this] { openSelectedBookInReader(); });
+        QObject::connect(curatedBtn, &QPushButton::clicked, this, [this] { installCuratedBooks(); });
+        QObject::connect(editorBtn, &QPushButton::clicked, this, [this] { openBookEditor(); });
+        QObject::connect(diffBtn, &QPushButton::clicked, this, [this] { compareSelectedBookWithFile(); });
+        QObject::connect(remoteBtn, &QPushButton::clicked, this, [this] { openZelyraCatalogDownloader(); });
         QObject::connect(bookList_, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem*) { openSelectedBookInReader(); });
         QObject::connect(bookList_, &QListWidget::currentRowChanged, this, [this](int row) { showBookMetadata(row); });
 
@@ -733,13 +804,23 @@ private:
 
     void refreshBookLibraryList() {
         if (!bookLibrary_ || !bookList_) return;
+        const QString langFilter = bookLangCombo_ ? bookLangCombo_->currentData().toString() : QStringLiteral("all");
         bookList_->clear();
-        for (const auto& b : bookLibrary_->books()) {
-            bookList_->addItem(QStringLiteral("%1 (%2 · %3)")
-                .arg(b.title, b.originalFormat.toUpper(), b.language.isEmpty() ? QStringLiteral("–") : b.language));
+        visibleBookIndices_.clear();
+        const auto& all = bookLibrary_->books();
+        for (std::size_t i = 0; i < all.size(); ++i) {
+            const auto& b = all[i];
+            if (langFilter != QStringLiteral("all") && !b.language.isEmpty()
+                && b.language.compare(langFilter, Qt::CaseInsensitive) != 0) {
+                continue;
+            }
+            visibleBookIndices_.push_back(i);
+            const QString tag = b.isPublicCatalog ? QObject::tr("[Curated]") : QObject::tr("[Own]");
+            bookList_->addItem(QStringLiteral("%1 %2 (%3 · %4)")
+                .arg(tag, b.title, b.originalFormat.toUpper(), b.language.isEmpty() ? QStringLiteral("–") : b.language));
         }
-        if (bookLibrary_->books().empty()) {
-            bookMetaLabel_->setText(QObject::tr("No local books imported yet. Supported: EPUB, FB2, unencrypted MOBI/AZW3, PDF, HTML, Markdown, TXT, DOCX, ODT, PGN, FEN, EPD, and ZelyraChess JSON."));
+        if (visibleBookIndices_.empty()) {
+            bookMetaLabel_->setText(QObject::tr("No matching books yet. Click \"Add curated DE/EN books\", \"Download packs from zelyra.eu…\", or import your own files."));
         } else {
             bookList_->setCurrentRow(0);
         }
@@ -748,8 +829,8 @@ private:
     void showBookMetadata(int row) {
         if (!bookLibrary_ || !bookMetaLabel_) return;
         const auto& all = bookLibrary_->books();
-        if (row < 0 || static_cast<std::size_t>(row) >= all.size()) return;
-        const auto& m = all[static_cast<std::size_t>(row)];
+        if (row < 0 || static_cast<std::size_t>(row) >= visibleBookIndices_.size()) return;
+        const auto& m = all[visibleBookIndices_[static_cast<std::size_t>(row)]];
         const auto loaded = bookLibrary_->loadBook(m.id);
         int fenCount = 0;
         int pgnCount = 0;
@@ -865,11 +946,159 @@ private:
         if (!bookLibrary_ || !bookReaderStore_ || !bookList_) return;
         const int row = bookList_->currentRow();
         const auto& all = bookLibrary_->books();
-        if (row < 0 || static_cast<std::size_t>(row) >= all.size()) return;
-        const auto loaded = bookLibrary_->loadBook(all[static_cast<std::size_t>(row)].id);
+        if (row < 0 || static_cast<std::size_t>(row) >= visibleBookIndices_.size()) return;
+        const auto loaded = bookLibrary_->loadBook(all[visibleBookIndices_[static_cast<std::size_t>(row)]].id);
         if (!loaded) return;
         BookReaderDialog reader(*loaded, *bookReaderStore_, onLoadPosition_, this);
         reader.exec();
+    }
+
+    void installCuratedBooks() {
+        if (!bookLibrary_) return;
+        const QString langFilter = bookLangCombo_ ? bookLangCombo_->currentData().toString() : QStringLiteral("all");
+        const auto curated = learning::builtInCuratedBooks(langFilter);
+        int added = 0;
+        for (const auto& doc : curated) {
+            if (bookLibrary_->commitBook(doc, true).has_value()) ++added;
+        }
+        bookStatusLabel_->setText(QObject::tr("Added %1 curated book(s) (verified CC-BY-SA-4.0 / Public Domain).").arg(added));
+        refreshBookLibraryList();
+    }
+
+    void openBookEditor() {
+        if (!bookLibrary_) return;
+        BookEditorDialog editor(std::nullopt, this);
+        if (editor.exec() == QDialog::Accepted) {
+            if (bookLibrary_->commitBook(editor.resultDocument(), false).has_value()) {
+                bookStatusLabel_->setText(QObject::tr("Authored book saved into local library."));
+                refreshBookLibraryList();
+            }
+        }
+    }
+
+    void compareSelectedBookWithFile() {
+        if (!bookLibrary_ || !bookList_) return;
+        const int row = bookList_->currentRow();
+        if (row < 0 || static_cast<std::size_t>(row) >= visibleBookIndices_.size()) return;
+        const auto& meta = bookLibrary_->books()[visibleBookIndices_[static_cast<std::size_t>(row)]];
+        const auto oldDoc = bookLibrary_->loadBook(meta.id);
+        if (!oldDoc) return;
+        const auto path = QFileDialog::getOpenFileName(
+            this, QObject::tr("Select updated book version to compare"), QString(),
+            QObject::tr("Books (*.json *.md *.epub *.html *.txt);;All files (*)"));
+        if (path.isEmpty()) return;
+        const auto prev = learning::BookImporter::previewFile(path);
+        if (!prev.ok) {
+            bookStatusLabel_->setText(QObject::tr("Comparison failed: %1").arg(prev.errorMessage));
+            return;
+        }
+        const auto cmp = learning::compareBookVersions(*oldDoc, prev.document, bookReaderStore_);
+        QStringList lines;
+        lines.push_back(QObject::tr("Version comparison: %1 -> %2").arg(cmp.oldVersion, cmp.newVersion));
+        for (const auto& d : cmp.chapterDiffs) {
+            lines.push_back(QStringLiteral("• %1: %2").arg(d.title, d.summary));
+        }
+        if (!cmp.annotationRemaps.empty()) {
+            lines.push_back(QObject::tr("Annotation re-mapping (%1 item(s)):").arg(static_cast<qulonglong>(cmp.annotationRemaps.size())));
+            for (const auto& r : cmp.annotationRemaps) {
+                lines.push_back(QStringLiteral("  %1 -> %2 (%3)").arg(r.oldChapterId, r.newChapterId.isEmpty() ? QStringLiteral("–") : r.newChapterId, r.matchReason));
+            }
+        }
+        QMessageBox::information(this, QObject::tr("Book version comparison"), lines.join(QLatin1Char('\n')));
+    }
+
+    void openZelyraCatalogDownloader() {
+        if (!bookLibrary_) return;
+        QNetworkAccessManager nam;
+        auto fetchSync = [&](const QUrl& url, QByteArray& outBytes, QString& errOut) -> bool {
+            QNetworkRequest req(url);
+            req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZelyraChess-LearningCatalog/1.5"));
+            QNetworkReply* reply = nam.get(req);
+            QEventLoop loop;
+            QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+            loop.exec();
+            const bool ok = (reply->error() == QNetworkReply::NoError);
+            if (ok) outBytes = reply->readAll();
+            else errOut = reply->errorString();
+            reply->deleteLater();
+            return ok;
+        };
+
+        QByteArray catBytes;
+        QString err;
+        if (!fetchSync(QUrl(QString::fromLatin1(learning::RemoteLearningCatalog::kDefaultCatalogUrl)), catBytes, err)) {
+            bookStatusLabel_->setText(QObject::tr("Could not reach zelyra.eu catalog: %1").arg(err));
+            return;
+        }
+        learning::RemoteLearningCatalog catalog;
+        if (!learning::RemoteLearningCatalog::fromJsonBytes(catBytes, catalog) || catalog.packs.empty()) {
+            bookStatusLabel_->setText(QObject::tr("Catalog on zelyra.eu is empty or invalid."));
+            return;
+        }
+
+        QStringList items;
+        for (const auto& p : catalog.packs) {
+            items.push_back(QStringLiteral("%1 [%2 · %3 · %4 KB · %5]")
+                .arg(p.title, p.language.toUpper(), p.license)
+                .arg(std::max<qint64>(1, p.sizeBytes / 1024))
+                .arg(p.description));
+        }
+        bool ok = false;
+        const QString chosen = QInputDialog::getItem(
+            this, QObject::tr("Download learning & book packs from zelyra.eu"),
+            QObject::tr("Select a SHA-256 verified offline pack to download and install:"),
+            items, 0, false, &ok);
+        if (!ok) return;
+        const int idx = items.indexOf(chosen);
+        if (idx < 0 || static_cast<std::size_t>(idx) >= catalog.packs.size()) return;
+        const auto& pack = catalog.packs[static_cast<std::size_t>(idx)];
+
+        QByteArray packBytes;
+        if (!fetchSync(QUrl(pack.downloadUrl), packBytes, err)) {
+            bookStatusLabel_->setText(QObject::tr("Download failed: %1").arg(err));
+            return;
+        }
+        const QString actualSha = QString::fromLatin1(QCryptographicHash::hash(packBytes, QCryptographicHash::Sha256).toHex());
+        if (actualSha.compare(pack.sha256Hex, Qt::CaseInsensitive) != 0) {
+            bookStatusLabel_->setText(QObject::tr("SHA-256 checksum mismatch! Pack rejected for safety."));
+            return;
+        }
+
+        if (pack.kind == QStringLiteral("tactics-csv") && tacticsLibrary_) {
+            const auto summary = tacticsLibrary_->importLichessCsvText(
+                QString::fromUtf8(packBytes), {}, pack.source, pack.license);
+            bookStatusLabel_->setText(
+                QObject::tr("Installed %1 (SHA-256 verified): %2 puzzles imported into Tactics Library.")
+                    .arg(pack.title).arg(static_cast<qulonglong>(summary.imported)));
+            refreshTacticsList();
+        } else if (pack.kind == QStringLiteral("tactics-epd") && tacticsLibrary_) {
+            const auto summary = tacticsLibrary_->importEpdText(
+                QString::fromUtf8(packBytes), pack.source, pack.license);
+            bookStatusLabel_->setText(
+                QObject::tr("Installed %1 (SHA-256 verified): %2 puzzles imported into Tactics Library.")
+                    .arg(pack.title).arg(static_cast<qulonglong>(summary.imported)));
+            refreshTacticsList();
+        } else if (pack.kind == QStringLiteral("book-json")) {
+            const auto jdoc = QJsonDocument::fromJson(packBytes);
+            int added = 0;
+            if (jdoc.isObject() && jdoc.object().contains(QStringLiteral("books"))) {
+                for (const auto& bVal : jdoc.object().value(QStringLiteral("books")).toArray()) {
+                    learning::BookDocument bd;
+                    if (bVal.isObject() && learning::BookDocument::fromJson(bVal.toObject(), bd)) {
+                        if (bookLibrary_->commitBook(std::move(bd), true).has_value()) ++added;
+                    }
+                }
+            } else if (jdoc.isObject()) {
+                learning::BookDocument bd;
+                if (learning::BookDocument::fromJson(jdoc.object(), bd) && bookLibrary_->commitBook(std::move(bd), true).has_value()) {
+                    ++added;
+                }
+            }
+            bookStatusLabel_->setText(
+                QObject::tr("Installed %1 (SHA-256 verified): %2 book(s) added to library.")
+                    .arg(pack.title).arg(added));
+            refreshBookLibraryList();
+        }
     }
 
     void rebuildProfileCombo() {
@@ -1046,12 +1275,63 @@ private:
             fenLabel_->setText(QObject::tr("Position (FEN): %1").arg(ex->fen));
             attributionLabel_->setText(QObject::tr("Source: %1 · License: %2 · Version: %3")
                 .arg(ex->source, ex->license, ex->dataVersion));
+            if (exerciseBoard_) {
+                if (const auto pos = zelyrachess::chess::Position::fromFen(ex->fen.toStdString())) {
+                    exerciseBoard_->loadGame(zelyrachess::game::Game(*pos));
+                }
+            }
             answerEdit_->setEnabled(true);
             checkBtn_->setEnabled(true);
+            if (hintBtn_) hintBtn_->setEnabled(true);
+            if (showSolutionBtn_) showSolutionBtn_->setEnabled(true);
             loadBoardBtn_->setEnabled(static_cast<bool>(onLoadPosition_));
         }
         feedbackLabel_->clear();
         answerEdit_->clear();
+    }
+
+    void refreshStreakBanner() {
+        if (!streakLabel_) return;
+        QString rank = german_ ? QStringLiteral("Schach-Entdecker") : QStringLiteral("Chess Explorer");
+        if (sessionXp_ >= 200) rank = german_ ? QStringLiteral("Endspiel-Meister") : QStringLiteral("Endgame Master");
+        else if (sessionXp_ >= 100) rank = german_ ? QStringLiteral("Taktik-Fuchs") : QStringLiteral("Tactics Fox");
+        else if (sessionXp_ >= 50) rank = german_ ? QStringLiteral("Vereinsspieler") : QStringLiteral("Club Player");
+        streakLabel_->setText(QStringLiteral("⭐ %1 XP · 🔥 %2× · %3").arg(sessionXp_).arg(sessionStreak_).arg(rank));
+    }
+
+    void showCurrentHint() {
+        const auto* ex = currentExercise();
+        if (!ex) return;
+        if (!ex->acceptedMovesUci.isEmpty()) {
+            const QString uci = ex->acceptedMovesUci.front();
+            const QString fromSq = uci.left(2);
+            feedbackLabel_->setText(
+                german_ ? QStringLiteral("💡 Tipp: Schau dir genau die Figur auf Feld %1 an (Thema: %2).").arg(fromSq, ex->topic)
+                        : QStringLiteral("💡 Hint: Look closely at the piece on square %1 (Topic: %2).").arg(fromSq, ex->topic));
+        } else if (!ex->acceptedTextAnswers.isEmpty()) {
+            const QString firstChar = ex->acceptedTextAnswers.front().left(1);
+            feedbackLabel_->setText(
+                german_ ? QStringLiteral("💡 Tipp: Die Antwort beginnt mit „%1…“ (Thema: %2).").arg(firstChar, ex->topic)
+                        : QStringLiteral("💡 Hint: The answer starts with \"%1…\" (Topic: %2).").arg(firstChar, ex->topic));
+        }
+    }
+
+    void playSolutionOnBoard() {
+        const auto* ex = currentExercise();
+        if (!ex) return;
+        if (exerciseBoard_ && !ex->acceptedMovesUci.isEmpty()) {
+            if (const auto pos = zelyrachess::chess::Position::fromFen(ex->fen.toStdString())) {
+                zelyrachess::game::Game g(*pos);
+                if (const auto m = zelyrachess::notation::parseUci(*pos, ex->acceptedMovesUci.front().toStdString())) {
+                    (void)g.play(*m);
+                    exerciseBoard_->loadGame(g);
+                }
+            }
+        }
+        const QString sol = !ex->acceptedMovesUci.isEmpty() ? ex->acceptedMovesUci.front() : ex->acceptedTextAnswers.value(0);
+        feedbackLabel_->setText(
+            german_ ? QStringLiteral("📘 Lösung (%1): %2").arg(sol, ex->explanation)
+                    : QStringLiteral("📘 Solution (%1): %2").arg(sol, ex->explanation));
     }
 
     void checkCurrentAnswer() {
@@ -1073,10 +1353,24 @@ private:
             refreshProfileSummary();
         }
         if (ok) {
+            sessionXp_ += 25;
+            ++sessionStreak_;
+            refreshStreakBanner();
+            if (exerciseBoard_ && !ex->acceptedMovesUci.isEmpty()) {
+                if (const auto pos = zelyrachess::chess::Position::fromFen(ex->fen.toStdString())) {
+                    zelyrachess::game::Game g(*pos);
+                    if (const auto m = zelyrachess::notation::parseUci(*pos, ex->acceptedMovesUci.front().toStdString())) {
+                        (void)g.play(*m);
+                        exerciseBoard_->loadGame(g);
+                    }
+                }
+            }
             feedbackLabel_->setText(QObject::tr("Correct! %1").arg(ex->explanation) + adjustmentNote);
             rebuildTree();
         } else {
-            feedbackLabel_->setText(QObject::tr("Not the expected answer. Try again or inspect the position on the board.") + adjustmentNote);
+            sessionStreak_ = 0;
+            refreshStreakBanner();
+            feedbackLabel_->setText(QObject::tr("Not the expected answer. Try again or use Hint / Show solution.") + adjustmentNote);
         }
     }
 
@@ -1126,6 +1420,9 @@ private:
     std::vector<learning::ExamQuestion> activeExamQuestions_;
     std::map<QString, QString> activeExamAnswers_;
     QDateTime activeExamStartedUtc_;
+    std::vector<std::size_t> visibleBookIndices_;
+    int sessionXp_ = 0;
+    int sessionStreak_ = 0;
 
     QTabWidget* tabs_ = nullptr;
     QComboBox* profileCombo_ = nullptr;
@@ -1134,14 +1431,18 @@ private:
     QPushButton* goalsBtn_ = nullptr;
     QLabel* profileSummaryLabel_ = nullptr;
     QProgressBar* progressBar_ = nullptr;
+    QLabel* streakLabel_ = nullptr;
     QPushButton* nextBtn_ = nullptr;
     QTreeWidget* tree_ = nullptr;
     QLabel* lessonTitle_ = nullptr;
     QLabel* metaLabel_ = nullptr;
     QLabel* objectiveLabel_ = nullptr;
     QLabel* fenLabel_ = nullptr;
+    Board* exerciseBoard_ = nullptr;
     QLineEdit* answerEdit_ = nullptr;
     QPushButton* checkBtn_ = nullptr;
+    QPushButton* hintBtn_ = nullptr;
+    QPushButton* showSolutionBtn_ = nullptr;
     QPushButton* loadBoardBtn_ = nullptr;
     QLabel* feedbackLabel_ = nullptr;
     QLabel* attributionLabel_ = nullptr;
@@ -1173,6 +1474,7 @@ private:
     QLineEdit* examAnswerEdit_ = nullptr;
     QLabel* examResultLabel_ = nullptr;
 
+    QComboBox* bookLangCombo_ = nullptr;
     QLabel* bookStatusLabel_ = nullptr;
     QListWidget* bookList_ = nullptr;
     QLabel* bookMetaLabel_ = nullptr;

@@ -761,6 +761,22 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Adopt into training</source><translation>Ins Training übernehmen</translation></message>
     <message><source>Progress: %1%</source><translation>Lesefortschritt: %1%</translation></message>
     <message><source>Bookmark &amp; private note saved separately.</source><translation>Lesezeichen &amp; private Notiz getrennt gespeichert.</translation></message>
+    <message><source>Hint</source><translation>Tipp</translation></message>
+    <message><source>Show solution</source><translation>Lösung zeigen</translation></message>
+    <message><source>All languages</source><translation>Alle Sprachen</translation></message>
+    <message><source>German (de)</source><translation>Deutsch (de)</translation></message>
+    <message><source>English (en)</source><translation>Englisch (en)</translation></message>
+    <message><source>Add curated DE/EN books</source><translation>Kuratierte DE/EN-Bücher hinzufügen</translation></message>
+    <message><source>Write / Edit book…</source><translation>Buch schreiben / bearbeiten…</translation></message>
+    <message><source>Compare versions…</source><translation>Versionen vergleichen…</translation></message>
+    <message><source>Download packs from zelyra.eu…</source><translation>Pakete von zelyra.eu nachladen…</translation></message>
+    <message><source>Chess Book Editor</source><translation>Schachbuch-Editor</translation></message>
+    <message><source>+ Add chapter</source><translation>+ Kapitel hinzufügen</translation></message>
+    <message><source>Validate chess rules &amp; preview</source><translation>Schachregeln prüfen &amp; Vorschau</translation></message>
+    <message><source>Export native package (.json)…</source><translation>Natives Paket exportieren (.json)…</translation></message>
+    <message><source>Export Markdown (.md)…</source><translation>Markdown exportieren (.md)…</translation></message>
+    <message><source>[Curated]</source><translation>[Kuratiert]</translation></message>
+    <message><source>[Own]</source><translation>[Eigenes]</translation></message>
     <message><source>The installed version could not be determined.</source><translation>Die installierte Version konnte nicht ermittelt werden.</translation></message>
     <message><source>Close ZelyraChess</source><translation>ZelyraChess beenden</translation></message>
     <message><source>Later</source><translation>Später</translation></message>
@@ -967,6 +983,22 @@ Anleitung für das signierte Zelyra-APT-Repository:
     <message><source>Adopt into training</source><translation>Ins Training übernehmen</translation></message>
     <message><source>Progress: %1%</source><translation>Lesefortschritt: %1%</translation></message>
     <message><source>Bookmark &amp; private note saved separately.</source><translation>Lesezeichen &amp; private Notiz getrennt gespeichert.</translation></message>
+    <message><source>Hint</source><translation>Tipp</translation></message>
+    <message><source>Show solution</source><translation>Lösung zeigen</translation></message>
+    <message><source>All languages</source><translation>Alle Sprachen</translation></message>
+    <message><source>German (de)</source><translation>Deutsch (de)</translation></message>
+    <message><source>English (en)</source><translation>Englisch (en)</translation></message>
+    <message><source>Add curated DE/EN books</source><translation>Kuratierte DE/EN-Bücher hinzufügen</translation></message>
+    <message><source>Write / Edit book…</source><translation>Buch schreiben / bearbeiten…</translation></message>
+    <message><source>Compare versions…</source><translation>Versionen vergleichen…</translation></message>
+    <message><source>Download packs from zelyra.eu…</source><translation>Pakete von zelyra.eu nachladen…</translation></message>
+    <message><source>Chess Book Editor</source><translation>Schachbuch-Editor</translation></message>
+    <message><source>+ Add chapter</source><translation>+ Kapitel hinzufügen</translation></message>
+    <message><source>Validate chess rules &amp; preview</source><translation>Schachregeln prüfen &amp; Vorschau</translation></message>
+    <message><source>Export native package (.json)…</source><translation>Natives Paket exportieren (.json)…</translation></message>
+    <message><source>Export Markdown (.md)…</source><translation>Markdown exportieren (.md)…</translation></message>
+    <message><source>[Curated]</source><translation>[Kuratiert]</translation></message>
+    <message><source>[Own]</source><translation>[Eigenes]</translation></message>
     <message><source>Select Syzygy directory</source><translation>Syzygy-Verzeichnis auswählen</translation></message>
     <message><source>Manage Syzygy tablebases…</source><translation>Syzygy-Tabellenbasen verwalten…</translation></message>
     <message><source>Checking local Syzygy tablebases…</source><translation>Lokale Syzygy-Tabellenbasen werden geprüft…</translation></message>
@@ -1461,6 +1493,22 @@ SHA-256 %4</translation></message>
     <message><source>Adopt into training</source><translation>Ins Training übernehmen</translation></message>
     <message><source>Progress: %1%</source><translation>Lesefortschritt: %1%</translation></message>
     <message><source>Bookmark &amp; private note saved separately.</source><translation>Lesezeichen &amp; private Notiz getrennt gespeichert.</translation></message>
+    <message><source>Hint</source><translation>Tipp</translation></message>
+    <message><source>Show solution</source><translation>Lösung zeigen</translation></message>
+    <message><source>All languages</source><translation>Alle Sprachen</translation></message>
+    <message><source>German (de)</source><translation>Deutsch (de)</translation></message>
+    <message><source>English (en)</source><translation>Englisch (en)</translation></message>
+    <message><source>Add curated DE/EN books</source><translation>Kuratierte DE/EN-Bücher hinzufügen</translation></message>
+    <message><source>Write / Edit book…</source><translation>Buch schreiben / bearbeiten…</translation></message>
+    <message><source>Compare versions…</source><translation>Versionen vergleichen…</translation></message>
+    <message><source>Download packs from zelyra.eu…</source><translation>Pakete von zelyra.eu nachladen…</translation></message>
+    <message><source>Chess Book Editor</source><translation>Schachbuch-Editor</translation></message>
+    <message><source>+ Add chapter</source><translation>+ Kapitel hinzufügen</translation></message>
+    <message><source>Validate chess rules &amp; preview</source><translation>Schachregeln prüfen &amp; Vorschau</translation></message>
+    <message><source>Export native package (.json)…</source><translation>Natives Paket exportieren (.json)…</translation></message>
+    <message><source>Export Markdown (.md)…</source><translation>Markdown exportieren (.md)…</translation></message>
+    <message><source>[Curated]</source><translation>[Kuratiert]</translation></message>
+    <message><source>[Own]</source><translation>[Eigenes]</translation></message>
     <message><source>In progress</source><translation>In Bearbeitung</translation></message>
     <message><source>Collection provenance</source><translation>Herkunft der Sammlung</translation></message>
     <message><source>Source</source><translation>Quelle</translation></message>
@@ -1894,6 +1942,22 @@ SHA-256 %4</translation></message>
     <message><source>Adopt into training</source><translation>Ins Training übernehmen</translation></message>
     <message><source>Progress: %1%</source><translation>Lesefortschritt: %1%</translation></message>
     <message><source>Bookmark &amp; private note saved separately.</source><translation>Lesezeichen &amp; private Notiz getrennt gespeichert.</translation></message>
+    <message><source>Hint</source><translation>Tipp</translation></message>
+    <message><source>Show solution</source><translation>Lösung zeigen</translation></message>
+    <message><source>All languages</source><translation>Alle Sprachen</translation></message>
+    <message><source>German (de)</source><translation>Deutsch (de)</translation></message>
+    <message><source>English (en)</source><translation>Englisch (en)</translation></message>
+    <message><source>Add curated DE/EN books</source><translation>Kuratierte DE/EN-Bücher hinzufügen</translation></message>
+    <message><source>Write / Edit book…</source><translation>Buch schreiben / bearbeiten…</translation></message>
+    <message><source>Compare versions…</source><translation>Versionen vergleichen…</translation></message>
+    <message><source>Download packs from zelyra.eu…</source><translation>Pakete von zelyra.eu nachladen…</translation></message>
+    <message><source>Chess Book Editor</source><translation>Schachbuch-Editor</translation></message>
+    <message><source>+ Add chapter</source><translation>+ Kapitel hinzufügen</translation></message>
+    <message><source>Validate chess rules &amp; preview</source><translation>Schachregeln prüfen &amp; Vorschau</translation></message>
+    <message><source>Export native package (.json)…</source><translation>Natives Paket exportieren (.json)…</translation></message>
+    <message><source>Export Markdown (.md)…</source><translation>Markdown exportieren (.md)…</translation></message>
+    <message><source>[Curated]</source><translation>[Kuratiert]</translation></message>
+    <message><source>[Own]</source><translation>[Eigenes]</translation></message>
     <message><source>Select a trusted chess engine</source><translation>Vertrauenswürdige Schach-Engine auswählen</translation></message>
     <message><source>Resources and adjudication</source><translation>Ressourcen und Ergebnisregeln</translation></message>
     <message><source>Pause tournament</source><translation>Turnier pausieren</translation></message>

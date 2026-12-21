@@ -190,6 +190,72 @@ public:
         return s;
     }
 
+    [[nodiscard]] static std::optional<Move> parseMove(std::string_view token) {
+        if (token.size() != 5 || token[2] != '-') return std::nullopt;
+        const int fc = token[0] - 'a';
+        const int fr = (kRows - 1) - (token[1] - '0');
+        const int tc = token[3] - 'a';
+        const int tr = (kRows - 1) - (token[4] - '0');
+        if (!inBounds(fr, fc) || !inBounds(tr, tc)) return std::nullopt;
+        return Move{fr, fc, tr, tc};
+    }
+
+    [[nodiscard]] static std::string exportPgn(
+        const std::vector<Move>& moves,
+        const std::string& redName,
+        const std::string& blackName,
+        GameStatus st) {
+        const std::string res = st == GameStatus::RedWins ? "1-0"
+                              : st == GameStatus::BlackWins ? "0-1"
+                              : st == GameStatus::Draw ? "1/2-1/2" : "*";
+        std::string pgn;
+        pgn += "[Event \"ZelyraChess Xiangqi\"]\n";
+        pgn += "[Variant \"Xiangqi\"]\n";
+        pgn += "[Red \"" + (redName.empty() ? std::string("Red") : redName) + "\"]\n";
+        pgn += "[Black \"" + (blackName.empty() ? std::string("Black") : blackName) + "\"]\n";
+        pgn += "[Result \"" + res + "\"]\n\n";
+        for (std::size_t i = 0; i < moves.size(); ++i) {
+            if (i % 2 == 0) pgn += std::to_string(i / 2 + 1) + ". ";
+            pgn += formatMove(moves[i]) + " ";
+        }
+        pgn += res + "\n";
+        return pgn;
+    }
+
+    [[nodiscard]] static std::optional<std::vector<Move>> importPgn(std::string_view pgn) {
+        Position pos;
+        std::vector<Move> parsed;
+        std::size_t i = 0;
+        while (i < pgn.size()) {
+            if (pgn[i] == '[') {
+                const auto end = pgn.find(']', i);
+                if (end == std::string_view::npos) break;
+                i = end + 1;
+                continue;
+            }
+            if (pgn[i] == '{') {
+                const auto end = pgn.find('}', i);
+                if (end == std::string_view::npos) break;
+                i = end + 1;
+                continue;
+            }
+            if (std::isspace(static_cast<unsigned char>(pgn[i]))) { ++i; continue; }
+            std::size_t j = i;
+            while (j < pgn.size() && !std::isspace(static_cast<unsigned char>(pgn[j]))) ++j;
+            const auto tok = pgn.substr(i, j - i);
+            i = j;
+            if (tok == "1-0" || tok == "0-1" || tok == "1/2-1/2" || tok == "*") break;
+            if (!tok.empty() && tok.back() == '.') continue;
+            if (const auto m = parseMove(tok)) {
+                const auto next = pos.played(*m);
+                if (!next) return std::nullopt;
+                pos = *next;
+                parsed.push_back(*m);
+            }
+        }
+        return parsed;
+    }
+
 private:
     static bool inPalace(int r, int c, Side s) noexcept {
         if (c < 3 || c > 5) return false;

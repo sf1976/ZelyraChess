@@ -5989,6 +5989,16 @@ private slots:
         QVERIFY(xq.played(*aiMove).has_value());
         zelyrachess::ui::XiangqiDialog xqDialog(&window);
         QVERIFY(xqDialog.findChild<QWidget*>(QStringLiteral("xiangqiBoard")) != nullptr);
+
+        // Verify v2.2.1: Xiangqi PGN roundtrip & PDF export
+        const std::string xqPgn = zelyrachess::xiangqi::Position::exportPgn({*aiMove}, "Red", "Black", zelyrachess::xiangqi::GameStatus::Ongoing);
+        QVERIFY(xqPgn.find("[Variant \"Xiangqi\"]") != std::string::npos);
+        const auto parsedXq = zelyrachess::xiangqi::Position::importPgn(xqPgn);
+        QVERIFY(parsedXq.has_value() && parsedXq->size() == 1 && parsedXq->front() == *aiMove);
+        const QString xqPdfPath = dir.filePath(QStringLiteral("xiangqi-report.pdf"));
+        QVERIFY(xqDialog.exportPdfToPath(xqPdfPath));
+        QFile xqPdf(xqPdfPath);
+        QVERIFY(xqPdf.open(QIODevice::ReadOnly) && xqPdf.read(5) == "%PDF-");
     }
 };
 QTEST_MAIN(BoardTests)

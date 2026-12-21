@@ -3493,6 +3493,21 @@ Repertoirelücken: %6</translation></message>
     <message><source>Play vs. AI (Easy — Red)</source><translation>Gegen KI (Leicht – Rot)</translation></message>
     <message><source>Play vs. AI (Medium — Red)</source><translation>Gegen KI (Mittel – Rot)</translation></message>
     <message><source>Play vs. AI (Strong — Red)</source><translation>Gegen KI (Stark – Rot)</translation></message>
+    <message><source>Play vs. AI (Medium — Black)</source><translation>Gegen KI (Mittel – Schwarz)</translation></message>
+    <message><source>Export PNG…</source><translation>Als PNG exportieren…</translation></message>
+    <message><source>Export PDF…</source><translation>Als PDF exportieren…</translation></message>
+    <message><source>Save to Xiangqi DB</source><translation>In Xiangqi-Datenbank speichern</translation></message>
+    <message><source>Xiangqi Database…</source><translation>Xiangqi-Datenbank…</translation></message>
+    <message><source>Xiangqi Database</source><translation>Xiangqi-Datenbank</translation></message>
+    <message><source>Save Xiangqi PGN</source><translation>Xiangqi-PGN speichern</translation></message>
+    <message><source>Open Xiangqi PGN</source><translation>Xiangqi-PGN öffnen</translation></message>
+    <message><source>Export Xiangqi board as PNG</source><translation>Xiangqi-Brett als PNG exportieren</translation></message>
+    <message><source>Export Xiangqi report as PDF</source><translation>Xiangqi-Bericht als PDF exportieren</translation></message>
+    <message><source>Save to Xiangqi Database</source><translation>In Xiangqi-Datenbank speichern</translation></message>
+    <message><source>Filter saved Xiangqi games…</source><translation>Gespeicherte Xiangqi-Partien filtern…</translation></message>
+    <message><source>Load selected</source><translation>Auswahl laden</translation></message>
+    <message><source>ZelyraChess — Xiangqi Game Report</source><translation>ZelyraChess – Xiangqi-Partiebericht</translation></message>
+    <message><source>Xiangqi Moves</source><translation>Xiangqi-Züge</translation></message>
     <message><source>Local 2 Players</source><translation>Lokal (2 Spieler)</translation></message>
     <message><source>Traditional Chinese characters (帅/将)</source><translation>Traditionelle chinesische Zeichen (帅/将)</translation></message>
     <message><source>Flip</source><translation>Drehen</translation></message>

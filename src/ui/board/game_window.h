@@ -4651,7 +4651,9 @@ private:
     }
     void openXiangqi() {
         if (!xiangqiDialog_) {
-            xiangqiDialog_ = new zelyrachess::ui::XiangqiDialog(this);
+            xiangqiDialog_ = new zelyrachess::ui::XiangqiDialog(this, [this](zelyrachess::ui::GameSound s) {
+                if (gameSoundHandler_) gameSoundHandler_(s);
+            });
             xiangqiDialog_->setAttribute(Qt::WA_DeleteOnClose);
         }
         xiangqiDialog_->show();

@@ -307,13 +307,20 @@ private:
         };
         zelyra_->onStateUpdated = [this](const online::ZelyraOnlineState& st) {
             if (!zelyraBoard_) return;
-            if (const auto pos = chess::Position::fromFen(st.fen.toStdString())) {
-                zelyraBoard_->loadPosition(*pos);
+            const bool positionChanged =
+                st.roomCode != zelyraLoadedRoom_ || st.version != zelyraLoadedVersion_ || st.fen != zelyraLoadedFen_;
+            if (positionChanged) {
+                if (const auto pos = chess::Position::fromFen(st.fen.toStdString())) {
+                    zelyraBoard_->loadPosition(*pos);
+                    zelyraLoadedRoom_ = st.roomCode;
+                    zelyraLoadedVersion_ = st.version;
+                    zelyraLoadedFen_ = st.fen;
+                }
             }
             if (st.seat == QStringLiteral("black") && !zelyraFlippedManual_) {
-                zelyraBoard_->setFlipped(true);
+                if (!zelyraBoard_->isFlipped()) zelyraBoard_->setFlipped(true);
             } else if (st.seat == QStringLiteral("white") && !zelyraFlippedManual_) {
-                zelyraBoard_->setFlipped(false);
+                if (zelyraBoard_->isFlipped()) zelyraBoard_->setFlipped(false);
             }
             zelyraBoard_->setHumanInputAllowed(st.canMove);
 
@@ -891,6 +898,9 @@ private:
     QLineEdit* zelyraJoinPinEdit_ = nullptr;
     QLabel* zelyraStatusLabel_ = nullptr;
     bool zelyraFlippedManual_ = false;
+    QString zelyraLoadedRoom_;
+    QString zelyraLoadedFen_;
+    int zelyraLoadedVersion_ = -1;
 
     // FICS widgets
     ::Board* ficsBoard_ = nullptr;

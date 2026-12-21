@@ -329,7 +329,12 @@ private:
     }
 
     void applyStateObject(const QJsonObject& obj) {
-        state_.roomCode = obj.value(QStringLiteral("code")).toString(roomCode_);
+        const QString incomingRoom = obj.value(QStringLiteral("code")).toString(roomCode_);
+        const int incomingVersion = obj.value(QStringLiteral("version")).toInt(0);
+        if (!state_.roomCode.isEmpty() && incomingRoom == state_.roomCode && incomingVersion < state_.version) {
+            return;
+        }
+        state_.roomCode = incomingRoom;
         state_.shareUrl = baseUrl_ + QStringLiteral("/zelyrachess/online/") + state_.roomCode;
         state_.status = obj.value(QStringLiteral("status")).toString();
         state_.fen = obj.value(QStringLiteral("fen")).toString();

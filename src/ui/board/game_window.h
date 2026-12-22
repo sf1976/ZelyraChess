@@ -729,19 +729,19 @@ public:
         positionPage->setObjectName(QStringLiteral("positionAnalysisTab"));
         positionPage->setMinimumSize(0, 0);
         auto* positionLayout = positionLayout_ = new QVBoxLayout(positionPage);
-        positionLayout->setContentsMargins(8, 9, 8, 8);
-        positionLayout->setSpacing(9);
+        positionLayout->setContentsMargins(8, 6, 8, 8);
+        positionLayout->setSpacing(8);
 
-        auto* panelHeaderRow = new QHBoxLayout();
-        panelHeaderRow->setContentsMargins(0, 0, 0, 0);
-        panelHeaderRow->addStretch(1);
-        customizeRightPanelButton_ = new QToolButton(positionPage);
+        customizeRightPanelButton_ = new QToolButton(analysisWorkspace_);
         customizeRightPanelButton_->setObjectName(QStringLiteral("customizeRightPanelButton"));
-        customizeRightPanelButton_->setText(QObject::tr("Customize sidebar…"));
-        customizeRightPanelButton_->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        customizeRightPanelButton_->setText(QStringLiteral("⚙"));
+        customizeRightPanelButton_->setToolTip(QObject::tr("Customize right sidebar…"));
+        customizeRightPanelButton_->setAccessibleName(QObject::tr("Customize right sidebar…"));
+        customizeRightPanelButton_->setAutoRaise(true);
+        customizeRightPanelButton_->setFixedSize(28, 26);
+        customizeRightPanelButton_->setStyleSheet(QStringLiteral("font-size: 13pt; padding: 0;"));
         QObject::connect(customizeRightPanelButton_, &QToolButton::clicked, this, [this] { customizeRightPanelLayout(); });
-        panelHeaderRow->addWidget(customizeRightPanelButton_);
-        positionLayout->addLayout(panelHeaderRow);
+        analysisWorkspace_->setCornerWidget(customizeRightPanelButton_, Qt::TopRightCorner);
 
         // Graphical real-time Position Telemetry & Advantage Gauge Card
         positionInsightCard_ = new zelyrachess::ui::PositionInsightCard(positionPage);
@@ -2551,7 +2551,10 @@ public:
         if (onlineMenu_) onlineMenu_->setTitle(QObject::tr("Play Online"));
         if (onlinePlayAction_) onlinePlayAction_->setText(QObject::tr("FICS (freechess.org)…"));
         if (onlinePlayLichessAction_) onlinePlayLichessAction_->setText(QObject::tr("Lichess (Board API)…"));
-        if (customizeRightPanelButton_) customizeRightPanelButton_->setText(QObject::tr("Customize sidebar…"));
+        if (customizeRightPanelButton_) {
+            customizeRightPanelButton_->setToolTip(QObject::tr("Customize right sidebar…"));
+            customizeRightPanelButton_->setAccessibleName(QObject::tr("Customize right sidebar…"));
+        }
         retryRecovery_->setText(QObject::tr("Retry recovery"));
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
         viewMenu_->setTitle(QObject::tr("View"));
@@ -9533,85 +9536,319 @@ private:
         stopEngine_->setEnabled(true); stopEngineAction_->setEnabled(true);
         engineDock_->show();
     }
+    static QString describeUciOption(const QString& optionName) {
+        const QString k = optionName.trimmed().toLower();
+        if (k == QStringLiteral("threads"))
+            return QObject::tr("Number of CPU threads used in parallel. Higher values increase search speed; keep 1–2 cores free for the system.");
+        if (k == QStringLiteral("hash"))
+            return QObject::tr("Transposition table size in MB. Stores already calculated positions; 128–1024 MB is ideal for desktop analysis.");
+        if (k == QStringLiteral("clear hash"))
+            return QObject::tr("Clears all cached positions from the engine's transposition table immediately.");
+        if (k == QStringLiteral("ponder"))
+            return QObject::tr("Allows the engine to think during the opponent's clock time in engine games.");
+        if (k == QStringLiteral("multipv"))
+            return QObject::tr("Number of best candidate lines calculated and displayed in parallel (1 = fastest single line).");
+        if (k == QStringLiteral("skill level"))
+            return QObject::tr("Reduces playing strength artificially (0 = weakest, 20 = full strength) by introducing human-like inaccuracies.");
+        if (k == QStringLiteral("uci_limitstrength"))
+            return QObject::tr("Enables artificial playing strength reduction to the Elo rating configured in UCI_Elo.");
+        if (k == QStringLiteral("uci_elo"))
+            return QObject::tr("Target playing strength in Elo when UCI_LimitStrength is enabled.");
+        if (k == QStringLiteral("uci_showwdl"))
+            return QObject::tr("Reports Win / Draw / Loss probabilities (per mille) alongside centipawn evaluations.");
+        if (k == QStringLiteral("uci_chess960"))
+            return QObject::tr("Enables Chess960 (Fischer Random) castling notation and rules.");
+        if (k == QStringLiteral("uci_analysemode"))
+            return QObject::tr("Hints to the engine that it is running in interactive analysis mode rather than a timed game.");
+        if (k == QStringLiteral("move overhead"))
+            return QObject::tr("Safety buffer in milliseconds reserved for communication delay to avoid time forfeits in fast games.");
+        if (k == QStringLiteral("slow mover"))
+            return QObject::tr("Controls time usage aggressiveness (100 = normal; lower plays faster, higher thinks longer per move).");
+        if (k == QStringLiteral("nodestime"))
+            return QObject::tr("Use node count instead of wall-clock milliseconds for time management (0 = disabled).");
+        if (k == QStringLiteral("minimum thinking time"))
+            return QObject::tr("Minimum time in milliseconds the engine spends before outputting a move.");
+        if (k == QStringLiteral("contempt"))
+            return QObject::tr("Adjusts draw avoidance: positive values avoid draws, negative values prefer safer play.");
+        if (k == QStringLiteral("syzygypath"))
+            return QObject::tr("Directory path(s) to local Syzygy endgame tablebase files (.rtbw / .rtbz).");
+        if (k == QStringLiteral("syzygyprobedepth"))
+            return QObject::tr("Minimum search depth before probing Syzygy tablebases on disk (reduces disk I/O).");
+        if (k == QStringLiteral("syzygy50moverule"))
+            return QObject::tr("Respect the 50-move draw rule when querying Syzygy tablebases.");
+        if (k == QStringLiteral("syzygyprobelimit"))
+            return QObject::tr("Maximum number of pieces on the board for which Syzygy tablebases are probed.");
+        if (k.startsWith(QStringLiteral("evalfile")))
+            return QObject::tr("Path or name of the NNUE neural evaluation network file loaded by the engine.");
+        if (k == QStringLiteral("numapolicy"))
+            return QObject::tr("NUMA memory/CPU binding policy on multi-socket systems (auto is recommended).");
+        if (k == QStringLiteral("debug log file"))
+            return QObject::tr("Optional file path for writing raw UCI engine debug logs (leave empty to disable).");
+        return QObject::tr("Engine-specific UCI parameter provided by this chess engine.");
+    }
+
+    static int uciOptionCategory(const QString& optionName) {
+        const QString k = optionName.trimmed().toLower();
+        if (k == QStringLiteral("threads") || k == QStringLiteral("hash") || k == QStringLiteral("clear hash") ||
+            k == QStringLiteral("ponder") || k == QStringLiteral("move overhead") || k == QStringLiteral("slow mover") ||
+            k == QStringLiteral("minimum thinking time") || k == QStringLiteral("nodestime") || k == QStringLiteral("numapolicy")) {
+            return 0; // Performance & Memory
+        }
+        if (k == QStringLiteral("multipv") || k == QStringLiteral("skill level") || k == QStringLiteral("uci_limitstrength") ||
+            k == QStringLiteral("uci_elo") || k == QStringLiteral("uci_showwdl") || k == QStringLiteral("uci_chess960") ||
+            k == QStringLiteral("uci_analysemode") || k == QStringLiteral("contempt") || k.startsWith(QStringLiteral("evalfile"))) {
+            return 1; // Analysis & Playing Strength
+        }
+        if (k.startsWith(QStringLiteral("syzygy"))) {
+            return 2; // Endgame Tablebases (Syzygy)
+        }
+        return 3; // Additional Engine Options
+    }
+
     void showEngineOptions() {
         if(engine_.state()!=zelyrachess::engine::UciProcess::State::Ready) return;
         const auto& options=engine_.options();
         if(options.isEmpty()) {
-            QMessageBox::information(this,tr("Engine options"),tr("This engine did not advertise any configurable UCI options."));
+            QMessageBox::information(this,QObject::tr("Engine options"),QObject::tr("This engine did not advertise any configurable UCI options."));
             return;
         }
         QDialog dialog(this);
         zelyrachess::ui::enableDialogMaximizing(dialog);
         dialog.setObjectName("engineOptionsDialog");
-        dialog.setWindowTitle(tr("Engine options"));
-        auto* layout=new QVBoxLayout(&dialog);
-        auto* form=new QFormLayout;
-        QMap<QString,QWidget*> editors;
-        for(auto it=options.cbegin();it!=options.cend();++it) {
-            const auto& option=it.value();
-            if(option.type==zelyrachess::engine::UciOption::Type::Button) continue;
-            QWidget* editor=nullptr;
-            QString initial=option.defaultValue;
-            if(settings_ && settings_->contains(engineOptionSettingKey(option.name))) initial=settings_->value(engineOptionSettingKey(option.name)).toString();
-            if(option.type==zelyrachess::engine::UciOption::Type::Check) {
-                auto* check=new QCheckBox(&dialog); check->setObjectName(QStringLiteral("uciOption:")+option.name); check->setChecked(initial==QStringLiteral("true")); editor=check;
-            } else if(option.type==zelyrachess::engine::UciOption::Type::Combo) {
-                auto* combo=new QComboBox(&dialog); combo->setObjectName(QStringLiteral("uciOption:")+option.name); combo->addItems(option.choices);
-                const int selected=combo->findText(initial); if(selected>=0) combo->setCurrentIndex(selected); editor=combo;
+        dialog.setWindowTitle(QObject::tr("Engine options"));
+        dialog.resize(740, 600);
+
+        auto* layout = new QVBoxLayout(&dialog);
+        layout->setContentsMargins(14, 14, 14, 14);
+        layout->setSpacing(10);
+
+        // Professional engine header box
+        auto* headerCard = new QFrame(&dialog);
+        headerCard->setObjectName(QStringLiteral("engineOptionsHeaderCard"));
+        headerCard->setFrameShape(QFrame::StyledPanel);
+        auto* headerLayout = new QVBoxLayout(headerCard);
+        headerLayout->setContentsMargins(12, 10, 12, 10);
+        headerLayout->setSpacing(4);
+        const QString engTitle = engine_.engineName().isEmpty()
+            ? QFileInfo(engineProgram_).completeBaseName()
+            : engine_.engineName();
+        auto* titleLbl = new QLabel(QStringLiteral("<b>%1</b>%2")
+            .arg(engTitle.toHtmlEscaped(),
+                 engine_.engineAuthor().isEmpty()
+                     ? QString{}
+                     : QStringLiteral(" &nbsp;&middot;&nbsp; <span style='opacity:0.75;'>%1</span>").arg(engine_.engineAuthor().toHtmlEscaped())),
+            headerCard);
+        titleLbl->setStyleSheet(QStringLiteral("font-size: 11.5pt;"));
+        auto* subLbl = new QLabel(
+            QObject::tr("Configure UCI parameters for this engine. Settings are saved per engine profile and applied immediately on OK."),
+            headerCard);
+        subLbl->setWordWrap(true);
+        subLbl->setStyleSheet(QStringLiteral("font-size: 9pt; opacity: 0.80;"));
+        headerLayout->addWidget(titleLbl);
+        headerLayout->addWidget(subLbl);
+        layout->addWidget(headerCard);
+
+        // Live filter box
+        auto* filterEdit = new QLineEdit(&dialog);
+        filterEdit->setObjectName(QStringLiteral("engineOptionsFilter"));
+        filterEdit->setPlaceholderText(QObject::tr("Filter engine options by name or description…"));
+        filterEdit->setClearButtonEnabled(true);
+        layout->addWidget(filterEdit);
+
+        auto* scroll = new QScrollArea(&dialog);
+        scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        auto* scrollContent = new QWidget(scroll);
+        auto* scrollLayout = new QVBoxLayout(scrollContent);
+        scrollLayout->setContentsMargins(2, 2, 6, 2);
+        scrollLayout->setSpacing(10);
+
+        const QStringList catTitles{
+            QObject::tr("Performance & Memory"),
+            QObject::tr("Analysis & Playing Strength"),
+            QObject::tr("Endgame Tablebases (Syzygy)"),
+            QObject::tr("Additional Engine Options"),
+        };
+        std::array<QGroupBox*, 4> groupBoxes{};
+        std::array<QVBoxLayout*, 4> groupLayouts{};
+        for (int c = 0; c < 4; ++c) {
+            groupBoxes[static_cast<std::size_t>(c)] = new QGroupBox(catTitles[c], scrollContent);
+            groupLayouts[static_cast<std::size_t>(c)] = new QVBoxLayout(groupBoxes[static_cast<std::size_t>(c)]);
+            groupLayouts[static_cast<std::size_t>(c)]->setContentsMargins(10, 12, 10, 10);
+            groupLayouts[static_cast<std::size_t>(c)]->setSpacing(8);
+            groupBoxes[static_cast<std::size_t>(c)]->setVisible(false);
+            scrollLayout->addWidget(groupBoxes[static_cast<std::size_t>(c)]);
+        }
+
+        struct OptionRowRef {
+            int category = 3;
+            QString searchBlob;
+            QWidget* rowWidget = nullptr;
+        };
+        std::vector<OptionRowRef> rowRefs;
+        QMap<QString, QWidget*> editors;
+
+        for (auto it = options.cbegin(); it != options.cend(); ++it) {
+            const auto& option = it.value();
+            const int cat = uciOptionCategory(option.name);
+            auto* parentBox = groupBoxes[static_cast<std::size_t>(cat)];
+            parentBox->setVisible(true);
+
+            auto* rowFrame = new QFrame(parentBox);
+            rowFrame->setFrameShape(QFrame::StyledPanel);
+            rowFrame->setStyleSheet(QStringLiteral("QFrame { border-radius: 7px; padding: 2px; }"));
+            auto* rowH = new QHBoxLayout(rowFrame);
+            rowH->setContentsMargins(8, 6, 8, 6);
+            rowH->setSpacing(12);
+
+            auto* textCol = new QVBoxLayout();
+            textCol->setContentsMargins(0, 0, 0, 0);
+            textCol->setSpacing(2);
+            auto* nameLbl = new QLabel(QStringLiteral("<b>%1</b>").arg(option.name.toHtmlEscaped()), rowFrame);
+            nameLbl->setStyleSheet(QStringLiteral("font-size: 10pt;"));
+            const QString desc = describeUciOption(option.name);
+            QString meta;
+            if (option.type == zelyrachess::engine::UciOption::Type::Spin) {
+                meta = QObject::tr("Default: %1 · Range: %2–%3").arg(option.defaultValue, option.minimum, option.maximum);
+            } else if (!option.defaultValue.isEmpty() && option.defaultValue != QStringLiteral("<empty>")) {
+                meta = QObject::tr("Default: %1").arg(option.defaultValue);
+            }
+            auto* descLbl = new QLabel(meta.isEmpty() ? desc : QStringLiteral("%1  (%2)").arg(desc, meta), rowFrame);
+            descLbl->setWordWrap(true);
+            descLbl->setStyleSheet(QStringLiteral("font-size: 8.8pt; opacity: 0.78;"));
+            textCol->addWidget(nameLbl);
+            textCol->addWidget(descLbl);
+            rowH->addLayout(textCol, 1);
+
+            QString initial = option.defaultValue;
+            if (settings_ && settings_->contains(engineOptionSettingKey(option.name))) {
+                initial = settings_->value(engineOptionSettingKey(option.name)).toString();
+            }
+
+            if (option.type == zelyrachess::engine::UciOption::Type::Button) {
+                auto* btn = new QPushButton(option.name, rowFrame);
+                btn->setMinimumWidth(140);
+                btn->setToolTip(desc);
+                QObject::connect(btn, &QPushButton::clicked, &dialog, [this, &dialog, name = option.name] {
+                    if (!engine_.setOption(name, QString()) || !engine_.isReady()) {
+                        QMessageBox::warning(&dialog, QObject::tr("Engine options"), QObject::tr("The engine rejected option %1.").arg(name));
+                    }
+                });
+                rowH->addWidget(btn, 0, Qt::AlignVCenter);
             } else {
-                auto* field=new QLineEdit(&dialog); field->setObjectName(QStringLiteral("uciOption:")+option.name); field->setText(initial==QStringLiteral("<empty>")?QString():initial);
-                if(option.type==zelyrachess::engine::UciOption::Type::Spin)
-                    field->setPlaceholderText(tr("Range %1–%2").arg(option.minimum,option.maximum));
-                editor=field;
+                QWidget* editor = nullptr;
+                if (option.type == zelyrachess::engine::UciOption::Type::Check) {
+                    auto* check = new QCheckBox(QObject::tr("Enabled"), rowFrame);
+                    check->setObjectName(QStringLiteral("uciOption:") + option.name);
+                    check->setChecked(initial == QStringLiteral("true"));
+                    editor = check;
+                } else if (option.type == zelyrachess::engine::UciOption::Type::Combo) {
+                    auto* combo = new QComboBox(rowFrame);
+                    combo->setObjectName(QStringLiteral("uciOption:") + option.name);
+                    combo->setMinimumWidth(180);
+                    combo->addItems(option.choices);
+                    const int selected = combo->findText(initial);
+                    if (selected >= 0) combo->setCurrentIndex(selected);
+                    editor = combo;
+                } else if (option.type == zelyrachess::engine::UciOption::Type::Spin) {
+                    auto* field = new QLineEdit(rowFrame);
+                    field->setObjectName(QStringLiteral("uciOption:") + option.name);
+                    field->setText(initial == QStringLiteral("<empty>") ? QString() : initial);
+                    field->setPlaceholderText(QObject::tr("Range %1–%2").arg(option.minimum, option.maximum));
+                    field->setAlignment(Qt::AlignRight);
+                    field->setFixedWidth(140);
+                    editor = field;
+                } else {
+                    auto* field = new QLineEdit(rowFrame);
+                    field->setObjectName(QStringLiteral("uciOption:") + option.name);
+                    field->setText(initial == QStringLiteral("<empty>") ? QString() : initial);
+                    field->setMinimumWidth(210);
+                    editor = field;
+                }
+                editor->setToolTip(desc);
+                editors.insert(option.name, editor);
+                rowH->addWidget(editor, 0, Qt::AlignVCenter);
             }
-            editors.insert(option.name,editor);
-            form->addRow(option.name,editor);
+
+            groupLayouts[static_cast<std::size_t>(cat)]->addWidget(rowFrame);
+            rowRefs.push_back({cat, (option.name + QLatin1Char(' ') + desc).toLower(), rowFrame});
         }
-        layout->addLayout(form);
-        for(auto it=options.cbegin();it!=options.cend();++it) {
-            const auto& option=it.value();
-            if(option.type!=zelyrachess::engine::UciOption::Type::Button) continue;
-            auto* button=new QPushButton(option.name,&dialog);
-            QObject::connect(button,&QPushButton::clicked,&dialog,[this,&dialog,name=option.name] {
-                if(!engine_.setOption(name,QString()) || !engine_.isReady())
-                    QMessageBox::warning(&dialog,tr("Engine options"),tr("The engine rejected option %1.").arg(name));
-            });
-            form->addRow(QString(),button);
-        }
-        auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);
-        QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,[this,&dialog,&editors,&options] {
-            QMap<QString,QString> values;
-            for(auto it=editors.cbegin();it!=editors.cend();++it) {
-                if(auto* check=qobject_cast<QCheckBox*>(it.value())) values.insert(it.key(),check->isChecked()?QStringLiteral("true"):QStringLiteral("false"));
-                else if(auto* combo=qobject_cast<QComboBox*>(it.value())) values.insert(it.key(),combo->currentText());
-                else if(auto* field=qobject_cast<QLineEdit*>(it.value())) values.insert(it.key(),field->text());
+        scrollLayout->addStretch(1);
+        scroll->setWidget(scrollContent);
+        layout->addWidget(scroll, 1);
+
+        QObject::connect(filterEdit, &QLineEdit::textChanged, &dialog, [&rowRefs, &groupBoxes](const QString& q) {
+            const QString needle = q.trimmed().toLower();
+            std::array<bool, 4> anyVisible{false, false, false, false};
+            for (const auto& r : rowRefs) {
+                const bool show = needle.isEmpty() || r.searchBlob.contains(needle);
+                r.rowWidget->setVisible(show);
+                if (show) anyVisible[static_cast<std::size_t>(r.category)] = true;
             }
-            for(auto it=values.cbegin();it!=values.cend();++it) {
-                const auto& option=options.value(it.key());
-                if(option.type!=zelyrachess::engine::UciOption::Type::Spin) continue;
-                bool valueOk=false,minOk=false,maxOk=false;
-                const auto value=it.value().toLongLong(&valueOk), minimum=option.minimum.toLongLong(&minOk), maximum=option.maximum.toLongLong(&maxOk);
-                if(!valueOk || !minOk || !maxOk || value<minimum || value>maximum) {
-                    QMessageBox::warning(&dialog,tr("Engine options"),tr("Option %1 must be between %2 and %3.").arg(it.key(),option.minimum,option.maximum));
+            for (int c = 0; c < 4; ++c) {
+                groupBoxes[static_cast<std::size_t>(c)]->setVisible(anyVisible[static_cast<std::size_t>(c)]);
+            }
+        });
+
+        auto* footerRow = new QHBoxLayout();
+        auto* resetBtn = new QPushButton(QObject::tr("Reset defaults"), &dialog);
+        QObject::connect(resetBtn, &QPushButton::clicked, &dialog, [&editors, &options] {
+            for (auto it = editors.cbegin(); it != editors.cend(); ++it) {
+                const auto& opt = options.value(it.key());
+                if (auto* check = qobject_cast<QCheckBox*>(it.value())) {
+                    check->setChecked(opt.defaultValue == QStringLiteral("true"));
+                } else if (auto* combo = qobject_cast<QComboBox*>(it.value())) {
+                    const int idx = combo->findText(opt.defaultValue);
+                    if (idx >= 0) combo->setCurrentIndex(idx);
+                } else if (auto* spin = qobject_cast<QSpinBox*>(it.value())) {
+                    spin->setValue(opt.defaultValue.toInt());
+                } else if (auto* field = qobject_cast<QLineEdit*>(it.value())) {
+                    field->setText(opt.defaultValue == QStringLiteral("<empty>") ? QString() : opt.defaultValue);
+                }
+            }
+        });
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+        footerRow->addWidget(resetBtn);
+        footerRow->addStretch(1);
+        footerRow->addWidget(buttons);
+        layout->addLayout(footerRow);
+
+        QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [this, &dialog, &editors, &options] {
+            QMap<QString, QString> values;
+            for (auto it = editors.cbegin(); it != editors.cend(); ++it) {
+                if (auto* check = qobject_cast<QCheckBox*>(it.value())) values.insert(it.key(), check->isChecked() ? QStringLiteral("true") : QStringLiteral("false"));
+                else if (auto* combo = qobject_cast<QComboBox*>(it.value())) values.insert(it.key(), combo->currentText());
+                else if (auto* spin = qobject_cast<QSpinBox*>(it.value())) values.insert(it.key(), QString::number(spin->value()));
+                else if (auto* field = qobject_cast<QLineEdit*>(it.value())) values.insert(it.key(), field->text());
+            }
+            for (auto it = values.cbegin(); it != values.cend(); ++it) {
+                const auto& option = options.value(it.key());
+                if (option.type != zelyrachess::engine::UciOption::Type::Spin) continue;
+                bool valueOk = false, minOk = false, maxOk = false;
+                const auto value = it.value().toLongLong(&valueOk), minimum = option.minimum.toLongLong(&minOk), maximum = option.maximum.toLongLong(&maxOk);
+                if (!valueOk || !minOk || !maxOk || value < minimum || value > maximum) {
+                    QMessageBox::warning(&dialog, QObject::tr("Engine options"), QObject::tr("Option %1 must be between %2 and %3.").arg(it.key(), option.minimum, option.maximum));
                     return;
                 }
             }
-            for(auto it=values.cbegin();it!=values.cend();++it) {
-                if(!engine_.setOption(it.key(),it.value())) {
-                    QMessageBox::warning(&dialog,tr("Engine options"),tr("The engine rejected option %1. Check its value and try again.").arg(it.key()));
+            for (auto it = values.cbegin(); it != values.cend(); ++it) {
+                if (!engine_.setOption(it.key(), it.value())) {
+                    QMessageBox::warning(&dialog, QObject::tr("Engine options"), QObject::tr("The engine rejected option %1. Check its value and try again.").arg(it.key()));
                     return;
                 }
             }
-            if(!values.isEmpty() && !engine_.isReady()) {
-                QMessageBox::warning(&dialog,tr("Engine options"),tr("The engine did not accept the updated options."));
+            if (!values.isEmpty() && !engine_.isReady()) {
+                QMessageBox::warning(&dialog, QObject::tr("Engine options"), QObject::tr("The engine did not accept the updated options."));
                 return;
             }
-            if(settings_) for(auto it=values.cbegin();it!=values.cend();++it)
-                settings_->setValue(engineOptionSettingKey(it.key()),it.value());
+            if (settings_) {
+                for (auto it = values.cbegin(); it != values.cend(); ++it) {
+                    settings_->setValue(engineOptionSettingKey(it.key()), it.value());
+                }
+            }
             dialog.accept();
         });
-        QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
-        layout->addWidget(buttons);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
         dialog.exec();
     }
 
@@ -10144,7 +10381,7 @@ private:
             if (auto* w = rightPanelWidgetForKey(key)) positionLayout_->removeWidget(w);
         }
         // Remove trailing stretch items before re-adding widgets in the user's chosen order.
-        for (int i = positionLayout_->count() - 1; i >= 1; --i) {
+        for (int i = positionLayout_->count() - 1; i >= 0; --i) {
             if (positionLayout_->itemAt(i)->spacerItem()) {
                 delete positionLayout_->takeAt(i);
             }

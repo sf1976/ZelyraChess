@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.2.1] – 2026-12-22
+
+- Übersetzung: Alle Strings in **Trainer-, Schul- & Vereinsmodus** (`AcademyDialog`), **Prüfungseditor & Prüfungsmodus** (`ExamStudioDialog`) sowie 67 zuvor falsch einsortierte `QObject`-Einträge vollständig im `QObject`-Kontext von `zelyrachess_de.ts` auf Deutsch vervollständigt (`0` fehlende Strings).
+- UX (Engine-Optionen): Neuer professioneller Engine-Optionen-Dialog mit Engine-Kopfbox, Live-Suchfilter, 4 thematischen `QGroupBox`-Kategorien, verständlichen Erklärungen zu jedem UCI-Feld (inkl. Standardwert & Bereich) und Button „Standardwerte wiederherstellen“.
+- UX (Rechte Seitenleiste): „Seitenleiste anpassen…“ als kompaktes Zahnrad-Symbol (`⚙`) mit Tooltip ganz rechts in die Registerzeile (`Qt::TopRightCorner`) verschoben für mehr vertikalen Platz.
+
 ## [3.2.0] – 2026-12-22
 
 - Fix: SpinBox-Pfeil-nach-oben (`Linien: 1–5` u. a.) in `theme_controller.h` behoben (explizite nicht-überlappende `up-button`/`down-button`-Geometrie, per echtem Mausklick-Test auf `SC_SpinBoxUp`/`SC_SpinBoxDown` in `board_tests` verifiziert).

@@ -13627,97 +13627,6 @@ Repertoirelücken: %6</translation>
             <source>Database report exported to %1.</source>
             <translation>Datenbankbericht exportiert nach %1.</translation>
         </message>
-    </context>
-    <context>
-        <name>PositionSearchDialog</name>
-        <message>
-            <source>Endgame type</source>
-            <translation>Endspieltyp</translation>
-        </message>
-        <message>
-            <source>Pawn endgame (K+P vs K+P)</source>
-            <translation>Bauernendspiel (K+B gegen K+B)</translation>
-        </message>
-        <message>
-            <source>Rook endgame (K+R+P)</source>
-            <translation>Turmendspiel (K+T+B)</translation>
-        </message>
-        <message>
-            <source>Queen endgame (K+Q+P)</source>
-            <translation>Damenendspiel (K+D+B)</translation>
-        </message>
-        <message>
-            <source>Knight endgame (K+N+P)</source>
-            <translation>Springerendspiel (K+S+B)</translation>
-        </message>
-        <message>
-            <source>Same-colored bishops</source>
-            <translation>Gleichfarbige Läufer</translation>
-        </message>
-        <message>
-            <source>Opposite-colored bishops</source>
-            <translation>Ungleichfarbige Läufer</translation>
-        </message>
-        <message>
-            <source>Bishop vs. Knight</source>
-            <translation>Läufer gegen Springer</translation>
-        </message>
-        <message>
-            <source>Minor piece endgame (B/N)</source>
-            <translation>Leichtfigurenendspiel (L/S)</translation>
-        </message>
-        <message>
-            <source>Rook and minor piece</source>
-            <translation>Turm und Leichtfigur</translation>
-        </message>
-        <message>
-            <source>Queen vs. Rook</source>
-            <translation>Dame gegen Turm</translation>
-        </message>
-        <message>
-            <source>Similar position (heuristic)</source>
-            <translation>Ähnliche Stellung (Heuristik)</translation>
-        </message>
-        <message>
-            <source>Tactical / strategic motif</source>
-            <translation>Taktisches / strategisches Motiv</translation>
-        </message>
-        <message>
-            <source>Motif</source>
-            <translation>Motiv</translation>
-        </message>
-        <message>
-            <source>Minimum similarity</source>
-            <translation>Mindestähnlichkeit</translation>
-        </message>
-        <message>
-            <source>Opposite-side castling</source>
-            <translation>Entgegengesetzte Rochade</translation>
-        </message>
-        <message>
-            <source>Isolated Queen&apos;s Pawn (IQP)</source>
-            <translation>Isolierter Damenbauer (IQP)</translation>
-        </message>
-        <message>
-            <source>Advanced passed pawn</source>
-            <translation>Vorgerückter Freibauer</translation>
-        </message>
-        <message>
-            <source>Double check</source>
-            <translation>Doppelschach</translation>
-        </message>
-        <message>
-            <source>Piece fork (2+ key targets)</source>
-            <translation>Gabel (2+ wichtige Ziele)</translation>
-        </message>
-        <message>
-            <source>Piece sacrifice (heuristic)</source>
-            <translation>Figurenopfer (Heuristik)</translation>
-        </message>
-        <message>
-            <source>Match / Reason</source>
-            <translation>Treffer / Begründung</translation>
-        </message>
         <message>
             <source>Multi-board live broadcast…</source>
             <translation>Multi-Brett-Live-Broadcast…</translation>
@@ -13985,6 +13894,825 @@ Repertoirelücken: %6</translation>
         <message>
             <source>Restore from backup…</source>
             <translation>Aus Backup wiederherstellen…</translation>
+        </message>
+        <message>
+            <source>Customize right sidebar…</source>
+            <translation>Rechte Seitenleiste anpassen…</translation>
+        </message>
+        <message>
+            <source>100% offline local academy storage: %1</source>
+            <translation>100 % lokaler Offline-Akademiespeicher: %1</translation>
+        </message>
+        <message>
+            <source>(No group)</source>
+            <translation>(Keine Gruppe)</translation>
+        </message>
+        <message>
+            <source>Coach PIN</source>
+            <translation>Trainer-PIN</translation>
+        </message>
+        <message>
+            <source>Enter local coach PIN (organizational classroom guard):</source>
+            <translation>Lokale Trainer-PIN eingeben (organisatorischer Klassenraum-Schutz):</translation>
+        </message>
+        <message>
+            <source>Incorrect PIN. Staying in Student mode.</source>
+            <translation>Falsche PIN. Es bleibt im Schüler-Modus.</translation>
+        </message>
+        <message>
+            <source>Set coach PIN</source>
+            <translation>Trainer-PIN festlegen</translation>
+        </message>
+        <message>
+            <source>Optional local PIN for switching back to Coach mode (leave empty to remove).
+Note: Stored locally as salted SHA-256 hash; intended for classroom organization, not cryptographic DRM.</source>
+            <translation>Optionale lokale PIN für den Wechsel zurück in den Trainer-Modus (leer lassen zum Entfernen).
+Hinweis: Wird lokal als gesalzener SHA-256-Hash gespeichert; gedacht für die Organisation im Klassenraum, nicht als DRM.</translation>
+        </message>
+        <message>
+            <source>Coach PIN removed.</source>
+            <translation>Trainer-PIN entfernt.</translation>
+        </message>
+        <message>
+            <source>Coach PIN saved.</source>
+            <translation>Trainer-PIN gespeichert.</translation>
+        </message>
+        <message>
+            <source>Group / Class</source>
+            <translation>Gruppe / Klasse</translation>
+        </message>
+        <message>
+            <source>Coach</source>
+            <translation>Trainer</translation>
+        </message>
+        <message>
+            <source>Students</source>
+            <translation>Schüler</translation>
+        </message>
+        <message>
+            <source>Description</source>
+            <translation>Beschreibung</translation>
+        </message>
+        <message>
+            <source>Group</source>
+            <translation>Gruppe</translation>
+        </message>
+        <message>
+            <source>Est. Rating</source>
+            <translation>Gesch. DWZ/Elo</translation>
+        </message>
+        <message>
+            <source>Plan Goals</source>
+            <translation>Lernplan-Ziele</translation>
+        </message>
+        <message>
+            <source>Title</source>
+            <translation>Titel</translation>
+        </message>
+        <message>
+            <source>Target</source>
+            <translation>Zielgruppe</translation>
+        </message>
+        <message>
+            <source>Topic</source>
+            <translation>Thema</translation>
+        </message>
+        <message>
+            <source>Due Date</source>
+            <translation>Frist</translation>
+        </message>
+        <message>
+            <source>Exercises</source>
+            <translation>Aufgaben</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Status</translation>
+        </message>
+        <message>
+            <source>Student:</source>
+            <translation>Schüler:</translation>
+        </message>
+        <message>
+            <source>Goal</source>
+            <translation>Ziel</translation>
+        </message>
+        <message>
+            <source>Weekly target</source>
+            <translation>Wochenziel</translation>
+        </message>
+        <message>
+            <source>Progress</source>
+            <translation>Fortschritt</translation>
+        </message>
+        <message>
+            <source>New Group / Class</source>
+            <translation>Neue Gruppe / Klasse</translation>
+        </message>
+        <message>
+            <source>Group name</source>
+            <translation>Gruppenname</translation>
+        </message>
+        <message>
+            <source>Create</source>
+            <translation>Erstellen</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Abbrechen</translation>
+        </message>
+        <message>
+            <source>Add Student</source>
+            <translation>Schüler hinzufügen</translation>
+        </message>
+        <message>
+            <source>Student name</source>
+            <translation>Name des Schülers</translation>
+        </message>
+        <message>
+            <source>Estimated rating</source>
+            <translation>Geschätzte Spielstärke</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Hinzufügen</translation>
+        </message>
+        <message>
+            <source>Erase student data permanently</source>
+            <translation>Schülerdaten dauerhaft löschen</translation>
+        </message>
+        <message>
+            <source>Permanently erase ALL local data for student '%1' (profile, learning plan, individual homework, submissions, and coach feedback)?
+This cannot be undone.</source>
+            <translation>ALLE lokalen Daten für Schüler „%1“ dauerhaft löschen (Profil, Lernplan, Einzelaufgaben, Abgaben und Trainer-Feedback)?
+Dies kann nicht rückgängig gemacht werden.</translation>
+        </message>
+        <message>
+            <source>All local records for '%1' were permanently erased.</source>
+            <translation>Alle lokalen Datensätze für „%1“ wurden dauerhaft gelöscht.</translation>
+        </message>
+        <message>
+            <source>Create Homework Assignment</source>
+            <translation>Hausaufgabe erstellen</translation>
+        </message>
+        <message>
+            <source>Group: %1</source>
+            <translation>Gruppe: %1</translation>
+        </message>
+        <message>
+            <source>Student: %1</source>
+            <translation>Schüler: %1</translation>
+        </message>
+        <message>
+            <source>Tactics / Mate in 1</source>
+            <translation>Taktik / Matt in 1</translation>
+        </message>
+        <message>
+            <source>Solve the position and write down the winning move.</source>
+            <translation>Löse die Stellung und notiere den Gewinnzug.</translation>
+        </message>
+        <message>
+            <source>Assign to</source>
+            <translation>Zuweisen an</translation>
+        </message>
+        <message>
+            <source>Due date</source>
+            <translation>Fristdatum</translation>
+        </message>
+        <message>
+            <source>Instructions</source>
+            <translation>Aufgabenstellung</translation>
+        </message>
+        <message>
+            <source>Exercise FEN</source>
+            <translation>Übungsstellung (FEN)</translation>
+        </message>
+        <message>
+            <source>Solution (SAN)</source>
+            <translation>Lösung (SAN)</translation>
+        </message>
+        <message>
+            <source>Invalid FEN</source>
+            <translation>Ungültige FEN</translation>
+        </message>
+        <message>
+            <source>The entered FEN is not a valid chess position.</source>
+            <translation>Die eingegebene FEN ist keine gültige Schachstellung.</translation>
+        </message>
+        <message>
+            <source>Select student</source>
+            <translation>Schüler auswählen</translation>
+        </message>
+        <message>
+            <source>Homework submission</source>
+            <translation>Hausaufgaben-Abgabe</translation>
+        </message>
+        <message>
+            <source>Solution / moves:</source>
+            <translation>Lösung / Züge:</translation>
+        </message>
+        <message>
+            <source>Coach feedback</source>
+            <translation>Trainer-Feedback</translation>
+        </message>
+        <message>
+            <source>Feedback (optional):</source>
+            <translation>Feedback (optional):</translation>
+        </message>
+        <message>
+            <source>Learning plan</source>
+            <translation>Lernplan</translation>
+        </message>
+        <message>
+            <source>Topic (e.g., Rook endgames):</source>
+            <translation>Thema (z. B. Turmendspiele):</translation>
+        </message>
+        <message>
+            <source>Goal description:</source>
+            <translation>Zielbeschreibung:</translation>
+        </message>
+        <message>
+            <source>PDF files (*.pdf)</source>
+            <translation>PDF-Dateien (*.pdf)</translation>
+        </message>
+        <message>
+            <source>HTML files (*.html)</source>
+            <translation>HTML-Dateien (*.html)</translation>
+        </message>
+        <message>
+            <source>Export worksheet</source>
+            <translation>Arbeitsblatt exportieren</translation>
+        </message>
+        <message>
+            <source>Worksheet exported to %1</source>
+            <translation>Arbeitsblatt exportiert nach %1</translation>
+        </message>
+        <message>
+            <source>Failed to export worksheet.</source>
+            <translation>Export des Arbeitsblatts fehlgeschlagen.</translation>
+        </message>
+        <message>
+            <source>Create full academy backup</source>
+            <translation>Vollständiges Akademie-Backup erstellen</translation>
+        </message>
+        <message>
+            <source>Zelyra Academy Backup (*.json)</source>
+            <translation>Zelyra-Akademie-Backup (*.json)</translation>
+        </message>
+        <message>
+            <source>Full SHA-256 verified backup created: %1</source>
+            <translation>Vollständiges SHA-256-geprüftes Backup erstellt: %1</translation>
+        </message>
+        <message>
+            <source>Backup export failed.</source>
+            <translation>Backup-Export fehlgeschlagen.</translation>
+        </message>
+        <message>
+            <source>Restore academy backup</source>
+            <translation>Akademie-Backup wiederherstellen</translation>
+        </message>
+        <message>
+            <source>Zelyra Academy Backup (*.json);;All files (*)</source>
+            <translation>Zelyra-Akademie-Backup (*.json);;Alle Dateien (*)</translation>
+        </message>
+        <message>
+            <source>Academy backup restored cleanly.</source>
+            <translation>Akademie-Backup sauber wiederhergestellt.</translation>
+        </message>
+        <message>
+            <source>Restore failed</source>
+            <translation>Wiederherstellung fehlgeschlagen</translation>
+        </message>
+        <message>
+            <source>Overdue (%1 completed)</source>
+            <translation>Überfällig (%1 erledigt)</translation>
+        </message>
+        <message>
+            <source>%1 submission(s) completed</source>
+            <translation>%1 Abgabe(n) erledigt</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;Offline integrity boundary:&lt;/b&gt; The local exam mode logs answers, elapsed time, and window focus loss inside ZelyraChess and locks local engine analysis during an active session. It cannot prevent external aids (other devices, books, or external engines).</source>
+            <translation>&lt;b&gt;Hinweis zur Offline-Grenze:&lt;/b&gt; Der lokale Prüfungsmodus protokolliert Antworten, verstrichene Zeit und Fokusverluste innerhalb von ZelyraChess und sperrt die lokale Engine-Analyse während der Sitzung. Externe Hilfsmittel (andere Geräte, Bücher oder externe Engines) können technisch nicht verhindert werden.</translation>
+        </message>
+        <message>
+            <source>Exam studio storage: %1</source>
+            <translation>Prüfungsstudio-Speicher: %1</translation>
+        </message>
+        <message>
+            <source>Exam:</source>
+            <translation>Prüfung:</translation>
+        </message>
+        <message>
+            <source>Pool</source>
+            <translation>Pool</translation>
+        </message>
+        <message>
+            <source>Weight</source>
+            <translation>Gewicht</translation>
+        </message>
+        <message>
+            <source>Draw count</source>
+            <translation>Anzahl Ziehungen</translation>
+        </message>
+        <message>
+            <source>Questions</source>
+            <translation>Fragen</translation>
+        </message>
+        <message>
+            <source>ID</source>
+            <translation>ID</translation>
+        </message>
+        <message>
+            <source>Type</source>
+            <translation>Typ</translation>
+        </message>
+        <message>
+            <source>FEN</source>
+            <translation>FEN</translation>
+        </message>
+        <message>
+            <source>Prompt</source>
+            <translation>Aufgabenstellung</translation>
+        </message>
+        <message>
+            <source>Candidate name…</source>
+            <translation>Name des Prüflings…</translation>
+        </message>
+        <message>
+            <source>Seed: </source>
+            <translation>Seed: </translation>
+        </message>
+        <message>
+            <source>Not started. Select an exam and click 'Start logged exam'.</source>
+            <translation>Nicht gestartet. Wähle eine Prüfung aus und klicke auf „Protokollierte Prüfung starten“.</translation>
+        </message>
+        <message>
+            <source>#</source>
+            <translation>Nr.</translation>
+        </message>
+        <message>
+            <source>Max Pts</source>
+            <translation>Max. Pkt.</translation>
+        </message>
+        <message>
+            <source>Your Answer (Text / SAN / UCI)</source>
+            <translation>Deine Antwort (Text / SAN / UCI)</translation>
+        </message>
+        <message>
+            <source>Show selected question position on main board</source>
+            <translation>Stellung der gewählten Frage auf dem Hauptbrett zeigen</translation>
+        </message>
+        <message>
+            <source>Candidate</source>
+            <translation>Prüfling</translation>
+        </message>
+        <message>
+            <source>Exam</source>
+            <translation>Prüfung</translation>
+        </message>
+        <message>
+            <source>Rev / Seed</source>
+            <translation>Rev. / Seed</translation>
+        </message>
+        <message>
+            <source>Score</source>
+            <translation>Ergebnis</translation>
+        </message>
+        <message>
+            <source>Focus Losses</source>
+            <translation>Fokusverluste</translation>
+        </message>
+        <message>
+            <source>Submitted</source>
+            <translation>Abgegeben</translation>
+        </message>
+        <message>
+            <source>Question ID</source>
+            <translation>Frage-ID</translation>
+        </message>
+        <message>
+            <source>Auto Pts</source>
+            <translation>Auto-Pkt.</translation>
+        </message>
+        <message>
+            <source>Manual Override</source>
+            <translation>Manuelle Bewertung</translation>
+        </message>
+        <message>
+            <source>Coach Note</source>
+            <translation>Trainer-Kommentar</translation>
+        </message>
+        <message>
+            <source>Printable Reproducible Exam Papers (PDF &amp; HTML)</source>
+            <translation>Druckbare reproduzierbare Prüfungsbögen (PDF &amp; HTML)</translation>
+        </message>
+        <message>
+            <source>Draw seed: </source>
+            <translation>Ziehungs-Seed: </translation>
+        </message>
+        <message>
+            <source>New Exam</source>
+            <translation>Neue Prüfung</translation>
+        </message>
+        <message>
+            <source>Exam title:</source>
+            <translation>Prüfungstitel:</translation>
+        </message>
+        <message>
+            <source>Frozen revision v%1 (SHA-256 %2…)</source>
+            <translation>Revision v%1 eingefroren (SHA-256 %2…)</translation>
+        </message>
+        <message>
+            <source>Add Weighted Question Pool</source>
+            <translation>Gewichteten Fragepool hinzufügen</translation>
+        </message>
+        <message>
+            <source>Pool name</source>
+            <translation>Poolname</translation>
+        </message>
+        <message>
+            <source>Weight multiplier</source>
+            <translation>Gewichtungsfaktor</translation>
+        </message>
+        <message>
+            <source>Questions drawn per exam</source>
+            <translation>Gezogene Fragen pro Prüfung</translation>
+        </message>
+        <message>
+            <source>Select pool</source>
+            <translation>Pool auswählen</translation>
+        </message>
+        <message>
+            <source>Select a question pool first.</source>
+            <translation>Bitte wähle zuerst einen Fragepool aus.</translation>
+        </message>
+        <message>
+            <source>Add Exam Question</source>
+            <translation>Prüfungsfrage hinzufügen</translation>
+        </message>
+        <message>
+            <source>Rule question (Text)</source>
+            <translation>Regelfrage (Text)</translation>
+        </message>
+        <message>
+            <source>Single best move (FEN + UCI)</source>
+            <translation>Einzelner bester Zug (FEN + UCI)</translation>
+        </message>
+        <message>
+            <source>Move sequence (FEN + UCI sequence)</source>
+            <translation>Zugfolge (FEN + UCI-Zugfolge)</translation>
+        </message>
+        <message>
+            <source>Required for SingleMove / MoveSequence</source>
+            <translation>Erforderlich für Einzelzug / Zugfolge</translation>
+        </message>
+        <message>
+            <source>Rule: semicolon-separated answers; Move: UCI e.g. e1e8; Sequence: e2e4 e7e5</source>
+            <translation>Regel: Antworten mit Semikolon trennen; Zug: UCI z. B. e1e8; Zugfolge: e2e4 e7e5</translation>
+        </message>
+        <message>
+            <source>Question type</source>
+            <translation>Fragetyp</translation>
+        </message>
+        <message>
+            <source>Position FEN</source>
+            <translation>Stellung (FEN)</translation>
+        </message>
+        <message>
+            <source>Expected answer(s)</source>
+            <translation>Erwartete Antwort(en)</translation>
+        </message>
+        <message>
+            <source>Question weight</source>
+            <translation>Fragengewicht</translation>
+        </message>
+        <message>
+            <source>Explanation</source>
+            <translation>Erklärung</translation>
+        </message>
+        <message>
+            <source>Validate &amp; Add</source>
+            <translation>Prüfen &amp; hinzufügen</translation>
+        </message>
+        <message>
+            <source>Validation failed</source>
+            <translation>Validierung fehlgeschlagen</translation>
+        </message>
+        <message>
+            <source>Empty exam</source>
+            <translation>Leere Prüfung</translation>
+        </message>
+        <message>
+            <source>Add at least one pool with questions first.</source>
+            <translation>Füge zuerst mindestens einen Pool mit Fragen hinzu.</translation>
+        </message>
+        <message>
+            <source>Anonymous Candidate</source>
+            <translation>Anonymer Prüfling</translation>
+        </message>
+        <message>
+            <source>ACTIVE EXAM: %1  |  Time left: %2:%3  |  Focus losses logged: %4</source>
+            <translation>AKTIVE PRÜFUNG: %1  |  Restzeit: %2:%3  |  Protokollierte Fokusverluste: %4</translation>
+        </message>
+        <message>
+            <source>Exam submitted: %1 / %2 pts (%3%) — %4</source>
+            <translation>Prüfung abgegeben: %1 / %2 Pkt. (%3 %) — %4</translation>
+        </message>
+        <message>
+            <source>PASSED</source>
+            <translation>BESTANDEN</translation>
+        </message>
+        <message>
+            <source>NOT PASSED</source>
+            <translation>NICHT BESTANDEN</translation>
+        </message>
+        <message>
+            <source>Manual Re-grading</source>
+            <translation>Manuelle Nachbewertung</translation>
+        </message>
+        <message>
+            <source>Override points for question %1 (0 – %2):</source>
+            <translation>Punkte für Frage %1 festlegen (0 – %2):</translation>
+        </message>
+        <message>
+            <source>Coach comment</source>
+            <translation>Trainer-Kommentar</translation>
+        </message>
+        <message>
+            <source>Justification for manual grade:</source>
+            <translation>Begründung für die manuelle Bewertung:</translation>
+        </message>
+        <message>
+            <source>Export exam paper</source>
+            <translation>Prüfungsbogen exportieren</translation>
+        </message>
+        <message>
+            <source>Exam paper exported to %1</source>
+            <translation>Prüfungsbogen exportiert nach %1</translation>
+        </message>
+        <message>
+            <source>Export failed.</source>
+            <translation>Export fehlgeschlagen.</translation>
+        </message>
+        <message>
+            <source>Revision v%1  |  Hash: %2…  |  Time limit: %3 min  |  Pass threshold: %4%</source>
+            <translation>Revision v%1  |  Hash: %2…  |  Zeitlimit: %3 Min.  |  Bestehensgrenze: %4 %</translation>
+        </message>
+        <message>
+            <source>Engine options</source>
+            <translation>Engine-Optionen</translation>
+        </message>
+        <message>
+            <source>This engine did not advertise any configurable UCI options.</source>
+            <translation>Diese Engine stellt keine konfigurierbaren UCI-Optionen bereit.</translation>
+        </message>
+        <message>
+            <source>Configure UCI parameters for this engine. Settings are saved per engine profile and applied immediately on OK.</source>
+            <translation>Konfiguriere die UCI-Parameter dieser Engine. Einstellungen werden pro Engine-Profil gespeichert und nach Klick auf OK sofort übernommen.</translation>
+        </message>
+        <message>
+            <source>Filter engine options by name or description…</source>
+            <translation>Engine-Optionen nach Name oder Erklärung filtern…</translation>
+        </message>
+        <message>
+            <source>Performance &amp; Memory</source>
+            <translation>Leistung &amp; Arbeitsspeicher</translation>
+        </message>
+        <message>
+            <source>Analysis &amp; Playing Strength</source>
+            <translation>Analyse &amp; Spielstärke</translation>
+        </message>
+        <message>
+            <source>Endgame Tablebases (Syzygy)</source>
+            <translation>Endspiel-Tablebases (Syzygy)</translation>
+        </message>
+        <message>
+            <source>Additional Engine Options</source>
+            <translation>Weitere Engine-Optionen</translation>
+        </message>
+        <message>
+            <source>Default: %1 · Range: %2–%3</source>
+            <translation>Standard: %1 · Bereich: %2–%3</translation>
+        </message>
+        <message>
+            <source>Default: %1</source>
+            <translation>Standard: %1</translation>
+        </message>
+        <message>
+            <source>Enabled</source>
+            <translation>Aktiviert</translation>
+        </message>
+        <message>
+            <source>Range %1–%2</source>
+            <translation>Bereich %1–%2</translation>
+        </message>
+        <message>
+            <source>Reset defaults</source>
+            <translation>Standardwerte wiederherstellen</translation>
+        </message>
+        <message>
+            <source>The engine rejected option %1.</source>
+            <translation>Die Engine hat Option %1 abgelehnt.</translation>
+        </message>
+        <message>
+            <source>Option %1 must be between %2 and %3.</source>
+            <translation>Option %1 muss zwischen %2 und %3 liegen.</translation>
+        </message>
+        <message>
+            <source>The engine rejected option %1. Check its value and try again.</source>
+            <translation>Die Engine hat Option %1 abgelehnt. Bitte Wert prüfen und erneut versuchen.</translation>
+        </message>
+        <message>
+            <source>The engine did not accept the updated options.</source>
+            <translation>Die Engine hat die aktualisierten Optionen nicht übernommen.</translation>
+        </message>
+        <message>
+            <source>Number of CPU threads used in parallel. Higher values increase search speed; keep 1–2 cores free for the system.</source>
+            <translation>Anzahl parallel genutzter CPU-Threads. Höhere Werte beschleunigen die Suche; 1–2 Kerne sollten für das System frei bleiben.</translation>
+        </message>
+        <message>
+            <source>Transposition table size in MB. Stores already calculated positions; 128–1024 MB is ideal for desktop analysis.</source>
+            <translation>Größe der Transpositionstabelle in MB. Speichert bereits berechnete Stellungen; 128–1024 MB sind ideal für Desktop-Analysen.</translation>
+        </message>
+        <message>
+            <source>Clears all cached positions from the engine's transposition table immediately.</source>
+            <translation>Leert sofort alle zwischengespeicherten Stellungen aus der Transpositionstabelle der Engine.</translation>
+        </message>
+        <message>
+            <source>Allows the engine to think during the opponent's clock time in engine games.</source>
+            <translation>Erlaubt der Engine, in Engine-Partien bereits während der gegnerischen Bedenkzeit weiterzurechnen.</translation>
+        </message>
+        <message>
+            <source>Number of best candidate lines calculated and displayed in parallel (1 = fastest single line).</source>
+            <translation>Anzahl der besten Kandidatenzüge/Varianten, die parallel berechnet und angezeigt werden (1 = schnellste Einzellinie).</translation>
+        </message>
+        <message>
+            <source>Reduces playing strength artificially (0 = weakest, 20 = full strength) by introducing human-like inaccuracies.</source>
+            <translation>Reduziert die Spielstärke künstlich (0 = am schwächsten, 20 = volle Stärke) durch menschlichere Ungenauigkeiten.</translation>
+        </message>
+        <message>
+            <source>Enables artificial playing strength reduction to the Elo rating configured in UCI_Elo.</source>
+            <translation>Aktiviert die künstliche Spielstärkebegrenzung auf die in UCI_Elo eingestellte Ziel-Elo.</translation>
+        </message>
+        <message>
+            <source>Target playing strength in Elo when UCI_LimitStrength is enabled.</source>
+            <translation>Ziel-Spielstärke in Elo, wenn UCI_LimitStrength aktiviert ist.</translation>
+        </message>
+        <message>
+            <source>Reports Win / Draw / Loss probabilities (per mille) alongside centipawn evaluations.</source>
+            <translation>Gibt neben der Bauernwertung zusätzlich Gewinn-/Remis-/Verlust-Wahrscheinlichkeiten (in Promille) aus.</translation>
+        </message>
+        <message>
+            <source>Enables Chess960 (Fischer Random) castling notation and rules.</source>
+            <translation>Aktiviert die Rochade-Notation und Regeln für Chess960 (Fischer-Random-Schach).</translation>
+        </message>
+        <message>
+            <source>Hints to the engine that it is running in interactive analysis mode rather than a timed game.</source>
+            <translation>Teilt der Engine mit, dass sie im interaktiven Analysemodus statt in einer zeitbegrenzten Partie läuft.</translation>
+        </message>
+        <message>
+            <source>Safety buffer in milliseconds reserved for communication delay to avoid time forfeits in fast games.</source>
+            <translation>Sicherheitspuffer in Millisekunden für Übertragungsverzögerungen, um Zeitüberschreitungen in schnellen Partien zu vermeiden.</translation>
+        </message>
+        <message>
+            <source>Controls time usage aggressiveness (100 = normal; lower plays faster, higher thinks longer per move).</source>
+            <translation>Steuert die Bedenkzeit-Nutzung (100 = normal; niedrigere Werte spielen schneller, höhere denken länger pro Zug).</translation>
+        </message>
+        <message>
+            <source>Use node count instead of wall-clock milliseconds for time management (0 = disabled).</source>
+            <translation>Verwendet Knotenanzahl statt Echtzeit-Millisekunden für die Zeitsteuerung (0 = deaktiviert).</translation>
+        </message>
+        <message>
+            <source>Minimum time in milliseconds the engine spends before outputting a move.</source>
+            <translation>Mindestbedenkzeit in Millisekunden, bevor die Engine einen Zug ausgibt.</translation>
+        </message>
+        <message>
+            <source>Adjusts draw avoidance: positive values avoid draws, negative values prefer safer play.</source>
+            <translation>Steuert die Remis-Vermeidung: positive Werte meiden Remis, negative Werte bevorzugen solideres Spiel.</translation>
+        </message>
+        <message>
+            <source>Directory path(s) to local Syzygy endgame tablebase files (.rtbw / .rtbz).</source>
+            <translation>Verzeichnispfad(e) zu lokalen Syzygy-Endspiel-Tablebases (.rtbw / .rtbz).</translation>
+        </message>
+        <message>
+            <source>Minimum search depth before probing Syzygy tablebases on disk (reduces disk I/O).</source>
+            <translation>Mindest-Suchtiefe vor dem Abfragen von Syzygy-Tablebases auf der Festplatte (reduziert Festplattenzugriffe).</translation>
+        </message>
+        <message>
+            <source>Respect the 50-move draw rule when querying Syzygy tablebases.</source>
+            <translation>Berücksichtigt die 50-Züge-Remisregel bei Abfragen der Syzygy-Tablebases.</translation>
+        </message>
+        <message>
+            <source>Maximum number of pieces on the board for which Syzygy tablebases are probed.</source>
+            <translation>Maximale Figurenanzahl auf dem Brett, bis zu der Syzygy-Tablebases abgefragt werden.</translation>
+        </message>
+        <message>
+            <source>Path or name of the NNUE neural evaluation network file loaded by the engine.</source>
+            <translation>Pfad oder Name der neuronalen NNUE-Bewertungsnetz-Datei der Engine.</translation>
+        </message>
+        <message>
+            <source>NUMA memory/CPU binding policy on multi-socket systems (auto is recommended).</source>
+            <translation>NUMA-Speicher-/CPU-Zuordnung auf Mehrprozessor-Systemen („auto“ empfohlen).</translation>
+        </message>
+        <message>
+            <source>Optional file path for writing raw UCI engine debug logs (leave empty to disable).</source>
+            <translation>Optionaler Dateipfad zum Mitschreiben von rohen UCI-Debug-Protokollen (leer lassen zum Deaktivieren).</translation>
+        </message>
+        <message>
+            <source>Engine-specific UCI parameter provided by this chess engine.</source>
+            <translation>Engine-spezifischer UCI-Parameter dieser Schachengine.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PositionSearchDialog</name>
+        <message>
+            <source>Endgame type</source>
+            <translation>Endspieltyp</translation>
+        </message>
+        <message>
+            <source>Pawn endgame (K+P vs K+P)</source>
+            <translation>Bauernendspiel (K+B gegen K+B)</translation>
+        </message>
+        <message>
+            <source>Rook endgame (K+R+P)</source>
+            <translation>Turmendspiel (K+T+B)</translation>
+        </message>
+        <message>
+            <source>Queen endgame (K+Q+P)</source>
+            <translation>Damenendspiel (K+D+B)</translation>
+        </message>
+        <message>
+            <source>Knight endgame (K+N+P)</source>
+            <translation>Springerendspiel (K+S+B)</translation>
+        </message>
+        <message>
+            <source>Same-colored bishops</source>
+            <translation>Gleichfarbige Läufer</translation>
+        </message>
+        <message>
+            <source>Opposite-colored bishops</source>
+            <translation>Ungleichfarbige Läufer</translation>
+        </message>
+        <message>
+            <source>Bishop vs. Knight</source>
+            <translation>Läufer gegen Springer</translation>
+        </message>
+        <message>
+            <source>Minor piece endgame (B/N)</source>
+            <translation>Leichtfigurenendspiel (L/S)</translation>
+        </message>
+        <message>
+            <source>Rook and minor piece</source>
+            <translation>Turm und Leichtfigur</translation>
+        </message>
+        <message>
+            <source>Queen vs. Rook</source>
+            <translation>Dame gegen Turm</translation>
+        </message>
+        <message>
+            <source>Similar position (heuristic)</source>
+            <translation>Ähnliche Stellung (Heuristik)</translation>
+        </message>
+        <message>
+            <source>Tactical / strategic motif</source>
+            <translation>Taktisches / strategisches Motiv</translation>
+        </message>
+        <message>
+            <source>Motif</source>
+            <translation>Motiv</translation>
+        </message>
+        <message>
+            <source>Minimum similarity</source>
+            <translation>Mindestähnlichkeit</translation>
+        </message>
+        <message>
+            <source>Opposite-side castling</source>
+            <translation>Entgegengesetzte Rochade</translation>
+        </message>
+        <message>
+            <source>Isolated Queen's Pawn (IQP)</source>
+            <translation>Isolierter Damenbauer (IQP)</translation>
+        </message>
+        <message>
+            <source>Advanced passed pawn</source>
+            <translation>Vorgerückter Freibauer</translation>
+        </message>
+        <message>
+            <source>Double check</source>
+            <translation>Doppelschach</translation>
+        </message>
+        <message>
+            <source>Piece fork (2+ key targets)</source>
+            <translation>Gabel (2+ wichtige Ziele)</translation>
+        </message>
+        <message>
+            <source>Piece sacrifice (heuristic)</source>
+            <translation>Figurenopfer (Heuristik)</translation>
+        </message>
+        <message>
+            <source>Match / Reason</source>
+            <translation>Treffer / Begründung</translation>
         </message>
     </context>
     <context>

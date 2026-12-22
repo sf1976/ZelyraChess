@@ -1,6 +1,10 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v3.2.0](../releases/v3.2.0.md)**
+Stand vom 22. Dezember 2026 · **[v3.2.1](../releases/v3.2.1.md)**
+
+## Release v3.2.1 (Design-Feinschliff, DE-Übersetzung & Engine-Optionen)
+
+- Vollständige deutsche Übersetzung für Trainer-/Schul-/Vereinsmodus & Prüfungseditor (`QObject`-Kontext korrigiert, 0 fehlende Strings), professionell gruppierter Engine-Optionen-Dialog mit Erklärungen & Suchfilter sowie Zahnrad-Symbol (`⚙`) rechtsbündig in der Registerzeile der rechten Spalte.
 
 ## Release v3.2.0 (SpinBox-Up-Fix & Phase 3.2 Prüfungseditor / Prüfungsmodus)
 

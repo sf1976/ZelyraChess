@@ -6360,6 +6360,14 @@ private slots:
 
         // Phase 3.2 Exam Editor & Exam Mode action exists
         QVERIFY(window.findChild<QAction*>(QStringLiteral("actionExamStudio")) != nullptr);
+
+        // v3.2.1: Customize sidebar button is a compact gear icon in the TopRightCorner of analysisWorkspace
+        auto* workspaceTabs = window.findChild<QTabWidget*>(QStringLiteral("analysisWorkspace"));
+        auto* customizeBtn = window.findChild<QToolButton*>(QStringLiteral("customizeRightPanelButton"));
+        QVERIFY(workspaceTabs != nullptr && customizeBtn != nullptr);
+        QCOMPARE(workspaceTabs->cornerWidget(Qt::TopRightCorner), static_cast<QWidget*>(customizeBtn));
+        QCOMPARE(customizeBtn->text(), QStringLiteral("⚙"));
+        QVERIFY(!customizeBtn->toolTip().isEmpty());
     }
 };
 QTEST_MAIN(BoardTests)

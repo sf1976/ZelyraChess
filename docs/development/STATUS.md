@@ -1,6 +1,10 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v3.2.3](../releases/v3.2.3.md)**
+Stand vom 22. Dezember 2026 · **[v3.2.4](../releases/v3.2.4.md)**
+
+## Release v3.2.4 (Dunkles Design: Analyse-Kontrast & `Log`-Reiter)
+
+- Theme-adaptive, kontrastreiche `+`/`-`-Bewertungsfarben in den MultiPV-Analyse-Linien für dunkles (`#4ade80` / `#f87171`) und helles Design (`#15803d` / `#b91c1c`) sowie Integration des Engine-Protokolls als eigener **`Log`**-Reiter in der rechten Spalte (mit Abdocken-Funktion).
 
 ## Release v3.2.3 (Zugliste: rechtsbündige Figurensymbole)
 

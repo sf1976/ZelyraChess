@@ -901,7 +901,7 @@ public:
         addDockWidget(Qt::RightDockWidgetArea, engineDock_);
         splitDockWidget(engineDock_, dock_, Qt::Vertical);
         addDockWidget(Qt::BottomDockWidgetArea, engineOutputDock_);
-        resizeDocks({engineDock_, engineOutputDock_}, {680, 110}, Qt::Vertical);
+        engineOutputDock_->hide();
         fileMenu_ = menuBar()->addMenu(QObject::tr("File"));
         fileMenu_->setObjectName("fileMenu");
         databaseMenu_ = menuBar()->addMenu(QObject::tr("Database"));
@@ -1335,31 +1335,20 @@ public:
                     if (info->pvUci.size() > shownPlies) moveText += QStringLiteral(" …");
 
                     QString scoreBadge = QStringLiteral("—");
-                    QString scoreColor = QStringLiteral("#475569");
+                    int scoreSign = 0;
                     if (info->scoreType) {
                         const auto ws = zelyrachess::engine::toWhitePerspective(
                             *info->scoreType, info->scoreValue, info->bound, engineAnalyzedPosition_->sideToMove());
                         scoreBadge = QString::fromStdString(zelyrachess::engine::formatWhiteScore(ws));
                         if (ws.value > 25 || (ws.type == zelyrachess::engine::ScoreType::Mate && ws.value > 0)) {
-                            scoreColor = QStringLiteral("#0f766e");
+                            scoreSign = 1;
                         } else if (ws.value < -25 || (ws.type == zelyrachess::engine::ScoreType::Mate && ws.value < 0)) {
-                            scoreColor = QStringLiteral("#b91c1c");
+                            scoreSign = -1;
                         }
                     } else if (wdl) {
                         scoreBadge = QString::fromStdString(zelyrachess::engine::formatWhiteWdl(*wdl));
                     }
-                    const QString rowBg = (info->multiPv % 2 == 0)
-                        ? QStringLiteral(" style='background:rgba(120,140,130,0.10);'")
-                        : QString{};
-                    enginePvLines_[info->multiPv] = QStringLiteral(
-                        "<tr%1>"
-                        "<td style='color:#64748b;font-weight:700;padding:3px 6px 3px 3px;white-space:nowrap;font-size:10.5pt;'>#%2</td>"
-                        "<td style='color:%3;font-weight:800;padding:3px 8px 3px 2px;white-space:nowrap;text-align:right;font-size:10.5pt;'>%4</td>"
-                        "<td style='padding:3px 3px;font-size:10.5pt;'>%5</td>"
-                        "</tr>")
-                        .arg(rowBg)
-                        .arg(info->multiPv)
-                        .arg(scoreColor, scoreBadge.toHtmlEscaped(), moveText.toHtmlEscaped());
+                    enginePvLines_[info->multiPv] = EnginePvLineEntry{scoreBadge, scoreSign, moveText};
                     if (const auto mv = zelyrachess::notation::parseUci(*engineAnalyzedPosition_, info->pvUci.front())) {
                         enginePvBestMoves_[info->multiPv] = *mv;
                     }
@@ -1849,13 +1838,18 @@ public:
         engineLogVisibilityAction_ = new QAction(QWidget::tr("Engine log"), this);
         engineLogVisibilityAction_->setObjectName(QStringLiteral("actionToggleEngineLogDock"));
         engineLogVisibilityAction_->setCheckable(true);
-        engineLogVisibilityAction_->setChecked(engineOutputDock_->isVisible());
-        QObject::connect(engineLogVisibilityAction_, &QAction::toggled, engineOutputDock_, &QDockWidget::setVisible);
-        QObject::connect(engineOutputDock_, &QDockWidget::visibilityChanged, this, [this](bool) {
-            QTimer::singleShot(0, this, [this] {
+        engineLogVisibilityAction_->setChecked(false);
+        QObject::connect(engineLogVisibilityAction_, &QAction::toggled, this, [this](bool showDetached) {
+            setEngineLogDetached(showDetached);
+        });
+        QObject::connect(engineOutputDock_, &QDockWidget::visibilityChanged, this, [this](bool visible) {
+            QTimer::singleShot(0, this, [this, visible] {
                 if (isMinimized()) return;
+                if (!visible && engineLogDetached_) {
+                    setEngineLogDetached(false);
+                }
                 const QSignalBlocker blocker(engineLogVisibilityAction_);
-                engineLogVisibilityAction_->setChecked(engineOutputDock_->isVisible());
+                engineLogVisibilityAction_->setChecked(engineLogDetached_ && engineOutputDock_->isVisible());
             });
         });
         viewMenu_->addAction(engineLogVisibilityAction_);
@@ -1980,8 +1974,11 @@ public:
             if (width() <= 0 || height() <= 0) return;
             resizeDocks({engineDock_}, {width() / 2}, Qt::Horizontal);
             resizeDocks({engineDock_, dock_}, {height() / 3, height() / 3}, Qt::Vertical);
-            resizeDocks({engineOutputDock_}, {height() / 4}, Qt::Vertical);
         });
+        // Keep engine log embedded inside the right sidebar "Log" tab by default (even if an older dock state tried to show it).
+        if (!engineLogDetached_ && engineOutputDock_) {
+            engineOutputDock_->hide();
+        }
         QTimer::singleShot(250, this, [this] { autoStartDefaultEngine(false); });
     }
 
@@ -2630,6 +2627,19 @@ public:
             analysisWorkspace_->setTabText(3, QObject::tr("Opening"));
             analysisWorkspace_->setTabText(4, QObject::tr("Endgame"));
             analysisWorkspace_->setTabText(5, QObject::tr("Training"));
+            if (analysisWorkspace_->count() > 6) {
+                analysisWorkspace_->setTabText(6, QObject::tr("Log"));
+                analysisWorkspace_->setTabToolTip(6, QObject::tr("Engine log (UCI)"));
+            }
+        }
+        if (clearEngineLogBtn_) clearEngineLogBtn_->setText(QObject::tr("Clear"));
+        if (detachEngineLogBtn_) {
+            detachEngineLogBtn_->setText(engineLogDetached_
+                ? QObject::tr("Dock in sidebar")
+                : QObject::tr("Detach window"));
+        }
+        if (engineLogDetachedHint_) {
+            engineLogDetachedHint_->setText(QObject::tr("Engine log is currently detached in a separate window."));
         }
         if (workspaceController_) workspaceController_->retranslate();
         if (analysisEnginesHint_)
@@ -3658,6 +3668,44 @@ private:
         });
         trainingPage->addWidget(practiceHereBtn);
         trainingPage->addStretch();
+
+        // Dedicated "Log" tab in the right sidebar (default home for UCI Engine Log, with optional Detach)
+        auto* logTabLayout = engineLogTabLayout_ = addPage("logAnalysisTab", QObject::tr("Log"));
+        analysisWorkspace_->setTabToolTip(analysisWorkspace_->count() - 1, QObject::tr("Engine log (UCI)"));
+        auto* logHeaderRow = new QHBoxLayout();
+        logHeaderRow->setContentsMargins(0, 0, 0, 0);
+        logHeaderRow->setSpacing(6);
+        clearEngineLogBtn_ = new QToolButton(logTabLayout->parentWidget());
+        clearEngineLogBtn_->setObjectName(QStringLiteral("clearEngineLogButton"));
+        clearEngineLogBtn_->setText(QObject::tr("Clear"));
+        clearEngineLogBtn_->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        QObject::connect(clearEngineLogBtn_, &QToolButton::clicked, this, [this] {
+            if (engineOutput_) engineOutput_->clear();
+        });
+        detachEngineLogBtn_ = new QToolButton(logTabLayout->parentWidget());
+        detachEngineLogBtn_->setObjectName(QStringLiteral("detachEngineLogButton"));
+        detachEngineLogBtn_->setText(QObject::tr("Detach window"));
+        detachEngineLogBtn_->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        QObject::connect(detachEngineLogBtn_, &QToolButton::clicked, this, [this] {
+            setEngineLogDetached(!engineLogDetached_);
+        });
+        logHeaderRow->addStretch(1);
+        logHeaderRow->addWidget(clearEngineLogBtn_);
+        logHeaderRow->addWidget(detachEngineLogBtn_);
+        logTabLayout->addLayout(logHeaderRow);
+
+        engineLogDetachedHint_ = new QLabel(QObject::tr("Engine log is currently detached in a separate window."), logTabLayout->parentWidget());
+        engineLogDetachedHint_->setWordWrap(true);
+        engineLogDetachedHint_->setAlignment(Qt::AlignCenter);
+        engineLogDetachedHint_->hide();
+        logTabLayout->addWidget(engineLogDetachedHint_);
+
+        // Move engineOutput_ from bottom dock into the right sidebar "Log" tab by default
+        engineOutputDock_->setWidget(nullptr);
+        engineOutput_->setParent(logTabLayout->parentWidget());
+        logTabLayout->addWidget(engineOutput_, 1);
+        engineOutput_->show();
+        engineOutputDock_->hide();
     }
     void showTrainingStudio(const QString& positions = {}) {
         using zelyrachess::ui::TrainingDialog;
@@ -9386,6 +9434,41 @@ private:
         if (!rightPanelMultiPvCombo_ || rightPanelMultiPvCombo_->currentIndex() < 0) return 3;
         return std::clamp(rightPanelMultiPvCombo_->currentData().toInt(), 1, 5);
     }
+    void setEngineLogDetached(bool detached) {
+        if (!engineOutput_ || !engineOutputDock_ || !engineLogTabLayout_) return;
+        engineLogDetached_ = detached;
+        if (detached) {
+            engineLogTabLayout_->removeWidget(engineOutput_);
+            engineOutput_->setParent(engineOutputDock_);
+            engineOutputDock_->setWidget(engineOutput_);
+            engineOutput_->show();
+            engineOutputDock_->show();
+            engineOutputDock_->raise();
+            if (engineLogDetachedHint_) engineLogDetachedHint_->show();
+        } else {
+            engineOutputDock_->setWidget(nullptr);
+            engineOutputDock_->hide();
+            engineOutput_->setParent(engineLogTabLayout_->parentWidget());
+            engineLogTabLayout_->addWidget(engineOutput_, 1);
+            engineOutput_->show();
+            if (engineLogDetachedHint_) engineLogDetachedHint_->hide();
+        }
+        if (detachEngineLogBtn_) {
+            detachEngineLogBtn_->setText(detached
+                ? QObject::tr("Dock in sidebar")
+                : QObject::tr("Detach window"));
+        }
+        if (engineLogVisibilityAction_) {
+            const QSignalBlocker blocker(engineLogVisibilityAction_);
+            engineLogVisibilityAction_->setChecked(detached);
+        }
+    }
+    void changeEvent(QEvent* event) override {
+        QMainWindow::changeEvent(event);
+        if (event && (event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange)) {
+            refreshEnginePvDisplay();
+        }
+    }
     void refreshEnginePvDisplay() {
         if (!enginePv_) return;
         if (enginePvLines_.empty()) {
@@ -9393,10 +9476,28 @@ private:
             enginePv_->hide();
             return;
         }
+        const bool isDarkUi = palette().color(QPalette::Window).lightness() < 128;
+        const QString idxColor = isDarkUi ? QStringLiteral("#94a3b8") : QStringLiteral("#475569");
+        const QString posColor = isDarkUi ? QStringLiteral("#4ade80") : QStringLiteral("#15803d");
+        const QString negColor = isDarkUi ? QStringLiteral("#f87171") : QStringLiteral("#b91c1c");
+        const QString eqColor  = isDarkUi ? QStringLiteral("#cbd5e1") : QStringLiteral("#334155");
+        const QString stripeBg = isDarkUi ? QStringLiteral("rgba(255,255,255,0.05)") : QStringLiteral("rgba(15,23,42,0.05)");
+
         QString html = QStringLiteral("<table width='100%' cellspacing='0' cellpadding='0' style='font-size:10.5pt;'>");
-        for (const auto& [idx, rowHtml] : enginePvLines_) {
-            (void)idx;
-            html += rowHtml;
+        for (const auto& [idx, entry] : enginePvLines_) {
+            const QString& scoreColor = (entry.sign > 0) ? posColor : (entry.sign < 0) ? negColor : eqColor;
+            const QString rowBg = (idx % 2 == 0)
+                ? QStringLiteral(" style='background:%1;'").arg(stripeBg)
+                : QString{};
+            html += QStringLiteral(
+                "<tr%1>"
+                "<td style='color:%2;font-weight:700;padding:3px 6px 3px 3px;white-space:nowrap;font-size:10.5pt;'>#%3</td>"
+                "<td style='color:%4;font-weight:800;padding:3px 8px 3px 2px;white-space:nowrap;text-align:right;font-size:10.5pt;'>%5</td>"
+                "<td style='padding:3px 3px;font-size:10.5pt;'>%6</td>"
+                "</tr>")
+                .arg(rowBg, idxColor)
+                .arg(idx)
+                .arg(scoreColor, entry.scoreText.toHtmlEscaped(), entry.movesText.toHtmlEscaped());
         }
         html += QStringLiteral("</table>");
         enginePv_->setText(html);
@@ -10672,9 +10773,14 @@ private:
     QAction* importDefaultLayoutAction_ = nullptr;
     QPointer<zelyrachess::ui::AcademyDialog> academyDialog_;
     QPointer<zelyrachess::ui::ExamStudioDialog> examStudioDialog_;
+    struct EnginePvLineEntry {
+        QString scoreText;
+        int sign = 0; // +1 white advantage, -1 black advantage, 0 equal
+        QString movesText;
+    };
     QComboBox* rightPanelMultiPvCombo_ = nullptr;
     int appliedEngineMultiPv_ = -1;
-    std::map<int, QString> enginePvLines_;
+    std::map<int, EnginePvLineEntry> enginePvLines_;
     std::map<int, zelyrachess::chess::Move> enginePvBestMoves_;
     QAction* ownGamesAction_ = nullptr;
     QAction* prepareOpponentAction_ = nullptr;
@@ -10705,6 +10811,11 @@ private:
     QCheckBox* autoLiveAnalysis_ = nullptr;
     QTimer* liveAnalysisTimer_ = nullptr;
     QPlainTextEdit* engineOutput_;
+    QVBoxLayout* engineLogTabLayout_ = nullptr;
+    QToolButton* clearEngineLogBtn_ = nullptr;
+    QToolButton* detachEngineLogBtn_ = nullptr;
+    QLabel* engineLogDetachedHint_ = nullptr;
+    bool engineLogDetached_ = false;
     QTreeWidget* analysisTree_ = nullptr;
     QToolButton* addAnalysisEngine_ = nullptr;
     QToolButton* removeAnalysisEngine_ = nullptr;

@@ -13724,6 +13724,30 @@ Repertoirelücken: %6</translation>
             <translation>%1 Linien</translation>
         </message>
         <message>
+            <source>Log</source>
+            <translation>Log</translation>
+        </message>
+        <message>
+            <source>Engine log (UCI)</source>
+            <translation>Engine-Protokoll (UCI)</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Leeren</translation>
+        </message>
+        <message>
+            <source>Detach window</source>
+            <translation>Als Fenster abdocken</translation>
+        </message>
+        <message>
+            <source>Dock in sidebar</source>
+            <translation>In Seitenleiste andocken</translation>
+        </message>
+        <message>
+            <source>Engine log is currently detached in a separate window.</source>
+            <translation>Das Engine-Protokoll ist aktuell als eigenes Fenster abgedockt.</translation>
+        </message>
+        <message>
             <source>Save / export current layout as default…</source>
             <translation>Aktuelles Layout als Standard sichern / exportieren…</translation>
         </message>

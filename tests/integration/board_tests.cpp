@@ -6376,6 +6376,12 @@ private slots:
         QCOMPARE(workspaceTabs->cornerWidget(Qt::TopRightCorner), static_cast<QWidget*>(customizeBtn));
         QCOMPARE(customizeBtn->text(), QStringLiteral("⚙"));
         QVERIFY(!customizeBtn->toolTip().isEmpty());
+
+        // v3.2.4: Engine log lives in its own "Log" tab in the right sidebar by default (bottom dock hidden)
+        QVERIFY(workspaceTabs->count() >= 7);
+        QVERIFY(window.findChild<QWidget*>(QStringLiteral("logAnalysisTab")) != nullptr);
+        auto* logDock = window.findChild<QDockWidget*>(QStringLiteral("engineOutputDock"));
+        QVERIFY(logDock != nullptr && logDock->isHidden());
     }
 };
 QTEST_MAIN(BoardTests)

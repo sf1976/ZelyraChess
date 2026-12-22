@@ -17,6 +17,12 @@
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
   <releases>
+    <release version="3.2.4" date="2026-12-22">
+      <description>
+        <p>Improved dark-mode contrast for MultiPV evaluation scores and moved the UCI Engine Log into a dedicated "Log" tab in the right sidebar (with one-click detach).</p>
+        <p xml:lang="de">Verbesserter Kontrast für MultiPV-Bewertungen im dunklen Design sowie Integration des UCI-Engine-Protokolls als eigener „Log“-Reiter in der rechten Spalte (mit Abdocken-Button).</p>
+      </description>
+    </release>
     <release version="3.2.3" date="2026-12-22">
       <description>
         <p>Right-aligned piece figurines in the move history list so all piece icons line up cleanly in vertical columns.</p>

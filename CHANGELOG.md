@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.2.4] – 2026-12-22
+
+- UX (Dunkles Design): Hohe Kontrastfarben für `+`/`-`/ausgeglichen-Werte in den MultiPV-Analyse-Linien (`#4ade80` / `#f87171` / `#cbd5e1` im dunklen Design, `#15803d` / `#b91c1c` / `#334155` im hellen Design) inkl. sofortiger Neuberechnung bei Theme-Wechsel.
+- UX (Engine-Protokoll): Engine-Protokoll standardmäßig als eigener **`Log`**-Reiter in der rechten Spalte integriert (mit „Leeren“- und „Als Fenster abdocken“-Button; kein störendes Extra-Dock beim Start).
+
 ## [3.2.3] – 2026-12-22
 
 - UX (Zugliste): Figurensymbole in `MoveFigurineDelegate` rechtsbündig senkrecht untereinander am rechten Rand jeder Zugspalte ausgerichtet (kein Zickzack-Versatz mehr bei unterschiedlich langen Zügen).

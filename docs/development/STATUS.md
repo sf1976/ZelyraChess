@@ -1,6 +1,10 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v3.2.6](../releases/v3.2.6.md)**
+Stand vom 22. Dezember 2026 · **[v3.2.7](../releases/v3.2.7.md)**
+
+## Release v3.2.7 (Einstellbare Zugliste & aufgeräumtes Menü „Partie“)
+
+- Zugliste jetzt direkt umschaltbar zwischen *Von oben nach unten (1 → N)* und *Von unten nach oben (neuester Zug oben)* sowie zwischen *Mit Figurensymbolen* und *Klassische Zugliste*; Menü **Partie** logisch in vier Untermenüs gruppiert.
 
 ## Release v3.2.6 (Flexible, verschiebbare Schachuhr-Boxen rund um das Hauptbrett)
 

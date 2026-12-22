@@ -328,6 +328,8 @@ public:
             engineMatchDelayMs_ = settings_->value(QStringLiteral("game/engine_match_move_delay_ms_v1"), 1000).toInt();
             dualViewShowRightSidebar_ = settings_->value(QStringLiteral("ui/dualViewShowRightSidebar_v1"), true).toBool();
             clockPlacement_ = parseClockPlacement(settings_->value(QStringLiteral("ui/clockPlacement_v1"), QStringLiteral("status_bar")).toString());
+            moveListTopToBottom_ = settings_->value(QStringLiteral("ui/moveListTopToBottom_v1"), false).toBool();
+            moveListShowFigurines_ = settings_->value(QStringLiteral("ui/moveListShowFigurines_v1"), true).toBool();
         }
         if (engineMatchDelayMs_ != 0 && engineMatchDelayMs_ != 250 && engineMatchDelayMs_ != 500 &&
             engineMatchDelayMs_ != 1000 && engineMatchDelayMs_ != 2000 && engineMatchDelayMs_ != 5000)
@@ -558,6 +560,33 @@ public:
         auto* moveHistoryLayout = new QVBoxLayout(moveHistoryContainer);
         moveHistoryLayout->setContentsMargins(0, 0, 0, 0);
         moveHistoryLayout->setSpacing(4);
+        auto* moveListControlsRow = new QHBoxLayout();
+        moveListControlsRow->setContentsMargins(4, 2, 4, 0);
+        moveListControlsRow->setSpacing(4);
+        moveListOrderBtn_ = new QToolButton(moveHistoryContainer);
+        moveListOrderBtn_->setObjectName(QStringLiteral("moveListOrderButton"));
+        moveListOrderBtn_->setAutoRaise(true);
+        moveListOrderBtn_->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        moveListOrderBtn_->setFixedHeight(24);
+        QObject::connect(moveListOrderBtn_, &QToolButton::clicked, this, [this] {
+            setMoveListTopToBottom(!moveListTopToBottom_);
+        });
+        moveListStyleBtn_ = new QToolButton(moveHistoryContainer);
+        moveListStyleBtn_->setObjectName(QStringLiteral("moveListStyleButton"));
+        moveListStyleBtn_->setAutoRaise(true);
+        moveListStyleBtn_->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        moveListStyleBtn_->setFixedHeight(24);
+        QObject::connect(moveListStyleBtn_, &QToolButton::clicked, this, [this] {
+            setMoveListShowFigurines(!moveListShowFigurines_);
+        });
+        moveListControlsRow->addWidget(moveListOrderBtn_);
+        moveListControlsRow->addStretch(1);
+        moveListControlsRow->addWidget(moveListStyleBtn_);
+        moveHistoryLayout->addLayout(moveListControlsRow);
+        moves_->setContextMenuPolicy(Qt::CustomContextMenu);
+        QObject::connect(moves_, &QWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+            if (moveListDisplayMenu_) moveListDisplayMenu_->exec(moves_->viewport()->mapToGlobal(pos));
+        });
         moveHistoryLayout->addWidget(moves_, 1);
 
         moveNoteLabel_ = new QLabel(QObject::tr("Move note:"), moveHistoryContainer);
@@ -1555,6 +1584,7 @@ public:
         QObject::connect(&engineMatchTurnTimer_, &QTimer::timeout, this, [this] { startEngineMatchTurn(); });
 
         gameMenu_ = menuBar()->addMenu(QObject::tr("Game"));
+        gameMenu_->setObjectName(QStringLiteral("gameMenu"));
         newGame_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_FileIcon), QObject::tr("New game"));
         newGame_->setObjectName("actionNewGame"); newGame_->setShortcut(QKeySequence::New);
         QObject::connect(newGame_, &QAction::triggered, this, [this] { startLocalGame(); });
@@ -1640,24 +1670,7 @@ public:
         closeTab_ = gameMenu_->addAction(QObject::tr("Close game tab"), this, [this] { closeGameTab(tabs_->currentIndex()); });
         closeTab_->setObjectName(QStringLiteral("actionCloseGameTab"));
         closeTab_->setShortcut(QKeySequence::Close);
-        editPosition_ = gameMenu_->addAction(QWidget::tr("Edit position…"));
-        editPosition_->setObjectName("actionEditPosition");
-        QObject::connect(editPosition_, &QAction::triggered, this, [this] { editPosition(); });
-        shareGame_ = gameMenu_->addAction(QObject::tr("Share game…"), this, [this] { shareCurrentGame(); });
-        shareGame_->setObjectName("actionShareGame");
-        sharedGamesAction_ = gameMenu_->addAction(QObject::tr("Shared games…"), this, [this] { showSharedGames(); });
-        sharedGamesAction_->setObjectName("actionSharedGames");
-        copyFen_ = gameMenu_->addAction(QWidget::tr("Copy FEN"));
-        copyFen_->setObjectName("actionCopyFen");
-        copyFen_->setObjectName("actionCopyFen");
-        QObject::connect(copyFen_, &QAction::triggered, this, [this] {
-            QApplication::clipboard()->setText(QString::fromStdString(board_->game().position().toFen()));
-            statusBar()->showMessage(tr("Position FEN copied to clipboard."), 3000);
-        });
-        pasteFen_ = gameMenu_->addAction(QWidget::tr("Paste FEN"));
-        pasteFen_->setObjectName("actionPasteFen");
-        pasteFen_->setObjectName("actionPasteFen");
-        QObject::connect(pasteFen_, &QAction::triggered, this, [this] { loadFen(QApplication::clipboard()->text()); });
+        gameMenu_->addSeparator();
         undo_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_ArrowBack), QObject::tr("Undo"));
         undo_->setObjectName("actionUndo"); undo_->setShortcut(QKeySequence::Undo);
         QObject::connect(undo_, &QAction::triggered, this, [this] {
@@ -1672,33 +1685,65 @@ public:
             if (isXiangqiEmbeddedActive()) { embeddedXiangqiView_->stepForward(); return; }
             if (canNavigateGame()) { clearPendingPremove(); board_->redo(); }
         });
-        claimDraw_ = gameMenu_->addAction(QObject::tr("Claim draw"));
+        gameMenu_->addSeparator();
+
+        gameMatchMenu_ = gameMenu_->addMenu(QObject::tr("Match & clock"));
+        gameMatchMenu_->setObjectName(QStringLiteral("menuGameMatch"));
+        timeControlAction_ = gameMatchMenu_->addAction(QObject::tr("Time control…"), this, [this] { chooseTimeControl(); });
+        timeControlAction_->setObjectName("actionTimeControl");
+        pauseGameAction_ = gameMatchMenu_->addAction(QWidget::tr("Pause game"), this, [this] { toggleGamePause(); });
+        pauseGameAction_->setObjectName("actionPauseGame");
+        gameMatchMenu_->addSeparator();
+        offerDraw_ = gameMatchMenu_->addAction(QObject::tr("Offer draw"), this, [this] { offerDraw(); });
+        offerDraw_->setObjectName("actionOfferDraw");
+        claimDraw_ = gameMatchMenu_->addAction(QObject::tr("Claim draw"));
         claimDraw_->setObjectName("actionClaimDraw");
         QObject::connect(claimDraw_, &QAction::triggered, this, [this] { if (board_) board_->claimDraw(); });
-        offerDraw_ = gameMenu_->addAction(QObject::tr("Offer draw"), this, [this] { offerDraw(); });
-        offerDraw_->setObjectName("actionOfferDraw");
-        resign_ = gameMenu_->addAction(QObject::tr("Resign"), this, [this] { resign(); });
+        resign_ = gameMatchMenu_->addAction(QObject::tr("Resign"), this, [this] { resign(); });
         resign_->setObjectName("actionResign");
-        timeControlAction_ = gameMenu_->addAction(QObject::tr("Time control…"), this, [this] { chooseTimeControl(); });
-        timeControlAction_->setObjectName("actionTimeControl");
-        pauseGameAction_ = gameMenu_->addAction(QWidget::tr("Pause game"), this, [this] { toggleGamePause(); });
-        pauseGameAction_->setObjectName("actionPauseGame");
-        compareGamesAction_ = gameMenu_->addAction(QObject::tr("Compare games & variations…"), this, [this] { compareOpenGames(); });
+
+        gamePositionMenu_ = gameMenu_->addMenu(QObject::tr("Position & notes"));
+        gamePositionMenu_->setObjectName(QStringLiteral("menuGamePosition"));
+        editPosition_ = gamePositionMenu_->addAction(QWidget::tr("Edit position…"));
+        editPosition_->setObjectName("actionEditPosition");
+        QObject::connect(editPosition_, &QAction::triggered, this, [this] { editPosition(); });
+        copyFen_ = gamePositionMenu_->addAction(QWidget::tr("Copy FEN"));
+        copyFen_->setObjectName("actionCopyFen");
+        QObject::connect(copyFen_, &QAction::triggered, this, [this] {
+            QApplication::clipboard()->setText(QString::fromStdString(board_->game().position().toFen()));
+            statusBar()->showMessage(tr("Position FEN copied to clipboard."), 3000);
+        });
+        pasteFen_ = gamePositionMenu_->addAction(QWidget::tr("Paste FEN"));
+        pasteFen_->setObjectName("actionPasteFen");
+        QObject::connect(pasteFen_, &QAction::triggered, this, [this] { loadFen(QApplication::clipboard()->text()); });
+        gamePositionMenu_->addSeparator();
+        compareGamesAction_ = gamePositionMenu_->addAction(QObject::tr("Compare games & variations…"), this, [this] { compareOpenGames(); });
         compareGamesAction_->setObjectName("actionCompareGames");
-        bookmarksNotesAction_ = gameMenu_->addAction(QObject::tr("Bookmarks & note templates…"), this, [this] { showBookmarksAndNotes(); });
+        bookmarksNotesAction_ = gamePositionMenu_->addAction(QObject::tr("Bookmarks & note templates…"), this, [this] { showBookmarksAndNotes(); });
         bookmarksNotesAction_->setObjectName("actionBookmarksAndNotes");
-        exportPdfReportAction_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_FileDialogDetailedView), QObject::tr("Export game report as PDF…"), this, [this] { exportCurrentGamePdfReport(); });
-        exportPdfReportAction_->setObjectName(QStringLiteral("actionExportPdfReport"));
-        exportHtmlReportAction_ = gameMenu_->addAction(QObject::tr("Export game report as HTML…"), this, [this] { exportCurrentGameHtmlReport(); });
-        exportHtmlReportAction_->setObjectName(QStringLiteral("actionExportHtmlReport"));
-        exportJsonReportAction_ = gameMenu_->addAction(QObject::tr("Export game report as JSON…"), this, [this] { exportCurrentGameJsonReport(); });
-        exportJsonReportAction_->setObjectName(QStringLiteral("actionExportJsonReport"));
-        exportPgnToolbarAction_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_DialogSaveButton), QObject::tr("Export PGN…"), this, [this] { exportCurrentGamePgn(); });
+
+        gameExportMenu_ = gameMenu_->addMenu(QObject::tr("Export & share"));
+        gameExportMenu_->setObjectName(QStringLiteral("menuGameExport"));
+        exportPgnToolbarAction_ = gameExportMenu_->addAction(style()->standardIcon(QStyle::SP_DialogSaveButton), QObject::tr("Export PGN…"), this, [this] { exportCurrentGamePgn(); });
         exportPgnToolbarAction_->setObjectName(QStringLiteral("actionExportCurrentPgn"));
         exportPgnToolbarAction_->setToolTip(QObject::tr("Save current game as PGN file"));
-        sharePgnOnlineAction_ = gameMenu_->addAction(QObject::tr("Share game as link on zelyra.eu…"), this, [this] { shareCurrentGameOnZelyra(); });
+        exportPdfReportAction_ = gameExportMenu_->addAction(style()->standardIcon(QStyle::SP_FileDialogDetailedView), QObject::tr("Export game report as PDF…"), this, [this] { exportCurrentGamePdfReport(); });
+        exportPdfReportAction_->setObjectName(QStringLiteral("actionExportPdfReport"));
+        exportHtmlReportAction_ = gameExportMenu_->addAction(QObject::tr("Export game report as HTML…"), this, [this] { exportCurrentGameHtmlReport(); });
+        exportHtmlReportAction_->setObjectName(QStringLiteral("actionExportHtmlReport"));
+        exportJsonReportAction_ = gameExportMenu_->addAction(QObject::tr("Export game report as JSON…"), this, [this] { exportCurrentGameJsonReport(); });
+        exportJsonReportAction_->setObjectName(QStringLiteral("actionExportJsonReport"));
+        gameExportMenu_->addSeparator();
+        shareGame_ = gameExportMenu_->addAction(QObject::tr("Share game…"), this, [this] { shareCurrentGame(); });
+        shareGame_->setObjectName("actionShareGame");
+        sharePgnOnlineAction_ = gameExportMenu_->addAction(QObject::tr("Share game as link on zelyra.eu…"), this, [this] { shareCurrentGameOnZelyra(); });
         sharePgnOnlineAction_->setObjectName(QStringLiteral("actionSharePgnOnline"));
-        electronicBoardAction_ = gameMenu_->addAction(QObject::tr("Electronic chessboard (DGT / ChessLink / Certabo / Chessnut)…"), this, [this] {
+        sharedGamesAction_ = gameExportMenu_->addAction(QObject::tr("Shared games…"), this, [this] { showSharedGames(); });
+        sharedGamesAction_->setObjectName("actionSharedGames");
+
+        gameHardwareMenu_ = gameMenu_->addMenu(QObject::tr("Boards & hardware"));
+        gameHardwareMenu_->setObjectName(QStringLiteral("menuGameHardware"));
+        electronicBoardAction_ = gameHardwareMenu_->addAction(QObject::tr("Electronic chessboard (DGT / ChessLink / Certabo / Chessnut)…"), this, [this] {
             if (!electronicBoardDialog_) {
                 electronicBoardDialog_ = new zelyrachess::ui::ElectronicBoardDialog(
                     [this] { return board_ ? board_->currentPosition() : zelyrachess::chess::Position{}; },
@@ -1773,6 +1818,34 @@ public:
         clockPlacementLeftAction_ = addClockPlacementAction(QObject::tr("Left of board (stacked)"), QStringLiteral("actionClockPlacementLeft"), ClockPlacement::BoardLeft);
         clockPlacementTopAction_ = addClockPlacementAction(QObject::tr("Above board (side by side)"), QStringLiteral("actionClockPlacementTop"), ClockPlacement::BoardTop);
         clockPlacementBottomAction_ = addClockPlacementAction(QObject::tr("Below board (side by side)"), QStringLiteral("actionClockPlacementBottom"), ClockPlacement::BoardBottom);
+        moveListDisplayMenu_ = viewMenu_->addMenu(QObject::tr("Move history display"));
+        moveListDisplayMenu_->setObjectName(QStringLiteral("menuMoveListDisplay"));
+        auto* moveOrderGroup = new QActionGroup(this);
+        moveOrderGroup->setExclusive(true);
+        moveListTopToBottomAction_ = moveListDisplayMenu_->addAction(QObject::tr("Top to bottom (1 → N)"));
+        moveListTopToBottomAction_->setObjectName(QStringLiteral("actionMoveListTopToBottom"));
+        moveListTopToBottomAction_->setCheckable(true);
+        moveOrderGroup->addAction(moveListTopToBottomAction_);
+        QObject::connect(moveListTopToBottomAction_, &QAction::triggered, this, [this] { setMoveListTopToBottom(true); });
+        moveListBottomToTopAction_ = moveListDisplayMenu_->addAction(QObject::tr("Bottom to top (newest first)"));
+        moveListBottomToTopAction_->setObjectName(QStringLiteral("actionMoveListBottomToTop"));
+        moveListBottomToTopAction_->setCheckable(true);
+        moveOrderGroup->addAction(moveListBottomToTopAction_);
+        QObject::connect(moveListBottomToTopAction_, &QAction::triggered, this, [this] { setMoveListTopToBottom(false); });
+        moveListDisplayMenu_->addSeparator();
+        auto* moveStyleGroup = new QActionGroup(this);
+        moveStyleGroup->setExclusive(true);
+        moveListFigurinesAction_ = moveListDisplayMenu_->addAction(QObject::tr("With piece figurines"));
+        moveListFigurinesAction_->setObjectName(QStringLiteral("actionMoveListFigurines"));
+        moveListFigurinesAction_->setCheckable(true);
+        moveStyleGroup->addAction(moveListFigurinesAction_);
+        QObject::connect(moveListFigurinesAction_, &QAction::triggered, this, [this] { setMoveListShowFigurines(true); });
+        moveListClassicAction_ = moveListDisplayMenu_->addAction(QObject::tr("Classic move list"));
+        moveListClassicAction_->setObjectName(QStringLiteral("actionMoveListClassic"));
+        moveListClassicAction_->setCheckable(true);
+        moveStyleGroup->addAction(moveListClassicAction_);
+        QObject::connect(moveListClassicAction_, &QAction::triggered, this, [this] { setMoveListShowFigurines(false); });
+        updateMoveListDisplayControls();
         QObject::connect(dualViewAction_, &QAction::toggled, this, [this](bool enabled) {
             if (enabled && mode_ != Mode::Local) {
                 const QSignalBlocker blocker(dualViewAction_);
@@ -2614,6 +2687,17 @@ public:
         engineOutputDock_->setWindowTitle(QWidget::tr("Engine log"));
         moves_->setAccessibleName(QObject::tr("Move history"));
         gameMenu_->setTitle(QObject::tr("Game"));
+        if (gameMatchMenu_) gameMatchMenu_->setTitle(QObject::tr("Match & clock"));
+        if (gamePositionMenu_) gamePositionMenu_->setTitle(QObject::tr("Position & notes"));
+        if (gameExportMenu_) gameExportMenu_->setTitle(QObject::tr("Export & share"));
+        if (gameHardwareMenu_) gameHardwareMenu_->setTitle(QObject::tr("Boards & hardware"));
+        if (closeTab_) closeTab_->setText(QObject::tr("Close game tab"));
+        if (moveListDisplayMenu_) moveListDisplayMenu_->setTitle(QObject::tr("Move history display"));
+        if (moveListTopToBottomAction_) moveListTopToBottomAction_->setText(QObject::tr("Top to bottom (1 → N)"));
+        if (moveListBottomToTopAction_) moveListBottomToTopAction_->setText(QObject::tr("Bottom to top (newest first)"));
+        if (moveListFigurinesAction_) moveListFigurinesAction_->setText(QObject::tr("With piece figurines"));
+        if (moveListClassicAction_) moveListClassicAction_->setText(QObject::tr("Classic move list"));
+        updateMoveListDisplayControls();
         fileMenu_->setTitle(QObject::tr("File"));
         if (lichessTokenAction_) lichessTokenAction_->setText(QObject::tr("Lichess API key…"));
         exitAction_->setText(QObject::tr("Exit"));
@@ -10421,6 +10505,41 @@ private:
         dialog.exec();
     }
 
+    void updateMoveListDisplayControls() {
+        if (moveListOrderBtn_) {
+            moveListOrderBtn_->setText(moveListTopToBottom_ ? QObject::tr("↓ 1 → N") : QObject::tr("↑ N → 1"));
+            moveListOrderBtn_->setToolTip(moveListTopToBottom_
+                ? QObject::tr("Move list order: top to bottom (1 → N). Click to switch to newest first.")
+                : QObject::tr("Move list order: bottom to top (newest first). Click to switch to 1 → N."));
+        }
+        if (moveListStyleBtn_) {
+            moveListStyleBtn_->setText(moveListShowFigurines_ ? QObject::tr("♞ Figurines") : QObject::tr("Classic"));
+            moveListStyleBtn_->setToolTip(moveListShowFigurines_
+                ? QObject::tr("Move list style: with piece figurines. Click to switch to classic move list.")
+                : QObject::tr("Move list style: classic move list. Click to switch to piece figurines."));
+        }
+        auto syncAct = [](QAction* act, bool checked) {
+            if (!act) return;
+            const QSignalBlocker blocker(act);
+            act->setChecked(checked);
+        };
+        syncAct(moveListTopToBottomAction_, moveListTopToBottom_);
+        syncAct(moveListBottomToTopAction_, !moveListTopToBottom_);
+        syncAct(moveListFigurinesAction_, moveListShowFigurines_);
+        syncAct(moveListClassicAction_, !moveListShowFigurines_);
+    }
+    void setMoveListTopToBottom(bool topToBottom) {
+        moveListTopToBottom_ = topToBottom;
+        if (settings_) settings_->setValue(QStringLiteral("ui/moveListTopToBottom_v1"), moveListTopToBottom_);
+        updateMoveListDisplayControls();
+        updateMoves();
+    }
+    void setMoveListShowFigurines(bool showFigurines) {
+        moveListShowFigurines_ = showFigurines;
+        if (settings_) settings_->setValue(QStringLiteral("ui/moveListShowFigurines_v1"), moveListShowFigurines_);
+        updateMoveListDisplayControls();
+        updateMoves();
+    }
     void updateMoves() {
         updateCapturedMaterialBars();
         updatePositionInsightCard();
@@ -10433,9 +10552,10 @@ private:
         moves_->header()->setSectionResizeMode(1, QHeaderView::Stretch);
         moves_->header()->setSectionResizeMode(2, QHeaderView::Stretch);
         moves_->setColumnWidth(0, 42);
+        const int rowHeight = moveListShowFigurines_ ? 44 : 30;
         auto* root = new QTreeWidgetItem(moves_, {tr("Start"), {}, {}});
         root->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(0));
-        for (int column = 0; column < moves_->columnCount(); ++column) root->setSizeHint(column, QSize(0, 44));
+        for (int column = 0; column < moves_->columnCount(); ++column) root->setSizeHint(column, QSize(0, rowHeight));
         auto rootFont = moves_->font();
         rootFont.setBold(true);
         root->setFont(0, rootFont);
@@ -10488,12 +10608,14 @@ private:
             if (hasNote) label += QStringLiteral(" ✎");
             item->setText(column, label);
             item->setData(column, Qt::UserRole, QVariant::fromValue<qulonglong>(nodeId));
-            if (const auto parentNode = board_->game().parentOf(nodeId)) {
-                const auto before = board_->game().positionAt(*parentNode);
-                const auto move = board_->game().moveAt(nodeId);
-                if (before && move)
-                    item->setData(column, MoveFigurineDelegate::FigurineRole,
-                                  static_cast<int>(before->at(move->from % 8, move->from / 8)));
+            if (moveListShowFigurines_) {
+                if (const auto parentNode = board_->game().parentOf(nodeId)) {
+                    const auto before = board_->game().positionAt(*parentNode);
+                    const auto move = board_->game().moveAt(nodeId);
+                    if (before && move)
+                        item->setData(column, MoveFigurineDelegate::FigurineRole,
+                                      static_cast<int>(before->at(move->from % 8, move->from / 8)));
+                }
             }
             if (variation) {
                 auto variationFont = moves_->font();
@@ -10516,7 +10638,10 @@ private:
                 const bool followsMainLine = mainLine && index == 0;
                 auto* row = new QTreeWidgetItem;
                 if (followsMainLine) {
-                    moves_->insertTopLevelItem(0, row);
+                    if (moveListTopToBottom_)
+                        moves_->addTopLevelItem(row);
+                    else
+                        moves_->insertTopLevelItem(0, row);
                     mainLineAnchor = row;
                 } else if (mainLine && mainLineAnchor) {
                     mainLineAnchor->addChild(row);
@@ -10525,7 +10650,7 @@ private:
                 } else {
                     moves_->addTopLevelItem(row);
                 }
-                for (int column = 0; column < moves_->columnCount(); ++column) row->setSizeHint(column, QSize(0, 44));
+                for (int column = 0; column < moves_->columnCount(); ++column) row->setSizeHint(column, QSize(0, rowHeight));
                 const auto moveNumber = QString::number(fullmoveNumber(*parentPosition));
                 if (parentPosition->sideToMove() == 'w') {
                     row->setText(0, moveNumber + QLatin1Char('.'));
@@ -10540,7 +10665,7 @@ private:
                             if (!blackAlternative) continue;
                             auto* alternativeRow = new QTreeWidgetItem(row, {{}, {}, {}});
                             for (int column = 0; column < moves_->columnCount(); ++column)
-                                alternativeRow->setSizeHint(column, QSize(0, 44));
+                                alternativeRow->setSizeHint(column, QSize(0, rowHeight));
                             alternativeRow->setText(0, moveNumber + QStringLiteral("…"));
                             setMoveCell(alternativeRow, 2, blackId, *blackAlternative, true);
                             appendTurns(alternativeRow, blackId, false);
@@ -10557,8 +10682,9 @@ private:
             }
         };
         appendTurns(nullptr, 0, true);
-        const int startMarkerHeight = currentNode == 0
-            ? 40 : std::max(240, moves_->viewport()->height());
+        const int startMarkerHeight = moveListTopToBottom_
+            ? rowHeight
+            : (currentNode == 0 ? 40 : std::max(240, moves_->viewport()->height()));
         for (int column = 0; column < moves_->columnCount(); ++column)
             root->setSizeHint(column, QSize(0, startMarkerHeight));
         std::function<QTreeWidgetItem*(QTreeWidgetItem*, std::size_t)> findNode = [&](QTreeWidgetItem* parentItem, std::size_t nodeId) -> QTreeWidgetItem* {
@@ -10579,20 +10705,21 @@ private:
             }
             return nullptr;
         };
+        const auto scrollHint = moveListTopToBottom_ ? QAbstractItemView::EnsureVisible : QAbstractItemView::PositionAtTop;
         if (currentNode == 0) {
             moves_->setCurrentItem(root);
-            moves_->scrollToItem(root, QAbstractItemView::PositionAtTop);
+            moves_->scrollToItem(root, scrollHint);
         }
         else if (auto* selected = findTopLevelNode(currentNode)) {
             int column = 1;
             if (!selected->data(column, Qt::UserRole).isValid() || selected->data(column, Qt::UserRole).toULongLong() != currentNode)
                 column = 2;
             moves_->setCurrentItem(selected, column);
-            moves_->scrollToItem(selected, QAbstractItemView::PositionAtTop);
+            moves_->scrollToItem(selected, scrollHint);
         }
         root->setExpanded(true);
         moves_->expandAll();
-        if (moves_->currentItem()) moves_->scrollToItem(moves_->currentItem(), QAbstractItemView::PositionAtTop);
+        if (moves_->currentItem()) moves_->scrollToItem(moves_->currentItem(), scrollHint);
         rebuildingMoves_ = false;
     }
     void applyVariationOrder() {
@@ -11496,6 +11623,19 @@ private:
     QPoint clockDragStartGlobal_;
     QLabel* whiteClockLabel_ = nullptr;
     QLabel* blackClockLabel_ = nullptr;
+    QMenu* gameMatchMenu_ = nullptr;
+    QMenu* gamePositionMenu_ = nullptr;
+    QMenu* gameExportMenu_ = nullptr;
+    QMenu* gameHardwareMenu_ = nullptr;
+    QMenu* moveListDisplayMenu_ = nullptr;
+    QAction* moveListTopToBottomAction_ = nullptr;
+    QAction* moveListBottomToTopAction_ = nullptr;
+    QAction* moveListFigurinesAction_ = nullptr;
+    QAction* moveListClassicAction_ = nullptr;
+    QToolButton* moveListOrderBtn_ = nullptr;
+    QToolButton* moveListStyleBtn_ = nullptr;
+    bool moveListTopToBottom_ = false;
+    bool moveListShowFigurines_ = true;
     std::unordered_map<std::size_t, zelyrachess::game::ClockSnapshot> clockHistory_;
     std::unordered_map<Board*, TabClockState> tabClocks_;
     std::size_t clockNodeId_ = 0;

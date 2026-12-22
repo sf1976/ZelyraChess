@@ -17,6 +17,12 @@
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
   <releases>
+    <release version="3.2.7" date="2026-12-22">
+      <description>
+        <p>Configurable move history list (top-to-bottom 1 → N or bottom-to-top newest first, with piece figurines or classic notation) and cleanly grouped Game menu submenus.</p>
+        <p xml:lang="de">Einstellbare Zugliste (von oben nach unten 1 → N oder von unten nach oben, mit Figurensymbolen oder klassische Zugliste) sowie übersichtlich gruppiertes Menü „Partie“.</p>
+      </description>
+    </release>
     <release version="3.2.6" date="2026-12-22">
       <description>
         <p>Chess clocks can now be moved out of the status bar into two dedicated draggable clock boxes placed to the right or left (White above Black) or above or below (side by side) the main chessboard, configurable via drag-and-drop, right-click menu, or View → Chess clock position.</p>

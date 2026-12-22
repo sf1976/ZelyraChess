@@ -6531,6 +6531,84 @@ private slots:
             reopened.close();
         }
     }
+    void v327MoveListOptionsAndGroupedGameMenu() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString iniPath = dir.filePath(QStringLiteral("v327-movelist.ini"));
+        {
+            QSettings settings(iniPath, QSettings::IniFormat);
+            GameWindow window(&settings, {});
+            window.resize(1200, 820);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+            // 1. Grouped & tidied Game menu
+            auto* gameMenu = window.findChild<QMenu*>(QStringLiteral("gameMenu"));
+            auto* matchMenu = window.findChild<QMenu*>(QStringLiteral("menuGameMatch"));
+            auto* posMenu = window.findChild<QMenu*>(QStringLiteral("menuGamePosition"));
+            auto* expMenu = window.findChild<QMenu*>(QStringLiteral("menuGameExport"));
+            auto* hwMenu = window.findChild<QMenu*>(QStringLiteral("menuGameHardware"));
+            QVERIFY(gameMenu && matchMenu && posMenu && expMenu && hwMenu);
+            QVERIFY(gameMenu->actions().contains(matchMenu->menuAction()));
+            QVERIFY(gameMenu->actions().contains(posMenu->menuAction()));
+            QVERIFY(gameMenu->actions().contains(expMenu->menuAction()));
+            QVERIFY(gameMenu->actions().contains(hwMenu->menuAction()));
+            QVERIFY(matchMenu->actions().contains(window.findChild<QAction*>(QStringLiteral("actionTimeControl"))));
+            QVERIFY(posMenu->actions().contains(window.findChild<QAction*>(QStringLiteral("actionEditPosition"))));
+            QVERIFY(expMenu->actions().contains(window.findChild<QAction*>(QStringLiteral("actionExportPdfReport"))));
+            QVERIFY(hwMenu->actions().contains(window.findChild<QAction*>(QStringLiteral("actionElectronicBoard"))));
+
+            // 2. Move list order (bottom-to-top vs top-to-bottom) and style (figurines vs classic)
+            QVERIFY(window.board()->playMove({12, 28})); // 1. e4
+            QVERIFY(window.board()->playMove({52, 36})); // 1... e5
+            QVERIFY(window.board()->playMove({6, 21}));  // 2. Nf3
+            auto* tree = window.findChild<QTreeWidget*>(QStringLiteral("moveHistory"));
+            auto* orderBtn = window.findChild<QToolButton*>(QStringLiteral("moveListOrderButton"));
+            auto* styleBtn = window.findChild<QToolButton*>(QStringLiteral("moveListStyleButton"));
+            auto* actTopToBottom = window.findChild<QAction*>(QStringLiteral("actionMoveListTopToBottom"));
+            auto* actClassic = window.findChild<QAction*>(QStringLiteral("actionMoveListClassic"));
+            QVERIFY(tree && orderBtn && styleBtn && actTopToBottom && actClassic);
+
+            // Default: newest first (2., 1., Start) with figurines
+            QCOMPARE(tree->topLevelItemCount(), 3);
+            QCOMPARE(tree->topLevelItem(0)->text(0), QStringLiteral("2."));
+            QCOMPARE(tree->topLevelItem(1)->text(0), QStringLiteral("1."));
+            QCOMPARE(tree->topLevelItem(2)->text(0), QStringLiteral("Start"));
+            QVERIFY(tree->topLevelItem(0)->data(1, MoveFigurineDelegate::FigurineRole).isValid());
+
+            // Switch to Top-to-Bottom (Start, 1., 2.)
+            orderBtn->click();
+            QVERIFY(actTopToBottom->isChecked());
+            QCOMPARE(tree->topLevelItem(0)->text(0), QStringLiteral("Start"));
+            QCOMPARE(tree->topLevelItem(1)->text(0), QStringLiteral("1."));
+            QCOMPARE(tree->topLevelItem(2)->text(0), QStringLiteral("2."));
+
+            // Switch to Classic move list (no piece figurines)
+            styleBtn->click();
+            QVERIFY(actClassic->isChecked());
+            QVERIFY(!tree->topLevelItem(1)->data(1, MoveFigurineDelegate::FigurineRole).isValid());
+            QVERIFY(!tree->topLevelItem(2)->data(1, MoveFigurineDelegate::FigurineRole).isValid());
+            QCOMPARE(tree->topLevelItem(2)->text(1), QStringLiteral("Nf3"));
+
+            settings.sync();
+            QTimer answer;
+            QObject::connect(&answer, &QTimer::timeout, [] {
+                if (auto* msg = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                    if (auto* yes = msg->button(QMessageBox::Yes)) yes->click();
+            });
+            answer.start(10);
+            window.close();
+            QTRY_VERIFY_WITH_TIMEOUT(!window.isVisible(), 3000);
+            answer.stop();
+        }
+        // Persistence check
+        {
+            QSettings reopenedSettings(iniPath, QSettings::IniFormat);
+            GameWindow reopened(&reopenedSettings, {});
+            QVERIFY(reopened.findChild<QAction*>(QStringLiteral("actionMoveListTopToBottom"))->isChecked());
+            QVERIFY(reopened.findChild<QAction*>(QStringLiteral("actionMoveListClassic"))->isChecked());
+        }
+    }
 };
 QTEST_MAIN(BoardTests)
 #include "board_tests.moc"

@@ -13800,6 +13800,74 @@ Repertoirelücken: %6</translation>
             <translation>Schachuhr-Position gesetzt auf: %1 (sichtbar bei Partien mit Bedenkzeit)</translation>
         </message>
         <message>
+            <source>Match &amp; clock</source>
+            <translation>Spielverlauf &amp; Uhr</translation>
+        </message>
+        <message>
+            <source>Position &amp; notes</source>
+            <translation>Stellung &amp; Notizen</translation>
+        </message>
+        <message>
+            <source>Export &amp; share</source>
+            <translation>Exportieren &amp; Teilen</translation>
+        </message>
+        <message>
+            <source>Boards &amp; hardware</source>
+            <translation>Bretter &amp; Hardware</translation>
+        </message>
+        <message>
+            <source>Move history display</source>
+            <translation>Zugliste-Darstellung</translation>
+        </message>
+        <message>
+            <source>Top to bottom (1 → N)</source>
+            <translation>Von oben nach unten (1 → N)</translation>
+        </message>
+        <message>
+            <source>Bottom to top (newest first)</source>
+            <translation>Von unten nach oben (neuester Zug oben)</translation>
+        </message>
+        <message>
+            <source>With piece figurines</source>
+            <translation>Mit Figurensymbolen</translation>
+        </message>
+        <message>
+            <source>Classic move list</source>
+            <translation>Klassische Zugliste</translation>
+        </message>
+        <message>
+            <source>↓ 1 → N</source>
+            <translation>↓ 1 → N</translation>
+        </message>
+        <message>
+            <source>↑ N → 1</source>
+            <translation>↑ N → 1</translation>
+        </message>
+        <message>
+            <source>Move list order: top to bottom (1 → N). Click to switch to newest first.</source>
+            <translation>Zugliste: von oben nach unten (1 → N). Klicken zum Wechseln auf neuester Zug oben.</translation>
+        </message>
+        <message>
+            <source>Move list order: bottom to top (newest first). Click to switch to 1 → N.</source>
+            <translation>Zugliste: von unten nach oben (neuester Zug oben). Klicken zum Wechseln auf 1 → N.</translation>
+        </message>
+        <message>
+            <source>♞ Figurines</source>
+            <translation>♞ Figuren</translation>
+        </message>
+        <message>
+            <source>Classic</source>
+            <translation>Klassisch</translation>
+        </message>
+        <message>
+            <source>Move list style: with piece figurines. Click to switch to classic move list.</source>
+            <translation>Zugliste: mit Figurensymbolen. Klicken für klassische Zugliste.</translation>
+        </message>
+        <message>
+            <source>Move list style: classic move list. Click to switch to piece figurines.</source>
+            <translation>Zugliste: klassische Zugliste. Klicken für Darstellung mit Figurensymbolen.</translation>
+        </message>
+        <message>
             <source>Save / export current layout as default…</source>
             <translation>Aktuelles Layout als Standard sichern / exportieren…</translation>
         </message>

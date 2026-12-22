@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.2.7] – 2026-12-22
+
+- UX (Zugliste einstellbar): Reihenfolge (**Von oben nach unten `1 → N`** oder **Von unten nach oben `N → 1`**) sowie Stil (**Mit Figurensymbolen** oder **Klassische Zugliste**) direkt oben in der Zugliste, per Rechtsklick-Kontextmenü und unter **Ansicht → Zugliste-Darstellung** umschaltbar und persistent gespeichert.
+- UX (Menü „Partie“ aufgeräumt): Das Menü **Partie** übersichtlich strukturiert – die wichtigsten Direktaktionen bleiben oben (*Neue Partie*, *Chess960*, *Tabs*, *Rückgängig/Wiederholen*), alle weiteren Punkte sind logisch in vier Untermenüs gruppiert (**Spielverlauf & Uhr**, **Stellung & Notizen**, **Exportieren & Teilen**, **Bretter & Hardware**).
+
 ## [3.2.6] – 2026-12-22
 
 - UX (Schachuhr-Position): Schachuhren lassen sich jetzt wahlweise aus der Statusleiste entfernen und als zwei übersichtliche Uhr-Boxen direkt rund um das Hauptbrett platzieren – **Rechts neben dem Hauptbrett** (Weiß oben, Schwarz darunter), **Links neben dem Hauptbrett** (untereinander), **Über dem Hauptbrett** (nebeneinander) oder **Unter dem Hauptbrett** (nebeneinander) – oder wieder in der **Statusleiste (Standard)**.

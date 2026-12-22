@@ -1,67 +1,89 @@
-# ZelyraChess – Benutzerhandbuch
+# ZelyraChess v3.0 – Benutzerhandbuch (DE / EN)
 
-[English](#zelyrachess--user-guide)
+[English version below](#zelyrachess-v30--user-guide)
 
-## Spielen
+---
 
-Starte **Datei → Neue Partie** und wähle eine lokale Partie, Mensch gegen Engine oder Engine gegen Engine. Für eine Engine-Partie wählst du ein installiertes UCI-Profil aus. Varianten wie Chess960 und Partien ohne Uhr stellst du im selben Dialog ein. [Schachuhr](game-clock.md) · [Partievorgaben](game-presets.md)
+## 1. Spielen, Zeitkontrollen & Varianten
 
-Wähle eine Figur und ihr Zielfeld mit der Maus oder ziehe sie. Wenn das Brett den Tastaturfokus hat, bewegst du die Auswahl mit den Pfeiltasten, wählst und ziehst mit der Leertaste und brichst mit Escape ab. Die Zugliste ermöglicht den Wechsel zwischen bereits gespielten Zügen und Varianten. Die Markierung des letzten Zugs und die Hervorhebung des Königs im Schach bleiben auch bei stummem Ton sichtbar.
+- **Neue Partie:** Über **Datei → Neue Partie** (`Strg+N`) startest du eine lokale Partie (2 Spieler am Brett), Mensch gegen UCI-Engine oder Engine gegen Engine. Chess960, Material-/Stellungsvorgaben und Multi-Stage-Zeitkontrollen (Fischer, Bronstein, Klassisch) wählst du direkt im Startdialog. [Schachuhr](game-clock.md) · [Partievorgaben](game-presets.md)
+- **Spielstärke:** Der Dialog **Engine → Spielstärke…** zeigt transparent an, welche UCI-Optionen (`UCI_LimitStrength`, `UCI_Elo`, `Skill Level`) die aktuell gewählte Engine unterstützt, und bietet 5 Profile sowie eigene Ziel-Elo-/Skill-Level-Werte.
+- **Varianten & Xiangqi:** Über das Menü **Varianten** stehen 8 Schachvarianten (u. a. Crazyhouse, Atomic, King of the Hill, Three-Check, Antichess, Horde, Racing Kings) sowie **Xiangqi (Chinesisches Schach)** mit eigener KI bereit. Beim Wechsel zurück zum Standardbrett wird dein Dock-Layout exakt wiederhergestellt.
+- **Tastatur & Barrierefreiheit:** Pfeiltasten navigieren auf dem Brett, Leertaste wählt und zieht, `Esc` hebt die Auswahl auf. `Strg+Umschalt+M` maximiert den aktiven Dialog; `QT_SCALE_FACTOR=2 zelyrachess` verdoppelt die UI-Skalierung. [Arbeitsbereiche & Tastenkürzel](workspaces.md)
 
-## Ansicht und Bedienung
+## 2. Ansicht, Spielsignale & Arbeitsbereiche
 
-Unter **Datei → Einstellungen…** speicherst du Anwendungsthema, Figurensätze und Brettfarben. Wähle das Profil für Hauptpartie, Doppelansicht, Trainingsstudio, Eröffnungsberater oder Stellungseditor und prüfe es in der Vorschau. **Datei → Sprache** wechselt zwischen Deutsch, Englisch und Systemsprache.
+- **Einstellungen:** Unter **Datei → Einstellungen…** konfigurierst du Anwendungsthema (Hell/Dunkel), Figurensätze, Feldfarben je Brettprofil sowie die **Spielsignale** (Zug, Schlagen, Schach, Matt — neue Profile starten stumm). **Datei → Sprache** wechselt zwischen Deutsch, Englisch und Systemsprache.
+- **Arbeitsbereiche:** Im Menü **Ansicht** wechselst du mit einem Klick zwischen *Studio-Layout*, *Brettfokus*, *Partieanalyse* und dem dedizierten *Datenbank- & Statistik-Arbeitsbereich* (`actionWorkspaceDatabase`). Benannte Sitzungsprofile sichern Dock-Positionen und Fenstergeometrie.
 
-Im selben Dialog findest du die **Spielsignale** für Zug, Schlagen, Schach und Schachmatt. Neue Profile starten stumm. Wähle die Lautstärke und höre dir die Töne einzeln an. **Speichern** übernimmt die Auswahl für laufende und zukünftige Partien.
+## 3. Analyse, Berichte & Datenbank (SCID-Parität)
 
-Mit Tab und Umschalt+Tab wechselst du den Fokus zwischen Bedienelementen. Strg+Umschalt+M maximiert den aktiven Dialog oder stellt seine normale Größe wieder her. Für größere Darstellung nutze die Anzeige-Skalierung der Linux-Sitzung. Ein Start mit `QT_SCALE_FACTOR=2 zelyrachess` verdoppelt die Qt-Skalierung für diesen Prozess. [Arbeitsbereiche und Tastenkürzel](workspaces.md)
+- **Multi-Engine-Analyse:** Wähle ein UCI-Profil (6 vorinstallierte Debian-13-Engines wie Stockfish, Fairy-Stockfish, Ethereal u. a.), starte Live-Analyse, Vollpartieanalyse, Rückwärtsanalyse, Matt-/Drohungssuche oder Datenbank-Batchanalyse (`AnalysisQueue`). Bewertungen, Zugqualität, Genauigkeit/ACPL und +5/−5-Bewertungsgraph werden getrennt von Original-PGNs gespeichert. [Analyse](analysis.md)
+- **Datenbank-Verwaltung (`Datenbank → Datenbank-Verwaltung…`):**
+  - Statistiken, rekursiver PGN-Verzeichnisimport (mit Byte-Offset-Resume & SHA-256-Deduplikation), Kopieren/Verschieben/Zusammenführen von Datenbanken, Soft-Delete-Papierkorb, Kompaktierung (`VACUUM`), **Backup, Reparatur & Reindex** (mit unverändertem Pflicht-Vorab-Backup) sowie **Zentrale Berichts-Engine** (`zelyra-report/v1` in HTML, JSON und CSV).
+  - **Datenpakete & Schlüssel (`Datenbank → Datenpakete & Schlüssel`):** Offline-Installation signierter Pakete, Katalog-URLs und Verwaltung vertrauenswürdiger Publisher-Schlüssel.
+- **Suchen (`Datenbank → Partien suchen…` & `Stellungssuche…`):**
+  - Datenbankübergreifende Suche mit kombinierten `UND` / `ODER` / `UND NICHT`-Regeln, gespeicherten Abfragen, Spaltenwahl und Mehrfachauswahl.
+  - Exakte Positionssuche, Materialsuche, Bauernstruktur, farb-unabhängige Zugfolgen, **10 exakte Endspieltypen**, **6 taktische/strategische Motive** (entgegengesetzte Rochade, IQP, Freibauer, Doppelschach, Gabel, Figurenopfer) sowie **Ähnlichkeitssuche** (0–100 % mit erklärter Teilpunktzahl).
+- **Spielerlexikon & Duplikate:** `Datenbank → Spielerlexikon…` zeigt FIDE-ID, Elo-Verlauf, Weiß-/Schwarz-Bilanz, Top-Eröffnungen und unterstützt nicht-destruktive Spieler-Aliase. `Datenbank → Duplikate & Datenbereinigung…` trennt exakte Zug-Duplikate von wahrscheinlichen Metadaten-Duplikaten mit sicherem Papierkorb-Merge.
+- **Partieberichte:** Exportiere die aktuelle Partie über das Menü **Partie** als **PDF**, **HTML**, **JSON** (`zelyrachess-game-report/v1`) oder **PGN**.
+- **Altformate:** Beim Öffnen proprietärer Dateien (`.cbf`, `.cbh`, `.ctg`) oder Scid-Indizes (`.si4`/`.si5`) zeigt ZelyraChess automatisch den sicheren Migrationspfad über PGN bzw. Polyglot `.bin`. [Altformate](../formats/LEGACY_PROPRIETARY_FORMATS.md)
 
-## Analyse, Training und Sammlungen
+## 4. Lernzentrum, Eröffnung & Endspiel
 
-In der Engine-Verwaltung wählst du ein UCI-Profil aus. Starte die Analyse für die aktuelle Stellung oder die ganze Partie. Bewertungsangaben und angezeigte Varianten beziehen sich auf die ausgewählte Stellung. Der Eröffnungsberater hat ein eigenes Variantenbrett. Das Trainingsstudio verwaltet Übungen, Lernfortschritt und Wiederholungen lokal. [Analyse](analysis.md) · [Eröffnung und Endspiel](../opening-and-endgame.md) · [Training](../training-studio.md)
+- **Eröffnungsberater & Repertoire:** Polyglot-`.bin`-Bücher, lokale Datenbank-Statistiken und optionaler Lichess-Abgleich mit eigenem Variantenbrett, Repertoire-Aufbau und Repertoire-Drill. [Eröffnung & Endspiel](../opening-and-endgame.md)
+- **Endspiel-Tablebases:** Integrierte Syzygy 3-4-Steiner sowie optionaler 5-Steiner-Download über den Katalog.
+- **Lernzentrum & Interaktive Bibliothek:** Offline-Grundlagen-, Taktik-, Strategie- und Endspielkurse, 6 freie ZelyraChess-Diplomstufen mit druckbarer Urkunde sowie lokaler Import eigener Bücher (EPUB, PDF, Markdown, PGN u. a.) ohne DRM-Umgehung. [Training](../training-studio.md)
 
-Öffne **Datenbank → Lokale Datenbibliothek…** für öffentliche Datensätze, signierte Pakete und eigene PGNs. Wähle im **Datenbankregister…** die aktive Sammlung. Für ein bereits gespeichertes signiertes Archiv steht **Datei → Datenpaket installieren…** zur Verfügung. Die installierten Bestände sind offline nutzbar. [Lokale Datenbibliothek](../local-data-library.md)
+## 5. Online-Spiel (Fair-Play), Live-Broadcast & Elektronische Bretter
 
-Unter **Datenbank → Partien suchen …** wählst du Sammlungen für eine gemeinsame Suche aus. Datumsgrenzen verwenden `JJJJ-MM-TT` und die Länge der Hauptvariante wird in Halbzügen angegeben. Ein Klick auf eine Überschrift sortiert alle Treffer, die Seitentasten zeigen weitere Ergebnisse. Über **Spalten** wählst du die sichtbaren Angaben. Mit Strg und Umschalt kannst du mehrere Treffer auswählen und in getrennten Tabs öffnen.
+- **Online-Spiel:** Optionale Verbindungen zu `zelyra.eu`, Lichess und **FICS**. Während laufender gewerteter Onlinepartien greift automatisch die **Fair-Play-Engine-Sperre** (keine lokale Engine-Analyse im laufenden Spiel).
+- **Live-PGN & Multi-Brett-Broadcast:** Verfolge eine einzelne Live-PGN-Datei (**Datei → Live-PGN verfolgen…**) oder ganze Turniere über **Datei → Multi-Brett-Live-Broadcast…** (Multi-Partie-PGN oder Verzeichnis) mit Live-Brettern, Live-Tabelle, Vorschau und SQLite-Archivierung.
+- **Elektronische Schachbretter:** Über **Partie → Elektronisches Schachbrett…** stehen der Linux-Seriell-Transport für DGT (inkl. DGT-Uhr) sowie Protokoll-Parser für Millennium ChessLink, Certabo RFID und Chessnut bereit (*Hinweis: Protokolle & serieller Transport sind automatisiert getestet; reale Hardware-Abnahme durch Community-Tester ist noch offen, `hardwareVerified = false`*). [DGT-Adapter](../hardware/DGT_ADAPTER.md)
 
-**Filterregel hinzufügen** ergänzt die Grundfilter. Regeln werden von links nach rechts mit **UND**, **ODER** oder **UND NICHT** ausgewertet. Für Kommentar- und Variantenregeln steht `1` für vorhanden und `0` für nicht vorhanden. Ein genau geschriebener PGN-Tag-Name prüft die Anwesenheit, `Name=Wert` prüft den Wert. Gespeicherte Suchen und der Verlauf stellen Quellen, Filter und Sortierung wieder her. Fehlt eine Quelle im Register, überprüfe die Auswahl vor dem Neustart der Suche.
+## 6. Hilfe, Wartung & Fehlerberichte
 
-Partie-Tabs schließt du über ihr Schließsymbol oder den Menüpunkt **Partie-Tab schließen**. Ungespeicherte Änderungen lösen eine Rückfrage aus. Nach der letzten Partie erscheint ein leeres Brett.
+- Version anzeigen: **Hilfe → Über ZelyraChess** oder `zelyrachess --version`.
+- Langzeit-Wartungsplan & Schnittstellenverträge: [LTS_AND_MAINTENANCE.md](../releases/LTS_AND_MAINTENANCE.md) · Fehler melden: [GitHub Issues](https://github.com/sf1976/ZelyraChess/issues).
 
-## Hilfe und Rückmeldungen
+---
 
-Die aktuelle Versionsnummer steht unter **Hilfe → Über ZelyraChess** oder in der Ausgabe von `zelyrachess --version`. Gib bei einer Fehlermeldung Version, Linux-Distribution, X11/Wayland und die Schritte zur Reproduktion an. [Fehler melden](https://github.com/sf1976/ZelyraChess/issues)
+# ZelyraChess v3.0 – User Guide
 
-# ZelyraChess – User guide
+[Deutsche Version oben](#zelyrachess-v30--benutzerhandbuch-de--en)
 
-[Deutsch](#zelyrachess--benutzerhandbuch)
+## 1. Playing, Time Controls & Variants
 
-## Playing
+- **New Game:** Open **File → New game** (`Ctrl+N`) for local two-player games, human vs. UCI engine, or engine vs. engine, including Chess960, handicaps/presets, and multi-stage clocks (Fischer, Bronstein, Classical). [Game clock](game-clock.md) · [Game presets](game-presets.md)
+- **Playing Strength:** **Engine → Playing strength…** explicitly displays which UCI options (`UCI_LimitStrength`, `UCI_Elo`, `Skill Level`) the selected engine supports, with 5 presets plus custom target Elo / Skill Level.
+- **Variants & Xiangqi:** Play 8 chess variants and Xiangqi with built-in AI; switching back to the standard board restores your exact dock layout.
+- **Keyboard & Accessibility:** Arrow keys navigate squares, Space selects/moves, `Esc` cancels, `Ctrl+Shift+M` toggles dialog maximization, and `QT_SCALE_FACTOR=2 zelyrachess` scales the interface. [Workspaces & shortcuts](workspaces.md)
 
-Open **File → New game** and choose a local game, human versus engine, or engine versus engine. Select an installed UCI profile for an engine game. The same dialog offers Chess960 and untimed play. [Game clock](game-clock.md) · [Game presets](game-presets.md)
+## 2. Appearance, Sounds & Workspaces
 
-Click a piece and its destination or drag it to the destination. With focus on the board, use the arrow keys to navigate, Space to select and move, and Escape to cancel the selection. Use the move history to revisit a move or switch variations. The last move and the king in check are highlighted visually.
+- Configure light/dark theme, piece sets, per-profile board colors, and game sounds (muted by default for new profiles) under **File → Settings…**. Change language under **File → Language**.
+- Switch layouts under **View** (*Studio*, *Board focus*, *Game analysis*, and *Database & statistics workspace*). Named session profiles preserve your dock geometry.
 
-## Appearance and navigation
+## 3. Analysis, Reports & Database (SCID Parity)
 
-Use **File → Settings…** for the application theme and board appearance. Choose the main game, dual view, training studio, opening advisor, or position editor profile and check it in the preview. Use **File → Language** to switch between English, German and the system language.
+- **Multi-Engine Analysis:** Analyze positions, full games, backward analysis, mate/threat hunts, or queued database batches (`AnalysisQueue`) with 6 bundled Debian 13 UCI engines. Engine evaluations, accuracy/ACPL, and the evaluation graph are stored separately from original PGNs. [Analysis](analysis.md)
+- **Database Manager (`Database → Database manager…`):** Statistics, recursive PGN directory import (resumable with SHA-256 deduplication), merge/copy/move, soft-delete trash, `VACUUM`, **Backup, Repair & Reindex** (mandatory unmodified pre-backup), and the **Unified Report Engine** (`zelyra-report/v1` in HTML, JSON, CSV).
+- **Search (`Database → Search games…` & `Position search…`):** Multi-database search with `AND` / `OR` / `AND NOT` rules, saved filters, exact positions, material, pawn structure, color-independent move sequences, **10 exact endgame types**, **6 tactical/strategic motifs**, and **0–100% position similarity search** with explained breakdown.
+- **Player Encyclopedia & Duplicate Cleanup:** FIDE IDs, Elo history, White/Black splits, non-destructive `player_aliases`, and separate handling of exact move duplicates vs. probable metadata duplicates with safe trash merge.
+- **Legacy Formats:** Opening `.cbf`, `.cbh`, `.ctg`, `.si4`, or `.si5` files displays an explicit explanation and recommended open-format migration path (PGN / Polyglot `.bin`).
 
-**Game sounds** in the same dialog offers move, capture, check and checkmate sounds. New profiles start muted. Set the volume and preview each sound individually. **Save** applies the selection to current and future games.
+## 4. Learning Center, Opening & Endgame
 
-Use Tab and Shift+Tab to move between controls. Ctrl+Shift+M maximizes or restores the active dialog. Use the Linux desktop display scale for larger controls. Start with `QT_SCALE_FACTOR=2 zelyrachess` to double Qt scaling for one process. [Workspaces and keyboard shortcuts](workspaces.md)
+- **Opening Advisor & Repertoire:** Polyglot `.bin` books, local database statistics, optional Lichess lookups, repertoire builder, and repertoire drill. Built-in 3-4-piece Syzygy tablebases with optional 5-piece catalog download.
+- **Learning Center & Interactive Book Library:** Offline fundamentals/tactics/strategy/endgame courses, 6 ZelyraChess diploma tracks with printable certificates, and local book import (EPUB, PDF, Markdown, PGN) without DRM bypass.
 
-## Analysis, training and data
+## 5. Online Play (Fair-Play), Live Broadcast & Electronic Boards
 
-Choose a UCI profile in engine management, then analyze the current position or a full game. Engine evaluations and move lines refer to the displayed position. The opening advisor has its own board for exploring variations. The training studio stores exercises, progress and review schedules locally. [Analysis](analysis.md)
+- Optional online adapters for `zelyra.eu`, Lichess, and **FICS** with automatic **Fair-Play Engine Lock** during active online games.
+- **Multi-Board Live Broadcast (`File → Multi-board live broadcast…`):** Watch multi-game PGN files or PGN directories with live boards, live standings, preview board, main-board opening, and one-click SQLite archiving.
+- **Electronic Chessboards (`Game → Electronic chessboard…`):** Linux POSIX serial transport for DGT (with DGT clock decoding) plus protocol parsers for Millennium ChessLink, Certabo RFID, and Chessnut (*software & protocol unit-tested; physical hardware verification remains open for community testers, `hardwareVerified = false`*).
 
-Open **Database → Local data library…** for downloadable datasets, signed packages, and your own PGN files. Use the **Database registry…** to select an active collection and save labels or favorites. Use **File → Install data package…** to verify and install an existing signed archive offline. **Database → Database files** provides new collections, copies, backups and restoration into a new file.
+## 6. Support, Maintenance & Issue Reporting
 
-Open **Database → Search games…** and select the collections to search together. Dates use `YYYY-MM-DD` and main line lengths use half-moves. Click a heading to sort all matches, or use the page buttons to move through them. Choose which fields appear under **Columns**. Select several results with Ctrl or Shift to open each in a game tab.
-
-**Add filter rule** combines additional rules from left to right with **AND**, **OR**, and **AND NOT**. Comment and variation rules use `1` for present and `0` for absent. A PGN tag name matches its presence, and `Name=value` matches its value. Saved searches and search history restore the sources, filters and sort order. Review the selection when a saved source is missing from the registry.
-
-Close a game tab with its close button or **Close game tab**. The app asks before discarding unsaved changes. Closing the final game returns to a fresh board.
-
-## Help and feedback
-
-Find the application version under **Help → About ZelyraChess** or run `zelyrachess --version`. Include the version, Linux distribution, display server, and steps to reproduce the problem when reporting an issue. [Report an issue](https://github.com/sf1976/ZelyraChess/issues)
+- Check your version via **Help → About ZelyraChess** or `zelyrachess --version`.
+- Long-term support & interface stability: [LTS_AND_MAINTENANCE.md](../releases/LTS_AND_MAINTENANCE.md) · Report bugs: [GitHub Issues](https://github.com/sf1976/ZelyraChess/issues).

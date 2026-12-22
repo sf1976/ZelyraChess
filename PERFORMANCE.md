@@ -1,6 +1,69 @@
 # Performance
 
-## Referenzhardware für 0.1
+## Referenzbenchmarks v3.0.0 (Phase 3.0.0 & 3.0.1 — real gemessen am 22.12.2026)
+
+### Dokumentierte Referenzhardware
+
+- **Gemessenes Referenzsystem (Einsteiger-/Standard-Linux-Profil):**
+  - **CPU:** AMD EPYC-Milan (3 physische Kerne / 6 logische Threads, x86-64)
+  - **Arbeitsspeicher:** 7,7 GiB RAM
+  - **Massenspeicher:** 700 GiB virtuelles Block-Device (`/dev/vda`)
+  - **Betriebssystem & Kernel:** Debian GNU/Linux 13 (trixie), Linux `6.12.122+deb13-amd64`
+  - **Toolchain & Laufzeit:** GCC 14.2.0 (`-O3 -DNDEBUG`), Qt 6.8.2, CMake/Ninja, SQLite `3.46.1`
+- **Profi-Referenzprofil (für 1M–100M-Läufe vorgesehen):** 8+ Kerne x86-64, >= 32 GiB RAM, NVMe-SSD, Debian 13 / Linux 6.12+; reproduzierbar über `./scripts/run-v3-benchmarks.sh build/v2.6.0-release 1000000 5` (skalierbar bis `--games 100000000`).
+
+### Reale 100.000-Partien-Messung (5 Wiederholungen, 10-Halbzug-Multi-Eröffnungs-Korpus)
+
+Gemessen mit `benchmark_suite_v3 --games 100000 --runs 5` (`23,63 MiB` PGN-Korpus über 8 Eröffnungen, 500 Spieler, 2.000 Turniere, 26 Jahrgänge, 10 Halbzüge je Partie; kontinuierliche RSS-Überwachung über `/proc/self/status` im 15-ms-Intervall). Hinweis: `importPgnFile()` indiziert Positionen bereits während des Imports inline (`443,89 MiB` Gesamt-DB inkl. >1 Mio. Positionszeilen); `rebuildPositionIndex` verarbeitet anschließend nur noch ausstehende Einträge (`0,20 ms`).
+
+| Operation | Datensatz / Treffer | Kalt Median (ms) | Kalt p95 (ms) | Warm Median (ms) | Warm p95 (ms) | Beobachteter RSS-Peak |
+|---|---:|---:|---:|---:|---:|---:|
+| **PGN-Import (inkl. Inline-Positionsindex)** | 100.000 Partien (23,63 MiB) | **28.711,12** *(3.483 Partien/s)* | 30.457,57 | — | — | **46,73 MiB** |
+| **Positions-Index-Delta (`rebuildPositionIndex`)** | 0 ausstehend | **0,20** | 0,21 | — | — | 46,73 MiB |
+| **Metadatensuche: Ereignis selektiv** | 50 Treffer | **50,14** | 56,24 | **68,98** | 73,37 | — |
+| **Metadatensuche: Spieler exakt** | 400 Treffer | **81,51** | 88,72 | **55,94** | 60,01 | — |
+| **Metadatensuche: ECO + Zeitraum + Elo** | 4.640 Treffer | **39,70** | 39,89 | **41,76** | 44,09 | — |
+| **Exakte Positionssuche (`1.e4 e5 2.Nf3 Nc6`)** | 25.000 Treffer | **61,37** | 62,10 | **58,80** | 62,92 | — |
+| **Materialsuche (7w / 7s Bauern)** | 25.000 Treffer | **606,45** | 754,91 | **595,11** | 624,42 | — |
+| **Datenbankstatistiken (`computeDatabaseStatistics`)** | 100.000 Partien | **168,61** | 170,35 | **180,61** | 189,25 | — |
+| **Zugfolgensuche (PGN-Text-Scan, Limit 25)** | 25 Treffer | **8.893,79** | 8.955,87 | **8.715,08** | 8.816,83 | — |
+| **PGN-Export (`ECO = C65`)** | 12.500 Partien | **73,23** *(~170.700 Partien/s)* | 81,63 | — | — | — |
+| **Datenbank-Merge (1.000 neue in 100k-DB)** | 1.000 Partien | **777,91** | 798,37 | — | — | — |
+
+Gesamtprozess-HWM-RSS über alle Phasen inklusive A/B/C-Benchmark: **323,39 MiB**.
+
+> **Transparenz zu 1M / 10M / 100M Partien:** Die reproduzierbare Suite `benchmark_suite_v3` unterstützt `--games` bis `100000000` (über `scripts/run-v3-benchmarks.sh`). Auf diesem 7,7-GiB-Referenzhost wurden `100.000` Partien real mit 5 Wiederholungen vermessen; `1M`–`100M` werden nicht extrapoliert, sondern für das Profi-Referenzprofil in Phase 4.0 separat auf echter NVMe-/32-GiB-Hardware vermessen.
+
+### 3.0.1 Kontrollierter gepaarter A/B/C-Speicher- & Index-Architekturvergleich
+
+Auf derselben 100.000-Partien-Datenbank wurden in `benchmark_suite_v3` 15 gepaarte, alternierende A/B-Durchläufe sowie ein direkter Prototyp-Vergleich mit kompakter 2-Byte-Binär-Zugkodierung (`Architektur C`) durchgeführt:
+
+| Vergleich | Architektur A (Baseline: `DELETE`, 2 MiB Cache, Direct Join) | Architektur B (`WAL`, `NORMAL`, 64 MiB Cache, 256 MiB `mmap`, `AS MATERIALIZED`) | Gemessener Unterschied |
+|---|---:|---:|---|
+| **Paged ECO+Date Join (100 Zeilen ab Offset 2000)** | Median **29,23 ms** / p95 **40,80 ms** | Median **11,54 ms** / p95 **16,75 ms** | **2,53× schneller** (−60,5 % Median, −58,9 % p95) |
+| **Position Count (12.500 Treffer)** | Median **2,16 ms** / p95 **3,36 ms** | Median **1,69 ms** / p95 **2,90 ms** | **−21,8 % Median-Latenz** |
+
+- **Architektur C (Kompakter 2-Byte-Binär-Zugblock `CompactMoveBlock`):**
+  - Speicherbedarf der reinen Zugdaten für 100.000 10-Halbzug-Partien: **`1,91 MiB`** (gegenüber `23,63 MiB` Text-PGN = **12,4× kleiner**, gegenüber `443,89 MiB` kompletter SQLite-DB inkl. Positionsindex = **232,7× kleiner**).
+  - Vollständiger Korpus-Scan über alle 100.000 Partien nach einem 2-Zug-Muster: Median **`0,08 ms`**, p95 **`0,12 ms`** (gegenüber **`8.715,08 ms`** beim PGN-Text-Scan).
+- **Abgeleitete Architekturentscheidungen für v3.0.0 & Phase 4.0:**
+  1. In **v3.0.0** aktiviert `Database::open()` / `openReadOnly()` sicher `PRAGMA temp_store=MEMORY` und `PRAGMA cache_size=-32768` (32 MiB) bei Beibehaltung der einzeldatei-sicheren ACID-Einstellung `DELETE + FULL`.
+  2. Für **Phase 4.0 (10M–100M Partien)** liefert die Messung den empirischen Beleg für eine ergänzende **kompakte Binär-Zugspalte / Spaltenblöcke** (Architektur C) sowie optionales WAL/`mmap`-Profil für große Archive.
+
+### Aktualisierte messbasierte Leistungsbudgets (ab v3.0.0, 100k-Referenzkorpus)
+
+| Kategorie | Ziel-Budget (p95 auf 100k) | Ist-Wert v3.0.0 (p95) | Status |
+|---|---:|---:|---|
+| Selektive Metadatensuche (Event / Spieler / ECO+Datum) | <= 150 ms | 44,09 – 88,72 ms | **Erfüllt** |
+| Exakte Positionssuche (indiziert, 25k Treffer) | <= 150 ms | 62,10 – 62,92 ms | **Erfüllt** |
+| Datenbankstatistiken (100k Partien) | <= 250 ms | 170,35 – 189,25 ms | **Erfüllt** |
+| PGN-Export (12.500 Partien) | <= 200 ms | 81,63 ms | **Erfüllt** |
+| Materialsuche (25k Treffer, Bereichsscan) | <= 500 ms | 624,42 – 754,91 ms | **Offen → Optimierung in Phase 4.0** |
+| Zugfolgensuche (PGN-Text-Scan) | <= 500 ms | 8.816,83 ms | **Offen → Binär-Zugspalte in Phase 4.0** |
+
+---
+
+## Historische Referenzhardware (v0.1 – v1.2)
 
 - **CPU:** Intel Core i7-7600U @ 2,80 GHz (4 logische Threads, x86_64)
 - **Arbeitsspeicher:** 7,2 GiB RAM

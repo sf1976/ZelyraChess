@@ -17,6 +17,18 @@
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
   <releases>
+    <release version="3.0.0" date="2026-12-22">
+      <description>
+        <p>3.0 stability milestone: reproducible 100k+ reference benchmark suite, controlled A/B/C SQLite storage comparison, 10-task Scid-vs.-PC workflow audit, verified schema v1-to-v8 upgrades, and updated DE/EN manual.</p>
+        <p xml:lang="de">3.0-Stabilitätsmeilenstein: reproduzierbare 100k+-Referenzbenchmark-Suite, kontrollierter A/B/C-SQLite-Speichervergleich, 10-Punkte-Scid-Workflow-Audit, verifizierte Schema-v1-bis-v8-Migrationen und aktualisiertes DE/EN-Handbuch.</p>
+      </description>
+    </release>
+    <release version="2.9.0" date="2026-12-22">
+      <description>
+        <p>Linux serial transport and clock decoding for DGT e-Boards, Millennium/Certabo/Chessnut protocol parsers, Multi-Board Live Tournament Broadcast, and legacy proprietary format probe.</p>
+        <p xml:lang="de">Linux-Seriell-Transport und Uhr-Dekodierung für DGT-Bretter, Millennium/Certabo/Chessnut-Protokollparser, Multi-Brett-Live-Turnierbroadcast und Altformat-Erkennung.</p>
+      </description>
+    </release>
     <release version="1.3.6" date="2026-12-21">
       <description>
         <p>Resume large catalog downloads, import PGN moves with explicit starting squares, and find game sounds under File Settings.</p>

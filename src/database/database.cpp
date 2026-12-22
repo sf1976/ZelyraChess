@@ -357,6 +357,8 @@ std::optional<DatabaseError> Database::open(const std::filesystem::path& path) {
     if (!failure && currentVersion < kSchemaVersion) failure = migrate(candidate, currentVersion);
     if (!failure) failure = checkIntegrity(candidate);
     if (!failure) failure = checkSchema(candidate, currentVersion);
+    if (!failure) failure = execute(candidate, "PRAGMA temp_store=MEMORY");
+    if (!failure) failure = execute(candidate, "PRAGMA cache_size=-32768");
     if (!failure) {
         const int defensive = sqlite3_db_config(candidate, SQLITE_DBCONFIG_DEFENSIVE, 1, nullptr);
         if (defensive != SQLITE_OK) failure = sqliteError(candidate);
@@ -393,6 +395,8 @@ std::optional<DatabaseError> Database::openReadOnly(const std::filesystem::path&
     if (!failure && (version < 1 || version > kSchemaVersion))
         failure = error(ErrorCode::UnsupportedSchema, "Database schema version is not supported.");
     if (!failure) failure = checkSchema(candidate, static_cast<int>(version));
+    if (!failure) failure = execute(candidate, "PRAGMA temp_store=MEMORY");
+    if (!failure) failure = execute(candidate, "PRAGMA cache_size=-32768");
     if (failure) {
         sqlite3_close_v2(candidate);
         return failure;

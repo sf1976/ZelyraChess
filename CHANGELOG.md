@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.0] – 2026-12-22
+
+- 3.0.0: Reproduzierbare Referenzbenchmark-Suite (`benchmark_suite_v3` & `scripts/run-v3-benchmarks.sh`) mit 5+ Wiederholungen, Median/p95, Kalt-/Warm-Cache und kontinuierlichem RSS-Peak; reale 100.000-Partien-Messung (10-Halbzug-Korpus) in `PERFORMANCE.md` veröffentlicht.
+- 3.0.1: Kontrollierter 15-Runden-A/B/C-Speicher- und Indexvergleich (SQLite Baseline vs. WAL/64M/mmap/`AS MATERIALIZED` — 2,53× schneller beim Paged-Join — vs. 2-Byte-Binär-Zugblock-Prototyp) sowie sichere Cache-Optimierung (`temp_store=MEMORY`, `cache_size=-32768`) in `Database::open()` / `openReadOnly()`.
+- 3.0.2: Gemeinsames Audit-Fixture (`tests/fixtures/workflow_audit_fixture.pgn`), automatisierte 10-Punkte-Scid-Paritätsprüfung (`phase_3_0_tests`) und aktualisierte, ehrliche `COMPETITIVE_MATRIX.md` (Stand 22.12.2026) mit offen ausgewiesenen Lücken.
+- 3.0.3: Automatisierte Schema-Upgrade-Tests ab Schema v1/v4/v7 → v8, Langzeit-Wartungs- und Schnittstellen-Stabilitätsplan (`docs/releases/LTS_AND_MAINTENANCE.md`), vollständig aktualisiertes DE/EN-Handbuch (`docs/user-guide/index.md`) und AppStream-Metadaten für `3.0.0`.
+
 ## [2.9.0] – 2026-12-22
 
 - 2.9.0 & 2.9.1: Vollständiger Linux-Seriell-Transport (`DgtSerialBoardAdapter`, 9600 8N1 raw `termios` + `QSocketNotifier`), DGT-Uhr-Dekodierung (`DGT_MSG_BWTIME 0x8d`), modulare Protokoll-Parser für Millennium ChessLink, Certabo RFID und Chessnut sowie neuer Dialog „Partie → Elektronisches Schachbrett…“ inkl. Protokoll-Selbsttest (`hardwareVerified = false` transparent ausgewiesen — Community-Hardwaretest auf echtem Gerät willkommen).

@@ -100,7 +100,7 @@ public:
         rep.provenance.sampleSize = static_cast<std::size_t>(std::max<std::int64_t>(0, stats.activeGames));
         rep.provenance.generatedAtUtc = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
         rep.provenance.appVersion = QCoreApplication::applicationVersion().isEmpty()
-            ? QStringLiteral("2.8.0")
+            ? QStringLiteral("3.0.0")
             : QCoreApplication::applicationVersion();
         rep.provenance.uncertaintyNote = (stats.activeGames < 20)
             ? QObject::tr("Small sample size (%1 active games): percentage statistics have high variance.").arg(stats.activeGames)
@@ -148,7 +148,7 @@ public:
         rep.provenance.engineVersion = in.engineVersion;
         rep.provenance.generatedAtUtc = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
         rep.provenance.appVersion = QCoreApplication::applicationVersion().isEmpty()
-            ? QStringLiteral("2.8.0")
+            ? QStringLiteral("3.0.0")
             : QCoreApplication::applicationVersion();
         rep.provenance.uncertaintyNote = QObject::tr(
             "ACPL and blunder metrics are engine-dependent estimates (engine: %1 %2, depth %3, sample: %4 games) "

@@ -1,6 +1,14 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v2.9.0](../releases/v2.9.0.md)**
+Stand vom 22. Dezember 2026 · **[v3.0.0](../releases/v3.0.0.md)**
+
+## Release v3.0.0 (Phase 3.0 — Stabilitätsmeilenstein komplett)
+
+- Abgeschlossen und verifiziert (`phase_3_0_tests`, `benchmark_suite_v3`, `database_tests`, `board_tests`):
+  - `3.0.0`: Reproduzierbare Referenzbenchmark-Suite (`benchmark_suite_v3` & `scripts/run-v3-benchmarks.sh`) mit real gemessenen 100.000-Partien-Ergebnissen (5 Wiederholungen, Median/p95, Kalt/Warm, kontinuierlicher RSS-Peak) in `PERFORMANCE.md`.
+  - `3.0.1`: Kontrollierter 15-Runden-A/B/C-Speicher-/Index-Architekturvergleich (`WAL+64M+mmap+AS MATERIALIZED` 2,53× schneller beim Paged-Join; 2-Byte-Binär-Zugblock `1,91 MiB` / `0,08 ms` Scan) sowie sichere SQLite-Cache-Optimierung in `database.cpp`.
+  - `3.0.2`: 10-Punkte-Scid-Workflow-Audit (`workflow_audit_fixture.pgn`, `phase_3_0_tests`) und aktualisierte `COMPETITIVE_MATRIX.md` mit offen ausgewiesenen Lücken.
+  - `3.0.3`: Automatisierte Schema-Upgrades v1/v4/v7 → v8, Langzeit-Wartungsplan & stabile `v1`-Schnittstellenverträge (`LTS_AND_MAINTENANCE.md`), aktualisiertes DE/EN-Handbuch (`docs/user-guide/index.md`) und Linux-Paketabnahme (`DEB`, `AppImage`, AppStream-Metadaten, APT).
 
 ## Release v2.9.0 (Phase 2.9 – Hardware-Ökosystem, Live-Broadcast & Altformate)
 

@@ -1,4 +1,6 @@
 #include "ui/themes/appearance_dialog.h"
+#include <QStyleOptionSpinBox>
+#include "ui/themes/theme_controller.h"
 #include "ui/board/game_window.h"
 #include "ui/board/update_prompt.h"
 #include "ui/i18n/language_controller.h"
@@ -6323,6 +6325,41 @@ private slots:
                                      pvLabel->text().contains(QStringLiteral("#3")), 8000);
             QVERIFY(!logView->toPlainText().contains(QStringLiteral("Could not start analysis.")));
         }
+    }
+
+    void v320SpinBoxUpDownClickAndExamStudioAction() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QSettings settings(dir.filePath(QStringLiteral("v320.ini")), QSettings::IniFormat);
+        ThemeController theme(*qobject_cast<QApplication*>(QCoreApplication::instance()), settings);
+        theme.apply(ThemeController::Theme::Light);
+
+        GameWindow window(&settings, {});
+        window.resize(1200, 820);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        auto* multiPvSpin = window.findChild<QSpinBox*>(QStringLiteral("rightPanelMultiPvSpin"));
+        QVERIFY(multiPvSpin != nullptr);
+        QCOMPARE(multiPvSpin->value(), 3);
+
+        QStyleOptionSpinBox opt;
+        opt.initFrom(multiPvSpin);
+        opt.subControls = QStyle::SC_All;
+        const QRect upRect = multiPvSpin->style()->subControlRect(QStyle::CC_SpinBox, &opt, QStyle::SC_SpinBoxUp, multiPvSpin);
+        const QRect downRect = multiPvSpin->style()->subControlRect(QStyle::CC_SpinBox, &opt, QStyle::SC_SpinBoxDown, multiPvSpin);
+        QVERIFY(upRect.isValid() && upRect.height() >= 10 && upRect.width() >= 14);
+        QVERIFY(downRect.isValid() && downRect.height() >= 10 && downRect.width() >= 14);
+        QVERIFY(!upRect.intersects(downRect));
+
+        // Real mouse clicks on Up and Down spinbox arrow buttons
+        QTest::mouseClick(multiPvSpin, Qt::LeftButton, Qt::NoModifier, upRect.center());
+        QCOMPARE(multiPvSpin->value(), 4);
+        QTest::mouseClick(multiPvSpin, Qt::LeftButton, Qt::NoModifier, downRect.center());
+        QCOMPARE(multiPvSpin->value(), 3);
+
+        // Phase 3.2 Exam Editor & Exam Mode action exists
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionExamStudio")) != nullptr);
     }
 };
 QTEST_MAIN(BoardTests)

@@ -1,6 +1,11 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v3.1.2](../releases/v3.1.2.md)**
+Stand vom 22. Dezember 2026 · **[v3.2.0](../releases/v3.2.0.md)**
+
+## Release v3.2.0 (SpinBox-Up-Fix & Phase 3.2 Prüfungseditor / Prüfungsmodus)
+
+- Fix: `QSpinBox`-Up-Button-Geometrie global in `theme_controller.h` behoben und per echtem Mausklick-Test (`SC_SpinBoxUp`/`SC_SpinBoxDown`) in `board_tests` verifiziert.
+- Phase `3.2` vollständig umgesetzt und automatisiert getestet (`phase_3_2_tests`, `board_tests`): visueller Prüfungseditor, gewichtete Fragepools, eingefrorene SHA-256-Prüfungsrevisionen, deterministische Ziehung, manuelle Nachbewertung mit Audit-Log, druckbare PDF-/HTML-Prüfungsbögen und protokollierter Prüfungsmodus mit Engine-Sperre & klarer Offline-Grenze.
 
 ## Release v3.1.2 (Design-Feinschliff rechtes Panel & Layout-Vorlagen)
 

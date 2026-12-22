@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.2.0] – 2026-12-22
+
+- Fix: SpinBox-Pfeil-nach-oben (`Linien: 1–5` u. a.) in `theme_controller.h` behoben (explizite nicht-überlappende `up-button`/`down-button`-Geometrie, per echtem Mausklick-Test auf `SC_SpinBoxUp`/`SC_SpinBoxDown` in `board_tests` verifiziert).
+- 3.2: Prüfungseditor, gewichtete Fragepools & protokollierter Prüfungsmodus (`ExamEditorStore` & `ExamStudioDialog`, Schema `zelyra-exam-studio/v1`) mit kernvalidierten Regel-/Stellungs-/Zugfolgefragen, eingefrorenen SHA-256-Revisionen, deterministischer SplitMix64-Ziehung, manueller Nachbewertung mit Audit-Log, Fair-Play-Engine-Sperre, ehrlicher Offline-Grenzen-Kommunikation und druckbaren PDF-/HTML-Prüfungsbögen.
+
 ## [3.1.2] – 2026-12-22
 
 - Design/Theme: Bewertungsbalken unter „Grundstellung“ (`AdvantageGaugeWidget`) und Eröffnungs-Badge passen sich jetzt dynamisch der aktiven Theme-Akzentfarbe an (im Standarddesign harmonisches Zelyra-Grün statt Blau).

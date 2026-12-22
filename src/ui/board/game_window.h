@@ -78,6 +78,7 @@
 #include "learning/training_and_strategy_courses.h"
 #include "ui/hardware/electronic_board_dialog.h"
 #include "ui/learning/academy_dialog.h"
+#include "ui/learning/exam_studio_dialog.h"
 #include "ui/learning/learning_center_dialog.h"
 #include "ui/online/multi_board_broadcast_dialog.h"
 #include "ui/online/online_play_dialog.h"
@@ -758,7 +759,7 @@ public:
         rightPanelMultiPvSpin_->setRange(1, 5);
         rightPanelMultiPvSpin_->setPrefix(QObject::tr("Lines: "));
         rightPanelMultiPvSpin_->setMinimumWidth(118);
-        rightPanelMultiPvSpin_->setMinimumHeight(32);
+        rightPanelMultiPvSpin_->setFixedHeight(32);
         rightPanelMultiPvSpin_->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         const int initialRightMultiPv = (settings_ && settings_->contains(QStringLiteral("engine/limits/multipv_v1")))
             ? std::clamp(zelyrachess::engine::ResourceLimits::load(*settings_).multiPv, 1, 5)
@@ -956,6 +957,8 @@ public:
         learningCenterAction_->setObjectName("actionLearningCenter");
         academyModeAction_ = enginePlayMenu_->addAction(QObject::tr("Coach, School & Club mode…"), this, [this] { showAcademyMode(); });
         academyModeAction_->setObjectName(QStringLiteral("actionAcademyMode"));
+        examStudioAction_ = enginePlayMenu_->addAction(QObject::tr("Exam editor & exam mode…"), this, [this] { showExamStudio(); });
+        examStudioAction_->setObjectName(QStringLiteral("actionExamStudio"));
         stopEngineMatchAction_ = enginePlayMenu_->addAction(QObject::tr("Stop engine match"), this, [this] { stopEngineMatch(); });
         stopEngineMatchAction_->setObjectName("actionStopEngineMatch");
         stopEngineMatchAction_->setEnabled(false);
@@ -2588,6 +2591,7 @@ public:
         trainingStudioAction_->setText(QObject::tr("Training studio…"));
         if (learningCenterAction_) learningCenterAction_->setText(QObject::tr("Learning center…"));
         if (academyModeAction_) academyModeAction_->setText(QObject::tr("Coach, School & Club mode…"));
+        if (examStudioAction_) examStudioAction_->setText(QObject::tr("Exam editor & exam mode…"));
         if (rightPanelMultiPvSpin_) rightPanelMultiPvSpin_->setPrefix(QObject::tr("Lines: "));
         if (exportDefaultLayoutAction_) exportDefaultLayoutAction_->setText(QObject::tr("Save / export current layout as default…"));
         if (importDefaultLayoutAction_) importDefaultLayoutAction_->setText(QObject::tr("Import layout template…"));
@@ -9471,6 +9475,24 @@ private:
         academyDialog_->raise();
         academyDialog_->activateWindow();
     }
+    void showExamStudio() {
+        if (!examStudioDialog_) {
+            const QString baseDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+            const QString storePath = QDir(baseDir).filePath(QStringLiteral("academy/exam_studio_v1.json"));
+            examStudioDialog_ = new zelyrachess::ui::ExamStudioDialog(
+                storePath,
+                [this](const zelyrachess::chess::Position& pos) {
+                    QString err;
+                    (void)openGameInNewTab(zelyrachess::game::Game(pos), &err);
+                },
+                [this](bool locked) { setFairPlayEngineLock(locked); },
+                this);
+            examStudioDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
+        }
+        examStudioDialog_->show();
+        examStudioDialog_->raise();
+        examStudioDialog_->activateWindow();
+    }
     void analyzePosition() {
         if (engine_.state() == zelyrachess::engine::UciProcess::State::AwaitingReadyOk ||
             engine_.state() == zelyrachess::engine::UciProcess::State::AwaitingUciOk) {
@@ -10386,9 +10408,11 @@ private:
     QAction* trainingStudioAction_ = nullptr;
     QAction* learningCenterAction_ = nullptr;
     QAction* academyModeAction_ = nullptr;
+    QAction* examStudioAction_ = nullptr;
     QAction* exportDefaultLayoutAction_ = nullptr;
     QAction* importDefaultLayoutAction_ = nullptr;
     QPointer<zelyrachess::ui::AcademyDialog> academyDialog_;
+    QPointer<zelyrachess::ui::ExamStudioDialog> examStudioDialog_;
     QSpinBox* rightPanelMultiPvSpin_ = nullptr;
     int appliedEngineMultiPv_ = -1;
     std::map<int, QString> enginePvLines_;

@@ -13815,6 +13815,70 @@ Repertoirelücken: %6</translation>
             <translation>Layout-Vorlage importieren…</translation>
         </message>
         <message>
+            <source>Exam editor &amp; exam mode…</source>
+            <translation>Prüfungseditor &amp; Prüfungsmodus…</translation>
+        </message>
+        <message>
+            <source>Exam Editor, Weighted Question Pools &amp; Exam Mode</source>
+            <translation>Prüfungseditor, gewichtete Fragepools &amp; Prüfungsmodus</translation>
+        </message>
+        <message>
+            <source>Exam Editor &amp; Pools</source>
+            <translation>Prüfungseditor &amp; Pools</translation>
+        </message>
+        <message>
+            <source>Logged Exam Mode</source>
+            <translation>Protokollierter Prüfungsmodus</translation>
+        </message>
+        <message>
+            <source>Manual Re-grading &amp; Audit Log</source>
+            <translation>Manuelle Nachbewertung &amp; Protokoll</translation>
+        </message>
+        <message>
+            <source>Printable Exam Papers</source>
+            <translation>Druckbare Prüfungsbögen</translation>
+        </message>
+        <message>
+            <source>New exam…</source>
+            <translation>Neue Prüfung…</translation>
+        </message>
+        <message>
+            <source>Freeze new revision</source>
+            <translation>Neue Revision einfrieren</translation>
+        </message>
+        <message>
+            <source>Add weighted pool…</source>
+            <translation>Gewichteten Pool hinzufügen…</translation>
+        </message>
+        <message>
+            <source>Add question…</source>
+            <translation>Frage hinzufügen…</translation>
+        </message>
+        <message>
+            <source>Start logged exam</source>
+            <translation>Protokollierte Prüfung starten</translation>
+        </message>
+        <message>
+            <source>Submit &amp; auto-grade</source>
+            <translation>Abgeben &amp; automatisch bewerten</translation>
+        </message>
+        <message>
+            <source>Manual re-grade selected answer…</source>
+            <translation>Gewählte Antwort manuell nachbewerten…</translation>
+        </message>
+        <message>
+            <source>Export exam paper (PDF)…</source>
+            <translation>Prüfungsbogen als PDF…</translation>
+        </message>
+        <message>
+            <source>Export answer key (PDF)…</source>
+            <translation>Lösungsschlüssel als PDF…</translation>
+        </message>
+        <message>
+            <source>Export exam paper (HTML)…</source>
+            <translation>Prüfungsbogen als HTML…</translation>
+        </message>
+        <message>
             <source>Live +5/−5 graph</source>
             <translation>Live-Graph (+5/−5)</translation>
         </message>

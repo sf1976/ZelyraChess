@@ -17,6 +17,12 @@
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
   <releases>
+    <release version="3.2.0" date="2026-12-22">
+      <description>
+        <p>Fixed QSpinBox up-arrow button hit area and added Phase 3.2 Exam Editor with weighted question pools, reproducible frozen revisions, manual re-grading with audit logs, printable PDF/HTML exam papers, and logged offline exam mode.</p>
+        <p xml:lang="de">QSpinBox-Pfeil-nach-oben behoben sowie Phase 3.2 Prüfungseditor mit gewichteten Fragepools, reproduzierbaren Prüfungsrevisionen, manueller Nachbewertung mit Protokoll, druckbaren PDF-/HTML-Prüfungsbögen und protokolliertem Offline-Prüfungsmodus ergänzt.</p>
+      </description>
+    </release>
     <release version="3.1.2" date="2026-12-22">
       <description>
         <p>Theme-adaptive evaluation bar (green in default theme), readable and clickable MultiPV line selector, larger 10.5pt analysis lines, compact engine status, and export/import of custom default layouts.</p>

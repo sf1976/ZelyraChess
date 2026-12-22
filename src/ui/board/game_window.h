@@ -429,12 +429,14 @@ public:
         auto* dualViewLayout = new QVBoxLayout(dualViewContainer_);
         dualViewLayout->setContentsMargins(0, 0, 0, 0);
         dualViewLayout->setSpacing(6);
-        auto* dualHeaderRow = new QHBoxLayout();
+        dualViewHeader_ = new QWidget(dualViewContainer_);
+        dualViewHeader_->setObjectName(QStringLiteral("dualViewBlackHeader"));
+        auto* dualHeaderRow = new QHBoxLayout(dualViewHeader_);
         dualHeaderRow->setContentsMargins(6, 4, 6, 0);
-        dualViewLabel_ = new QLabel(QObject::tr("Black view"), dualViewContainer_);
+        dualViewLabel_ = new QLabel(QObject::tr("Black view"), dualViewHeader_);
         dualViewLabel_->setObjectName(QStringLiteral("dualViewBlackLabel"));
         dualViewLabel_->setAlignment(Qt::AlignCenter);
-        dualViewDetachBtn_ = new QToolButton(dualViewContainer_);
+        dualViewDetachBtn_ = new QToolButton(dualViewHeader_);
         dualViewDetachBtn_->setObjectName(QStringLiteral("dualViewDetachButton"));
         dualViewDetachBtn_->setText(QObject::tr("Move to 2nd monitor"));
         dualViewDetachBtn_->setToolButtonStyle(Qt::ToolButtonTextOnly);
@@ -445,6 +447,8 @@ public:
         dualHeaderRow->addWidget(dualViewLabel_);
         dualHeaderRow->addStretch(1);
         dualHeaderRow->addWidget(dualViewDetachBtn_);
+        dualTopCapturedBar_ = new zelyrachess::ui::CapturedMaterialBar(QStringLiteral("dualTopCapturedMaterialBar"), dualViewContainer_);
+        dualBottomCapturedBar_ = new zelyrachess::ui::CapturedMaterialBar(QStringLiteral("dualBottomCapturedMaterialBar"), dualViewContainer_);
         dualViewStatus_ = new QLabel(dualViewContainer_);
         dualViewStatus_->setObjectName(QStringLiteral("dualViewTurnStatus"));
         dualViewStatus_->setAlignment(Qt::AlignCenter);
@@ -455,8 +459,10 @@ public:
         dualViewBoard_->setMoveRequestHandler([this](zelyrachess::chess::Move move) {
             return requestDualViewMove('b', move);
         });
-        dualViewLayout->addLayout(dualHeaderRow);
+        dualViewLayout->addWidget(dualViewHeader_);
+        dualViewLayout->addWidget(dualTopCapturedBar_);
         dualViewLayout->addWidget(dualViewBoard_, 1);
+        dualViewLayout->addWidget(dualBottomCapturedBar_);
         dualViewLayout->addWidget(dualViewStatus_);
         centralSplitter_->addWidget(whiteViewContainer_);
         centralSplitter_->addWidget(dualViewContainer_);
@@ -3058,6 +3064,7 @@ private:
         whiteViewLabel_->style()->polish(whiteViewLabel_);
         dualViewLabel_->style()->unpolish(dualViewLabel_);
         dualViewLabel_->style()->polish(dualViewLabel_);
+        updateCapturedMaterialBars();
         dualViewContainer_->updateGeometry();
     }
     void updateDualViewSidebarControls() {
@@ -3192,6 +3199,11 @@ private:
             if (!dualViewShowRightSidebar_) {
                 applyDualViewSideDocks(false);
             }
+            if (tabs_) {
+                tabs_->tabBar()->setVisible(false);
+                tabs_->setDocumentMode(true);
+                tabs_->setStyleSheet(QStringLiteral("QTabWidget#gameTabs::pane { border: 0; top: 0px; background: transparent; }"));
+            }
             if (board_) board_->setMinimumSize(140, 140);
             if (dualViewBoard_) dualViewBoard_->setMinimumSize(140, 140);
             if (whiteViewHeader_) whiteViewHeader_->show();
@@ -3212,6 +3224,9 @@ private:
             whiteViewStatus_->hide();
             clearDualViewBoardSizeConstraint();
             if (tabs_) {
+                tabs_->tabBar()->setVisible(true);
+                tabs_->setDocumentMode(false);
+                tabs_->setStyleSheet(QString());
                 for (int i = 0; i < tabs_->count(); ++i) {
                     if (auto* tabBoard = static_cast<Board*>(tabs_->widget(i))) tabBoard->setMinimumSize(240, 240);
                 }
@@ -3221,6 +3236,7 @@ private:
                 board_->setFlipped(previousBoardFlipped_);
                 board_->setHumanInputAllowed(true);
             }
+            updateCapturedMaterialBars();
             for (const auto& [dock, wasVisible] : savedSideDockVisibility_) {
                 if (!dock) continue;
                 dock->toggleViewAction()->setEnabled(true);
@@ -10781,9 +10797,14 @@ private:
             topCapturedBar_->updateDisplay(true, snap.capturedByWhite, snap.whiteAdvantage, pieceSet, whiteName);
             bottomCapturedBar_->updateDisplay(false, snap.capturedByBlack, -snap.whiteAdvantage, pieceSet, blackName);
         }
+        if (dualTopCapturedBar_ && dualBottomCapturedBar_) {
+            const auto dualPieceSet = dualViewBoard_ ? dualViewBoard_->boardAppearance().pieces : pieceSet;
+            dualTopCapturedBar_->updateDisplay(true, snap.capturedByWhite, snap.whiteAdvantage, dualPieceSet, whiteName);
+            dualBottomCapturedBar_->updateDisplay(false, snap.capturedByBlack, -snap.whiteAdvantage, dualPieceSet, blackName);
+        }
         if (gameInfoBanner_) {
             const QString banner = board_->property("zelyraGameBanner").toString().trimmed();
-            if (banner.isEmpty()) {
+            if (banner.isEmpty() || dualViewActive_) {
                 gameInfoBanner_->clear();
                 gameInfoBanner_->hide();
             } else {
@@ -10810,7 +10831,10 @@ private:
     zelyrachess::ui::PositionInsightCard* positionInsightCard_ = nullptr;
     zelyrachess::ui::CapturedMaterialBar* topCapturedBar_ = nullptr;
     zelyrachess::ui::CapturedMaterialBar* bottomCapturedBar_ = nullptr;
+    zelyrachess::ui::CapturedMaterialBar* dualTopCapturedBar_ = nullptr;
+    zelyrachess::ui::CapturedMaterialBar* dualBottomCapturedBar_ = nullptr;
     QLabel* whiteViewStatus_ = nullptr;
+    QWidget* dualViewHeader_ = nullptr;
     QLabel* dualViewLabel_ = nullptr;
     QLabel* dualViewStatus_ = nullptr;
     QToolButton* dualViewDetachBtn_ = nullptr;

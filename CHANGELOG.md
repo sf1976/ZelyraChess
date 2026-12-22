@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.2.8] – 2026-12-22
+
+- Fix (Duale Anzeige – symmetrisches Layout): In der dualen Anzeige wird die Partie-Tableiste (`gameTabs`-TabBar + Rahmen) ausgeblendet und die 2. Ansicht (Schwarz) erhält spiegelsymmetrisch ebenfalls die beiden Leisten für geschlagene Figuren (`● Weiß` oben, `○ Schwarz` unten). Beide Schachbretter liegen dadurch auf exakt gleicher Höhe (Y-Ausrichtung ≤ 2 px) und haben dieselbe volle Größe – auch auf einem zweiten Monitor.
+
 ## [3.2.7] – 2026-12-22
 
 - UX (Zugliste einstellbar): Reihenfolge (**Von oben nach unten `1 → N`** oder **Von unten nach oben `N → 1`**) sowie Stil (**Mit Figurensymbolen** oder **Klassische Zugliste**) direkt oben in der Zugliste, per Rechtsklick-Kontextmenü und unter **Ansicht → Zugliste-Darstellung** umschaltbar und persistent gespeichert.

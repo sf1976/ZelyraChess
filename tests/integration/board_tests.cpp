@@ -2851,7 +2851,17 @@ private slots:
         QCOMPARE(engineDock->isVisible(), engineWasVisible);
         QCOMPARE(logDock->isVisible(), logWasVisible);
         QCoreApplication::processEvents();
+        // v3.2.8: Symmetrical dual-view chrome — tab bar hidden during dual view and Black view gets matching captured-material bars.
+        QVERIFY(window.gameTabs()->tabBar()->isHidden());
+        auto* dualTopBar = window.findChild<QWidget*>(QStringLiteral("dualTopCapturedMaterialBar"));
+        auto* dualBottomBar = window.findChild<QWidget*>(QStringLiteral("dualBottomCapturedMaterialBar"));
+        QVERIFY(dualTopBar && dualTopBar->isVisible());
+        QVERIFY(dualBottomBar && dualBottomBar->isVisible());
         QTRY_COMPARE_WITH_TIMEOUT(whiteBoard->boardRect().size(), blackBoard->boardRect().size(), 1500);
+        const int whiteTopY = whiteBoard->mapTo(&window, whiteBoard->boardRect().topLeft()).y();
+        const int blackTopY = blackBoard->mapTo(&window, blackBoard->boardRect().topLeft()).y();
+        QVERIFY2(std::abs(whiteTopY - blackTopY) <= 2,
+                 qPrintable(QStringLiteral("Boards misaligned vertically: whiteTopY=%1 blackTopY=%2").arg(whiteTopY).arg(blackTopY)));
         const int boardWidthWithSidebar = whiteBoard->boardRect().width();
         QVERIFY(boardWidthWithSidebar > 0);
         QVERIFY(window.menuBar()->isVisible()); QVERIFY(window.statusBar()->isVisible());
@@ -2910,6 +2920,7 @@ private slots:
         QCOMPARE(whiteBoard->currentPosition().toFen(), blackBoard->currentPosition().toFen());
         dualAction->setChecked(false);
         QVERIFY(!dualAction->isChecked());
+        QVERIFY(!window.gameTabs()->tabBar()->isHidden());
         QCOMPARE(whiteBoard->maxBoardSide(), 0);
         QCOMPARE(blackBoard->maxBoardSide(), 0);
         QCOMPARE(historyDock->isVisible(), historyWasVisible);

@@ -17,6 +17,12 @@
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
   <releases>
+    <release version="3.2.8" date="2026-12-22">
+      <description>
+        <p>Symmetrical dual-view board layout: hides the game tab bar and pane frame during dual view and adds matching captured-material bars (White above, Black below) to the Black board so both chessboards align flush at identical size.</p>
+        <p xml:lang="de">Spiegelsymmetrische duale Anzeige: Blendet die Partie-Tableiste samt Rahmen aus und ergänzt passende Leisten für geschlagene Figuren (Weiß oben, Schwarz unten) auch auf der Schwarz-Ansicht, sodass beide Schachbretter exakt bündig und gleich groß dargestellt werden.</p>
+      </description>
+    </release>
     <release version="3.2.7" date="2026-12-22">
       <description>
         <p>Configurable move history list (top-to-bottom 1 → N or bottom-to-top newest first, with piece figurines or classic notation) and cleanly grouped Game menu submenus.</p>

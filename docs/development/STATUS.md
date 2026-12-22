@@ -1,6 +1,10 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v3.2.7](../releases/v3.2.7.md)**
+Stand vom 22. Dezember 2026 · **[v3.2.8](../releases/v3.2.8.md)**
+
+## Release v3.2.8 (Duale Anzeige: spiegelsymmetrische Bretter ohne Tab-Versatz)
+
+- Partie-Tableiste und Rahmen in der dualen Anzeige ausgeblendet sowie identische Leisten für geschlagene Figuren auch in der Schwarz-Ansicht ergänzt – beide Schachbretter stehen exakt bündig auf derselben Höhe und in voller identischer Größe.
 
 ## Release v3.2.7 (Einstellbare Zugliste & aufgeräumtes Menü „Partie“)
 

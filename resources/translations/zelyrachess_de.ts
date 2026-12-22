@@ -13798,6 +13798,110 @@ Repertoirelücken: %6</translation>
             <source>Unsupported legacy or proprietary format</source>
             <translation>Nicht unterstütztes Alt- oder proprietäres Format</translation>
         </message>
+        <message>
+            <source>Analysis lines (MultiPV):</source>
+            <translation>Analyse-Linien (MultiPV):</translation>
+        </message>
+        <message>
+            <source>Number of parallel engine analysis lines shown in this panel (1–5)</source>
+            <translation>Anzahl paralleler Engine-Analyse-Linien in diesem Bereich (1–5)</translation>
+        </message>
+        <message>
+            <source>Coach, School &amp; Club mode…</source>
+            <translation>Trainer-, Schul- &amp; Vereinsmodus…</translation>
+        </message>
+        <message>
+            <source>Coach, School &amp; Club Mode (Local Academy)</source>
+            <translation>Trainer-, Schul- &amp; Vereinsmodus (Lokale Akademie)</translation>
+        </message>
+        <message>
+            <source>Active role:</source>
+            <translation>Aktive Rolle:</translation>
+        </message>
+        <message>
+            <source>Coach / Teacher</source>
+            <translation>Trainer / Lehrkraft</translation>
+        </message>
+        <message>
+            <source>Student</source>
+            <translation>Schüler</translation>
+        </message>
+        <message>
+            <source>Set coach PIN…</source>
+            <translation>Trainer-PIN festlegen…</translation>
+        </message>
+        <message>
+            <source>Groups &amp; Students</source>
+            <translation>Gruppen &amp; Schüler</translation>
+        </message>
+        <message>
+            <source>Homework &amp; Deadlines</source>
+            <translation>Hausaufgaben &amp; Fristen</translation>
+        </message>
+        <message>
+            <source>Individual Learning Plans</source>
+            <translation>Individuelle Lernpläne</translation>
+        </message>
+        <message>
+            <source>Worksheets &amp; Backup</source>
+            <translation>Arbeitsblätter &amp; Datensicherung</translation>
+        </message>
+        <message>
+            <source>Add group / class…</source>
+            <translation>Gruppe / Klasse anlegen…</translation>
+        </message>
+        <message>
+            <source>Add student…</source>
+            <translation>Schüler hinzufügen…</translation>
+        </message>
+        <message>
+            <source>Erase student data completely (GDPR)…</source>
+            <translation>Schülerdaten vollständig löschen (Datenschutz)…</translation>
+        </message>
+        <message>
+            <source>Create homework assignment…</source>
+            <translation>Hausaufgabe erstellen…</translation>
+        </message>
+        <message>
+            <source>Record submission / feedback…</source>
+            <translation>Abgabe / Feedback erfassen…</translation>
+        </message>
+        <message>
+            <source>Open exercise position on board</source>
+            <translation>Übungsstellung auf dem Brett öffnen</translation>
+        </message>
+        <message>
+            <source>Add learning plan goal…</source>
+            <translation>Lernplanziel hinzufügen…</translation>
+        </message>
+        <message>
+            <source>Printable Worksheets (PDF &amp; HTML with Chess Diagrams)</source>
+            <translation>Druckbare Arbeitsblätter (PDF &amp; HTML mit Schachdiagrammen)</translation>
+        </message>
+        <message>
+            <source>Export student worksheet (PDF)…</source>
+            <translation>Schüler-Arbeitsblatt als PDF…</translation>
+        </message>
+        <message>
+            <source>Export coach solution key (PDF)…</source>
+            <translation>Trainer-Lösungsblatt als PDF…</translation>
+        </message>
+        <message>
+            <source>Export worksheet (HTML)…</source>
+            <translation>Arbeitsblatt als HTML…</translation>
+        </message>
+        <message>
+            <source>Full Academy Backup &amp; Restore (SHA-256 verified)</source>
+            <translation>Vollständige Akademie-Sicherung &amp; Wiederherstellung (SHA-256 geprüft)</translation>
+        </message>
+        <message>
+            <source>Create full backup…</source>
+            <translation>Vollständiges Backup erstellen…</translation>
+        </message>
+        <message>
+            <source>Restore from backup…</source>
+            <translation>Aus Backup wiederherstellen…</translation>
+        </message>
     </context>
     <context>
         <name>QMainWindow</name>

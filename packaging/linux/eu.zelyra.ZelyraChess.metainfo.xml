@@ -17,6 +17,12 @@
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
   <releases>
+    <release version="3.1.0" date="2026-12-22">
+      <description>
+        <p>Multi-line (MultiPV 1–5) engine analysis directly in the right panel plus offline Coach, School &amp; Club mode with groups, homework deadlines, learning plans, printable PDF/HTML worksheets, SHA-256 backups, and single-student GDPR erasure.</p>
+        <p xml:lang="de">Mehrere Analyse-Linien (MultiPV 1–5) direkt im rechten Bereich sowie lokaler Trainer-, Schul- &amp; Vereinsmodus mit Gruppen, Hausaufgaben-Fristen, Lernplänen, druckbaren PDF-/HTML-Arbeitsblättern, SHA-256-Backups und datenschutzkonformer Einzellöschung.</p>
+      </description>
+    </release>
     <release version="3.0.0" date="2026-12-22">
       <description>
         <p>3.0 stability milestone: reproducible 100k+ reference benchmark suite, controlled A/B/C SQLite storage comparison, 10-task Scid-vs.-PC workflow audit, verified schema v1-to-v8 upgrades, and updated DE/EN manual.</p>

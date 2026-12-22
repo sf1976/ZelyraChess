@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.1.0] – 2026-12-22
+
+- Rechtes Analyse-Panel: MultiPV-Auswahl (`Analyse-Linien (MultiPV): 1–5`, Standard 3) direkt im rechten Bereich, gleichzeitige mehrzeilige Anzeige aller Varianten (`#1`..`#N`) mit Bewertung & Tiefe, stabile Hauptbewertung ohne Flackern sowie bis zu 3 abgestufte Kandidatenzug-Pfeile auf dem Brett.
+- 3.1: Lokaler Trainer-, Schul- & Vereinsmodus (`AcademyStore` & `AcademyDialog`, Schema `zelyra-academy/v1`) mit Rollen (Trainer/Schüler inkl. optionaler gesalzener SHA-256-PIN), Gruppen-/Schülerverwaltung, Hausaufgaben mit Fristen, individuellen Lernplänen, druckbaren PDF-/HTML-Arbeitsblättern mit Schachdiagrammen, SHA-256-geprüftem Voll-Backup/Restore und datenschutzkonformer Einzellöschung einzelner Schülerdaten.
+
 ## [3.0.0] – 2026-12-22
 
 - 3.0.0: Reproduzierbare Referenzbenchmark-Suite (`benchmark_suite_v3` & `scripts/run-v3-benchmarks.sh`) mit 5+ Wiederholungen, Median/p95, Kalt-/Warm-Cache und kontinuierlichem RSS-Peak; reale 100.000-Partien-Messung (10-Halbzug-Korpus) in `PERFORMANCE.md` veröffentlicht.

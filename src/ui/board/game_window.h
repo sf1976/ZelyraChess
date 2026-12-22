@@ -77,6 +77,7 @@
 #include "learning/tactics_library.h"
 #include "learning/training_and_strategy_courses.h"
 #include "ui/hardware/electronic_board_dialog.h"
+#include "ui/learning/academy_dialog.h"
 #include "ui/learning/learning_center_dialog.h"
 #include "ui/online/multi_board_broadcast_dialog.h"
 #include "ui/online/online_play_dialog.h"
@@ -535,6 +536,7 @@ public:
         engineMetrics_->setMinimumWidth(0);
         enginePv_ = new QLabel(enginePanel);
         enginePv_->setObjectName("enginePrincipalVariation");
+        enginePv_->setTextFormat(Qt::RichText);
         enginePv_->setWordWrap(true);
         enginePv_->setMinimumWidth(0);
         enginePv_->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
@@ -747,6 +749,48 @@ public:
         summaryLayout->addWidget(engineStatus_);
         summaryLayout->addWidget(engineScore_);
         summaryLayout->addWidget(engineMetrics_);
+        auto* multiPvRow = new QHBoxLayout();
+        multiPvRow->setContentsMargins(0, 2, 0, 2);
+        multiPvRow->setSpacing(6);
+        rightPanelMultiPvLabel_ = new QLabel(QObject::tr("Analysis lines (MultiPV):"), engineSummary);
+        rightPanelMultiPvLabel_->setObjectName(QStringLiteral("rightPanelMultiPvLabel"));
+        rightPanelMultiPvSpin_ = new QSpinBox(engineSummary);
+        rightPanelMultiPvSpin_->setObjectName(QStringLiteral("rightPanelMultiPvSpin"));
+        rightPanelMultiPvSpin_->setRange(1, 5);
+        const int initialRightMultiPv = (settings_ && settings_->contains(QStringLiteral("engine/limits/multipv_v1")))
+            ? std::clamp(zelyrachess::engine::ResourceLimits::load(*settings_).multiPv, 1, 5)
+            : 3;
+        rightPanelMultiPvSpin_->setValue(initialRightMultiPv);
+        rightPanelMultiPvSpin_->setToolTip(QObject::tr("Number of parallel engine analysis lines shown in this panel (1–5)"));
+        QObject::connect(rightPanelMultiPvSpin_, qOverload<int>(&QSpinBox::valueChanged), this, [this](int lines) {
+            if (settings_) {
+                auto lim = zelyrachess::engine::ResourceLimits::load(*settings_);
+                lim.multiPv = lines;
+                lim.save(*settings_);
+            }
+            for (auto it = enginePvLines_.begin(); it != enginePvLines_.end(); ) {
+                if (it->first > lines) it = enginePvLines_.erase(it);
+                else ++it;
+            }
+            for (auto it = enginePvBestMoves_.begin(); it != enginePvBestMoves_.end(); ) {
+                if (it->first > lines) it = enginePvBestMoves_.erase(it);
+                else ++it;
+            }
+            refreshEnginePvDisplay();
+            if (engine_.state() == zelyrachess::engine::UciProcess::State::Ready) {
+                const bool wasSearching = engine_.isSearching();
+                if (wasSearching) {
+                    pendingRestartPositionAnalysis_ = true;
+                    (void)engine_.stopSearch();
+                } else {
+                    applyRightPanelMultiPvToEngine();
+                }
+            }
+        });
+        multiPvRow->addWidget(rightPanelMultiPvLabel_);
+        multiPvRow->addWidget(rightPanelMultiPvSpin_);
+        multiPvRow->addStretch(1);
+        summaryLayout->addLayout(multiPvRow);
         summaryLayout->addWidget(enginePv_);
         engineControlsCard_ = engineControls;
 
@@ -903,6 +947,8 @@ public:
         trainingStudioAction_->setObjectName("actionTrainingStudio");
         learningCenterAction_ = enginePlayMenu_->addAction(QObject::tr("Learning center…"), this, [this] { showLearningCenter(); });
         learningCenterAction_->setObjectName("actionLearningCenter");
+        academyModeAction_ = enginePlayMenu_->addAction(QObject::tr("Coach, School & Club mode…"), this, [this] { showAcademyMode(); });
+        academyModeAction_->setObjectName(QStringLiteral("actionAcademyMode"));
         stopEngineMatchAction_ = enginePlayMenu_->addAction(QObject::tr("Stop engine match"), this, [this] { stopEngineMatch(); });
         stopEngineMatchAction_->setObjectName("actionStopEngineMatch");
         stopEngineMatchAction_->setEnabled(false);
@@ -1219,7 +1265,7 @@ public:
                 ? std::optional<zelyrachess::engine::WdlScore>(zelyrachess::engine::toWhitePerspective(
                       *info->wdl, engineAnalyzedPosition_->sideToMove()))
                 : std::nullopt;
-            if(info->scoreType) {
+            if(info->scoreType && info->multiPv == 1) {
                 const auto score=zelyrachess::engine::toWhitePerspective(*info->scoreType,info->scoreValue,info->bound,engineAnalyzedPosition_->sideToMove());
                 recordEvaluation(0, engine_.engineName(), activeEngineNodeId_, score, wdl);
                 QString detail;
@@ -1244,20 +1290,53 @@ public:
                         ? openingLabel_->text() : QString();
                     positionInsightCard_->updateFromPosition(board_->currentPosition(), opening, evalPawns, scoreText);
                 }
-            } else if (wdl) {
+            } else if (wdl && info->multiPv == 1) {
                 engineScore_->setText(QString::fromStdString(zelyrachess::engine::formatWhiteWdl(*wdl)));
                 engineMetrics_->clear();
             }
             if(!info->pvUci.empty()) {
-                const auto san=zelyrachess::engine::formatPvSan(*engineAnalyzedPosition_,info->pvUci);
-                QStringList moves; moves.reserve(static_cast<qsizetype>(san.size()));
-                for(const auto& move:san) moves.push_back(QString::fromStdString(move));
-                enginePv_->setText(tr("PV %1: %2").arg(info->multiPv).arg(moves.join(QLatin1Char(' '))));
-                enginePv_->show();
-                if (board_ && shouldShowEngineArrowFor(*engineAnalyzedPosition_) && info->multiPv == 1) {
-                    if (const auto best = zelyrachess::notation::parseUci(*engineAnalyzedPosition_, info->pvUci.front())) {
-                        board_->setEngineArrows({Board::BoardArrow{best->from, best->to, QColor(15, 118, 110, 185), 1.0}});
+                const int maxLines = rightPanelMultiPvSpin_ ? rightPanelMultiPvSpin_->value() : 1;
+                if (info->multiPv >= 1 && info->multiPv <= maxLines) {
+                    const auto san=zelyrachess::engine::formatPvSan(*engineAnalyzedPosition_,info->pvUci, 12);
+                    QStringList moves; moves.reserve(static_cast<qsizetype>(san.size()));
+                    for(const auto& move:san) moves.push_back(QString::fromStdString(move));
+                    QString scoreBadge;
+                    if (info->scoreType) {
+                        scoreBadge = QString::fromStdString(zelyrachess::engine::formatWhiteScore(
+                            zelyrachess::engine::toWhitePerspective(*info->scoreType, info->scoreValue,
+                                info->bound, engineAnalyzedPosition_->sideToMove())));
+                    } else if (wdl) {
+                        scoreBadge = QString::fromStdString(zelyrachess::engine::formatWhiteWdl(*wdl));
                     }
+                    QString depthBadge = info->depth ? QStringLiteral(" · T%1").arg(*info->depth) : QString{};
+                    const QString badge = scoreBadge.isEmpty()
+                        ? QString{}
+                        : QStringLiteral(" <span style='color:#0f766e;font-weight:600;'>[%1%2]</span> ")
+                              .arg(scoreBadge.toHtmlEscaped(), depthBadge.toHtmlEscaped());
+                    enginePvLines_[info->multiPv] = QStringLiteral("<b>#%1</b>%2%3")
+                        .arg(info->multiPv)
+                        .arg(badge)
+                        .arg(moves.join(QLatin1Char(' ')).toHtmlEscaped());
+                    if (const auto mv = zelyrachess::notation::parseUci(*engineAnalyzedPosition_, info->pvUci.front())) {
+                        enginePvBestMoves_[info->multiPv] = *mv;
+                    }
+                    refreshEnginePvDisplay();
+                }
+                if (board_ && shouldShowEngineArrowFor(*engineAnalyzedPosition_)) {
+                    std::vector<Board::BoardArrow> arrows;
+                    const std::array<QColor, 3> colors = {
+                        QColor(15, 118, 110, 195),
+                        QColor(59, 130, 246, 130),
+                        QColor(217, 119, 6, 110)
+                    };
+                    const std::array<double, 3> weights = {1.0, 0.72, 0.55};
+                    for (int k = 1; k <= 3; ++k) {
+                        const auto it = enginePvBestMoves_.find(k);
+                        if (it != enginePvBestMoves_.end()) {
+                            arrows.push_back(Board::BoardArrow{it->second.from, it->second.to, colors[static_cast<std::size_t>(k - 1)], weights[static_cast<std::size_t>(k - 1)]});
+                        }
+                    }
+                    board_->setEngineArrows(std::move(arrows));
                 } else if (board_ && info->multiPv == 1) {
                     board_->clearEngineArrows();
                 }
@@ -2472,6 +2551,8 @@ public:
         tournamentLabAction_->setText(QObject::tr("Engine laboratory…"));
         trainingStudioAction_->setText(QObject::tr("Training studio…"));
         if (learningCenterAction_) learningCenterAction_->setText(QObject::tr("Learning center…"));
+        if (academyModeAction_) academyModeAction_->setText(QObject::tr("Coach, School & Club mode…"));
+        if (rightPanelMultiPvLabel_) rightPanelMultiPvLabel_->setText(QObject::tr("Analysis lines (MultiPV):"));
         stopEngineMatchAction_->setText(QObject::tr("Stop engine match"));
         databaseMenu_->setTitle(QObject::tr("Database"));
         updateDatabaseMenu();
@@ -9221,9 +9302,65 @@ private:
         QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject); layout->addWidget(buttons);
         dialog.exec();
         if(dialog.result()==QDialog::Accepted && engine_.state()==zelyrachess::engine::UciProcess::State::Ready) {
+            if (rightPanelMultiPvSpin_) {
+                rightPanelMultiPvSpin_->blockSignals(true);
+                rightPanelMultiPvSpin_->setValue(std::clamp(limits.multiPv, 1, 5));
+                rightPanelMultiPvSpin_->blockSignals(false);
+            }
             engineConfigurationInitialized_=false;
             applySavedEngineOptions();
         }
+    }
+    void refreshEnginePvDisplay() {
+        if (!enginePv_) return;
+        if (enginePvLines_.empty()) {
+            enginePv_->clear();
+            enginePv_->hide();
+            return;
+        }
+        QStringList rows;
+        for (const auto& [idx, line] : enginePvLines_) {
+            (void)idx;
+            rows.push_back(line);
+        }
+        enginePv_->setText(rows.join(QStringLiteral("<br>")));
+        enginePv_->show();
+    }
+    void applyRightPanelMultiPvToEngine() {
+        if (!rightPanelMultiPvSpin_ || engine_.state() != zelyrachess::engine::UciProcess::State::Ready) return;
+        const int desired = rightPanelMultiPvSpin_->value();
+        for (auto option = engine_.options().cbegin(); option != engine_.options().cend(); ++option) {
+            if (option.key().compare(QStringLiteral("MultiPV"), Qt::CaseInsensitive) != 0 ||
+                option->type != zelyrachess::engine::UciOption::Type::Spin) {
+                continue;
+            }
+            bool minOk = false, maxOk = false;
+            const int minimum = option->minimum.toInt(&minOk);
+            const int maximum = option->maximum.toInt(&maxOk);
+            if (!minOk || !maxOk || minimum > maximum) break;
+            const int applied = std::clamp(desired, minimum, maximum);
+            if (engine_.setOption(option.key(), QString::number(applied))) {
+                (void)engine_.isReady();
+            }
+            break;
+        }
+    }
+    void showAcademyMode() {
+        if (!academyDialog_) {
+            const QString baseDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+            const QString storePath = QDir(baseDir).filePath(QStringLiteral("academy/academy_v1.json"));
+            academyDialog_ = new zelyrachess::ui::AcademyDialog(
+                storePath,
+                [this](const zelyrachess::chess::Position& pos) {
+                    QString err;
+                    (void)openGameInNewTab(zelyrachess::game::Game(pos), &err);
+                },
+                this);
+            academyDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
+        }
+        academyDialog_->show();
+        academyDialog_->raise();
+        academyDialog_->activateWindow();
     }
     void analyzePosition() {
         if(engine_.state()!=zelyrachess::engine::UciProcess::State::Ready) return;
@@ -9233,6 +9370,7 @@ private:
             return;
         }
         pendingRestartPositionAnalysis_ = false;
+        applyRightPanelMultiPvToEngine();
         auto position=board_->game().initialPosition();
         QStringList moves;
         const auto history=board_->game().allMoves();
@@ -9246,7 +9384,9 @@ private:
         }
         engineAnalyzedPosition_=position;
         activeEngineNodeId_ = board_->game().currentNodeId();
-        engineScore_->setText(tr("Analyzing…")); engineMetrics_->clear(); enginePv_->clear();
+        enginePvLines_.clear();
+        enginePvBestMoves_.clear();
+        engineScore_->setText(tr("Analyzing…")); engineMetrics_->clear(); enginePv_->clear(); enginePv_->hide();
         if(!sendEnginePosition(QString::fromStdString(board_->game().initialPosition().toFen()), moves,
                                board_->game().position().isChess960()) ||
            !(continuousAnalysis_->isChecked()?engine_.goInfinite():engine_.goDepth(depth_->value()))) {
@@ -10131,6 +10271,12 @@ private:
 
     QAction* trainingStudioAction_ = nullptr;
     QAction* learningCenterAction_ = nullptr;
+    QAction* academyModeAction_ = nullptr;
+    QPointer<zelyrachess::ui::AcademyDialog> academyDialog_;
+    QLabel* rightPanelMultiPvLabel_ = nullptr;
+    QSpinBox* rightPanelMultiPvSpin_ = nullptr;
+    std::map<int, QString> enginePvLines_;
+    std::map<int, zelyrachess::chess::Move> enginePvBestMoves_;
     QAction* ownGamesAction_ = nullptr;
     QAction* prepareOpponentAction_ = nullptr;
     QAction* stopEngineMatchAction_ = nullptr;

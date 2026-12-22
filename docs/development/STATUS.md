@@ -1,6 +1,11 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v3.0.0](../releases/v3.0.0.md)**
+Stand vom 22. Dezember 2026 · **[v3.1.0](../releases/v3.1.0.md)**
+
+## Release v3.1.0 (MultiPV-Analyse-Linien & Phase 3.1 Trainer-/Schul-/Vereinsmodus)
+
+- Mehrere Analyse-Linien (MultiPV 1–5, Standard 3) direkt im rechten Analyse-Panel inkl. mehrzeiliger Bewertung/Tiefe/Züge und abgestufter Kandidatenzug-Pfeile (`board_tests::v310RightPanelMultiPvAndAcademyMode`).
+- Phase `3.1` vollständig umgesetzt und automatisiert getestet (`phase_3_1_tests`, `board_tests`): lokaler Trainer-, Schul- & Vereinsmodus mit Rollen, Gruppen/Schülern, Hausaufgaben mit Fristen, individuellen Lernplänen, PDF-/HTML-Arbeitsblättern mit Schachdiagrammen, SHA-256-Backup/Restore und rückstandsfreier Einzellöschung.
 
 ## Release v3.0.0 (Phase 3.0 — Stabilitätsmeilenstein komplett)
 

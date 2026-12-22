@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.1.2] – 2026-12-22
+
+- Design/Theme: Bewertungsbalken unter „Grundstellung“ (`AdvantageGaugeWidget`) und Eröffnungs-Badge passen sich jetzt dynamisch der aktiven Theme-Akzentfarbe an (im Standarddesign harmonisches Zelyra-Grün statt Blau).
+- UX: `Linien: 1–5`-SpinBox verbreitert (`minWidth 118 px`, `minHeight 32 px`) für klare Lesbarkeit und Bedienung; `engineStatus` als schlanke Statuszeile ohne aufgeblasenen Balken; Schriftgröße der MultiPV-Analyse-Linien auf `10,5 pt` vergrößert.
+- Layout: Neue Funktionen **Ansicht → Aktuelles Layout als Standard sichern / exportieren…** (`zelyra-layout/v1`) und **Layout-Vorlage importieren…**.
+
 ## [3.1.1] – 2026-12-22
 
 - Fix: Sofortigen Analyseabbruch („Could not start analysis.“) nach Aktivierung der MultiPV-Auswahl im rechten Panel behoben (`applyRightPanelMultiPvToEngine()` belässt `UciProcess` in `State::Ready`; automatischer Start nach `readyok`). End-to-End-Regressionstest mit Stockfish (`MultiPV = 3`) in `board_tests` ergänzt.

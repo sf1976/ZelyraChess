@@ -52,13 +52,17 @@ public:
         const bool dark = theme == Theme::Dark || (theme == Theme::System &&
             systemPalette_.color(QPalette::Window).lightness() < 128);
         const QColor activeAccent = dark ? darkAccent_ : lightAccent_;
+        app_.setProperty("zelyraActiveAccent", activeAccent);
         const QPalette selected = theme == Theme::System ? systemPalette_ : palette(dark, activeAccent);
         app_.setPalette(selected);
         // Existing widgets may have captured the platform palette when they were
         // constructed. Update those as well as the application default so runtime
         // theme changes repaint the already-open window and all dock panels.
         app_.setPalette(selected, "QWidget");
-        for (auto* widget : QApplication::allWidgets()) widget->setPalette(selected);
+        for (auto* widget : QApplication::allWidgets()) {
+            widget->setPalette(selected);
+            widget->update();
+        }
         app_.setFont(QFont(QStringLiteral("Noto Sans"), 10));
         app_.setStyleSheet(styleSheet(dark, activeAccent));
         settings_.setValue("appearance/theme", theme == Theme::Dark ? "dark" : theme == Theme::Light ? "light" : "system");
@@ -168,7 +172,7 @@ private:
             QLabel#engineStatus { color: %10; font-size: 9pt; font-weight: 650; }
             QLabel#engineScore { color: %13; font-size: 21pt; font-weight: 850; padding: 2px 0; }
             QLabel#engineMetrics { color: %10; font-size: 8.5pt; }
-            QLabel#enginePrincipalVariation { background: %11; color: %1; border: 1px solid %4; border-radius: 8px; padding: 8px; font-size: 9pt; }
+            QLabel#enginePrincipalVariation { background: %11; color: %1; border: 1px solid %4; border-radius: 8px; padding: 6px 8px; font-size: 10.5pt; }
             QLabel#tablebaseStatus { color: %10; font-size: 8.5pt; }
             QLabel#analysisEnginesHint { color: %10; padding: 2px 3px; }
             QLabel#dualViewWhiteLabel, QLabel#dualViewBlackLabel { color: %10; background: %11; border: 1px solid %4; border-radius: 8px; padding: 7px 10px; font-size: 10pt; font-weight: 750; }
@@ -230,15 +234,16 @@ private:
             QTreeWidget::item, QTableView::item { padding: 5px 4px; }
             QTreeWidget::item:selected, QTableView::item:selected { background: %8; color: %1; }
             QFrame#positionInsightCard, QFrame#engineSummaryCard, QFrame#positionQuickActionsCard { background: %3; border: 1px solid %4; border-radius: 10px; }
+            QLabel#positionOpeningBadge { background: %8; color: %13; border: 1px solid %13; border-radius: 7px; padding: 3px 8px; font-weight: 700; font-size: 9.5pt; }
             QLabel#positionQuickActionsTitle { color: %13; font-size: 9pt; font-weight: 800; }
             QFrame#positionQuickActionsCard QToolButton { background: %11; color: %1; border: 1px solid %4; border-radius: 8px; padding: 8px 10px; font-weight: 650; }
             QFrame#positionQuickActionsCard QToolButton:hover { background: %5; border-color: %13; }
-            QLabel#engineStatus { color: %10; background: %11; border: 1px solid %4; border-radius: 8px; padding: 6px 10px; font-weight: 600; font-size: 9pt; }
+            QLabel#engineStatus { color: %10; background: transparent; border: none; padding: 0 2px; font-weight: 600; font-size: 9pt; }
             QWidget#engineControls QToolButton, QWidget#analysisControls QToolButton { background: %11; color: %1; border: 1px solid %4; border-radius: 8px; min-width: 38px; min-height: 38px; padding: 2px; }
             QWidget#engineControls QToolButton:hover, QWidget#analysisControls QToolButton:hover { background: %5; border-color: %13; }
             QWidget#engineControls QToolButton:disabled, QWidget#analysisControls QToolButton:disabled { color: %6; background: %11; border-color: %4; }
-            QLabel#engineScore { color: %1; background: %11; border-left: 4px solid %13; border-radius: 8px; padding: 9px 12px; font-size: 13pt; font-weight: 700; }
-            QLabel#enginePrincipalVariation { color: %10; background: %3; border: 1px solid %4; border-radius: 6px; padding: 8px 10px; }
+            QLabel#engineScore { color: %1; background: %11; border-left: 4px solid %13; border-radius: 8px; padding: 5px 10px; font-size: 13pt; font-weight: 700; }
+            QLabel#enginePrincipalVariation { color: %1; background: %3; border: 1px solid %4; border-radius: 6px; padding: 6px 8px; font-size: 10.5pt; }
             QStatusBar { background: %3; color: %10; border-top: 1px solid %4; }
             QStatusBar::item { border: none; }
             QToolTip { color: %1; background: %7; border: 1px solid %4; padding: 6px 8px; }

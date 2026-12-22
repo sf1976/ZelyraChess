@@ -17,6 +17,12 @@
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
   <releases>
+    <release version="3.1.2" date="2026-12-22">
+      <description>
+        <p>Theme-adaptive evaluation bar (green in default theme), readable and clickable MultiPV line selector, larger 10.5pt analysis lines, compact engine status, and export/import of custom default layouts.</p>
+        <p xml:lang="de">Theme-adaptiver Bewertungsbalken (grün im Standarddesign), gut bedienbare MultiPV-Linienauswahl, größere 10,5-pt-Analyse-Linien, kompakter Engine-Status sowie Export/Import eigener Standard-Layouts.</p>
+      </description>
+    </release>
     <release version="3.1.1" date="2026-12-22">
       <description>
         <p>Hotfix: resolved immediate "Could not start analysis." failure when starting MultiPV position analysis in the right panel.</p>

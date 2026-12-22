@@ -748,17 +748,18 @@ public:
         auto* engineSummary = engineSummaryCard_ = new QFrame(positionPage);
         engineSummary->setObjectName(QStringLiteral("engineSummaryCard"));
         auto* summaryLayout = new QVBoxLayout(engineSummary);
-        summaryLayout->setContentsMargins(8, 6, 8, 6);
-        summaryLayout->setSpacing(4);
+        summaryLayout->setContentsMargins(10, 8, 10, 8);
+        summaryLayout->setSpacing(6);
         auto* topSummaryRow = new QHBoxLayout();
         topSummaryRow->setContentsMargins(0, 0, 0, 0);
-        topSummaryRow->setSpacing(6);
-        rightPanelMultiPvLabel_ = new QLabel(QObject::tr("Lines:"), engineSummary);
-        rightPanelMultiPvLabel_->setObjectName(QStringLiteral("rightPanelMultiPvLabel"));
+        topSummaryRow->setSpacing(8);
         rightPanelMultiPvSpin_ = new QSpinBox(engineSummary);
         rightPanelMultiPvSpin_->setObjectName(QStringLiteral("rightPanelMultiPvSpin"));
         rightPanelMultiPvSpin_->setRange(1, 5);
-        rightPanelMultiPvSpin_->setFixedWidth(52);
+        rightPanelMultiPvSpin_->setPrefix(QObject::tr("Lines: "));
+        rightPanelMultiPvSpin_->setMinimumWidth(118);
+        rightPanelMultiPvSpin_->setMinimumHeight(32);
+        rightPanelMultiPvSpin_->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         const int initialRightMultiPv = (settings_ && settings_->contains(QStringLiteral("engine/limits/multipv_v1")))
             ? std::clamp(zelyrachess::engine::ResourceLimits::load(*settings_).multiPv, 1, 5)
             : 3;
@@ -789,14 +790,14 @@ public:
                 }
             }
         });
-        topSummaryRow->addWidget(engineStatus_, 1);
-        topSummaryRow->addWidget(engineScore_);
-        topSummaryRow->addWidget(rightPanelMultiPvLabel_);
-        topSummaryRow->addWidget(rightPanelMultiPvSpin_);
+        topSummaryRow->addWidget(engineScore_, 0);
+        topSummaryRow->addStretch(1);
+        topSummaryRow->addWidget(rightPanelMultiPvSpin_, 0);
         summaryLayout->addLayout(topSummaryRow);
-        engineMetrics_->setStyleSheet(QStringLiteral("font-size: 11px; opacity: 0.78;"));
+        engineStatus_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        summaryLayout->addWidget(engineStatus_);
+        engineMetrics_->setStyleSheet(QStringLiteral("font-size: 9pt; opacity: 0.80;"));
         summaryLayout->addWidget(engineMetrics_);
-        enginePv_->setStyleSheet(QStringLiteral("padding: 3px 4px; border-radius: 5px; background: rgba(100, 116, 139, 0.08);"));
         summaryLayout->addWidget(enginePv_);
         engineControlsCard_ = engineControls;
 
@@ -1332,13 +1333,13 @@ public:
                         scoreBadge = QString::fromStdString(zelyrachess::engine::formatWhiteWdl(*wdl));
                     }
                     const QString rowBg = (info->multiPv % 2 == 0)
-                        ? QStringLiteral(" style='background:rgba(148,163,184,0.10);'")
+                        ? QStringLiteral(" style='background:rgba(120,140,130,0.10);'")
                         : QString{};
                     enginePvLines_[info->multiPv] = QStringLiteral(
                         "<tr%1>"
-                        "<td style='color:#64748b;font-weight:600;padding:1px 4px 1px 2px;white-space:nowrap;'>#%2</td>"
-                        "<td style='color:%3;font-weight:700;padding:1px 6px 1px 2px;white-space:nowrap;text-align:right;'>%4</td>"
-                        "<td style='padding:1px 2px;'>%5</td>"
+                        "<td style='color:#64748b;font-weight:700;padding:3px 6px 3px 3px;white-space:nowrap;font-size:10.5pt;'>#%2</td>"
+                        "<td style='color:%3;font-weight:800;padding:3px 8px 3px 2px;white-space:nowrap;text-align:right;font-size:10.5pt;'>%4</td>"
+                        "<td style='padding:3px 3px;font-size:10.5pt;'>%5</td>"
                         "</tr>")
                         .arg(rowBg)
                         .arg(info->multiPv)
@@ -1861,6 +1862,15 @@ public:
         statusBarVisibilityAction_->setChecked(true);
         QObject::connect(statusBarVisibilityAction_, &QAction::toggled, statusBar(), &QStatusBar::setVisible);
         if (settings_) statusBarVisibilityAction_->setChecked(settings_->value("window/statusBarVisible_v1", true).toBool());
+        viewMenu_->addSeparator();
+        exportDefaultLayoutAction_ = viewMenu_->addAction(QObject::tr("Save / export current layout as default…"), this, [this] {
+            exportCurrentLayoutAsDefault();
+        });
+        exportDefaultLayoutAction_->setObjectName(QStringLiteral("actionExportDefaultLayout"));
+        importDefaultLayoutAction_ = viewMenu_->addAction(QObject::tr("Import layout template…"), this, [this] {
+            importLayoutTemplate();
+        });
+        importDefaultLayoutAction_->setObjectName(QStringLiteral("actionImportDefaultLayout"));
         toolbar_->addSeparator();
         engineMatchPaceLabel_ = new QLabel(QObject::tr("Move pace"), toolbar_);
         engineMatchPaceLabel_->setObjectName(QStringLiteral("engineMatchPaceLabel"));
@@ -2578,7 +2588,9 @@ public:
         trainingStudioAction_->setText(QObject::tr("Training studio…"));
         if (learningCenterAction_) learningCenterAction_->setText(QObject::tr("Learning center…"));
         if (academyModeAction_) academyModeAction_->setText(QObject::tr("Coach, School & Club mode…"));
-        if (rightPanelMultiPvLabel_) rightPanelMultiPvLabel_->setText(QObject::tr("Lines:"));
+        if (rightPanelMultiPvSpin_) rightPanelMultiPvSpin_->setPrefix(QObject::tr("Lines: "));
+        if (exportDefaultLayoutAction_) exportDefaultLayoutAction_->setText(QObject::tr("Save / export current layout as default…"));
+        if (importDefaultLayoutAction_) importDefaultLayoutAction_->setText(QObject::tr("Import layout template…"));
         stopEngineMatchAction_->setText(QObject::tr("Stop engine match"));
         databaseMenu_->setTitle(QObject::tr("Database"));
         updateDatabaseMenu();
@@ -9352,7 +9364,7 @@ private:
             enginePv_->hide();
             return;
         }
-        QString html = QStringLiteral("<table width='100%' cellspacing='0' cellpadding='0' style='font-size:11px;'>");
+        QString html = QStringLiteral("<table width='100%' cellspacing='0' cellpadding='0' style='font-size:10.5pt;'>");
         for (const auto& [idx, rowHtml] : enginePvLines_) {
             (void)idx;
             html += rowHtml;
@@ -9360,6 +9372,66 @@ private:
         html += QStringLiteral("</table>");
         enginePv_->setText(html);
         enginePv_->show();
+    }
+    void exportCurrentLayoutAsDefault() {
+        const QByteArray dockState = saveState(1);
+        const QByteArray winGeom = saveGeometry();
+        if (settings_) {
+            settings_->setValue(QStringLiteral("ui/customDefaultDockState_v1"), dockState);
+            settings_->setValue(QStringLiteral("ui/customDefaultRightPanelOrder_v1"), rightPanelOrder_);
+            settings_->setValue(QStringLiteral("ui/customDefaultRightPanelHidden_v1"), rightPanelHidden_);
+            settings_->sync();
+        }
+        const QString outPath = QFileDialog::getSaveFileName(
+            this, QObject::tr("Export layout template (for sharing or global default)"),
+            QDir::home().filePath(QStringLiteral("zelyrachess-default-layout.json")),
+            QObject::tr("ZelyraChess Layout (*.json)"));
+        if (outPath.isEmpty()) {
+            statusBar()->showMessage(QObject::tr("Current layout saved locally as your default."), 4000);
+            return;
+        }
+        QJsonArray orderArr, hiddenArr;
+        for (const auto& k : rightPanelOrder_) orderArr.append(k);
+        for (const auto& k : rightPanelHidden_) hiddenArr.append(k);
+        const QJsonObject root{
+            {QStringLiteral("schema"), QStringLiteral("zelyra-layout/v1")},
+            {QStringLiteral("dockStateBase64"), QString::fromLatin1(dockState.toBase64())},
+            {QStringLiteral("windowGeometryBase64"), QString::fromLatin1(winGeom.toBase64())},
+            {QStringLiteral("rightPanelOrder"), orderArr},
+            {QStringLiteral("rightPanelHidden"), hiddenArr},
+            {QStringLiteral("multiPv"), rightPanelMultiPvSpin_ ? rightPanelMultiPvSpin_->value() : 3},
+        };
+        const QByteArray bytes = QJsonDocument(root).toJson(QJsonDocument::Indented);
+        QSaveFile f(outPath);
+        if (f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size() && f.commit()) {
+            statusBar()->showMessage(QObject::tr("Layout saved as default and exported to %1").arg(outPath), 5000);
+        } else {
+            QMessageBox::warning(this, QObject::tr("Export failed"), QObject::tr("Could not write layout file."));
+        }
+    }
+    void importLayoutTemplate() {
+        const QString inPath = QFileDialog::getOpenFileName(
+            this, QObject::tr("Import layout template"), QDir::homePath(),
+            QObject::tr("ZelyraChess Layout (*.json);;All files (*)"));
+        if (inPath.isEmpty()) return;
+        QFile f(inPath);
+        if (!f.open(QIODevice::ReadOnly)) return;
+        const auto doc = QJsonDocument::fromJson(f.readAll());
+        if (!doc.isObject() || doc.object().value(QStringLiteral("schema")).toString() != QStringLiteral("zelyra-layout/v1")) {
+            QMessageBox::warning(this, QObject::tr("Invalid layout file"), QObject::tr("The selected file is not a valid zelyra-layout/v1 file."));
+            return;
+        }
+        const auto obj = doc.object();
+        const QByteArray dockState = QByteArray::fromBase64(obj.value(QStringLiteral("dockStateBase64")).toString().toLatin1());
+        if (!dockState.isEmpty()) (void)restoreState(dockState, 1);
+        QStringList order, hidden;
+        for (const auto& v : obj.value(QStringLiteral("rightPanelOrder")).toArray()) order.push_back(v.toString());
+        for (const auto& v : obj.value(QStringLiteral("rightPanelHidden")).toArray()) hidden.push_back(v.toString());
+        if (!order.isEmpty()) setRightPanelOrderAndHidden(order, hidden);
+        if (rightPanelMultiPvSpin_ && obj.contains(QStringLiteral("multiPv"))) {
+            rightPanelMultiPvSpin_->setValue(std::clamp(obj.value(QStringLiteral("multiPv")).toInt(3), 1, 5));
+        }
+        statusBar()->showMessage(QObject::tr("Layout template imported and applied."), 4000);
     }
     void applyRightPanelMultiPvToEngine() {
         if (!rightPanelMultiPvSpin_ || engine_.state() != zelyrachess::engine::UciProcess::State::Ready || engine_.isSearching()) return;
@@ -10314,8 +10386,9 @@ private:
     QAction* trainingStudioAction_ = nullptr;
     QAction* learningCenterAction_ = nullptr;
     QAction* academyModeAction_ = nullptr;
+    QAction* exportDefaultLayoutAction_ = nullptr;
+    QAction* importDefaultLayoutAction_ = nullptr;
     QPointer<zelyrachess::ui::AcademyDialog> academyDialog_;
-    QLabel* rightPanelMultiPvLabel_ = nullptr;
     QSpinBox* rightPanelMultiPvSpin_ = nullptr;
     int appliedEngineMultiPv_ = -1;
     std::map<int, QString> enginePvLines_;

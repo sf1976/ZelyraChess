@@ -1,6 +1,10 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v3.1.1](../releases/v3.1.1.md)**
+Stand vom 22. Dezember 2026 · **[v3.1.2](../releases/v3.1.2.md)**
+
+## Release v3.1.2 (Design-Feinschliff rechtes Panel & Layout-Vorlagen)
+
+- Theme-adaptiver Bewertungsbalken (Grün im Standarddesign, dynamisch bei jedem Farbwechsel), voll les-/bedienbare `Linien: 1–5`-SpinBox, schlanke Engine-Statuszeile, größere `10,5 pt`-Schrift für Analyse-Linien sowie Export/Import des eigenen Standard-Layouts (`zelyra-layout/v1`).
 
 ## Release v3.1.1 (Hotfix MultiPV-Analyse)
 

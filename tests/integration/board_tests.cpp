@@ -6279,14 +6279,19 @@ private slots:
         QSettings settings(dir.filePath(QStringLiteral("v310.ini")), QSettings::IniFormat);
         GameWindow window(&settings, {});
 
-        // MultiPV selector right in the right analysis panel (defaults to 3, supports 1..5, persists to QSettings)
+        // MultiPV selector right in the right analysis panel (defaults to 3, supports 1..5, wide enough for digit+arrows, persists to QSettings)
         auto* multiPvSpin = window.findChild<QSpinBox*>(QStringLiteral("rightPanelMultiPvSpin"));
         QVERIFY(multiPvSpin != nullptr);
+        QVERIFY(multiPvSpin->minimumWidth() >= 110);
         QCOMPARE(multiPvSpin->minimum(), 1);
         QCOMPARE(multiPvSpin->maximum(), 5);
         QCOMPARE(multiPvSpin->value(), 3);
         multiPvSpin->setValue(4);
         QCOMPARE(settings.value(QStringLiteral("engine/limits/multipv_v1")).toInt(), 4);
+
+        // Layout template export/import actions exist
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionExportDefaultLayout")) != nullptr);
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionImportDefaultLayout")) != nullptr);
 
         // Phase 3.1 Coach, School & Club mode action exists
         auto* academyAction = window.findChild<QAction*>(QStringLiteral("actionAcademyMode"));

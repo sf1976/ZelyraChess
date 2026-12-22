@@ -13803,6 +13803,18 @@ Repertoirelücken: %6</translation>
             <translation>Linien:</translation>
         </message>
         <message>
+            <source>Lines: </source>
+            <translation>Linien: </translation>
+        </message>
+        <message>
+            <source>Save / export current layout as default…</source>
+            <translation>Aktuelles Layout als Standard sichern / exportieren…</translation>
+        </message>
+        <message>
+            <source>Import layout template…</source>
+            <translation>Layout-Vorlage importieren…</translation>
+        </message>
+        <message>
             <source>Live +5/−5 graph</source>
             <translation>Live-Graph (+5/−5)</translation>
         </message>

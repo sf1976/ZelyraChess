@@ -3,6 +3,7 @@
 #include "core/chess/position.h"
 #include "core/game/game.h"
 #include "ui/board/captured_material_bar.h"
+#include <QCoreApplication>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -45,37 +46,62 @@ protected:
         p.save();
         p.setClipPath(clip);
 
-        // Dark side (Black) background
+        // Resolve active theme accent (adapts automatically when user changes theme/accent color; defaults to Zelyra green)
+        QColor accent;
+        if (auto* app = QCoreApplication::instance()) {
+            accent = app->property("zelyraActiveAccent").value<QColor>();
+        }
+        if (!accent.isValid()) {
+            const QColor hl = palette().color(QPalette::Highlight);
+            accent = (hl.isValid() && hl.saturation() > 25) ? hl : QColor(QStringLiteral("#287a50"));
+        }
+        // Derive harmonious deep theme-colored dark side (green in default theme — no blue slate!)
+        QColor darkTop = accent.lightness() > 140 ? accent.darker(210) : accent.darker(145);
+        QColor darkBottom = darkTop.darker(135);
+        QColor lightTop = QColor::fromRgbF(
+            0.96 * 0.94 + accent.redF() * 0.06,
+            0.97 * 0.94 + accent.greenF() * 0.06,
+            0.96 * 0.94 + accent.blueF() * 0.06);
+        QColor lightBottom = QColor::fromRgbF(
+            0.89 * 0.90 + accent.redF() * 0.10,
+            0.91 * 0.90 + accent.greenF() * 0.10,
+            0.89 * 0.90 + accent.blueF() * 0.10);
+
+        // Dark side (Black) background in active theme tone
         QLinearGradient blackGrad(r.topLeft(), r.bottomLeft());
-        blackGrad.setColorAt(0.0, QColor(QStringLiteral("#334155")));
-        blackGrad.setColorAt(1.0, QColor(QStringLiteral("#1e293b")));
+        blackGrad.setColorAt(0.0, darkTop);
+        blackGrad.setColorAt(1.0, darkBottom);
         p.fillRect(r, blackGrad);
 
         // Light side (White) fill
         const qreal splitX = r.left() + r.width() * whiteShare_;
         QRectF whiteRect(r.left(), r.top(), splitX - r.left(), r.height());
         QLinearGradient whiteGrad(whiteRect.topLeft(), whiteRect.bottomLeft());
-        whiteGrad.setColorAt(0.0, QColor(QStringLiteral("#f8fafc")));
-        whiteGrad.setColorAt(1.0, QColor(QStringLiteral("#e2e8f0")));
+        whiteGrad.setColorAt(0.0, lightTop);
+        whiteGrad.setColorAt(1.0, lightBottom);
         p.fillRect(whiteRect, whiteGrad);
 
-        // Subtle emerald divider at split position
-        p.setPen(QPen(QColor(QStringLiteral("#247a63")), 2.0));
+        // Theme-accent divider at split position
+        p.setPen(QPen(accent, 2.0));
         p.drawLine(QPointF(splitX, r.top()), QPointF(splitX, r.bottom()));
 
         // Subtle 50% equilibrium tick mark
         const qreal midX = r.center().x();
-        p.setPen(QPen(QColor(148, 163, 184, 150), 1.0, Qt::DashLine));
+        QColor tickColor = accent;
+        tickColor.setAlpha(150);
+        p.setPen(QPen(tickColor, 1.0, Qt::DashLine));
         p.drawLine(QPointF(midX, r.top() + 3), QPointF(midX, r.bottom() - 3));
 
         p.restore();
 
-        // Outer frame border
-        p.setPen(QPen(QColor(100, 116, 139, 140), 1.0));
+        // Outer frame border in muted theme accent
+        QColor borderCol = accent;
+        borderCol.setAlpha(135);
+        p.setPen(QPen(borderCol, 1.0));
         p.setBrush(Qt::NoBrush);
         p.drawRoundedRect(r, radius, radius);
 
-        // Centered crisp badge pill with score/balance text
+        // Centered crisp badge pill with score/balance text in deep theme tone
         if (!centerText_.isEmpty()) {
             QFont f = font();
             f.setBold(true);
@@ -85,7 +111,9 @@ protected:
             const qreal pillW = std::min(r.width() - 12.0, static_cast<qreal>(fm.horizontalAdvance(centerText_)) + 18.0);
             const QRectF pill(r.center().x() - pillW / 2.0, r.top() + 3.0, pillW, r.height() - 6.0);
             p.setPen(Qt::NoPen);
-            p.setBrush(QColor(15, 23, 42, 215));
+            QColor pillBg = darkBottom.darker(125);
+            pillBg.setAlpha(228);
+            p.setBrush(pillBg);
             p.drawRoundedRect(pill, 7.0, 7.0);
             p.setPen(QColor(QStringLiteral("#f8fafc")));
             p.drawText(pill, Qt::AlignCenter, centerText_);
@@ -114,9 +142,6 @@ public:
         openingBadge_ = new QLabel(QObject::tr("Starting Position"), this);
         openingBadge_->setObjectName(QStringLiteral("positionOpeningBadge"));
         openingBadge_->setWordWrap(true);
-        openingBadge_->setStyleSheet(QStringLiteral(
-            "background: rgba(36, 122, 99, 0.14); color: #247a63; border: 1px solid rgba(36, 122, 99, 0.35);"
-            "border-radius: 7px; padding: 3px 8px; font-weight: 700; font-size: 9pt;"));
         phaseBadge_ = new QLabel(QObject::tr("Opening"), this);
         phaseBadge_->setObjectName(QStringLiteral("positionPhaseBadge"));
         phaseBadge_->setStyleSheet(QStringLiteral(

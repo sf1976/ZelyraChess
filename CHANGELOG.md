@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.2.5] – 2026-12-22
+
+- UX (Duale Anzeige): Rechte Spalte (Zugliste & Engine-Analyse) bleibt in der dualen Anzeige standardmäßig eingeblendet und lässt sich jederzeit per Button **Rechte Spalte aus / ein** direkt im Dual-View-Kopf oder über **Ansicht → Rechte Spalte in dualer Anzeige** ein- und ausblenden (persistent gespeichert).
+- Fix (Duale Anzeige): Beide Schachbretter (Ansicht Weiß & Ansicht Schwarz) werden per synchronisiertem 50/50-Splitter und einheitlicher Brettgröße (`Board::setMaxBoardSide`) immer exakt gleich groß dargestellt – sowohl mit eingeblendeter als auch mit ausgeblendeter rechter Spalte sowie nach jedem Fenster- oder Dock-Resize.
+
 ## [3.2.4] – 2026-12-22
 
 - UX (Dunkles Design): Hohe Kontrastfarben für `+`/`-`/ausgeglichen-Werte in den MultiPV-Analyse-Linien (`#4ade80` / `#f87171` / `#cbd5e1` im dunklen Design, `#15803d` / `#b91c1c` / `#334155` im hellen Design) inkl. sofortiger Neuberechnung bei Theme-Wechsel.

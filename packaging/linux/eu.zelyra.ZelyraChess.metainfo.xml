@@ -17,6 +17,12 @@
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
   <releases>
+    <release version="3.2.5" date="2026-12-22">
+      <description>
+        <p>Dual view now keeps the right sidebar optionally toggleable directly from the dual-view header and View menu, and synchronizes both chessboards to the exact same size both with and without the right sidebar.</p>
+        <p xml:lang="de">Die duale Anzeige behält die rechte Spalte wahlweise umschaltbar (direkt im Dual-View-Kopf sowie im Menü Ansicht) und synchronisiert beide Schachbretter mit und ohne rechter Spalte auf exakt dieselbe Größe.</p>
+      </description>
+    </release>
     <release version="3.2.4" date="2026-12-22">
       <description>
         <p>Improved dark-mode contrast for MultiPV evaluation scores and moved the UCI Engine Log into a dedicated "Log" tab in the right sidebar (with one-click detach).</p>

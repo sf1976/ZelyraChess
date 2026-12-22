@@ -1,6 +1,10 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v3.2.4](../releases/v3.2.4.md)**
+Stand vom 22. Dezember 2026 · **[v3.2.5](../releases/v3.2.5.md)**
+
+## Release v3.2.5 (Duale Anzeige: wahlweise rechte Spalte & exakt gleich große Bretter)
+
+- Rechte Spalte in der dualen Anzeige standardmäßig eingeblendet und jederzeit per Klick („Rechte Spalte aus / ein“) bzw. unter *Ansicht → Rechte Spalte in dualer Anzeige* umschaltbar; beide Schachbretter werden in beiden Modi pixelgenau gleich groß gehalten.
 
 ## Release v3.2.4 (Dunkles Design: Analyse-Kontrast & `Log`-Reiter)
 

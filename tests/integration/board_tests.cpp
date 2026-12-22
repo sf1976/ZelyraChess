@@ -1084,10 +1084,11 @@ private slots:
             QSettings settings(path, QSettings::IniFormat);
             GameWindow window(&settings, {});
             auto* tabs = window.findChild<QTabWidget*>("analysisWorkspace"); QVERIFY(tabs);
-            QCOMPARE(tabs->count(), 6);
+            QCOMPARE(tabs->count(), 7);
             QCOMPARE(tabs->tabText(3), QStringLiteral("Opening"));
             QCOMPARE(tabs->tabText(4), QStringLiteral("Endgame"));
             QCOMPARE(tabs->tabText(5), QStringLiteral("Training"));
+            QCOMPARE(tabs->tabText(6), QStringLiteral("Log"));
             auto* opening = tabs->widget(3)->findChild<QLabel*>("analysisOpeningContext"); QVERIFY(opening);
             auto* context = tabs->widget(5)->findChild<QLabel*>("analysisTrainingContext"); QVERIFY(context);
             QVERIFY(tabs->widget(4)->findChild<QLabel*>("tablebaseStatus"));
@@ -1232,13 +1233,11 @@ private slots:
         auto* moves = window.findChild<QDockWidget*>("moveHistoryDock"); QVERIFY(moves);
         auto* lower = window.findChild<QDockWidget*>("engineOutputDock"); QVERIFY(lower);
         window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
-        QTRY_VERIFY(engine->isVisible() && moves->isVisible() && lower->isVisible());
+        // Since v3.2.4, the UCI engine log is embedded in the right sidebar's "Log" tab by default,
+        // so engineOutputDock stays hidden until explicitly detached.
+        QTRY_VERIFY(engine->isVisible() && moves->isVisible() && !lower->isVisible());
         QCOMPARE(window.dockWidgetArea(engine), Qt::RightDockWidgetArea);
         QCOMPARE(window.dockWidgetArea(moves), Qt::LeftDockWidgetArea);
-        QCOMPARE(window.dockWidgetArea(lower), Qt::RightDockWidgetArea);
-        QVERIFY(engine->geometry().top() < lower->geometry().top());
-        QCOMPARE(engine->geometry().left(), lower->geometry().left());
-        QVERIFY(std::abs(engine->width() - lower->width()) <= 2);
         const QRect boardOnWindow(board->mapTo(&window, QPoint(0, 0)), board->size());
         QVERIFY(boardOnWindow.left() >= moves->geometry().right());
         QVERIFY(boardOnWindow.right() <= engine->geometry().left());
@@ -1708,14 +1707,19 @@ private slots:
             QCOMPARE(action->accessibleName(), action->text());
         }
         window.setFixedSize(1150, 800); window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* stopBtn = window.findChild<QToolButton*>("stopEngineButton"); QVERIFY(stopBtn);
         window.resizeDocks({dock}, {390}, Qt::Horizontal);
         QTRY_VERIFY(dock->width() < 500);
         const int boardWidthAtCompactDock = window.board()->width();
         QCoreApplication::processEvents();
         int row = -1, column = -1, rowSpan = -1, columnSpan = -1;
+        int stopRow = -1, stopCol = -1;
         layout->getItemPosition(layout->indexOf(analyze), &row, &column, &rowSpan, &columnSpan);
-        QCOMPARE(row, 3);
+        layout->getItemPosition(layout->indexOf(stopBtn), &stopRow, &stopCol, &rowSpan, &columnSpan);
+        QCOMPARE(row, 0);
         QCOMPARE(column, 0);
+        QCOMPARE(stopRow, 0);
+        QCOMPARE(stopCol, 1);
         window.resizeDocks({dock}, {650}, Qt::Horizontal);
         QTRY_VERIFY(dock->width() >= 500);
         QTRY_VERIFY2(window.board()->width() < boardWidthAtCompactDock,
@@ -1723,8 +1727,8 @@ private slots:
                          .arg(window.board()->width()).arg(boardWidthAtCompactDock).arg(window.width()).arg(dock->width())));
         QCoreApplication::processEvents();
         layout->getItemPosition(layout->indexOf(analyze), &row, &column, &rowSpan, &columnSpan);
-        QCOMPARE(row, 1);
-        QCOMPARE(column, 1);
+        QCOMPARE(row, 0);
+        QCOMPARE(column, 0);
         QCOMPARE(analyze->text(), QStringLiteral("Analyze position"));
         QVERIFY(!analyze->accessibleName().isEmpty());
 
@@ -1745,7 +1749,7 @@ private slots:
         longLine->setToolTip(0, longLine->text(0));
         QCoreApplication::processEvents();
         layout->getItemPosition(layout->indexOf(analyze), &row, &column, &rowSpan, &columnSpan);
-        QCOMPARE(row, 3);
+        QCOMPARE(row, 0);
         QCOMPARE(column, 0);
         for (const auto* name : {"analyzeEngineButton", "stopEngineButton"}) {
             auto* control = window.findChild<QToolButton*>(name); QVERIFY(control);
@@ -2693,7 +2697,6 @@ private slots:
         const QList<QPair<QString, QString>> bars{
             {QStringLiteral("moveHistoryDock"), QStringLiteral("actionToggleMoveHistoryDock")},
             {QStringLiteral("engineAnalysisDock"), QStringLiteral("actionToggleEngineDock")},
-            {QStringLiteral("engineOutputDock"), QStringLiteral("actionToggleEngineLogDock")},
             {QStringLiteral("gameToolbar"), QStringLiteral("actionToggleGameToolbar")}
         };
         for (const auto& [widgetName, actionName] : bars) {
@@ -2727,7 +2730,7 @@ private slots:
         auto* analyzePosition = window.findChild<QToolButton*>(QStringLiteral("analyzeEngineButton"));
         auto* analyzeGame = window.findChild<QToolButton*>(QStringLiteral("analyzeFullGameButton"));
         QVERIFY(workspace && analyzePosition && analyzeGame);
-        QCOMPARE(workspace->count(), 6);
+        QCOMPARE(workspace->count(), 7);
         QCOMPARE(workspace->currentIndex(), 0);
         QVERIFY(analyzePosition->isVisible());
         QVERIFY(!analyzeGame->isVisible());
@@ -2833,16 +2836,50 @@ private slots:
 
         auto* dualAction = window.findChild<QAction*>(QStringLiteral("actionDualView"));
         QVERIFY(dualAction); QVERIFY(dualAction->isChecked());
+        auto* dualSidebarAction = window.findChild<QAction*>(QStringLiteral("actionDualViewSidebar"));
+        auto* dualSidebarBtn = window.findChild<QToolButton*>(QStringLiteral("dualViewSidebarToggleButton"));
+        QVERIFY(dualSidebarAction); QVERIFY(dualSidebarBtn);
+        QVERIFY(dualSidebarAction->isChecked());
+        QVERIFY(dualSidebarBtn->isVisible());
         auto* whiteBoard = window.board();
         auto* blackBoardWidget = window.findChild<QWidget*>(QStringLiteral("dualViewBlackBoard"));
         auto* blackBoard = static_cast<Board*>(blackBoardWidget);
         QVERIFY(whiteBoard); QVERIFY(blackBoardWidget); QVERIFY(blackBoard);
         QVERIFY(!whiteBoard->isFlipped()); QVERIFY(blackBoard->isFlipped());
-        QVERIFY(!historyDock->isVisible()); QVERIFY(!engineDock->isVisible());
-        QCOMPARE(logDock->isVisible(), logIsSideDock ? false : logWasVisible);
+        // By default in v3.2.5+, the right sidebar remains visible in dual view while both boards share the exact same square size.
+        QCOMPARE(historyDock->isVisible(), historyWasVisible);
+        QCOMPARE(engineDock->isVisible(), engineWasVisible);
+        QCOMPARE(logDock->isVisible(), logWasVisible);
+        QCoreApplication::processEvents();
+        QTRY_COMPARE_WITH_TIMEOUT(whiteBoard->boardRect().size(), blackBoard->boardRect().size(), 1500);
+        const int boardWidthWithSidebar = whiteBoard->boardRect().width();
+        QVERIFY(boardWidthWithSidebar > 0);
         QVERIFY(window.menuBar()->isVisible()); QVERIFY(window.statusBar()->isVisible());
         auto* toolbar = window.findChild<QToolBar*>(QStringLiteral("gameToolbar"));
         QVERIFY(toolbar && toolbar->isVisible());
+
+        // Toggle right sidebar OFF via header button -> pure dual board view, both boards stay equal and grow.
+        dualSidebarBtn->click();
+        QCoreApplication::processEvents();
+        QVERIFY(!dualSidebarAction->isChecked());
+        QVERIFY(!historyDock->isVisible()); QVERIFY(!engineDock->isVisible());
+        QCOMPARE(logDock->isVisible(), logIsSideDock ? false : logWasVisible);
+        QTRY_COMPARE_WITH_TIMEOUT(whiteBoard->boardRect().size(), blackBoard->boardRect().size(), 1500);
+        const int boardWidthWithoutSidebar = whiteBoard->boardRect().width();
+        QVERIFY(boardWidthWithoutSidebar >= boardWidthWithSidebar);
+
+        // Toggle right sidebar back ON via menu action -> docks return and both boards remain identical in size.
+        dualSidebarAction->setChecked(true);
+        QCoreApplication::processEvents();
+        QCOMPARE(historyDock->isVisible(), historyWasVisible);
+        QCOMPARE(engineDock->isVisible(), engineWasVisible);
+        QTRY_COMPARE_WITH_TIMEOUT(whiteBoard->boardRect().size(), blackBoard->boardRect().size(), 1500);
+
+        // Hide right sidebar again before exiting dual view to verify sidebar restoration on exit.
+        dualSidebarBtn->click();
+        QCoreApplication::processEvents();
+        QVERIFY(!historyDock->isVisible()); QVERIFY(!engineDock->isVisible());
+        QTRY_COMPARE_WITH_TIMEOUT(whiteBoard->boardRect().size(), blackBoard->boardRect().size(), 1500);
 
         const auto squareCenter = [](const Board* board, int file, int rank) {
             const auto rect = board->boardRect();
@@ -2873,6 +2910,8 @@ private slots:
         QCOMPARE(whiteBoard->currentPosition().toFen(), blackBoard->currentPosition().toFen());
         dualAction->setChecked(false);
         QVERIFY(!dualAction->isChecked());
+        QCOMPARE(whiteBoard->maxBoardSide(), 0);
+        QCOMPARE(blackBoard->maxBoardSide(), 0);
         QCOMPARE(historyDock->isVisible(), historyWasVisible);
         QCOMPARE(engineDock->isVisible(), engineWasVisible);
         QCOMPARE(logDock->isVisible(), logWasVisible);
@@ -3471,7 +3510,7 @@ private slots:
             QTRY_VERIFY_WITH_TIMEOUT(status->text().contains("Ready"),3000);
             auto* action=window.findChild<QAction*>("actionStrengthProfile"); QVERIFY(action && action->isEnabled());
             QTimer::singleShot(0,[] {
-                auto* dialog=qobject_cast<QInputDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
+                auto* dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget()); QVERIFY(dialog);
                 auto* combo=dialog->findChild<QComboBox*>(); QVERIFY(combo); combo->setCurrentIndex(2); dialog->accept();
             });
             action->trigger();

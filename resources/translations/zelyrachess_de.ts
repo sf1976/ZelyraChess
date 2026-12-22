@@ -13748,6 +13748,22 @@ Repertoirelücken: %6</translation>
             <translation>Das Engine-Protokoll ist aktuell als eigenes Fenster abgedockt.</translation>
         </message>
         <message>
+            <source>Right sidebar in dual view</source>
+            <translation>Rechte Spalte in dualer Anzeige</translation>
+        </message>
+        <message>
+            <source>Hide right sidebar</source>
+            <translation>Rechte Spalte aus</translation>
+        </message>
+        <message>
+            <source>Show right sidebar</source>
+            <translation>Rechte Spalte ein</translation>
+        </message>
+        <message>
+            <source>Show or hide the right sidebar in dual view</source>
+            <translation>Rechte Spalte in der dualen Anzeige ein- oder ausblenden</translation>
+        </message>
+        <message>
             <source>Save / export current layout as default…</source>
             <translation>Aktuelles Layout als Standard sichern / exportieren…</translation>
         </message>

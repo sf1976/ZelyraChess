@@ -326,6 +326,7 @@ public:
             databaseCatalog_ = settings_->value(QStringLiteral("database/catalog")).toStringList();
             selectedDatabasePath_ = settings_->value(QStringLiteral("database/selectedPath")).toString();
             engineMatchDelayMs_ = settings_->value(QStringLiteral("game/engine_match_move_delay_ms_v1"), 1000).toInt();
+            dualViewShowRightSidebar_ = settings_->value(QStringLiteral("ui/dualViewShowRightSidebar_v1"), true).toBool();
         }
         if (engineMatchDelayMs_ != 0 && engineMatchDelayMs_ != 250 && engineMatchDelayMs_ != 500 &&
             engineMatchDelayMs_ != 1000 && engineMatchDelayMs_ != 2000 && engineMatchDelayMs_ != 5000)
@@ -336,18 +337,33 @@ public:
         centralSplitter_->setHandleWidth(7);
         whiteViewContainer_ = new QWidget(centralSplitter_);
         whiteViewContainer_->setObjectName(QStringLiteral("whiteBoardView"));
+        whiteViewContainer_->setMinimumSize(0, 0);
         auto* whiteViewLayout = new QVBoxLayout(whiteViewContainer_);
         whiteViewLayout->setContentsMargins(0, 0, 0, 0);
         whiteViewLayout->setSpacing(6);
-        whiteViewLabel_ = new QLabel(QObject::tr("White view"), whiteViewContainer_);
+        whiteViewHeader_ = new QWidget(whiteViewContainer_);
+        whiteViewHeader_->setObjectName(QStringLiteral("dualViewWhiteHeader"));
+        auto* whiteHeaderRow = new QHBoxLayout(whiteViewHeader_);
+        whiteHeaderRow->setContentsMargins(6, 4, 6, 0);
+        whiteViewLabel_ = new QLabel(QObject::tr("White view"), whiteViewHeader_);
         whiteViewLabel_->setObjectName(QStringLiteral("dualViewWhiteLabel"));
         whiteViewLabel_->setAlignment(Qt::AlignCenter);
+        dualViewSidebarBtn_ = new QToolButton(whiteViewHeader_);
+        dualViewSidebarBtn_->setObjectName(QStringLiteral("dualViewSidebarToggleButton"));
+        dualViewSidebarBtn_->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        QObject::connect(dualViewSidebarBtn_, &QToolButton::clicked, this, [this] {
+            setDualViewShowRightSidebar(!dualViewShowRightSidebar_);
+        });
+        whiteHeaderRow->addStretch(1);
+        whiteHeaderRow->addWidget(whiteViewLabel_);
+        whiteHeaderRow->addStretch(1);
+        whiteHeaderRow->addWidget(dualViewSidebarBtn_);
         whiteViewStatus_ = new QLabel(whiteViewContainer_);
         whiteViewStatus_->setObjectName(QStringLiteral("dualViewWhiteTurnStatus"));
         whiteViewStatus_->setAlignment(Qt::AlignCenter);
-        whiteViewLabel_->hide();
+        whiteViewHeader_->hide();
         whiteViewStatus_->hide();
-        whiteViewLayout->addWidget(whiteViewLabel_);
+        whiteViewLayout->addWidget(whiteViewHeader_);
         gameInfoBanner_ = new QLabel(whiteViewContainer_);
         gameInfoBanner_->setObjectName(QStringLiteral("mainBoardGameInfoBanner"));
         gameInfoBanner_->setWordWrap(true);
@@ -406,7 +422,16 @@ public:
         dualViewLayout->addWidget(dualViewStatus_);
         centralSplitter_->addWidget(whiteViewContainer_);
         centralSplitter_->addWidget(dualViewContainer_);
+        centralSplitter_->setStretchFactor(0, 1);
+        centralSplitter_->setStretchFactor(1, 1);
+        centralSplitter_->installEventFilter(this);
+        tabs_->installEventFilter(this);
+        dualViewBoard_->installEventFilter(this);
+        QObject::connect(centralSplitter_, &QSplitter::splitterMoved, this, [this](int, int) {
+            if (dualViewActive_ && !dualViewDetached_) syncDualViewBoardGeometry(false);
+        });
         dualViewContainer_->hide();
+        updateDualViewSidebarControls();
         mainCenterStack_ = new ActivePageStackedWidget(this);
         mainCenterStack_->setObjectName(QStringLiteral("mainCenterStack"));
         mainCenterStack_->addWidget(centralSplitter_);
@@ -423,9 +448,13 @@ public:
             if (board_) {
                 clearPendingPremove();
                 pauseClockForTabSwitch(board_);
+                board_->setMaxBoardSide(0);
             }
             board_ = next;
-            if (dualViewActive_) board_->setFlipped(false);
+            if (dualViewActive_) {
+                board_->setFlipped(false);
+                board_->setMinimumSize(140, 140);
+            }
             applyGameBoardAppearance();
             analysisManager_.stop();
             activeAnalysisRequest_ = 0;
@@ -436,6 +465,7 @@ public:
             activateClockForTab(board_);
             updateMoves(); updateActions(); updateModeLabel(); updateOpeningLabel(); probeCurrentPosition();
             syncDualViewFromActiveBoard();
+            if (dualViewActive_) scheduleDualViewGeometrySync(true);
         });
         QObject::connect(tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) { closeGameTab(index); });
         recoveryStatus_ = new zelyrachess::ui::RecoveryStatus(this);
@@ -1074,6 +1104,8 @@ public:
         assignShortcut(tournamentLabAction_, "Ctrl+Alt+E");
         assignShortcut(trainingStudioAction_, "Ctrl+Shift+T");
         assignShortcut(learningCenterAction_, "Ctrl+Shift+L");
+        if (academyModeAction_) assignShortcut(academyModeAction_, "Ctrl+Alt+A");
+        if (examStudioAction_) assignShortcut(examStudioAction_, "Ctrl+Alt+X");
         assignShortcut(stopEngineMatchAction_, "Ctrl+Shift+F9");
         assignShortcut(chooseEngineAction_, "F2");
         assignShortcut(manageEnginesAction_, "Ctrl+Shift+M");
@@ -1678,6 +1710,13 @@ public:
         QObject::connect(detachDualViewAction_, &QAction::toggled, this, [this](bool detached) {
             setDualViewDetached(detached);
         });
+        dualViewSidebarAction_ = viewMenu_->addAction(QObject::tr("Right sidebar in dual view"));
+        dualViewSidebarAction_->setObjectName(QStringLiteral("actionDualViewSidebar"));
+        dualViewSidebarAction_->setCheckable(true);
+        dualViewSidebarAction_->setChecked(dualViewShowRightSidebar_);
+        QObject::connect(dualViewSidebarAction_, &QAction::toggled, this, [this](bool showSidebar) {
+            setDualViewShowRightSidebar(showSidebar);
+        });
         QObject::connect(dualViewAction_, &QAction::toggled, this, [this](bool enabled) {
             if (enabled && mode_ != Mode::Local) {
                 const QSignalBlocker blocker(dualViewAction_);
@@ -1819,6 +1858,7 @@ public:
                 if (isMinimized()) return;
                 const QSignalBlocker blocker(moveHistoryVisibilityAction_);
                 moveHistoryVisibilityAction_->setChecked(dock_->isVisible());
+                if (dualViewActive_ && !dualViewDetached_) syncDualViewBoardGeometry(true);
             });
         });
         viewMenu_->addAction(moveHistoryVisibilityAction_);
@@ -1832,6 +1872,7 @@ public:
                 if (isMinimized()) return;
                 const QSignalBlocker blocker(engineVisibilityAction_);
                 engineVisibilityAction_->setChecked(engineDock_->isVisible());
+                if (dualViewActive_ && !dualViewDetached_) syncDualViewBoardGeometry(true);
             });
         });
         viewMenu_->addAction(engineVisibilityAction_);
@@ -2570,8 +2611,16 @@ public:
         viewMenu_->setTitle(QObject::tr("View"));
         flip_->setText(QObject::tr("Flip board"));
         if (dualViewAction_) dualViewAction_->setText(QObject::tr("Dual view"));
+        if (detachDualViewAction_) detachDualViewAction_->setText(QObject::tr("Dual view on 2nd monitor"));
+        if (dualViewSidebarAction_) dualViewSidebarAction_->setText(QObject::tr("Right sidebar in dual view"));
         if (whiteViewLabel_) whiteViewLabel_->setText(QObject::tr("White view"));
         if (dualViewLabel_) dualViewLabel_->setText(QObject::tr("Black view"));
+        if (dualViewDetachBtn_) {
+            dualViewDetachBtn_->setText(dualViewDetached_
+                ? QObject::tr("Dock back into main window")
+                : QObject::tr("Move to 2nd monitor"));
+        }
+        updateDualViewSidebarControls();
         darkBoard_->setText(QObject::tr("Dark board"));
         moveHistoryVisibilityAction_->setText(QObject::tr("Move history"));
         engineVisibilityAction_->setText(QObject::tr("Engine analysis"));
@@ -2848,10 +2897,122 @@ private:
         dualViewLabel_->style()->polish(dualViewLabel_);
         dualViewContainer_->updateGeometry();
     }
+    void updateDualViewSidebarControls() {
+        if (dualViewSidebarBtn_) {
+            dualViewSidebarBtn_->setText(dualViewShowRightSidebar_
+                ? QObject::tr("Hide right sidebar")
+                : QObject::tr("Show right sidebar"));
+            dualViewSidebarBtn_->setToolTip(QObject::tr("Show or hide the right sidebar in dual view"));
+        }
+        if (dualViewSidebarAction_) {
+            const QSignalBlocker blocker(dualViewSidebarAction_);
+            dualViewSidebarAction_->setChecked(dualViewShowRightSidebar_);
+        }
+    }
+    void clearDualViewBoardSizeConstraint() {
+        if (tabs_) {
+            for (int i = 0; i < tabs_->count(); ++i) {
+                if (auto* tabBoard = static_cast<Board*>(tabs_->widget(i))) tabBoard->setMaxBoardSide(0);
+            }
+        }
+        if (board_) board_->setMaxBoardSide(0);
+        if (dualViewBoard_) dualViewBoard_->setMaxBoardSide(0);
+    }
+    void syncDualViewBoardGeometry(bool equalizeSplitter = false) {
+        if (!dualViewActive_ || dualViewDetached_ || !centralSplitter_ || !board_ || !dualViewBoard_) {
+            clearDualViewBoardSizeConstraint();
+            return;
+        }
+        if (dualViewSyncingGeometry_) return;
+        dualViewSyncingGeometry_ = true;
+        if (equalizeSplitter) {
+            const int total = std::max(0, centralSplitter_->width() - centralSplitter_->handleWidth());
+            if (total > 0) {
+                const int half = total / 2;
+                const auto cur = centralSplitter_->sizes();
+                if (cur.size() != 2 || std::abs(cur[0] - half) > 1 || std::abs(cur[1] - (total - half)) > 1) {
+                    centralSplitter_->setSizes({half, total - half});
+                }
+            }
+        }
+        if (centralSplitter_->layout()) centralSplitter_->layout()->activate();
+        if (whiteViewContainer_ && whiteViewContainer_->layout()) whiteViewContainer_->layout()->activate();
+        if (dualViewContainer_ && dualViewContainer_->layout()) dualViewContainer_->layout()->activate();
+        const int w1 = board_->width();
+        const int h1 = board_->height();
+        const int w2 = dualViewBoard_->width();
+        const int h2 = dualViewBoard_->height();
+        if (w1 > 20 && h1 > 20 && w2 > 20 && h2 > 20) {
+            const int commonLimit = std::max(8, std::min({w1, h1, w2, h2}) - 20);
+            board_->setMaxBoardSide(commonLimit);
+            dualViewBoard_->setMaxBoardSide(commonLimit);
+        }
+        dualViewSyncingGeometry_ = false;
+    }
+    void scheduleDualViewGeometrySync(bool equalizeSplitter = false) {
+        syncDualViewBoardGeometry(equalizeSplitter);
+        QTimer::singleShot(0, this, [this, equalizeSplitter] {
+            syncDualViewBoardGeometry(equalizeSplitter);
+        });
+    }
+    void applyDualViewSideDocks(bool showSidebar) {
+        if (!dualViewActive_) return;
+        if (!showSidebar) {
+            if (!dualViewSideDocksHidden_) {
+                savedSideDockVisibility_.clear();
+                for (auto* dock : findChildren<QDockWidget*>()) {
+                    const auto area = dockWidgetArea(dock);
+                    if (area != Qt::LeftDockWidgetArea && area != Qt::RightDockWidgetArea) continue;
+                    savedSideDockVisibility_.emplace_back(dock, dock->isVisible());
+                }
+            }
+            for (const auto& [dock, wasVisible] : savedSideDockVisibility_) {
+                Q_UNUSED(wasVisible);
+                if (!dock) continue;
+                dock->toggleViewAction()->setEnabled(false);
+                dock->hide();
+            }
+            dualViewSideDocksHidden_ = true;
+        } else {
+            bool anyRestoredVisible = false;
+            for (const auto& [dock, wasVisible] : savedSideDockVisibility_) {
+                if (!dock) continue;
+                dock->toggleViewAction()->setEnabled(true);
+                dock->setVisible(wasVisible);
+                if (wasVisible) anyRestoredVisible = true;
+            }
+            if (!anyRestoredVisible) {
+                if (engineDock_) {
+                    engineDock_->toggleViewAction()->setEnabled(true);
+                    engineDock_->show();
+                }
+                if (dock_) {
+                    dock_->toggleViewAction()->setEnabled(true);
+                    dock_->show();
+                }
+            }
+            dualViewSideDocksHidden_ = false;
+        }
+        if (moveHistoryVisibilityAction_) moveHistoryVisibilityAction_->setEnabled(!dualViewActive_ || showSidebar);
+        if (engineVisibilityAction_) engineVisibilityAction_->setEnabled(!dualViewActive_ || showSidebar);
+    }
+    void setDualViewShowRightSidebar(bool showSidebar) {
+        const bool changed = (dualViewShowRightSidebar_ != showSidebar);
+        dualViewShowRightSidebar_ = showSidebar;
+        if (settings_) settings_->setValue(QStringLiteral("ui/dualViewShowRightSidebar_v1"), dualViewShowRightSidebar_);
+        updateDualViewSidebarControls();
+        if (dualViewActive_ && (changed || dualViewSideDocksHidden_ == showSidebar)) {
+            applyDualViewSideDocks(dualViewShowRightSidebar_);
+            scheduleDualViewGeometrySync(true);
+        }
+    }
     void setDualViewEnabled(bool enabled) {
         if (enabled && mode_ != Mode::Local) return;
         if (dualViewActive_ == enabled) {
-            if (enabled) syncDualViewFromActiveBoard();
+            if (enabled) {
+                syncDualViewFromActiveBoard();
+                scheduleDualViewGeometrySync(true);
+            }
             return;
         }
         if (enabled) {
@@ -2862,33 +3023,48 @@ private:
                 const auto area = dockWidgetArea(dock);
                 if (area != Qt::LeftDockWidgetArea && area != Qt::RightDockWidgetArea) continue;
                 savedSideDockVisibility_.emplace_back(dock, dock->isVisible());
-                dock->toggleViewAction()->setEnabled(false);
-                dock->hide();
             }
             dualViewActive_ = true;
-            whiteViewLabel_->show();
+            dualViewSideDocksHidden_ = false;
+            if (!dualViewShowRightSidebar_) {
+                applyDualViewSideDocks(false);
+            }
+            if (board_) board_->setMinimumSize(140, 140);
+            if (dualViewBoard_) dualViewBoard_->setMinimumSize(140, 140);
+            if (whiteViewHeader_) whiteViewHeader_->show();
             whiteViewStatus_->show();
             dualViewContainer_->show();
+            updateDualViewSidebarControls();
             if (dualViewAction_) {
                 const QSignalBlocker blocker(dualViewAction_);
                 dualViewAction_->setChecked(true);
             }
-            centralSplitter_->setSizes({std::max(1, centralSplitter_->width() / 2),
-                                        std::max(1, centralSplitter_->width() / 2)});
             syncDualViewFromActiveBoard();
+            scheduleDualViewGeometrySync(true);
         } else {
             if (dualViewDetached_) setDualViewDetached(false);
             dualViewActive_ = false;
             dualViewContainer_->hide();
-            whiteViewLabel_->hide();
+            if (whiteViewHeader_) whiteViewHeader_->hide();
             whiteViewStatus_->hide();
+            clearDualViewBoardSizeConstraint();
+            if (tabs_) {
+                for (int i = 0; i < tabs_->count(); ++i) {
+                    if (auto* tabBoard = static_cast<Board*>(tabs_->widget(i))) tabBoard->setMinimumSize(240, 240);
+                }
+            }
             if (board_) {
+                board_->setMinimumSize(240, 240);
                 board_->setFlipped(previousBoardFlipped_);
                 board_->setHumanInputAllowed(true);
             }
-            for (const auto& [dock, wasVisible] : savedSideDockVisibility_)
-                if (dock) { dock->toggleViewAction()->setEnabled(true); dock->setVisible(wasVisible); }
+            for (const auto& [dock, wasVisible] : savedSideDockVisibility_) {
+                if (!dock) continue;
+                dock->toggleViewAction()->setEnabled(true);
+                if (dualViewSideDocksHidden_) dock->setVisible(wasVisible);
+            }
             savedSideDockVisibility_.clear();
+            dualViewSideDocksHidden_ = false;
             if (!previousCentralSizes_.isEmpty()) centralSplitter_->setSizes(previousCentralSizes_);
             if (dualViewAction_) {
                 const QSignalBlocker blocker(dualViewAction_);
@@ -2897,8 +3073,8 @@ private:
         }
         applyGameBoardAppearance();
         if (flip_) flip_->setEnabled(!dualViewActive_);
-        if (moveHistoryVisibilityAction_) moveHistoryVisibilityAction_->setEnabled(!dualViewActive_);
-        if (engineVisibilityAction_) engineVisibilityAction_->setEnabled(!dualViewActive_);
+        if (moveHistoryVisibilityAction_) moveHistoryVisibilityAction_->setEnabled(!dualViewActive_ || dualViewShowRightSidebar_);
+        if (engineVisibilityAction_) engineVisibilityAction_->setEnabled(!dualViewActive_ || dualViewShowRightSidebar_);
     }
 
     void setDualViewDetached(bool detached) {
@@ -2916,6 +3092,7 @@ private:
         if (dualViewDetached_ == detached) return;
         dualViewDetached_ = detached;
         if (detached) {
+            clearDualViewBoardSizeConstraint();
             dualViewContainer_->setParent(nullptr, Qt::Window);
             dualViewContainer_->setWindowTitle(QObject::tr("ZelyraChess — Black view (2nd monitor)"));
             QObject::connect(this, &QObject::destroyed, dualViewContainer_, &QWidget::close, Qt::UniqueConnection);
@@ -2939,10 +3116,11 @@ private:
         } else {
             dualViewContainer_->setParent(centralSplitter_);
             centralSplitter_->addWidget(dualViewContainer_);
+            centralSplitter_->setStretchFactor(0, 1);
+            centralSplitter_->setStretchFactor(1, 1);
             if (dualViewActive_) {
                 dualViewContainer_->show();
-                centralSplitter_->setSizes({std::max(1, centralSplitter_->width() / 2),
-                                            std::max(1, centralSplitter_->width() / 2)});
+                scheduleDualViewGeometrySync(true);
             } else {
                 dualViewContainer_->hide();
             }
@@ -3282,9 +3460,17 @@ private:
         const auto* engineScroll = findChild<QScrollArea*>(QStringLiteral("engineAnalysisScrollArea"));
         const bool resizedEngineViewport = engineScroll && watched == engineScroll->viewport() && event->type() == QEvent::Resize;
         const bool resizedEngineDock = watched == engineDock_ && event->type() == QEvent::Resize;
+        const bool resizedDualSplitter = dualViewActive_ && !dualViewDetached_ &&
+            watched == centralSplitter_ && event->type() == QEvent::Resize;
+        const bool resizedDualBoards = dualViewActive_ && !dualViewDetached_ &&
+            (watched == tabs_ || watched == dualViewBoard_) && event->type() == QEvent::Resize;
         const bool result = QMainWindow::eventFilter(watched, event);
         if (resizedEngineDock || resizedEngineViewport)
             QTimer::singleShot(0, this, [this] { reflowEngineActions(); });
+        if (resizedDualSplitter)
+            scheduleDualViewGeometrySync(true);
+        else if (resizedDualBoards)
+            QTimer::singleShot(0, this, [this] { syncDualViewBoardGeometry(false); });
         return result;
     }
     void reflowEngineActions() {
@@ -9271,7 +9457,7 @@ private:
         }
     }
     void launchEngine(const QString& program,const QStringList& arguments,const QString& argumentsText) {
-        engineDock_->show();
+        if (!dualViewActive_ || dualViewShowRightSidebar_) engineDock_->show();
         if(engine_.state()!=zelyrachess::engine::UciProcess::State::Stopped) {
             pendingEngineProgram_=program;
             pendingEngineArguments_=arguments;
@@ -9657,7 +9843,7 @@ private:
         }
         activeAnalysisGeneration_=engine_.searchGeneration();
         stopEngine_->setEnabled(true); stopEngineAction_->setEnabled(true);
-        engineDock_->show();
+        if (!dualViewActive_ || dualViewShowRightSidebar_) engineDock_->show();
     }
     static QString describeUciOption(const QString& optionName) {
         const QString k = optionName.trimmed().toLower();
@@ -10229,7 +10415,10 @@ private:
         positionInsightCard_->updateFromPosition(board_->currentPosition(), opening);
     }
 
+    QWidget* whiteViewHeader_ = nullptr;
     QLabel* whiteViewLabel_ = nullptr;
+    QToolButton* dualViewSidebarBtn_ = nullptr;
+    QAction* dualViewSidebarAction_ = nullptr;
     QLabel* gameInfoBanner_ = nullptr;
     zelyrachess::ui::PositionInsightCard* positionInsightCard_ = nullptr;
     zelyrachess::ui::CapturedMaterialBar* topCapturedBar_ = nullptr;
@@ -10241,6 +10430,9 @@ private:
     QAction* detachDualViewAction_ = nullptr;
     bool dualViewActive_ = false;
     bool dualViewDetached_ = false;
+    bool dualViewShowRightSidebar_ = true;
+    bool dualViewSideDocksHidden_ = false;
+    bool dualViewSyncingGeometry_ = false;
     bool previousBoardFlipped_ = false;
     QList<int> previousCentralSizes_;
     std::vector<std::pair<QDockWidget*, bool>> savedSideDockVisibility_;

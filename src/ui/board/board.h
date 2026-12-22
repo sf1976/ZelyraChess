@@ -74,10 +74,19 @@ public:
     [[nodiscard]] int selectedSquare() const { return selected_; }
     [[nodiscard]] int keyboardSquare() const { return keyboardSquare_; }
     [[nodiscard]] QRect boardRect() const {
-        const int cell = std::max(0, (std::min(width(), height()) - 20) / 8);
+        int limit = std::min(width(), height()) - 20;
+        if (maxBoardSide_ > 0) limit = std::min(limit, maxBoardSide_);
+        const int cell = std::max(0, limit / 8);
         const int side = cell * 8;
         return {(width() - side) / 2, (height() - side) / 2, side, side};
     }
+    void setMaxBoardSide(int maxSide) {
+        const int clamped = std::max(0, maxSide);
+        if (maxBoardSide_ == clamped) return;
+        maxBoardSide_ = clamped;
+        update();
+    }
+    [[nodiscard]] int maxBoardSide() const { return maxBoardSide_; }
     void setGameChangedHandler(std::function<void(bool movePlayed)> handler) { gameChanged_ = std::move(handler); }
     void setMoveGuard(std::function<bool()> guard) { moveGuard_ = std::move(guard); }
     void setMoveRequestHandler(MoveRequestHandler handler) { moveRequestHandler_ = std::move(handler); }
@@ -630,4 +639,5 @@ private:
     std::optional<MoveQualityBadge> moveQualityBadge_;
     int rightDragFromSq_ = -1;
     Qt::KeyboardModifiers rightDragModifiers_ = Qt::NoModifier;
+    int maxBoardSide_ = 0;
 };

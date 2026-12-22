@@ -1,6 +1,13 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v2.6.0](../releases/v2.6.0.md)**
+Stand vom 22. Dezember 2026 · **[v2.6.1](../releases/v2.6.1.md)**
+
+## Release v2.6.1
+
+- Fix: Linke und rechte Dock-Spalten nach Wechsel aus Schachvarianten oder Xiangqi zurück zum Standardbrett wiederhergestellt und frei verschiebbar (`ActivePageStackedWidget` + `saveState`/`restoreState`).
+- Fix: Untermenü „Datenbank → Datenpakete & Schlüssel“ (`dataPackagesSubMenu`) wird sauber wiederverwendet und enthält ab Start alle 6 Paket-/Schlüsselaktionen.
+- Überarbeiteter Spielstärke-Dialog mit klarer Aussage zur Engine-spezifischen Gültigkeit, unterstützten UCI-Optionen (`UCI_LimitStrength`, `UCI_Elo`, `Skill Level`), 5 Profilen sowie eigener Ziel-Elo- und Skill-Level-Eingabe.
+- Generalüberholte Duplikaterkennung & Datenbereinigung (Roadmap 2.2.1): Datenbank-Auswahl, Auto-Scan, getrennte Exakte Zug-Duplikate und Wahrscheinliche Metadaten-Duplikate, Behalten/Duplikat tauschen, Sammel-Zusammenführung und Papierkorb-Aktionen.
 
 ## Release v2.6.0
 

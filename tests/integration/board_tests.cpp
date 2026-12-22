@@ -6160,6 +6160,80 @@ private slots:
         window.stopFollowingLivePgn();
         QVERIFY(!window.isFollowingLivePgn());
     }
+
+    void v261VariantDockRestoreDataPackagesStrengthAndDuplicates() {
+        using namespace zelyrachess::ui;
+        using namespace zelyrachess::database;
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QSettings settings(dir.filePath(QStringLiteral("v261.ini")), QSettings::IniFormat);
+        GameWindow window(&settings, {});
+        window.resize(1280, 800);
+        window.show();
+        QCoreApplication::processEvents();
+
+        // 1. Data packages & keys submenu must be populated immediately at startup
+        auto* pkgMenu = window.findChild<QMenu*>(QStringLiteral("dataPackagesSubMenu"));
+        QVERIFY(pkgMenu != nullptr);
+        QVERIFY(pkgMenu->actions().size() >= 6);
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionInstallDataPackage")) != nullptr);
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionManagePackages")) != nullptr);
+
+        // 2. Switching to Chess Variant and back to Standard Main Board must NOT inflate center stack min width
+        auto* centerStack = window.findChild<QStackedWidget*>(QStringLiteral("mainCenterStack"));
+        QVERIFY(centerStack != nullptr);
+        const int baseMinW = centerStack->minimumSizeHint().width();
+        window.openChessVariants(zelyrachess::variants::VariantKind::KingOfTheHill, true, true);
+        QCoreApplication::processEvents();
+        QVERIFY(window.isVariantEmbeddedActive());
+        window.showStandardMainBoard();
+        QCoreApplication::processEvents();
+        QVERIFY(!window.isVariantEmbeddedActive());
+        QVERIFY(centerStack->minimumSizeHint().width() <= baseMinW + 10);
+
+        // 3. Duplicate detection: exact move duplicates + probable metadata duplicates + safe merge to Trash
+        Database db;
+        const auto dbPath = dir.filePath(QStringLiteral("dups.sqlite")).toStdString();
+        QVERIFY(!db.open(dbPath).has_value());
+        const std::string pgnContent =
+            "[Event \"Cup A\"]\n[Site \"Berlin\"]\n[Date \"2026.12.20\"]\n[Round \"1\"]\n"
+            "[White \"Alice\"]\n[Black \"Bob\"]\n[Result \"1-0\"]\n\n"
+            "1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0\n\n"
+            "[Event \"Cup B\"]\n[Site \"Berlin\"]\n[Date \"2026.12.20\"]\n[Round \"1\"]\n"
+            "[White \"Alice\"]\n[Black \"Bob\"]\n[Result \"1-0\"]\n[WhiteElo \"2100\"]\n\n"
+            "1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0\n\n"
+            "[Event \"Open\"]\n[Site \"Munich\"]\n[Date \"2026.12.21\"]\n[Round \"2\"]\n"
+            "[White \"Clara\"]\n[Black \"Dan\"]\n[Result \"1/2-1/2\"]\n\n"
+            "1. d4 d5 2. c4 e6 1/2-1/2\n\n"
+            "[Event \"Open\"]\n[Site \"Munich\"]\n[Date \"2026.12.21\"]\n[Round \"2\"]\n"
+            "[White \"Clara\"]\n[Black \"Dan\"]\n[Result \"1/2-1/2\"]\n\n"
+            "1. d4 d5 2. c4 e6 3. Nc3 Nf6 1/2-1/2\n";
+        const auto pgnPath = dir.filePath(QStringLiteral("dups.pgn")).toStdString();
+        {
+            QFile f(QString::fromStdString(pgnPath));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(pgnContent.data(), static_cast<qint64>(pgnContent.size()));
+        }
+        const auto imp = db.importPgnFile(pgnPath, {});
+        QVERIFY(!imp.fatalError.has_value());
+        QCOMPARE(imp.gamesImported, std::size_t(4));
+
+        const auto rep = scanDatabaseQuality(db);
+        QVERIFY(!rep.error.has_value());
+        QCOMPARE(rep.gamesScanned, std::size_t(4));
+        QCOMPARE(rep.duplicateMoveGroups.size(), std::size_t(1));
+        QCOMPARE(rep.probableDuplicateGroups.size(), std::size_t(1));
+
+        // Merge exact duplicate pair and verify re-scan has 0 exact duplicates
+        const auto keepId = rep.duplicateMoveGroups.front().games[0].gameId;
+        const auto dupId = rep.duplicateMoveGroups.front().games[1].gameId;
+        QVERIFY(!mergeDuplicatePair(db, keepId, dupId).has_value());
+        const auto repAfter = scanDatabaseQuality(db);
+        QVERIFY(!repAfter.error.has_value());
+        QCOMPARE(repAfter.duplicateMoveGroups.size(), std::size_t(0));
+        QCOMPARE(repAfter.probableDuplicateGroups.size(), std::size_t(1));
+    }
 };
 QTEST_MAIN(BoardTests)
 #include "board_tests.moc"

@@ -271,6 +271,27 @@ private:
     std::map<char, QIcon> icons_;
 };
 
+class ActivePageStackedWidget : public QStackedWidget {
+public:
+    explicit ActivePageStackedWidget(QWidget* parent = nullptr) : QStackedWidget(parent) {
+        connect(this, &QStackedWidget::currentChanged, this, [this](int) {
+            for (int i = 0; i < count(); ++i) {
+                if (auto* w = widget(i)) {
+                    w->setSizePolicy(i == currentIndex() ? QSizePolicy::Expanding : QSizePolicy::Ignored,
+                                     i == currentIndex() ? QSizePolicy::Expanding : QSizePolicy::Ignored);
+                }
+            }
+            updateGeometry();
+        });
+    }
+    [[nodiscard]] QSize sizeHint() const override {
+        return currentWidget() ? currentWidget()->sizeHint() : QStackedWidget::sizeHint();
+    }
+    [[nodiscard]] QSize minimumSizeHint() const override {
+        return currentWidget() ? currentWidget()->minimumSizeHint() : QStackedWidget::minimumSizeHint();
+    }
+};
+
 class GameWindow : public QMainWindow {
 public:
     using ClockSource = std::function<std::chrono::milliseconds()>;
@@ -378,7 +399,7 @@ public:
         centralSplitter_->addWidget(whiteViewContainer_);
         centralSplitter_->addWidget(dualViewContainer_);
         dualViewContainer_->hide();
-        mainCenterStack_ = new QStackedWidget(this);
+        mainCenterStack_ = new ActivePageStackedWidget(this);
         mainCenterStack_->setObjectName(QStringLiteral("mainCenterStack"));
         mainCenterStack_->addWidget(centralSplitter_);
         setCentralWidget(mainCenterStack_);
@@ -1400,6 +1421,7 @@ public:
         revokePackageKeyAction_ = new QAction(QObject::tr("Revoke package publisher key…"), this);
         revokePackageKeyAction_->setObjectName("actionRevokePackageKey");
         QObject::connect(revokePackageKeyAction_, &QAction::triggered, this, [this] { revokePackagePublisherKey(); });
+        updateDatabaseMenu();
         exitAction_ = fileMenu_->addAction(QObject::tr("Exit"), this, [this] { close(); });
         exitAction_->setObjectName("actionExit");
         exitAction_->setShortcut(QKeySequence::Quit);
@@ -4658,62 +4680,275 @@ private:
         else engineAnalyzedPosition_=board_->game().position();
         updatePonderAvailability();
     }
-    QVector<QMap<QString,QString>> strengthValues() const {
-        QVector<QMap<QString,QString>> result(5);
-        bool hasStrengthControl=false;
-        for (auto it=engine_.options().cbegin();it!=engine_.options().cend();++it) {
-            const auto folded=it.key().toCaseFolded();
-            if (folded==QStringLiteral("uci_limitstrength") && it->type==zelyrachess::engine::UciOption::Type::Check) {
-                hasStrengthControl=true;
-                for (int level=0;level<4;++level) result[level].insert(it.key(),QStringLiteral("true"));
-                result[4].insert(it.key(),QStringLiteral("false"));
-            } else if ((folded==QStringLiteral("skill level") || folded==QStringLiteral("uci_elo")) && it->type==zelyrachess::engine::UciOption::Type::Spin) {
-                bool minOk=false,maxOk=false; const auto minimum=it->minimum.toLongLong(&minOk), maximum=it->maximum.toLongLong(&maxOk);
-                if (!minOk || !maxOk || minimum>maximum) continue;
-                hasStrengthControl=true;
-                for (int level=0;level<=4;++level) {
-                    const auto value=minimum+(maximum-minimum)*level/4;
-                    result[level].insert(it.key(),QString::number(value));
+    struct EngineStrengthCapabilities {
+        bool hasLimitStrength = false;
+        QString limitStrengthKey;
+        bool hasElo = false;
+        QString eloKey;
+        int eloMin = 0;
+        int eloMax = 0;
+        bool hasSkill = false;
+        QString skillKey;
+        int skillMin = 0;
+        int skillMax = 0;
+        [[nodiscard]] bool supported() const { return hasLimitStrength || hasElo || hasSkill; }
+    };
+    [[nodiscard]] EngineStrengthCapabilities engineStrengthCapabilities() const {
+        EngineStrengthCapabilities caps;
+        for (auto it = engine_.options().cbegin(); it != engine_.options().cend(); ++it) {
+            const auto folded = it.key().toCaseFolded();
+            if (folded == QStringLiteral("uci_limitstrength") && it->type == zelyrachess::engine::UciOption::Type::Check) {
+                caps.hasLimitStrength = true;
+                caps.limitStrengthKey = it.key();
+            } else if (folded == QStringLiteral("uci_elo") && it->type == zelyrachess::engine::UciOption::Type::Spin) {
+                bool minOk = false, maxOk = false;
+                const auto lo = it->minimum.toInt(&minOk);
+                const auto hi = it->maximum.toInt(&maxOk);
+                if (minOk && maxOk && lo <= hi) {
+                    caps.hasElo = true;
+                    caps.eloKey = it.key();
+                    caps.eloMin = lo;
+                    caps.eloMax = hi;
+                }
+            } else if (folded == QStringLiteral("skill level") && it->type == zelyrachess::engine::UciOption::Type::Spin) {
+                bool minOk = false, maxOk = false;
+                const auto lo = it->minimum.toInt(&minOk);
+                const auto hi = it->maximum.toInt(&maxOk);
+                if (minOk && maxOk && lo <= hi) {
+                    caps.hasSkill = true;
+                    caps.skillKey = it.key();
+                    caps.skillMin = lo;
+                    caps.skillMax = hi;
                 }
             }
         }
-        if (!hasStrengthControl) return {};
+        return caps;
+    }
+    QVector<QMap<QString,QString>> strengthValues() const {
+        const auto caps = engineStrengthCapabilities();
+        if (!caps.supported()) return {};
+        QVector<QMap<QString,QString>> result(5);
+        for (int level = 0; level <= 4; ++level) {
+            if (caps.hasLimitStrength) {
+                result[level].insert(caps.limitStrengthKey, level < 4 ? QStringLiteral("true") : QStringLiteral("false"));
+            }
+            if (caps.hasElo) {
+                const int elo = caps.eloMin + (caps.eloMax - caps.eloMin) * level / 4;
+                result[level].insert(caps.eloKey, QString::number(elo));
+            }
+            if (caps.hasSkill) {
+                const int skill = caps.skillMin + (caps.skillMax - caps.skillMin) * level / 4;
+                result[level].insert(caps.skillKey, QString::number(skill));
+            }
+        }
         return result;
     }
     QStringList strengthNames() const {
         return {tr("Beginner"),tr("Casual"),tr("Club"),tr("Strong"),tr("Full strength")};
     }
+    [[nodiscard]] QString strengthSettingsHash() const {
+        return QString::fromLatin1(QCryptographicHash::hash(engineProgram_.toUtf8(), QCryptographicHash::Sha256).toHex());
+    }
     void chooseStrengthProfile() {
-        const auto values=strengthValues();
-        if (values.isEmpty()) {
-            QMessageBox::information(this,tr("Playing strength"),tr("This engine did not advertise a supported skill or Elo option. Its playing strength cannot be changed here."));
+        const auto caps = engineStrengthCapabilities();
+        const QString engineLabel = QFileInfo(engineProgram_).fileName().isEmpty()
+            ? QObject::tr("Active engine")
+            : QFileInfo(engineProgram_).fileName();
+
+        QDialog dlg(this);
+        dlg.setObjectName(QStringLiteral("playingStrengthDialog"));
+        dlg.setWindowTitle(QObject::tr("Playing strength — %1").arg(engineLabel));
+        dlg.setMinimumWidth(480);
+        auto* root = new QVBoxLayout(&dlg);
+        root->setSpacing(10);
+
+        auto* scopeNote = new QLabel(
+            QObject::tr("<b>Per-engine setting:</b> Strength options apply <b>only to %1</b>, not globally to all engines. "
+                        "Not every UCI engine supports native strength limiting — engines without UCI_LimitStrength/UCI_Elo/Skill Level "
+                        "automatically fall back to a search-depth limit in New Game.").arg(engineLabel.toHtmlEscaped()),
+            &dlg);
+        scopeNote->setWordWrap(true);
+        scopeNote->setStyleSheet(QStringLiteral("padding: 8px 10px; border-radius: 6px; background: rgba(36, 122, 99, 0.12);"));
+        root->addWidget(scopeNote);
+
+        if (!caps.supported()) {
+            auto* unsupported = new QLabel(
+                QObject::tr("<b>%1</b> did not advertise <code>UCI_LimitStrength</code>, <code>UCI_Elo</code>, or <code>Skill Level</code>.<br>"
+                            "Its playing strength cannot be changed natively here; use the strength slider in <b>New Game</b> to apply a search-depth limit instead.")
+                    .arg(engineLabel.toHtmlEscaped()),
+                &dlg);
+            unsupported->setWordWrap(true);
+            root->addWidget(unsupported);
+            auto* closeBox = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
+            QObject::connect(closeBox, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+            root->addWidget(closeBox);
+            dlg.exec();
             return;
         }
-        const auto names=strengthNames();
-        bool accepted=false;
-        const int previous=settings_?settings_->value(QStringLiteral("engine/strength_profile_v1/")+QCryptographicHash::hash(engineProgram_.toUtf8(),QCryptographicHash::Sha256).toHex()).toInt():4;
-        const auto selected=QInputDialog::getItem(this,tr("Playing strength"),tr("Choose an engine-specific playing profile:"),names,std::clamp(previous,0,4),false,&accepted);
-        if (!accepted) return;
-        const int level=names.indexOf(selected);
-        if (level<0 || !applyStrengthProfile(level)) {
-            QMessageBox::warning(this,tr("Playing strength"),tr("The engine rejected one or more strength settings."));
+
+        QStringList capList;
+        if (caps.hasLimitStrength) capList << QStringLiteral("UCI_LimitStrength");
+        if (caps.hasElo) capList << QStringLiteral("UCI_Elo (%1–%2)").arg(caps.eloMin).arg(caps.eloMax);
+        if (caps.hasSkill) capList << QStringLiteral("Skill Level (%1–%2)").arg(caps.skillMin).arg(caps.skillMax);
+        auto* capLabel = new QLabel(
+            QObject::tr("Supported native UCI options for %1: %2").arg(engineLabel, capList.join(QStringLiteral(", "))),
+            &dlg);
+        capLabel->setWordWrap(true);
+        root->addWidget(capLabel);
+
+        const QString hash = strengthSettingsHash();
+        const int savedLevel = settings_
+            ? std::clamp(settings_->value(QStringLiteral("engine/strength_profile_v1/") + hash, 4).toInt(), 0, 4)
+            : 4;
+        const bool savedCustom = settings_
+            ? settings_->value(QStringLiteral("engine/strength_custom_enabled_v1/") + hash, false).toBool()
+            : false;
+        const int savedElo = settings_ && caps.hasElo
+            ? std::clamp(settings_->value(QStringLiteral("engine/strength_custom_elo_v1/") + hash,
+                                          caps.eloMin + (caps.eloMax - caps.eloMin) * savedLevel / 4).toInt(),
+                         caps.eloMin, caps.eloMax)
+            : caps.eloMin;
+        const int savedSkill = settings_ && caps.hasSkill
+            ? std::clamp(settings_->value(QStringLiteral("engine/strength_custom_skill_v1/") + hash,
+                                          caps.skillMin + (caps.skillMax - caps.skillMin) * savedLevel / 4).toInt(),
+                         caps.skillMin, caps.skillMax)
+            : caps.skillMin;
+
+        auto* form = new QFormLayout();
+        auto* presetCombo = new QComboBox(&dlg);
+        presetCombo->setObjectName(QStringLiteral("strengthPresetCombo"));
+        const auto names = strengthNames();
+        for (int lvl = 0; lvl <= 4; ++lvl) {
+            QString detail;
+            if (lvl == 4) {
+                detail = QObject::tr("unlimited");
+            } else {
+                QStringList parts;
+                if (caps.hasElo) parts << QStringLiteral("~%1 Elo").arg(caps.eloMin + (caps.eloMax - caps.eloMin) * lvl / 4);
+                if (caps.hasSkill) parts << QObject::tr("Skill %1").arg(caps.skillMin + (caps.skillMax - caps.skillMin) * lvl / 4);
+                detail = parts.join(QStringLiteral(", "));
+            }
+            presetCombo->addItem(QStringLiteral("%1 (%2)").arg(names.at(lvl), detail), lvl);
+        }
+        presetCombo->setCurrentIndex(savedLevel);
+        form->addRow(QObject::tr("Preset"), presetCombo);
+
+        QCheckBox* customCheck = nullptr;
+        QSlider* eloSlider = nullptr;
+        QSpinBox* eloSpin = nullptr;
+        QSpinBox* skillSpin = nullptr;
+        if (caps.hasElo || caps.hasSkill) {
+            customCheck = new QCheckBox(QObject::tr("Use custom target Elo / Skill Level"), &dlg);
+            customCheck->setObjectName(QStringLiteral("strengthCustomCheck"));
+            customCheck->setChecked(savedCustom);
+            form->addRow(QString{}, customCheck);
+        }
+        if (caps.hasElo) {
+            auto* eloRow = new QWidget(&dlg);
+            auto* eloLayout = new QHBoxLayout(eloRow);
+            eloLayout->setContentsMargins(0, 0, 0, 0);
+            eloSlider = new QSlider(Qt::Horizontal, eloRow);
+            eloSlider->setRange(caps.eloMin, caps.eloMax);
+            eloSlider->setValue(savedElo);
+            eloSpin = new QSpinBox(eloRow);
+            eloSpin->setObjectName(QStringLiteral("strengthEloSpin"));
+            eloSpin->setRange(caps.eloMin, caps.eloMax);
+            eloSpin->setSuffix(QStringLiteral(" Elo"));
+            eloSpin->setValue(savedElo);
+            QObject::connect(eloSlider, &QSlider::valueChanged, eloSpin, &QSpinBox::setValue);
+            QObject::connect(eloSpin, &QSpinBox::valueChanged, eloSlider, &QSlider::setValue);
+            eloLayout->addWidget(eloSlider, 1);
+            eloLayout->addWidget(eloSpin);
+            form->addRow(QObject::tr("Target Elo"), eloRow);
+        }
+        if (caps.hasSkill) {
+            skillSpin = new QSpinBox(&dlg);
+            skillSpin->setObjectName(QStringLiteral("strengthSkillSpin"));
+            skillSpin->setRange(caps.skillMin, caps.skillMax);
+            skillSpin->setValue(savedSkill);
+            form->addRow(QObject::tr("Skill Level"), skillSpin);
+        }
+        root->addLayout(form);
+
+        auto syncEnabled = [&] {
+            const bool custom = customCheck && customCheck->isChecked();
+            presetCombo->setEnabled(!custom);
+            if (eloSlider) eloSlider->setEnabled(custom);
+            if (eloSpin) eloSpin->setEnabled(custom);
+            if (skillSpin) skillSpin->setEnabled(custom);
+        };
+        if (customCheck) {
+            QObject::connect(customCheck, &QCheckBox::toggled, &dlg, syncEnabled);
+        }
+        syncEnabled();
+
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+        QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+        root->addWidget(buttons);
+
+        if (dlg.exec() != QDialog::Accepted) return;
+
+        const bool useCustom = customCheck && customCheck->isChecked();
+        bool ok = true;
+        if (useCustom) {
+            ok = applyCustomStrength(
+                eloSpin ? std::optional<int>(eloSpin->value()) : std::nullopt,
+                skillSpin ? std::optional<int>(skillSpin->value()) : std::nullopt);
+        } else {
+            ok = applyStrengthProfile(presetCombo->currentIndex());
+        }
+        if (!ok) {
+            QMessageBox::warning(this, tr("Playing strength"), tr("The engine rejected one or more strength settings."));
             return;
         }
-        if (settings_) settings_->setValue(QStringLiteral("engine/strength_profile_v1/")+QCryptographicHash::hash(engineProgram_.toUtf8(),QCryptographicHash::Sha256).toHex(),level);
+        if (settings_) {
+            settings_->setValue(QStringLiteral("engine/strength_profile_v1/") + hash, presetCombo->currentIndex());
+            settings_->setValue(QStringLiteral("engine/strength_custom_enabled_v1/") + hash, useCustom);
+            if (eloSpin) settings_->setValue(QStringLiteral("engine/strength_custom_elo_v1/") + hash, eloSpin->value());
+            if (skillSpin) settings_->setValue(QStringLiteral("engine/strength_custom_skill_v1/") + hash, skillSpin->value());
+        }
+    }
+    bool applyCustomStrength(std::optional<int> targetElo, std::optional<int> skillLevel) {
+        const auto caps = engineStrengthCapabilities();
+        if (!caps.supported()) return false;
+        bool success = true;
+        if (caps.hasLimitStrength) {
+            if (!engine_.setOption(caps.limitStrengthKey, QStringLiteral("true"))) success = false;
+        }
+        if (caps.hasElo && targetElo) {
+            const int clamped = std::clamp(*targetElo, caps.eloMin, caps.eloMax);
+            if (!engine_.setOption(caps.eloKey, QString::number(clamped))) success = false;
+        }
+        if (caps.hasSkill && skillLevel) {
+            const int clamped = std::clamp(*skillLevel, caps.skillMin, caps.skillMax);
+            if (!engine_.setOption(caps.skillKey, QString::number(clamped))) success = false;
+        }
+        return success;
     }
     bool applyStrengthProfile(int level) {
-        const auto values=strengthValues();
-        if (level<0 || level>=values.size()) return false;
-        bool success=true;
-        for (auto it=values[level].cbegin();it!=values[level].cend();++it) {
-            if (!engine_.setOption(it.key(),it.value())) success=false;
+        const auto values = strengthValues();
+        if (level < 0 || level >= values.size()) return false;
+        bool success = true;
+        for (auto it = values[level].cbegin(); it != values[level].cend(); ++it) {
+            if (!engine_.setOption(it.key(), it.value())) success = false;
         }
         return success;
     }
     void applySavedStrengthProfile() {
         if (!settings_ || engineProgram_.isEmpty()) return;
-        const auto key=QStringLiteral("engine/strength_profile_v1/")+QCryptographicHash::hash(engineProgram_.toUtf8(),QCryptographicHash::Sha256).toHex();
-        if (settings_->contains(key)) (void)applyStrengthProfile(std::clamp(settings_->value(key).toInt(),0,4));
+        const QString hash = strengthSettingsHash();
+        if (settings_->value(QStringLiteral("engine/strength_custom_enabled_v1/") + hash, false).toBool()) {
+            const auto caps = engineStrengthCapabilities();
+            if (caps.supported()) {
+                (void)applyCustomStrength(
+                    caps.hasElo ? std::optional<int>(settings_->value(QStringLiteral("engine/strength_custom_elo_v1/") + hash, caps.eloMin).toInt()) : std::nullopt,
+                    caps.hasSkill ? std::optional<int>(settings_->value(QStringLiteral("engine/strength_custom_skill_v1/") + hash, caps.skillMin).toInt()) : std::nullopt);
+                return;
+            }
+        }
+        const auto key = QStringLiteral("engine/strength_profile_v1/") + hash;
+        if (settings_->contains(key)) (void)applyStrengthProfile(std::clamp(settings_->value(key).toInt(), 0, 4));
     }
     void updateClockDisplay() {
         if (!whiteClockLabel_ || !blackClockLabel_) return;
@@ -4966,6 +5201,9 @@ private:
         return mainCenterStack_ && embeddedXiangqiView_ && mainCenterStack_->currentWidget() == embeddedXiangqiView_;
     }
     void openXiangqi(bool configureMode = false, bool vsAi = true, bool humanPlaysRed = true) {
+        if (mainCenterStack_ && mainCenterStack_->currentWidget() == centralSplitter_) {
+            preVariantWindowState_ = saveState();
+        }
         if (!embeddedXiangqiView_) {
             embeddedXiangqiView_ = new zelyrachess::ui::XiangqiDialog(
                 mainCenterStack_,
@@ -4983,17 +5221,28 @@ private:
             mainCenterStack_->setCurrentWidget(embeddedXiangqiView_);
         }
     }
+public:
     bool isVariantEmbeddedActive() const {
         return mainCenterStack_ && embeddedVariantView_ && mainCenterStack_->currentWidget() == embeddedVariantView_;
     }
     void showStandardMainBoard() {
         if (mainCenterStack_ && centralSplitter_) {
             mainCenterStack_->setCurrentWidget(centralSplitter_);
+            mainCenterStack_->updateGeometry();
+            if (layout()) layout()->activate();
+            if (!preVariantWindowState_.isEmpty()) {
+                restoreState(preVariantWindowState_);
+                preVariantWindowState_.clear();
+            }
+            updateGeometry();
         }
     }
     void openChessVariants(std::optional<zelyrachess::variants::VariantKind> initialKind = std::nullopt,
                            bool vsAi = true,
                            bool humanPlaysWhite = true) {
+        if (mainCenterStack_ && mainCenterStack_->currentWidget() == centralSplitter_) {
+            preVariantWindowState_ = saveState();
+        }
         if (!embeddedVariantView_) {
             embeddedVariantView_ = new zelyrachess::ui::ChessVariantsDialog(
                 gameBoardAppearance_, mainCenterStack_,
@@ -5013,6 +5262,7 @@ private:
             mainCenterStack_->setCurrentWidget(embeddedVariantView_);
         }
     }
+private:
     void updateRichWorkspaceTabs() {
         if (!board_) return;
         const auto pos = board_->currentPosition();
@@ -5439,7 +5689,7 @@ private:
         difficultyName->setMinimumWidth(105);
         difficultyLayout->addWidget(difficultyName);
         engineForm->addRow(QObject::tr("Playing strength"), difficultyRow);
-        auto* difficultyHint = new QLabel(QObject::tr("Engine skill and Elo controls are used when supported. Other engines receive a matching search limit."), engineGroup);
+        auto* difficultyHint = new QLabel(QObject::tr("Note: Native UCI strength options (UCI_LimitStrength / UCI_Elo / Skill Level) only apply to engines that support them (e.g. Stockfish). Other engines automatically use a matching search-depth limit instead."), engineGroup);
         difficultyHint->setObjectName(QStringLiteral("gameModeDescription"));
         difficultyHint->setWordWrap(true);
         engineForm->addRow(QString{}, difficultyHint);
@@ -6939,18 +7189,23 @@ private:
         search->setObjectName(QStringLiteral("actionSearchGames"));
         localLibraryAction_->setText(QObject::tr("Local data library…"));
         databaseMenu_->addAction(localLibraryAction_);
-        auto* packagesSub = databaseMenu_->addMenu(QObject::tr("Data packages & keys"));
-        packagesSub->setObjectName(QStringLiteral("dataPackagesSubMenu"));
-        if (installDataPackageAction_) packagesSub->addAction(installDataPackageAction_);
-        if (managePackagesAction_) packagesSub->addAction(managePackagesAction_);
+        if (!dataPackagesSubMenu_) {
+            dataPackagesSubMenu_ = new QMenu(this);
+            dataPackagesSubMenu_->setObjectName(QStringLiteral("dataPackagesSubMenu"));
+        }
+        dataPackagesSubMenu_->setTitle(QObject::tr("Data packages & keys"));
+        dataPackagesSubMenu_->clear();
+        if (installDataPackageAction_) dataPackagesSubMenu_->addAction(installDataPackageAction_);
+        if (managePackagesAction_) dataPackagesSubMenu_->addAction(managePackagesAction_);
         if (browsePackageCatalogAction_) {
             browsePackageCatalogAction_->setText(QObject::tr("Custom package catalog (URL)…"));
-            packagesSub->addAction(browsePackageCatalogAction_);
+            dataPackagesSubMenu_->addAction(browsePackageCatalogAction_);
         }
-        packagesSub->addSeparator();
-        if (viewTrustedPackageKeysAction_) packagesSub->addAction(viewTrustedPackageKeysAction_);
-        if (trustPackageKeyAction_) packagesSub->addAction(trustPackageKeyAction_);
-        if (revokePackageKeyAction_) packagesSub->addAction(revokePackageKeyAction_);
+        dataPackagesSubMenu_->addSeparator();
+        if (viewTrustedPackageKeysAction_) dataPackagesSubMenu_->addAction(viewTrustedPackageKeysAction_);
+        if (trustPackageKeyAction_) dataPackagesSubMenu_->addAction(trustPackageKeyAction_);
+        if (revokePackageKeyAction_) dataPackagesSubMenu_->addAction(revokePackageKeyAction_);
+        databaseMenu_->addMenu(dataPackagesSubMenu_);
         auto* registry = databaseMenu_->addAction(QObject::tr("Database registry…"), this, [this] {
             zelyrachess::ui::DatabaseRegistryDialog dialog(databaseCatalog_, selectedDatabasePath_,
                 ownGamesDatabasePath(), settings_, this);
@@ -7006,8 +7261,11 @@ private:
                 duplicateCleanupDialog_->activateWindow();
                 return;
             }
+            QStringList allDbs = databaseCatalog_;
+            const QString ownPath = ownGamesDatabasePath();
+            if (!ownPath.isEmpty() && !allDbs.contains(ownPath)) allDbs.prepend(ownPath);
             duplicateCleanupDialog_ = new zelyrachess::ui::DuplicateCleanupDialog(
-                targetPath, [this] { updateDatabaseMenu(); }, nullptr);
+                targetPath, [this] { updateDatabaseMenu(); }, nullptr, allDbs);
             duplicateCleanupDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
             duplicateCleanupDialog_->setWindowModality(Qt::NonModal);
             duplicateCleanupDialog_->setWindowFlag(Qt::Window, true);
@@ -9238,6 +9496,7 @@ private:
     QTabWidget* tabs_ = nullptr;
     QSplitter* centralSplitter_ = nullptr;
     QStackedWidget* mainCenterStack_ = nullptr;
+    QByteArray preVariantWindowState_;
     QPointer<zelyrachess::ui::ChessVariantsDialog> embeddedVariantView_;
     QPointer<zelyrachess::ui::XiangqiDialog> embeddedXiangqiView_;
     QWidget* whiteViewContainer_ = nullptr;
@@ -9383,6 +9642,7 @@ private:
     QPointer<zelyrachess::ui::EndgameDialog> endgameExplorer_;
     std::function<void(zelyrachess::ui::GameSound)> gameSoundHandler_;
     QMenu* databaseMenu_ = nullptr;
+    QMenu* dataPackagesSubMenu_ = nullptr;
     bool databaseFileRunning_ = false;
     QAction* localLibraryAction_ = nullptr;
     QAction* positionIndexAction_ = nullptr;

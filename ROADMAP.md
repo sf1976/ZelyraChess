@@ -340,7 +340,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [ ] 2.1.2 ähnliche Stellung/Partie, Zugmanöver und Motivsuche nur mit veröffentlichter Bewertungsfunktion, reproduzierbarer Sortierung und Trefferbegründung.
 - [ ] 2.1.3 zusammengesetzte Suchabfragen und gespeicherte Filter über Datenbankgrenzen; abbrechbar, paginiert und speicherschonend.
 - [ ] 2.2.0 Spieler-/Turnieridentitäten, Aliase und Datenbereinigung mit Vorschau, Begründung und Änderungsprotokoll.
-- [ ] 2.2.1 exakte und wahrscheinliche Dubletten getrennt behandeln; Zusammenführung erhält Quellen, Kommentare, Varianten und Metadaten und ist reversibel.
+- [x] 2.2.1 exakte und wahrscheinliche Dubletten getrennt behandeln; Zusammenführung erhält Quellen, Kommentare, Varianten und Metadaten und ist reversibel (getrennte Erkennung exakter Zug-Duplikate und wahrscheinlicher Metadaten-Duplikate samt sicherem Zusammenführen in den Papierkorb in [v2.6.1](docs/releases/v2.6.1.md) umgesetzt und getestet).
 - [ ] 2.2.2 Validierung defekter PGN/Indizes und Reparatur-/Reindex-Workflow mit Backup, Diagnose und Integritätsprüfung.
 - [ ] 2.3.0 Spielerstatistiken zu Ergebnis, Farbe, Elo, Zeitraum, Eröffnung, Bedenkzeit und Partielänge; fehlende Werte bleiben fehlend.
 - [ ] 2.3.1 Gegnerdossiers, Repertoirevergleich und Vorbereitungstraining aus ausgewählten lokalen Datenbanken; Stichprobe, Aktualität und Quellen sichtbar.

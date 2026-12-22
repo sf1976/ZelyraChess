@@ -28,6 +28,12 @@ struct DuplicateMoveGroup {
     std::vector<DuplicateGameEntry> games;
 };
 
+struct ProbableDuplicateGroup {
+    std::string matchKey;
+    std::string reason;
+    std::vector<DuplicateGameEntry> games;
+};
+
 struct QualityIssueEntry {
     std::int64_t gameId = 0;
     std::string white;
@@ -41,6 +47,7 @@ struct DatabaseQualityReport {
     std::size_t gamesScanned = 0;
     std::size_t hashesPopulated = 0;
     std::vector<DuplicateMoveGroup> duplicateMoveGroups;
+    std::vector<ProbableDuplicateGroup> probableDuplicateGroups;
     std::vector<QualityIssueEntry> incompleteGames;
     std::vector<QualityIssueEntry> malformedPgnGames;
     std::vector<QualityIssueEntry> conflictingResultGames;

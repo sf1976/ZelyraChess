@@ -13455,6 +13455,138 @@ Repertoirelücken: %6</translation>
             <source>Note: Accuracy and ACPL depend on engine version, search depth, and settings.</source>
             <translation>Hinweis: Genauigkeit und ACPL hängen von Engine-Version, Suchtiefe und Einstellungen ab.</translation>
         </message>
+        <message>
+            <source>Playing strength — %1</source>
+            <translation>Spielstärke – %1</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;Per-engine setting:&lt;/b&gt; Strength options apply &lt;b&gt;only to %1&lt;/b&gt;, not globally to all engines. Not every UCI engine supports native strength limiting — engines without UCI_LimitStrength/UCI_Elo/Skill Level automatically fall back to a search-depth limit in New Game.</source>
+            <translation>&lt;b&gt;Engine-spezifische Einstellung:&lt;/b&gt; Spielstärke-Optionen gelten &lt;b&gt;nur für %1&lt;/b&gt;, nicht pauschal für jede Engine. Nicht jede UCI-Engine unterstützt eine native Stärkebegrenzung – Engines ohne UCI_LimitStrength/UCI_Elo/Skill Level verwenden unter „Neue Partie“ automatisch eine passende Suchtiefen-Begrenzung.</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;%1&lt;/b&gt; did not advertise &lt;code&gt;UCI_LimitStrength&lt;/code&gt;, &lt;code&gt;UCI_Elo&lt;/code&gt;, or &lt;code&gt;Skill Level&lt;/code&gt;.&lt;br&gt;Its playing strength cannot be changed natively here; use the strength slider in &lt;b&gt;New Game&lt;/b&gt; to apply a search-depth limit instead.</source>
+            <translation>&lt;b&gt;%1&lt;/b&gt; meldet weder &lt;code&gt;UCI_LimitStrength&lt;/code&gt; noch &lt;code&gt;UCI_Elo&lt;/code&gt; oder &lt;code&gt;Skill Level&lt;/code&gt;.&lt;br&gt;Die Spielstärke lässt sich hier nicht nativ setzen; nutzen Sie stattdessen den Spielstärke-Regler unter &lt;b&gt;Neue Partie&lt;/b&gt; (Suchtiefen-Begrenzung).</translation>
+        </message>
+        <message>
+            <source>Supported native UCI options for %1: %2</source>
+            <translation>Unterstützte native UCI-Optionen für %1: %2</translation>
+        </message>
+        <message>
+            <source>unlimited</source>
+            <translation>unbegrenzt</translation>
+        </message>
+        <message>
+            <source>Skill %1</source>
+            <translation>Stufe %1</translation>
+        </message>
+        <message>
+            <source>Preset</source>
+            <translation>Profil</translation>
+        </message>
+        <message>
+            <source>Use custom target Elo / Skill Level</source>
+            <translation>Eigene Ziel-Elo / Skill-Stufe festlegen</translation>
+        </message>
+        <message>
+            <source>Target Elo</source>
+            <translation>Ziel-Elo</translation>
+        </message>
+        <message>
+            <source>Skill Level</source>
+            <translation>Skill-Stufe</translation>
+        </message>
+        <message>
+            <source>Note: Native UCI strength options (UCI_LimitStrength / UCI_Elo / Skill Level) only apply to engines that support them (e.g. Stockfish). Other engines automatically use a matching search-depth limit instead.</source>
+            <translation>Hinweis: Native UCI-Spielstärkeoptionen (UCI_LimitStrength / UCI_Elo / Skill Level) gelten nur für Engines, die diese unterstützen (z. B. Stockfish). Andere Engines verwenden automatisch eine passende Suchtiefen-Begrenzung.</translation>
+        </message>
+        <message>
+            <source>Database:</source>
+            <translation>Datenbank:</translation>
+        </message>
+        <message>
+            <source>Choose file…</source>
+            <translation>Datei wählen…</translation>
+        </message>
+        <message>
+            <source>Select database to scan</source>
+            <translation>Datenbank für Prüfung auswählen</translation>
+        </message>
+        <message>
+            <source>Rescan database</source>
+            <translation>Erneut prüfen</translation>
+        </message>
+        <message>
+            <source>Preparing database scan…</source>
+            <translation>Datenbankprüfung wird gestartet…</translation>
+        </message>
+        <message>
+            <source>Exact Move Duplicates (0)</source>
+            <translation>Exakte Zug-Duplikate (0)</translation>
+        </message>
+        <message>
+            <source>Probable Duplicates (0)</source>
+            <translation>Wahrscheinliche Duplikate (0)</translation>
+        </message>
+        <message>
+            <source>Exact Move Duplicates (%1)</source>
+            <translation>Exakte Zug-Duplikate (%1)</translation>
+        </message>
+        <message>
+            <source>Probable Duplicates (%1)</source>
+            <translation>Wahrscheinliche Duplikate (%1)</translation>
+        </message>
+        <message>
+            <source>Incomplete Games (%1)</source>
+            <translation>Unvollständige Partien (%1)</translation>
+        </message>
+        <message>
+            <source>Malformed PGNs (%1)</source>
+            <translation>Fehlerhafte PGNs (%1)</translation>
+        </message>
+        <message>
+            <source>Conflicting Results (%1)</source>
+            <translation>Widersprüchliche Ergebnisse (%1)</translation>
+        </message>
+        <message>
+            <source>Safe cleanup: Every merge backfills missing metadata onto the kept game and moves duplicates to Trash (recoverable in Database Manager).</source>
+            <translation>Sichere Bereinigung: Beim Zusammenführen werden fehlende Metadaten übernommen und Duplikate sicher in den Papierkorb verschoben (wiederherstellbar im Datenbankmanager).</translation>
+        </message>
+        <message>
+            <source>Swap Keep / Duplicate</source>
+            <translation>Behalten / Duplikat tauschen</translation>
+        </message>
+        <message>
+            <source>Merge selected &amp; move duplicate to Trash</source>
+            <translation>Auswahl zusammenführen &amp; Duplikat in Papierkorb</translation>
+        </message>
+        <message>
+            <source>Merge ALL exact duplicates to Trash…</source>
+            <translation>ALLE exakten Duplikate zusammenführen…</translation>
+        </message>
+        <message>
+            <source>Move selected game(s) to Trash</source>
+            <translation>Ausgewählte Partie(n) in Papierkorb verschieben</translation>
+        </message>
+        <message>
+            <source>Merge all exact duplicates</source>
+            <translation>Alle exakten Duplikate zusammenführen</translation>
+        </message>
+        <message>
+            <source>Merge %1 exact duplicate pair(s) by backfilling missing metadata onto each kept game and moving the duplicates to Trash?</source>
+            <translation>%1 exakte(s) Duplikat-Paar(e) zusammenführen (fehlende Metadaten übernehmen und Duplikate sicher in den Papierkorb verschieben)?</translation>
+        </message>
+        <message>
+            <source>Merged %1 exact duplicate(s) safely into Trash.</source>
+            <translation>%1 exakte(s) Duplikat(e) sicher zusammengeführt und in den Papierkorb verschoben.</translation>
+        </message>
+        <message>
+            <source>Moved %1 selected game(s) to Trash.</source>
+            <translation>%1 ausgewählte Partie(n) in den Papierkorb verschoben.</translation>
+        </message>
+        <message>
+            <source>Scanned %1 games in %2: %3 exact duplicate pair(s), %4 probable duplicate(s), %5 incomplete, %6 malformed, %7 conflicting result(s).</source>
+            <translation>%1 Partien in %2 geprüft: %3 exakte(s) Duplikat-Paar(e), %4 wahrscheinliche(s) Duplikat(e), %5 unvollständig, %6 fehlerhaft, %7 widersprüchliche Ergebnisse.</translation>
+        </message>
     </context>
     <context>
         <name>PositionSearchDialog</name>

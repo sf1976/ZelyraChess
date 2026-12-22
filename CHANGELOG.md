@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.6.1] – 2026-12-22
+
+- Fix: Linke und rechte Seitenleiste werden nach Rückkehr aus Schachvarianten oder Xiangqi exakt wiederhergestellt und lassen sich wieder normal verschieben (`ActivePageStackedWidget` + Zustandswiederherstellung).
+- Fix: Untermenü „Datenbank → Datenpakete & Schlüssel“ wird nach Aktions-Initialisierung korrekt gefüllt und ist sofort ab Start benutzbar.
+- Spielstärke-Dialog überarbeitet: klarer Hinweis zur Engine-spezifischen Gültigkeit, Anzeige der unterstützten UCI-Optionen, 5 Profile mit konkreten Werten sowie eigene Ziel-Elo- und Skill-Level-Auswahl.
+- Duplikaterkennung & Datenbereinigung grundlegend überarbeitet: Datenbank-Auswahl, Auto-Scan beim Öffnen, exakte Zug-Duplikate + wahrscheinliche Metadaten-Duplikate, Tausch von Behalten/Duplikat, Sammel-Zusammenführung exakter Duplikate und Papierkorb-Aktionen für alle Fehler-Reiter.
+
 ## [2.6.0] – 2026-12-22
 
 - Obere und untere Leiste der geschlagenen Schachfiguren vergrößert (`44 px` Höhe, `32×32 px` SVG-Figuren, größere Schrift für Namen und Materialvorteil) sowie größere Figurensymbole (`32 px`) und höhere Zeilen (`44 px`) in der Zugliste.

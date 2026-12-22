@@ -10,8 +10,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cstdio>
 #include <map>
+#include <set>
 
 namespace zelyrachess::database {
 namespace {
@@ -36,6 +38,26 @@ std::string colStr(sqlite3_stmt* stmt, int col) {
     const auto* raw = sqlite3_column_text(stmt, col);
     const int len = sqlite3_column_bytes(stmt, col);
     return std::string(reinterpret_cast<const char*>(raw), static_cast<std::size_t>(std::max(len, 0)));
+}
+
+std::string normalizeMetaToken(std::string_view raw) {
+    std::string out;
+    out.reserve(raw.size());
+    bool prevSpace = true;
+    for (unsigned char ch : raw) {
+        if (std::isspace(ch)) {
+            if (!prevSpace) { out.push_back(' '); prevSpace = true; }
+        } else {
+            out.push_back(static_cast<char>(std::tolower(ch)));
+            prevSpace = false;
+        }
+    }
+    while (!out.empty() && out.back() == ' ') out.pop_back();
+    return out;
+}
+
+bool isGenericPlaceholder(const std::string& norm) {
+    return norm.empty() || norm == "?" || norm == "????.??.??" || norm == "unknown" || norm == "n/a";
 }
 
 std::optional<std::string> computeMainlineMoveHash(const notation::PgnGame& game, chess::Position& finalPositionOut) {
@@ -140,6 +162,7 @@ DatabaseQualityReport scanDatabaseQuality(Database& database, const std::atomic_
     }
 
     std::map<std::string, std::vector<DuplicateGameEntry>> byMoveHash;
+    std::map<std::string, std::vector<DuplicateGameEntry>> byMetadataKey;
 
     while (true) {
         if (stop && stop->load(std::memory_order_relaxed)) {
@@ -160,17 +183,30 @@ DatabaseQualityReport scanDatabaseQuality(Database& database, const std::atomic_
         const auto event = colStr(stmt, 3);
         const auto playedOn = colStr(stmt, 4);
         const auto result = colStr(stmt, 5);
-        const auto plyCount = sqlite3_column_int64(stmt, 6);
+        const auto storedPlyCount = sqlite3_column_int64(stmt, 6);
         const auto pgn = colStr(stmt, 7);
         auto moveHash = colStr(stmt, 8);
 
-        if (plyCount == 0 || result == "*") {
+        const auto parsed = notation::parsePgn(pgn);
+        const auto effectivePlies = parsed
+            ? static_cast<std::int64_t>(parsed.game->mainline.plies.size())
+            : storedPlyCount;
+
+        if (effectivePlies == 0 || result == "*") {
             report.incompleteGames.push_back(QualityIssueEntry{
                 id, white, black, playedOn, result,
-                plyCount == 0 ? "No moves recorded (0 plies)" : "Unfinished result (*)"});
+                effectivePlies == 0 ? "No moves recorded (0 plies)" : "Unfinished result (*)"});
         }
 
-        const auto parsed = notation::parsePgn(pgn);
+        const std::string normW = normalizeMetaToken(white);
+        const std::string normB = normalizeMetaToken(black);
+        const std::string normD = normalizeMetaToken(playedOn);
+        const std::string normR = normalizeMetaToken(result);
+        if (!isGenericPlaceholder(normW) && !isGenericPlaceholder(normB) && !isGenericPlaceholder(normD)) {
+            const std::string metaKey = normW + "|" + normB + "|" + normD + "|" + normR;
+            byMetadataKey[metaKey].push_back(DuplicateGameEntry{id, white, black, event, playedOn, result, effectivePlies});
+        }
+
         if (!parsed) {
             report.malformedPgnGames.push_back(QualityIssueEntry{
                 id, white, black, playedOn, result, "Malformed or illegal PGN record"});
@@ -181,8 +217,8 @@ DatabaseQualityReport scanDatabaseQuality(Database& database, const std::atomic_
         const auto computedHash = computeMainlineMoveHash(*parsed.game, finalPos);
         if (moveHash.empty() && computedHash) moveHash = *computedHash;
 
-        if (!moveHash.empty() && plyCount > 0) {
-            byMoveHash[moveHash].push_back(DuplicateGameEntry{id, white, black, event, playedOn, result, plyCount});
+        if (!moveHash.empty() && effectivePlies > 0) {
+            byMoveHash[moveHash].push_back(DuplicateGameEntry{id, white, black, event, playedOn, result, effectivePlies});
         }
 
         // Check for conflicting checkmate results
@@ -197,10 +233,17 @@ DatabaseQualityReport scanDatabaseQuality(Database& database, const std::atomic_
     }
     sqlite3_finalize(stmt);
 
+    std::set<std::pair<std::int64_t, std::int64_t>> exactPairs;
     for (auto& [hash, entries] : byMoveHash) {
         if (entries.size() < 2) continue;
         DuplicateMoveGroup group;
         group.moveHash = hash;
+        for (std::size_t i = 0; i < entries.size(); ++i) {
+            for (std::size_t j = i + 1; j < entries.size(); ++j) {
+                exactPairs.insert({std::min(entries[i].gameId, entries[j].gameId),
+                                   std::max(entries[i].gameId, entries[j].gameId)});
+            }
+        }
         for (std::size_t i = 1; i < entries.size(); ++i) {
             if (entries[i].white != entries[0].white || entries[i].black != entries[0].black) {
                 group.differsInPlayers = true;
@@ -212,6 +255,27 @@ DatabaseQualityReport scanDatabaseQuality(Database& database, const std::atomic_
         }
         group.games = std::move(entries);
         report.duplicateMoveGroups.push_back(std::move(group));
+    }
+
+    for (auto& [metaKey, entries] : byMetadataKey) {
+        if (entries.size() < 2) continue;
+        // Keep only entries that aren't already completely covered by an exact-move duplicate group
+        std::vector<DuplicateGameEntry> probable;
+        probable.push_back(entries.front());
+        for (std::size_t i = 1; i < entries.size(); ++i) {
+            const auto pairKey = std::make_pair(
+                std::min(entries.front().gameId, entries[i].gameId),
+                std::max(entries.front().gameId, entries[i].gameId));
+            if (!exactPairs.contains(pairKey)) {
+                probable.push_back(entries[i]);
+            }
+        }
+        if (probable.size() < 2) continue;
+        ProbableDuplicateGroup group;
+        group.matchKey = metaKey;
+        group.reason = "Same players, date & result (different move count or moves)";
+        group.games = std::move(probable);
+        report.probableDuplicateGroups.push_back(std::move(group));
     }
     return report;
 }

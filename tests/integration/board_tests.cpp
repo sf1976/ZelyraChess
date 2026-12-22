@@ -6291,6 +6291,33 @@ private slots:
         // Phase 3.1 Coach, School & Club mode action exists
         auto* academyAction = window.findChild<QAction*>(QStringLiteral("actionAcademyMode"));
         QVERIFY(academyAction != nullptr);
+
+        // Regression test (v3.1.1): real UCI MultiPV analysis must start cleanly without "Could not start analysis."
+        // and populate multiple lines (#1, #2, #3) in enginePrincipalVariation
+        const QString stockfish = QFile::exists(QStringLiteral("/usr/games/stockfish"))
+            ? QStringLiteral("/usr/games/stockfish")
+            : QStandardPaths::findExecutable(QStringLiteral("stockfish"));
+        if (!stockfish.isEmpty()) {
+            multiPvSpin->setValue(3);
+            if (auto* depthSpin = window.findChild<QSpinBox*>(QStringLiteral("analysisDepth"))) {
+                depthSpin->setValue(6);
+            }
+            QVERIFY(window.startEngineProgram(stockfish, {}));
+            auto* status = window.findChild<QLabel*>(QStringLiteral("engineStatus"));
+            QVERIFY(status != nullptr);
+            QTRY_VERIFY_WITH_TIMEOUT(status->text().contains(QStringLiteral("Ready")) ||
+                                     status->text().contains(QStringLiteral("Bereit")), 5000);
+            auto* analyzeAct = window.findChild<QAction*>(QStringLiteral("actionAnalyzeEngine"));
+            QVERIFY(analyzeAct != nullptr);
+            analyzeAct->trigger();
+            auto* pvLabel = window.findChild<QLabel*>(QStringLiteral("enginePrincipalVariation"));
+            auto* logView = window.findChild<QPlainTextEdit*>(QStringLiteral("engineOutput"));
+            QVERIFY(pvLabel != nullptr && logView != nullptr);
+            QTRY_VERIFY_WITH_TIMEOUT(pvLabel->text().contains(QStringLiteral("#1")) &&
+                                     pvLabel->text().contains(QStringLiteral("#2")) &&
+                                     pvLabel->text().contains(QStringLiteral("#3")), 8000);
+            QVERIFY(!logView->toPlainText().contains(QStringLiteral("Could not start analysis.")));
+        }
     }
 };
 QTEST_MAIN(BoardTests)

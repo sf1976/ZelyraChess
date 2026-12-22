@@ -1,6 +1,10 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v3.1.0](../releases/v3.1.0.md)**
+Stand vom 22. Dezember 2026 · **[v3.1.1](../releases/v3.1.1.md)**
+
+## Release v3.1.1 (Hotfix MultiPV-Analyse)
+
+- Fix: Sofortiger Analyseabbruch („Could not start analysis.“) behoben; realer Stockfish-MultiPV-End-to-End-Test (`#1`, `#2`, `#3` gleichzeitig im rechten Panel) in `board_tests` bestanden.
 
 ## Release v3.1.0 (MultiPV-Analyse-Linien & Phase 3.1 Trainer-/Schul-/Vereinsmodus)
 

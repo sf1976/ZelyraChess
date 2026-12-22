@@ -13799,6 +13799,14 @@ Repertoirelücken: %6</translation>
             <translation>Nicht unterstütztes Alt- oder proprietäres Format</translation>
         </message>
         <message>
+            <source>Lines:</source>
+            <translation>Linien:</translation>
+        </message>
+        <message>
+            <source>Live +5/−5 graph</source>
+            <translation>Live-Graph (+5/−5)</translation>
+        </message>
+        <message>
             <source>Analysis lines (MultiPV):</source>
             <translation>Analyse-Linien (MultiPV):</translation>
         </message>

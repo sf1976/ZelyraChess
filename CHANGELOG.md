@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.1.1] – 2026-12-22
+
+- Fix: Sofortigen Analyseabbruch („Could not start analysis.“) nach Aktivierung der MultiPV-Auswahl im rechten Panel behoben (`applyRightPanelMultiPvToEngine()` belässt `UciProcess` in `State::Ready`; automatischer Start nach `readyok`). End-to-End-Regressionstest mit Stockfish (`MultiPV = 3`) in `board_tests` ergänzt.
+- UX: Rechtes Analyse-Panel kompakt & aufgeräumt gestaltet (Status, Bewertung und `Linien:`-Auswahl in einer Kopfzeile; MultiPV-Linien als kompakte farbcodierte Tabelle mit max. 6 Halbzügen pro Zeile; Engine-Buttons in sauberem 2-Spalten-Raster ohne gequetschten Spalten-Stretch).
+
 ## [3.1.0] – 2026-12-22
 
 - Rechtes Analyse-Panel: MultiPV-Auswahl (`Analyse-Linien (MultiPV): 1–5`, Standard 3) direkt im rechten Bereich, gleichzeitige mehrzeilige Anzeige aller Varianten (`#1`..`#N`) mit Bewertung & Tiefe, stabile Hauptbewertung ohne Flackern sowie bis zu 3 abgestufte Kandidatenzug-Pfeile auf dem Brett.

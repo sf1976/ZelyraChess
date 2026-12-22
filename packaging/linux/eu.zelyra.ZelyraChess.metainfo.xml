@@ -17,6 +17,12 @@
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
   <releases>
+    <release version="3.2.2" date="2026-12-22">
+      <description>
+        <p>Replaced the right-panel MultiPV spinbox with a clean 1–5 lines dropdown and automatically re-runs analysis when increasing the line count after a finished search.</p>
+        <p xml:lang="de">MultiPV-Auswahl im rechten Analyse-Bereich auf klares 1–5-Linien-Dropdown umgestellt und sofortige Neuberechnung beim Hochstellen nach abgeschlossener Suche ergänzt.</p>
+      </description>
+    </release>
     <release version="3.2.1" date="2026-12-22">
       <description>
         <p>Complete German translations for Coach/School/Club Mode and Exam Studio, redesigned Engine Options dialog with categorized boxes, search filter, and explanations, plus compact gear icon in the right tab bar corner.</p>

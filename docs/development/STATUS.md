@@ -1,6 +1,10 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v3.2.1](../releases/v3.2.1.md)**
+Stand vom 22. Dezember 2026 · **[v3.2.2](../releases/v3.2.2.md)**
+
+## Release v3.2.2 (Hotfix MultiPV-Linienauswahl `3 → 2 → 4`)
+
+- MultiPV-Auswahl im rechten Bereich als direkt klickbares Dropdown (`1 Linie` … `5 Linien`) mit sofortiger automatischer Neuberechnung beim Hochstellen; mit echtem Stockfish (`3 → 2 → 4`) in `board_tests` verifiziert.
 
 ## Release v3.2.1 (Design-Feinschliff, DE-Übersetzung & Engine-Optionen)
 

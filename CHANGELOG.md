@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.2.2] – 2026-12-22
+
+- Fix: MultiPV-Auswahl im rechten Analyse-Bereich auf robuste `QComboBox` (`1 Linie` … `5 Linien`) umgestellt und automatische Neuberechnung beim Erhöhen der Linienzahl nach abgeschlossener Analyse ergänzt (End-to-End mit Stockfish `3 → 2 → 4` in `board_tests` verifiziert).
+
 ## [3.2.1] – 2026-12-22
 
 - Übersetzung: Alle Strings in **Trainer-, Schul- & Vereinsmodus** (`AcademyDialog`), **Prüfungseditor & Prüfungsmodus** (`ExamStudioDialog`) sowie 67 zuvor falsch einsortierte `QObject`-Einträge vollständig im `QObject`-Kontext von `zelyrachess_de.ts` auf Deutsch vervollständigt (`0` fehlende Strings).

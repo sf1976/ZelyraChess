@@ -6281,14 +6281,12 @@ private slots:
         QSettings settings(dir.filePath(QStringLiteral("v310.ini")), QSettings::IniFormat);
         GameWindow window(&settings, {});
 
-        // MultiPV selector right in the right analysis panel (defaults to 3, supports 1..5, wide enough for digit+arrows, persists to QSettings)
-        auto* multiPvSpin = window.findChild<QSpinBox*>(QStringLiteral("rightPanelMultiPvSpin"));
-        QVERIFY(multiPvSpin != nullptr);
-        QVERIFY(multiPvSpin->minimumWidth() >= 110);
-        QCOMPARE(multiPvSpin->minimum(), 1);
-        QCOMPARE(multiPvSpin->maximum(), 5);
-        QCOMPARE(multiPvSpin->value(), 3);
-        multiPvSpin->setValue(4);
+        // MultiPV selector right in the right analysis panel (QComboBox 1..5 lines, defaults to 3, persists to QSettings)
+        auto* multiPvCombo = window.findChild<QComboBox*>(QStringLiteral("rightPanelMultiPvCombo"));
+        QVERIFY(multiPvCombo != nullptr);
+        QCOMPARE(multiPvCombo->count(), 5);
+        QCOMPARE(multiPvCombo->currentData().toInt(), 3);
+        multiPvCombo->setCurrentIndex(3); // 4 lines
         QCOMPARE(settings.value(QStringLiteral("engine/limits/multipv_v1")).toInt(), 4);
 
         // Layout template export/import actions exist
@@ -6299,15 +6297,14 @@ private slots:
         auto* academyAction = window.findChild<QAction*>(QStringLiteral("actionAcademyMode"));
         QVERIFY(academyAction != nullptr);
 
-        // Regression test (v3.1.1): real UCI MultiPV analysis must start cleanly without "Could not start analysis."
-        // and populate multiple lines (#1, #2, #3) in enginePrincipalVariation
+        // Regression test (v3.1.1 & v3.2.2): real UCI MultiPV analysis 3 -> 2 -> 4 after completion!
         const QString stockfish = QFile::exists(QStringLiteral("/usr/games/stockfish"))
             ? QStringLiteral("/usr/games/stockfish")
             : QStandardPaths::findExecutable(QStringLiteral("stockfish"));
         if (!stockfish.isEmpty()) {
-            multiPvSpin->setValue(3);
+            multiPvCombo->setCurrentIndex(2); // 3 lines
             if (auto* depthSpin = window.findChild<QSpinBox*>(QStringLiteral("analysisDepth"))) {
-                depthSpin->setValue(6);
+                depthSpin->setValue(5);
             }
             QVERIFY(window.startEngineProgram(stockfish, {}));
             auto* status = window.findChild<QLabel*>(QStringLiteral("engineStatus"));
@@ -6323,6 +6320,19 @@ private slots:
             QTRY_VERIFY_WITH_TIMEOUT(pvLabel->text().contains(QStringLiteral("#1")) &&
                                      pvLabel->text().contains(QStringLiteral("#2")) &&
                                      pvLabel->text().contains(QStringLiteral("#3")), 8000);
+            // Wait for depth-5 search to finish, then reduce 3 -> 2, then increase 2 -> 4!
+            auto* stopBtn = window.findChild<QToolButton*>(QStringLiteral("stopEngineButton"));
+            QVERIFY(stopBtn != nullptr);
+            QTRY_VERIFY_WITH_TIMEOUT(!stopBtn->isEnabled(), 8000);
+
+            multiPvCombo->setCurrentIndex(1); // 2 lines
+            QVERIFY(!pvLabel->text().contains(QStringLiteral("#3")));
+
+            multiPvCombo->setCurrentIndex(3); // 4 lines -> must auto-restart and populate #1..#4!
+            QTRY_VERIFY_WITH_TIMEOUT(pvLabel->text().contains(QStringLiteral("#1")) &&
+                                     pvLabel->text().contains(QStringLiteral("#2")) &&
+                                     pvLabel->text().contains(QStringLiteral("#3")) &&
+                                     pvLabel->text().contains(QStringLiteral("#4")), 8000);
             QVERIFY(!logView->toPlainText().contains(QStringLiteral("Could not start analysis.")));
         }
     }
@@ -6339,24 +6349,22 @@ private slots:
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
 
-        auto* multiPvSpin = window.findChild<QSpinBox*>(QStringLiteral("rightPanelMultiPvSpin"));
-        QVERIFY(multiPvSpin != nullptr);
-        QCOMPARE(multiPvSpin->value(), 3);
-
+        // Verify SpinBox up/down arrows on analysisDepth have non-overlapping hitboxes and respond to clicks
+        auto* depthSpin = window.findChild<QSpinBox*>(QStringLiteral("analysisDepth"));
+        QVERIFY(depthSpin != nullptr);
+        const int startDepth = depthSpin->value();
         QStyleOptionSpinBox opt;
-        opt.initFrom(multiPvSpin);
+        opt.initFrom(depthSpin);
         opt.subControls = QStyle::SC_All;
-        const QRect upRect = multiPvSpin->style()->subControlRect(QStyle::CC_SpinBox, &opt, QStyle::SC_SpinBoxUp, multiPvSpin);
-        const QRect downRect = multiPvSpin->style()->subControlRect(QStyle::CC_SpinBox, &opt, QStyle::SC_SpinBoxDown, multiPvSpin);
+        const QRect upRect = depthSpin->style()->subControlRect(QStyle::CC_SpinBox, &opt, QStyle::SC_SpinBoxUp, depthSpin);
+        const QRect downRect = depthSpin->style()->subControlRect(QStyle::CC_SpinBox, &opt, QStyle::SC_SpinBoxDown, depthSpin);
         QVERIFY(upRect.isValid() && upRect.height() >= 10 && upRect.width() >= 14);
         QVERIFY(downRect.isValid() && downRect.height() >= 10 && downRect.width() >= 14);
         QVERIFY(!upRect.intersects(downRect));
-
-        // Real mouse clicks on Up and Down spinbox arrow buttons
-        QTest::mouseClick(multiPvSpin, Qt::LeftButton, Qt::NoModifier, upRect.center());
-        QCOMPARE(multiPvSpin->value(), 4);
-        QTest::mouseClick(multiPvSpin, Qt::LeftButton, Qt::NoModifier, downRect.center());
-        QCOMPARE(multiPvSpin->value(), 3);
+        QTest::mouseClick(depthSpin, Qt::LeftButton, Qt::NoModifier, upRect.center());
+        QCOMPARE(depthSpin->value(), startDepth + 1);
+        QTest::mouseClick(depthSpin, Qt::LeftButton, Qt::NoModifier, downRect.center());
+        QCOMPARE(depthSpin->value(), startDepth);
 
         // Phase 3.2 Exam Editor & Exam Mode action exists
         QVERIFY(window.findChild<QAction*>(QStringLiteral("actionExamStudio")) != nullptr);

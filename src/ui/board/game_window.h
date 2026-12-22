@@ -754,19 +754,24 @@ public:
         auto* topSummaryRow = new QHBoxLayout();
         topSummaryRow->setContentsMargins(0, 0, 0, 0);
         topSummaryRow->setSpacing(8);
-        rightPanelMultiPvSpin_ = new QSpinBox(engineSummary);
-        rightPanelMultiPvSpin_->setObjectName(QStringLiteral("rightPanelMultiPvSpin"));
-        rightPanelMultiPvSpin_->setRange(1, 5);
-        rightPanelMultiPvSpin_->setPrefix(QObject::tr("Lines: "));
-        rightPanelMultiPvSpin_->setMinimumWidth(118);
-        rightPanelMultiPvSpin_->setFixedHeight(32);
-        rightPanelMultiPvSpin_->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        rightPanelMultiPvCombo_ = new QComboBox(engineSummary);
+        rightPanelMultiPvCombo_->setObjectName(QStringLiteral("rightPanelMultiPvCombo"));
+        for (int n = 1; n <= 5; ++n) {
+            rightPanelMultiPvCombo_->addItem(
+                n == 1 ? QObject::tr("1 line") : QObject::tr("%1 lines").arg(n), n);
+        }
+        rightPanelMultiPvCombo_->setMinimumWidth(112);
+        rightPanelMultiPvCombo_->setFixedHeight(32);
+        rightPanelMultiPvCombo_->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         const int initialRightMultiPv = (settings_ && settings_->contains(QStringLiteral("engine/limits/multipv_v1")))
             ? std::clamp(zelyrachess::engine::ResourceLimits::load(*settings_).multiPv, 1, 5)
             : 3;
-        rightPanelMultiPvSpin_->setValue(initialRightMultiPv);
-        rightPanelMultiPvSpin_->setToolTip(QObject::tr("Number of parallel engine analysis lines shown in this panel (1–5)"));
-        QObject::connect(rightPanelMultiPvSpin_, qOverload<int>(&QSpinBox::valueChanged), this, [this](int lines) {
+        rightPanelMultiPvCombo_->setCurrentIndex(initialRightMultiPv - 1);
+        rightPanelMultiPvCombo_->setToolTip(QObject::tr("Number of parallel engine analysis lines shown in this panel (1–5)"));
+        QObject::connect(rightPanelMultiPvCombo_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int idx) {
+            if (idx < 0 || !rightPanelMultiPvCombo_) return;
+            const int lines = std::clamp(rightPanelMultiPvCombo_->itemData(idx).toInt(), 1, 5);
+            const int previousShown = static_cast<int>(enginePvLines_.size());
             if (settings_) {
                 auto lim = zelyrachess::engine::ResourceLimits::load(*settings_);
                 lim.multiPv = lines;
@@ -788,12 +793,17 @@ public:
                     (void)engine_.stopSearch();
                 } else {
                     applyRightPanelMultiPvToEngine();
+                    // If a position was already analyzed (or more lines are now requested), immediately re-analyze so new lines populate!
+                    if ((engineAnalyzedPosition_.has_value() || lines > previousShown) &&
+                        !fairPlayEngineLocked_ && !gamePaused_ && clockResult_.isEmpty()) {
+                        analyzePosition();
+                    }
                 }
             }
         });
         topSummaryRow->addWidget(engineScore_, 0);
         topSummaryRow->addStretch(1);
-        topSummaryRow->addWidget(rightPanelMultiPvSpin_, 0);
+        topSummaryRow->addWidget(rightPanelMultiPvCombo_, 0);
         summaryLayout->addLayout(topSummaryRow);
         engineStatus_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         summaryLayout->addWidget(engineStatus_);
@@ -1311,7 +1321,7 @@ public:
                 engineMetrics_->clear();
             }
             if(!info->pvUci.empty()) {
-                const int maxLines = rightPanelMultiPvSpin_ ? rightPanelMultiPvSpin_->value() : 1;
+                const int maxLines = currentRightPanelMultiPv();
                 if (info->multiPv >= 1 && info->multiPv <= maxLines) {
                     const auto san=zelyrachess::engine::formatPvSan(*engineAnalyzedPosition_,info->pvUci, 7);
                     QStringList moves;
@@ -2595,7 +2605,12 @@ public:
         if (learningCenterAction_) learningCenterAction_->setText(QObject::tr("Learning center…"));
         if (academyModeAction_) academyModeAction_->setText(QObject::tr("Coach, School & Club mode…"));
         if (examStudioAction_) examStudioAction_->setText(QObject::tr("Exam editor & exam mode…"));
-        if (rightPanelMultiPvSpin_) rightPanelMultiPvSpin_->setPrefix(QObject::tr("Lines: "));
+        if (rightPanelMultiPvCombo_) {
+            for (int n = 1; n <= 5; ++n) {
+                rightPanelMultiPvCombo_->setItemText(n - 1, n == 1 ? QObject::tr("1 line") : QObject::tr("%1 lines").arg(n));
+            }
+            rightPanelMultiPvCombo_->setToolTip(QObject::tr("Number of parallel engine analysis lines shown in this panel (1–5)"));
+        }
         if (exportDefaultLayoutAction_) exportDefaultLayoutAction_->setText(QObject::tr("Save / export current layout as default…"));
         if (importDefaultLayoutAction_) importDefaultLayoutAction_->setText(QObject::tr("Import layout template…"));
         stopEngineMatchAction_->setText(QObject::tr("Stop engine match"));
@@ -9306,7 +9321,7 @@ private:
             changed=true;
         }
         const auto limits=zelyrachess::engine::ResourceLimits::load(*settings_);
-        const int effectiveMultiPv = rightPanelMultiPvSpin_ ? rightPanelMultiPvSpin_->value() : limits.multiPv;
+        const int effectiveMultiPv = currentRightPanelMultiPv();
         const QMap<QString,int> desired{{QStringLiteral("threads"),limits.maxThreads},
                                         {QStringLiteral("hash"),limits.maxHashMb},
                                         {QStringLiteral("multipv"),effectiveMultiPv}};
@@ -9355,14 +9370,18 @@ private:
         QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject); layout->addWidget(buttons);
         dialog.exec();
         if(dialog.result()==QDialog::Accepted && engine_.state()==zelyrachess::engine::UciProcess::State::Ready) {
-            if (rightPanelMultiPvSpin_) {
-                rightPanelMultiPvSpin_->blockSignals(true);
-                rightPanelMultiPvSpin_->setValue(std::clamp(limits.multiPv, 1, 5));
-                rightPanelMultiPvSpin_->blockSignals(false);
+            if (rightPanelMultiPvCombo_) {
+                rightPanelMultiPvCombo_->blockSignals(true);
+                rightPanelMultiPvCombo_->setCurrentIndex(std::clamp(limits.multiPv, 1, 5) - 1);
+                rightPanelMultiPvCombo_->blockSignals(false);
             }
             engineConfigurationInitialized_=false;
             applySavedEngineOptions();
         }
+    }
+    [[nodiscard]] int currentRightPanelMultiPv() const {
+        if (!rightPanelMultiPvCombo_ || rightPanelMultiPvCombo_->currentIndex() < 0) return 3;
+        return std::clamp(rightPanelMultiPvCombo_->currentData().toInt(), 1, 5);
     }
     void refreshEnginePvDisplay() {
         if (!enginePv_) return;
@@ -9406,7 +9425,7 @@ private:
             {QStringLiteral("windowGeometryBase64"), QString::fromLatin1(winGeom.toBase64())},
             {QStringLiteral("rightPanelOrder"), orderArr},
             {QStringLiteral("rightPanelHidden"), hiddenArr},
-            {QStringLiteral("multiPv"), rightPanelMultiPvSpin_ ? rightPanelMultiPvSpin_->value() : 3},
+            {QStringLiteral("multiPv"), currentRightPanelMultiPv()},
         };
         const QByteArray bytes = QJsonDocument(root).toJson(QJsonDocument::Indented);
         QSaveFile f(outPath);
@@ -9435,14 +9454,14 @@ private:
         for (const auto& v : obj.value(QStringLiteral("rightPanelOrder")).toArray()) order.push_back(v.toString());
         for (const auto& v : obj.value(QStringLiteral("rightPanelHidden")).toArray()) hidden.push_back(v.toString());
         if (!order.isEmpty()) setRightPanelOrderAndHidden(order, hidden);
-        if (rightPanelMultiPvSpin_ && obj.contains(QStringLiteral("multiPv"))) {
-            rightPanelMultiPvSpin_->setValue(std::clamp(obj.value(QStringLiteral("multiPv")).toInt(3), 1, 5));
+        if (rightPanelMultiPvCombo_ && obj.contains(QStringLiteral("multiPv"))) {
+            rightPanelMultiPvCombo_->setCurrentIndex(std::clamp(obj.value(QStringLiteral("multiPv")).toInt(3), 1, 5) - 1);
         }
         statusBar()->showMessage(QObject::tr("Layout template imported and applied."), 4000);
     }
     void applyRightPanelMultiPvToEngine() {
-        if (!rightPanelMultiPvSpin_ || engine_.state() != zelyrachess::engine::UciProcess::State::Ready || engine_.isSearching()) return;
-        const int desired = rightPanelMultiPvSpin_->value();
+        if (!rightPanelMultiPvCombo_ || engine_.state() != zelyrachess::engine::UciProcess::State::Ready || engine_.isSearching()) return;
+        const int desired = currentRightPanelMultiPv();
         for (auto option = engine_.options().cbegin(); option != engine_.options().cend(); ++option) {
             if (option.key().compare(QStringLiteral("MultiPV"), Qt::CaseInsensitive) != 0 ||
                 option->type != zelyrachess::engine::UciOption::Type::Spin) {
@@ -10650,7 +10669,7 @@ private:
     QAction* importDefaultLayoutAction_ = nullptr;
     QPointer<zelyrachess::ui::AcademyDialog> academyDialog_;
     QPointer<zelyrachess::ui::ExamStudioDialog> examStudioDialog_;
-    QSpinBox* rightPanelMultiPvSpin_ = nullptr;
+    QComboBox* rightPanelMultiPvCombo_ = nullptr;
     int appliedEngineMultiPv_ = -1;
     std::map<int, QString> enginePvLines_;
     std::map<int, zelyrachess::chess::Move> enginePvBestMoves_;

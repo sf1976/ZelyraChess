@@ -13716,6 +13716,14 @@ Repertoirelücken: %6</translation>
             <translation>Linien: </translation>
         </message>
         <message>
+            <source>1 line</source>
+            <translation>1 Linie</translation>
+        </message>
+        <message>
+            <source>%1 lines</source>
+            <translation>%1 Linien</translation>
+        </message>
+        <message>
             <source>Save / export current layout as default…</source>
             <translation>Aktuelles Layout als Standard sichern / exportieren…</translation>
         </message>

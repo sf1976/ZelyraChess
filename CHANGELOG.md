@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.3.0] – 2026-12-22
+
+- UX (Werkzeugleiste neu gestaltet): Die Leiste „Game“ ist jetzt kompakt und in vier Gruppen gegliedert – **Partie** (*Neue Partie* mit Beschriftung, *Rückgängig*, *Wiederholen*), **Brett** (*Brett drehen*, *Stellung bearbeiten*), **Gegner & Analyse** (*Gegen Engine spielen*, *Stellung analysieren*, *Partie pausieren*) und **Export** (ein Dropdown *Exportieren & Teilen* mit PGN, PDF, HTML, JSON und Links). Alle Schaltflächen außer „Neue Partie“ sind reine Symbole mit Tooltip inkl. Tastenkürzel.
+- Entfernt: die zwei getrennten Export-Schaltflächen (*Export PGN…*, *PDF Export*) – sie stecken jetzt im Export-Dropdown.
+
 ## [3.2.9] – 2026-12-22
 
 - Fix (Zugliste-Buttons): Starre `24 px`-Höhe entfernt und kompaktes eigenes Button-Padding (`3px 8px`, `9 pt`, `minHeight 26 px`) für `↑ N → 1` / `↓ 1 → N` sowie `♞ Figuren` / `Klassisch` ergänzt – kein abgeschnittener Text mehr.

@@ -1978,15 +1978,37 @@ public:
 
         toolbar_ = addToolBar(QObject::tr("Game"));
         toolbar_->setObjectName("gameToolbar"); toolbar_->setMovable(true);
-        toolbar_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        toolbar_->addAction(newGame_); toolbar_->addAction(undo_); toolbar_->addAction(redo_);
-        toolbar_->addSeparator(); toolbar_->addAction(flip_);
+        toolbar_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        toolbar_->setIconSize(QSize(22, 22));
+        // Icons for actions that are promoted into the toolbar.
+        if (playEngineAction_) playEngineAction_->setIcon(style()->standardIcon(QStyle::SP_ComputerIcon));
+        if (analyzeEngineAction_) analyzeEngineAction_->setIcon(style()->standardIcon(QStyle::SP_FileDialogContentsView));
+        if (editPosition_) editPosition_->setIcon(style()->standardIcon(QStyle::SP_FileDialogListView));
+        if (pauseGameAction_) pauseGameAction_->setIcon(style()->standardIcon(QStyle::SP_MediaPause));
+        if (gameExportMenu_) gameExportMenu_->menuAction()->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
+        // Group 1 – game: New game (labelled primary button), Undo, Redo.
+        toolbar_->addAction(newGame_);
+        toolbar_->addAction(undo_);
+        toolbar_->addAction(redo_);
         toolbar_->addSeparator();
-        toolbar_->addAction(exportPgnToolbarAction_);
-        auto* pdfToolbarAction = toolbar_->addAction(style()->standardIcon(QStyle::SP_FileDialogDetailedView), QObject::tr("PDF Export"), this, [this] { exportCurrentGamePdfReport(); });
-        pdfToolbarAction->setObjectName(QStringLiteral("actionToolbarPdfExport"));
-        pdfToolbarAction->setToolTip(QObject::tr("Export current game report as printable A4 PDF"));
-        toolbarPdfExportAction_ = pdfToolbarAction;
+        // Group 2 – board: flip, edit position.
+        toolbar_->addAction(flip_);
+        toolbar_->addAction(editPosition_);
+        toolbar_->addSeparator();
+        // Group 3 – opponent & analysis: play engine, analyze position, pause.
+        toolbar_->addAction(playEngineAction_);
+        toolbar_->addAction(analyzeEngineAction_);
+        toolbar_->addAction(pauseGameAction_);
+        toolbar_->addSeparator();
+        // Group 4 – export & share as a single drop-down (PGN, PDF, HTML, JSON, links).
+        toolbar_->addAction(gameExportMenu_->menuAction());
+        if (auto* newButton = qobject_cast<QToolButton*>(toolbar_->widgetForAction(newGame_))) {
+            newButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+            newButton->setObjectName(QStringLiteral("toolbarNewGameButton"));
+        }
+        if (auto* exportButton = qobject_cast<QToolButton*>(toolbar_->widgetForAction(gameExportMenu_->menuAction())))
+            exportButton->setPopupMode(QToolButton::InstantPopup);
+        refreshToolbarToolTips();
         viewPanelsMenu_ = viewMenu_->addMenu(QObject::tr("Panels & toolbars"));
         viewPanelsMenu_->setObjectName(QStringLiteral("menuViewPanels"));
         moveHistoryVisibilityAction_ = new QAction(QObject::tr("Move history"), this);
@@ -2759,7 +2781,6 @@ public:
         if (exportHtmlReportAction_) exportHtmlReportAction_->setText(QObject::tr("Export game report as HTML…"));
         if (exportJsonReportAction_) exportJsonReportAction_->setText(QObject::tr("Export game report as JSON…"));
         if (exportPgnToolbarAction_) exportPgnToolbarAction_->setText(QObject::tr("Export PGN…"));
-        if (toolbarPdfExportAction_) toolbarPdfExportAction_->setText(QObject::tr("PDF Export"));
         if (sharePgnOnlineAction_) sharePgnOnlineAction_->setText(QObject::tr("Share game as link on zelyra.eu…"));
         if (boardThemeMenu_) boardThemeMenu_->setTitle(QObject::tr("Board theme"));
         if (boardThemeSlateAction_) boardThemeSlateAction_->setText(QObject::tr("Zelyra Slate (Default)"));
@@ -2819,6 +2840,7 @@ public:
         if (supportAction_) supportAction_->setText(QObject::tr("Support development"));
         aboutAction_->setText(QObject::tr("About ZelyraChess"));
         toolbar_->setWindowTitle(QObject::tr("Game"));
+        refreshToolbarToolTips();
         engineMenu_->setTitle(QObject::tr("Engine"));
         if (enginePlayMenu_) enginePlayMenu_->setTitle(QObject::tr("Play and tournaments"));
         if (engineAnalysisMenu_) engineAnalysisMenu_->setTitle(QObject::tr("Analysis"));
@@ -11294,7 +11316,19 @@ private:
     QPointer<Board> livePgnTargetBoard_;
     QByteArray lastLivePgnBytes_;
     QAction* exportPgnToolbarAction_ = nullptr;
-    QAction* toolbarPdfExportAction_ = nullptr;
+    void refreshToolbarToolTips() {
+        if (!toolbar_) return;
+        for (auto* action : toolbar_->actions()) {
+            if (action->isSeparator() || action->text().isEmpty()) continue;
+            QString label = action->text();
+            label.remove(QLatin1Char('&'));
+            if (label.endsWith(QStringLiteral("…"))) label.chop(1);
+            if (action->menu() && action->menu() == gameExportMenu_)
+                label = QObject::tr("Export & share");
+            const QString shortcut = action->shortcut().toString(QKeySequence::NativeText);
+            action->setToolTip(shortcut.isEmpty() ? label : QStringLiteral("%1 (%2)").arg(label, shortcut));
+        }
+    }
     QAction* sharePgnOnlineAction_ = nullptr;
     QPointer<zelyrachess::ui::XiangqiDialog> xiangqiDialog_;
     QPointer<zelyrachess::ui::ChessVariantsDialog> chessVariantsDialog_;

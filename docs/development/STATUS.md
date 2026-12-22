@@ -1,6 +1,10 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v3.2.9](../releases/v3.2.9.md)**
+Stand vom 22. Dezember 2026 · **[v3.3.0](../releases/v3.3.0.md)**
+
+## Release v3.3.0 (Professionelle, gruppierte Werkzeugleiste)
+
+- Werkzeugleiste in vier Gruppen (Partie | Brett | Gegner & Analyse | Export) mit Symbol-Buttons, Tooltips mit Tastenkürzel und einem gemeinsamen Export-Dropdown statt zwei Einzelbuttons.
 
 ## Release v3.2.9 (Zugliste-Buttons nicht mehr abgeschnitten & aufgeräumte Menüs „Ansicht“ + „Datenbank“)
 

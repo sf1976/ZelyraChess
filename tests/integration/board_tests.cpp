@@ -1877,6 +1877,22 @@ private slots:
         QVERIFY(!pauseDatabaseAnalysis->isEnabled());
         QVERIFY(!resumeDatabaseAnalysis->isEnabled());
         QVERIFY(toolbar->actions().contains(undo)); QVERIFY(toolbar->actions().contains(redo));
+        // v3.3.0: professional grouped toolbar (game | board | opponent & analysis | export), icon-only with shortcut tooltips.
+        for (const char* name : {"actionNewGame", "actionFlipBoard", "actionEditPosition", "actionPlayAgainstEngine",
+                                 "actionAnalyzeEngine", "actionPauseGame"}) {
+            auto* act = window.findChild<QAction*>(QString::fromLatin1(name));
+            QVERIFY2(act, name);
+            QVERIFY2(toolbar->actions().contains(act), name);
+            QVERIFY2(!act->icon().isNull(), name);
+            QVERIFY2(!act->toolTip().isEmpty(), name);
+        }
+        QVERIFY(toolbar->toolButtonStyle() == Qt::ToolButtonIconOnly);
+        QVERIFY(toolbar->actions().contains(window.findChild<QMenu*>(QStringLiteral("menuGameExport"))->menuAction()));
+        QVERIFY(undo->toolTip().contains(QStringLiteral("Undo")));
+        QVERIFY(!undo->shortcut().isEmpty() && undo->toolTip().contains(undo->shortcut().toString(QKeySequence::NativeText)));
+        int separators = 0;
+        for (auto* act : toolbar->actions()) if (act->isSeparator()) ++separators;
+        QVERIFY(separators >= 3);
         QVERIFY(!undo->isEnabled()); QVERIFY(!redo->isEnabled());
         int cell=(std::min(board->width(),board->height())-20)/8;
         int ox=(board->width()-cell*8)/2, oy=(board->height()-cell*8)/2;
@@ -6058,7 +6074,14 @@ private slots:
         // Verify v2.4.0: chess variants integrated in New Game (no redundant Game menu item) + toolbar PGN/PDF export
         QVERIFY(window.findChild<QAction*>(QStringLiteral("actionPlayChessVariants")) == nullptr);
         QVERIFY(window.findChild<QAction*>(QStringLiteral("actionExportCurrentPgn")) != nullptr);
-        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionToolbarPdfExport")) != nullptr);
+        {
+            // v3.3.0: toolbar bundles PGN/PDF/HTML/JSON export into one "Export & share" drop-down.
+            auto* tb = window.findChild<QToolBar*>(QStringLiteral("gameToolbar"));
+            auto* exportMenu = window.findChild<QMenu*>(QStringLiteral("menuGameExport"));
+            QVERIFY(tb && exportMenu);
+            QVERIFY(tb->actions().contains(exportMenu->menuAction()));
+            QVERIFY(exportMenu->actions().contains(window.findChild<QAction*>(QStringLiteral("actionExportPdfReport"))));
+        }
         for (int v = 0; v < static_cast<int>(zelyrachess::variants::VariantKind::Count); ++v) {
             const auto kind = static_cast<zelyrachess::variants::VariantKind>(v);
             zelyrachess::variants::VariantPosition vp(kind, 12345u);

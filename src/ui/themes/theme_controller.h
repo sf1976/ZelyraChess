@@ -139,6 +139,10 @@ private:
             QMenu::indicator { width: 15px; height: 15px; }
             QToolBar { background: %3; border: none; border-bottom: 1px solid %4; spacing: 5px; padding: 7px 9px; }
             QToolBar::separator { background: %4; width: 1px; margin: 5px 7px; }
+            QToolBar#gameToolbar { spacing: 3px; padding: 5px 9px; }
+            QToolBar#gameToolbar QToolButton { padding: 5px 7px; min-width: 24px; min-height: 24px; }
+            QToolBar#gameToolbar QToolButton#toolbarNewGameButton { padding: 5px 12px 5px 8px; font-weight: 700; }
+            QToolBar#gameToolbar QToolButton::menu-indicator { subcontrol-position: right bottom; }
             QToolButton { background: transparent; color: %1; border: 1px solid transparent; border-radius: 7px; padding: 7px 9px; font-weight: 600; }
             QToolButton:hover { background: %5; border-color: %4; }
             QToolButton:pressed, QToolButton:checked { background: %8; border-color: %4; }

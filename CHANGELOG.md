@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.2.6] – 2026-12-22
+
+- UX (Schachuhr-Position): Schachuhren lassen sich jetzt wahlweise aus der Statusleiste entfernen und als zwei übersichtliche Uhr-Boxen direkt rund um das Hauptbrett platzieren – **Rechts neben dem Hauptbrett** (Weiß oben, Schwarz darunter), **Links neben dem Hauptbrett** (untereinander), **Über dem Hauptbrett** (nebeneinander) oder **Unter dem Hauptbrett** (nebeneinander) – oder wieder in der **Statusleiste (Standard)**.
+- UX (Verschiebbar & Rechtsklick-Menü): Die Uhr-Boxen lassen sich direkt per Mausziehen (Drag-and-Drop über die 4 Brettkanten oder zurück auf die Statusleiste), per Rechtsklick-Kontextmenü sowie über **Ansicht → Schachuhr-Position** umsetzen und werden persistent gespeichert (`ui/clockPlacement_v1`).
+
 ## [3.2.5] – 2026-12-22
 
 - UX (Duale Anzeige): Rechte Spalte (Zugliste & Engine-Analyse) bleibt in der dualen Anzeige standardmäßig eingeblendet und lässt sich jederzeit per Button **Rechte Spalte aus / ein** direkt im Dual-View-Kopf oder über **Ansicht → Rechte Spalte in dualer Anzeige** ein- und ausblenden (persistent gespeichert).

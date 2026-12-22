@@ -1,6 +1,10 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v3.2.5](../releases/v3.2.5.md)**
+Stand vom 22. Dezember 2026 · **[v3.2.6](../releases/v3.2.6.md)**
+
+## Release v3.2.6 (Flexible, verschiebbare Schachuhr-Boxen rund um das Hauptbrett)
+
+- Schachuhren lassen sich wahlweise aus der Statusleiste entfernen und als 2 Uhr-Boxen rechts (Weiß oben, Schwarz darunter), links (untereinander), oben (nebeneinander) oder unten (nebeneinander) am Hauptbrett anzeigen — direkt per Mausziehen (verschiebbar), Rechtsklick-Menü oder unter *Ansicht → Schachuhr-Position*.
 
 ## Release v3.2.5 (Duale Anzeige: wahlweise rechte Spalte & exakt gleich große Bretter)
 

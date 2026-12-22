@@ -327,6 +327,7 @@ public:
             selectedDatabasePath_ = settings_->value(QStringLiteral("database/selectedPath")).toString();
             engineMatchDelayMs_ = settings_->value(QStringLiteral("game/engine_match_move_delay_ms_v1"), 1000).toInt();
             dualViewShowRightSidebar_ = settings_->value(QStringLiteral("ui/dualViewShowRightSidebar_v1"), true).toBool();
+            clockPlacement_ = parseClockPlacement(settings_->value(QStringLiteral("ui/clockPlacement_v1"), QStringLiteral("status_bar")).toString());
         }
         if (engineMatchDelayMs_ != 0 && engineMatchDelayMs_ != 250 && engineMatchDelayMs_ != 500 &&
             engineMatchDelayMs_ != 1000 && engineMatchDelayMs_ != 2000 && engineMatchDelayMs_ != 5000)
@@ -373,17 +374,52 @@ public:
             "border: 1px solid rgba(15, 118, 110, 0.25); font-size: 9pt;"));
         gameInfoBanner_->hide();
         whiteViewLayout->addWidget(gameInfoBanner_);
-        topCapturedBar_ = new zelyrachess::ui::CapturedMaterialBar(QStringLiteral("topCapturedMaterialBar"), whiteViewContainer_);
-        whiteViewLayout->addWidget(topCapturedBar_);
-        tabs_ = new QTabWidget(whiteViewContainer_);
+        boardClockArea_ = new QWidget(whiteViewContainer_);
+        boardClockArea_->setObjectName(QStringLiteral("boardClockArea"));
+        boardClockGrid_ = new QGridLayout(boardClockArea_);
+        boardClockGrid_->setContentsMargins(0, 0, 0, 0);
+        boardClockGrid_->setSpacing(8);
+        boardColumn_ = new QWidget(boardClockArea_);
+        boardColumn_->setObjectName(QStringLiteral("mainBoardColumn"));
+        auto* boardColumnLayout = new QVBoxLayout(boardColumn_);
+        boardColumnLayout->setContentsMargins(0, 0, 0, 0);
+        boardColumnLayout->setSpacing(6);
+        topCapturedBar_ = new zelyrachess::ui::CapturedMaterialBar(QStringLiteral("topCapturedMaterialBar"), boardColumn_);
+        boardColumnLayout->addWidget(topCapturedBar_);
+        tabs_ = new QTabWidget(boardColumn_);
         tabs_->setObjectName("gameTabs");
         tabs_->setTabsClosable(true);
         tabs_->setMovable(true);
         board_->setProperty("zelyraRecoveryId", 1);
         tabs_->addTab(board_, QWidget::tr("Game %1").arg(1));
-        whiteViewLayout->addWidget(tabs_, 1);
-        bottomCapturedBar_ = new zelyrachess::ui::CapturedMaterialBar(QStringLiteral("bottomCapturedMaterialBar"), whiteViewContainer_);
-        whiteViewLayout->addWidget(bottomCapturedBar_);
+        boardColumnLayout->addWidget(tabs_, 1);
+        bottomCapturedBar_ = new zelyrachess::ui::CapturedMaterialBar(QStringLiteral("bottomCapturedMaterialBar"), boardColumn_);
+        boardColumnLayout->addWidget(bottomCapturedBar_);
+        boardClockGrid_->addWidget(boardColumn_, 1, 1);
+        boardClockGrid_->setRowStretch(1, 1);
+        boardClockGrid_->setColumnStretch(1, 1);
+        boardClockPanel_ = new QFrame(boardClockArea_);
+        boardClockPanel_->setObjectName(QStringLiteral("boardClockPanel"));
+        boardClockPanel_->setCursor(Qt::OpenHandCursor);
+        boardClockPanel_->setContextMenuPolicy(Qt::CustomContextMenu);
+        boardClockPanel_->setStyleSheet(QStringLiteral(
+            "QFrame#boardClockPanel { border: 1px solid palette(mid); border-radius: 10px; "
+            "background: palette(window); }"));
+        boardClockLayout_ = new QBoxLayout(QBoxLayout::TopToBottom, boardClockPanel_);
+        boardClockLayout_->setContentsMargins(8, 8, 8, 8);
+        boardClockLayout_->setSpacing(8);
+        clockDragGrip_ = new QLabel(QStringLiteral("⋮⋮"), boardClockPanel_);
+        clockDragGrip_->setObjectName(QStringLiteral("clockDragGrip"));
+        clockDragGrip_->setAlignment(Qt::AlignCenter);
+        clockDragGrip_->setCursor(Qt::OpenHandCursor);
+        clockDragGrip_->setStyleSheet(QStringLiteral(
+            "QLabel#clockDragGrip { color: palette(mid); font-size: 10pt; font-weight: 700; "
+            "padding: 0px 4px; border: none; background: transparent; }"));
+        clockDragGrip_->setToolTip(QObject::tr("Drag to move clocks around the board (right, left, top, bottom) or right-click for menu"));
+        boardClockPanel_->setToolTip(clockDragGrip_->toolTip());
+        boardClockLayout_->addWidget(clockDragGrip_);
+        boardClockPanel_->hide();
+        whiteViewLayout->addWidget(boardClockArea_, 1);
         whiteViewLayout->addWidget(whiteViewStatus_);
         dualViewContainer_ = new QWidget(centralSplitter_);
         dualViewContainer_->setObjectName(QStringLiteral("dualViewBlackBoardPanel"));
@@ -1717,6 +1753,26 @@ public:
         QObject::connect(dualViewSidebarAction_, &QAction::toggled, this, [this](bool showSidebar) {
             setDualViewShowRightSidebar(showSidebar);
         });
+        clockPlacementMenu_ = viewMenu_->addMenu(QObject::tr("Chess clock position"));
+        clockPlacementMenu_->setObjectName(QStringLiteral("menuClockPlacement"));
+        auto* clockPlacementGroup = new QActionGroup(this);
+        clockPlacementGroup->setExclusive(true);
+        auto addClockPlacementAction = [this, clockPlacementGroup](const QString& label, const QString& objName, ClockPlacement placement) {
+            auto* act = clockPlacementMenu_->addAction(label);
+            act->setObjectName(objName);
+            act->setCheckable(true);
+            act->setChecked(clockPlacement_ == placement);
+            clockPlacementGroup->addAction(act);
+            QObject::connect(act, &QAction::triggered, this, [this, placement] {
+                setClockPlacement(placement, true);
+            });
+            return act;
+        };
+        clockPlacementStatusAction_ = addClockPlacementAction(QObject::tr("Status bar (default)"), QStringLiteral("actionClockPlacementStatusBar"), ClockPlacement::StatusBar);
+        clockPlacementRightAction_ = addClockPlacementAction(QObject::tr("Right of board (stacked)"), QStringLiteral("actionClockPlacementRight"), ClockPlacement::BoardRight);
+        clockPlacementLeftAction_ = addClockPlacementAction(QObject::tr("Left of board (stacked)"), QStringLiteral("actionClockPlacementLeft"), ClockPlacement::BoardLeft);
+        clockPlacementTopAction_ = addClockPlacementAction(QObject::tr("Above board (side by side)"), QStringLiteral("actionClockPlacementTop"), ClockPlacement::BoardTop);
+        clockPlacementBottomAction_ = addClockPlacementAction(QObject::tr("Below board (side by side)"), QStringLiteral("actionClockPlacementBottom"), ClockPlacement::BoardBottom);
         QObject::connect(dualViewAction_, &QAction::toggled, this, [this](bool enabled) {
             if (enabled && mode_ != Mode::Local) {
                 const QSignalBlocker blocker(dualViewAction_);
@@ -1983,18 +2039,31 @@ public:
         statusBar()->addPermanentWidget(openingLabel_, 1);
         updateModeLabel();
         updateOpeningLabel();
-        whiteClockLabel_ = new QLabel(this); whiteClockLabel_->setObjectName("whiteClock"); whiteClockLabel_->setAccessibleName(QWidget::tr("White clock"));
-        blackClockLabel_ = new QLabel(this); blackClockLabel_->setObjectName("blackClock"); blackClockLabel_->setAccessibleName(QWidget::tr("Black clock"));
+        statusClockContainer_ = new QWidget(this);
+        statusClockContainer_->setObjectName(QStringLiteral("statusClockContainer"));
+        statusClockLayout_ = new QHBoxLayout(statusClockContainer_);
+        statusClockLayout_->setContentsMargins(0, 0, 0, 0);
+        statusClockLayout_->setSpacing(6);
+        whiteClockLabel_ = new QLabel(statusClockContainer_); whiteClockLabel_->setObjectName("whiteClock"); whiteClockLabel_->setAccessibleName(QWidget::tr("White clock"));
+        blackClockLabel_ = new QLabel(statusClockContainer_); blackClockLabel_->setObjectName("blackClock"); blackClockLabel_->setAccessibleName(QWidget::tr("Black clock"));
         for (auto* clockLabel : {whiteClockLabel_, blackClockLabel_}) {
             clockLabel->setAlignment(Qt::AlignCenter);
-            clockLabel->setMinimumWidth(118);
-            clockLabel->setStyleSheet(QStringLiteral(
-                "QLabel { padding: 5px 9px; border: 1px solid palette(mid); border-radius: 9px; "
-                "font-size: 11pt; font-weight: 700; } "
-                "QLabel[clockActive=\"true\"] { border: 2px solid palette(highlight); background: palette(alternate-base); }"));
+            clockLabel->setCursor(Qt::OpenHandCursor);
+            clockLabel->setContextMenuPolicy(Qt::CustomContextMenu);
+            clockLabel->installEventFilter(this);
+            QObject::connect(clockLabel, &QWidget::customContextMenuRequested, this, [this, clockLabel](const QPoint& pos) {
+                if (clockPlacementMenu_) clockPlacementMenu_->exec(clockLabel->mapToGlobal(pos));
+            });
         }
-        statusBar()->addPermanentWidget(whiteClockLabel_);
-        statusBar()->addPermanentWidget(blackClockLabel_);
+        if (boardClockPanel_) {
+            boardClockPanel_->installEventFilter(this);
+            QObject::connect(boardClockPanel_, &QWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+                if (clockPlacementMenu_) clockPlacementMenu_->exec(boardClockPanel_->mapToGlobal(pos));
+            });
+        }
+        if (clockDragGrip_) clockDragGrip_->installEventFilter(this);
+        statusBar()->addPermanentWidget(statusClockContainer_);
+        applyClockPlacement();
         clockTimer_.setInterval(100);
         QObject::connect(&clockTimer_, &QTimer::timeout, this, [this] { updateClockDisplay(); });
         if (settings_) applyTimeControlPreset(settings_->value("game/time_control_preset_v1", 0).toInt());
@@ -2613,6 +2682,16 @@ public:
         if (dualViewAction_) dualViewAction_->setText(QObject::tr("Dual view"));
         if (detachDualViewAction_) detachDualViewAction_->setText(QObject::tr("Dual view on 2nd monitor"));
         if (dualViewSidebarAction_) dualViewSidebarAction_->setText(QObject::tr("Right sidebar in dual view"));
+        if (clockPlacementMenu_) clockPlacementMenu_->setTitle(QObject::tr("Chess clock position"));
+        if (clockPlacementStatusAction_) clockPlacementStatusAction_->setText(QObject::tr("Status bar (default)"));
+        if (clockPlacementRightAction_) clockPlacementRightAction_->setText(QObject::tr("Right of board (stacked)"));
+        if (clockPlacementLeftAction_) clockPlacementLeftAction_->setText(QObject::tr("Left of board (stacked)"));
+        if (clockPlacementTopAction_) clockPlacementTopAction_->setText(QObject::tr("Above board (side by side)"));
+        if (clockPlacementBottomAction_) clockPlacementBottomAction_->setText(QObject::tr("Below board (side by side)"));
+        if (clockDragGrip_) {
+            clockDragGrip_->setToolTip(QObject::tr("Drag to move clocks around the board (right, left, top, bottom) or right-click for menu"));
+            if (boardClockPanel_) boardClockPanel_->setToolTip(clockDragGrip_->toolTip());
+        }
         if (whiteViewLabel_) whiteViewLabel_->setText(QObject::tr("White view"));
         if (dualViewLabel_) dualViewLabel_->setText(QObject::tr("Black view"));
         if (dualViewDetachBtn_) {
@@ -3457,6 +3536,42 @@ private:
         return true;
     }
     bool eventFilter(QObject* watched, QEvent* event) override {
+        const bool isClockWidget = watched && (watched == boardClockPanel_ || watched == clockDragGrip_ ||
+            watched == whiteClockLabel_ || watched == blackClockLabel_);
+        if (isClockWidget && event) {
+            if (event->type() == QEvent::MouseButtonPress) {
+                auto* me = static_cast<QMouseEvent*>(event);
+                if (me->button() == Qt::LeftButton) {
+                    clockDragCandidate_ = true;
+                    clockDragging_ = false;
+                    clockDragStartGlobal_ = me->globalPosition().toPoint();
+                }
+            } else if (event->type() == QEvent::MouseMove && clockDragCandidate_) {
+                auto* me = static_cast<QMouseEvent*>(event);
+                if (me->buttons() & Qt::LeftButton) {
+                    const QPoint gpos = me->globalPosition().toPoint();
+                    if (!clockDragging_ && (gpos - clockDragStartGlobal_).manhattanLength() >= QApplication::startDragDistance()) {
+                        clockDragging_ = true;
+                        QApplication::setOverrideCursor(Qt::ClosedHandCursor);
+                    }
+                    if (clockDragging_) {
+                        const auto target = clockPlacementForGlobalPos(gpos);
+                        statusBar()->showMessage(QObject::tr("Drop to move chess clock: %1").arg(clockPlacementTitle(target)), 1500);
+                        return true;
+                    }
+                }
+            } else if (event->type() == QEvent::MouseButtonRelease && clockDragCandidate_) {
+                auto* me = static_cast<QMouseEvent*>(event);
+                const bool wasDragging = clockDragging_;
+                clockDragCandidate_ = false;
+                clockDragging_ = false;
+                if (wasDragging) {
+                    QApplication::restoreOverrideCursor();
+                    setClockPlacement(clockPlacementForGlobalPos(me->globalPosition().toPoint()), true);
+                    return true;
+                }
+            }
+        }
         const auto* engineScroll = findChild<QScrollArea*>(QStringLiteral("engineAnalysisScrollArea"));
         const bool resizedEngineViewport = engineScroll && watched == engineScroll->viewport() && event->type() == QEvent::Resize;
         const bool resizedEngineDock = watched == engineDock_ && event->type() == QEvent::Resize;
@@ -5381,9 +5496,154 @@ private:
         const auto key = QStringLiteral("engine/strength_profile_v1/") + hash;
         if (settings_->contains(key)) (void)applyStrengthProfile(std::clamp(settings_->value(key).toInt(), 0, 4));
     }
+    enum class ClockPlacement {
+        StatusBar = 0,
+        BoardRight = 1,
+        BoardLeft = 2,
+        BoardTop = 3,
+        BoardBottom = 4
+    };
+    static ClockPlacement parseClockPlacement(const QString& key) {
+        if (key == QStringLiteral("board_right")) return ClockPlacement::BoardRight;
+        if (key == QStringLiteral("board_left")) return ClockPlacement::BoardLeft;
+        if (key == QStringLiteral("board_top")) return ClockPlacement::BoardTop;
+        if (key == QStringLiteral("board_bottom")) return ClockPlacement::BoardBottom;
+        return ClockPlacement::StatusBar;
+    }
+    static QString clockPlacementKey(ClockPlacement placement) {
+        switch (placement) {
+            case ClockPlacement::BoardRight: return QStringLiteral("board_right");
+            case ClockPlacement::BoardLeft: return QStringLiteral("board_left");
+            case ClockPlacement::BoardTop: return QStringLiteral("board_top");
+            case ClockPlacement::BoardBottom: return QStringLiteral("board_bottom");
+            case ClockPlacement::StatusBar:
+            default: return QStringLiteral("status_bar");
+        }
+    }
+    static QString clockPlacementTitle(ClockPlacement placement) {
+        switch (placement) {
+            case ClockPlacement::BoardRight: return QObject::tr("Right of board (stacked)");
+            case ClockPlacement::BoardLeft: return QObject::tr("Left of board (stacked)");
+            case ClockPlacement::BoardTop: return QObject::tr("Above board (side by side)");
+            case ClockPlacement::BoardBottom: return QObject::tr("Below board (side by side)");
+            case ClockPlacement::StatusBar:
+            default: return QObject::tr("Status bar (default)");
+        }
+    }
+    ClockPlacement clockPlacementForGlobalPos(const QPoint& globalPos) const {
+        if (statusBar() && statusBar()->isVisible()) {
+            const QPoint sp = statusBar()->mapFromGlobal(globalPos);
+            if (statusBar()->rect().contains(sp)) return ClockPlacement::StatusBar;
+        }
+        if (!boardClockArea_ || boardClockArea_->width() <= 0 || boardClockArea_->height() <= 0) {
+            return clockPlacement_;
+        }
+        const QPoint p = boardClockArea_->mapFromGlobal(globalPos);
+        const double w = std::max(1, boardClockArea_->width());
+        const double h = std::max(1, boardClockArea_->height());
+        const double leftFrac = p.x() / w;
+        const double rightFrac = (w - p.x()) / w;
+        const double topFrac = p.y() / h;
+        const double bottomFrac = (h - p.y()) / h;
+        const double best = std::min({leftFrac, rightFrac, topFrac, bottomFrac});
+        if (best == leftFrac) return ClockPlacement::BoardLeft;
+        if (best == rightFrac) return ClockPlacement::BoardRight;
+        if (best == topFrac) return ClockPlacement::BoardTop;
+        return ClockPlacement::BoardBottom;
+    }
+    void setClockPlacement(ClockPlacement placement, bool notifyUser = false) {
+        clockPlacement_ = placement;
+        if (settings_) settings_->setValue(QStringLiteral("ui/clockPlacement_v1"), clockPlacementKey(clockPlacement_));
+        applyClockPlacement();
+        if (notifyUser) {
+            if (clock_.control().enabled()) {
+                statusBar()->showMessage(clockPlacementTitle(clockPlacement_), 2000);
+            } else {
+                statusBar()->showMessage(
+                    QObject::tr("Chess clock position set to: %1 (shown during timed games)").arg(clockPlacementTitle(clockPlacement_)),
+                    3500);
+            }
+        }
+    }
+    void applyClockPlacement() {
+        if (!whiteClockLabel_ || !blackClockLabel_ || !statusClockContainer_ || !statusClockLayout_ ||
+            !boardClockPanel_ || !boardClockLayout_ || !boardClockGrid_) return;
+        const bool clockEnabled = clock_.control().enabled();
+
+        statusClockLayout_->removeWidget(whiteClockLabel_);
+        statusClockLayout_->removeWidget(blackClockLabel_);
+        boardClockLayout_->removeWidget(whiteClockLabel_);
+        boardClockLayout_->removeWidget(blackClockLabel_);
+        boardClockGrid_->removeWidget(boardClockPanel_);
+
+        if (clockPlacement_ == ClockPlacement::StatusBar) {
+            const QString statusStyle = QStringLiteral(
+                "QLabel { padding: 5px 9px; border: 1px solid palette(mid); border-radius: 9px; "
+                "font-size: 11pt; font-weight: 700; } "
+                "QLabel[clockActive=\"true\"] { border: 2px solid palette(highlight); background: palette(alternate-base); }");
+            for (auto* lbl : {whiteClockLabel_, blackClockLabel_}) {
+                lbl->setMinimumWidth(118);
+                lbl->setStyleSheet(statusStyle);
+                lbl->setParent(statusClockContainer_);
+            }
+            statusClockLayout_->addWidget(whiteClockLabel_);
+            statusClockLayout_->addWidget(blackClockLabel_);
+            boardClockPanel_->hide();
+            statusClockContainer_->setVisible(clockEnabled);
+        } else {
+            statusClockContainer_->hide();
+            const QString boardStyle = QStringLiteral(
+                "QLabel { padding: 10px 14px; border: 1px solid palette(mid); border-radius: 10px; "
+                "font-size: 13pt; font-weight: 800; } "
+                "QLabel[clockActive=\"true\"] { border: 2px solid palette(highlight); background: palette(alternate-base); }");
+            for (auto* lbl : {whiteClockLabel_, blackClockLabel_}) {
+                lbl->setMinimumWidth(148);
+                lbl->setStyleSheet(boardStyle);
+                lbl->setParent(boardClockPanel_);
+            }
+            const bool stacked = (clockPlacement_ == ClockPlacement::BoardRight || clockPlacement_ == ClockPlacement::BoardLeft);
+            boardClockLayout_->setDirection(stacked ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+            if (clockDragGrip_) clockDragGrip_->setText(stacked ? QStringLiteral("⋮⋮") : QStringLiteral("⋮"));
+            boardClockLayout_->addWidget(whiteClockLabel_);
+            boardClockLayout_->addWidget(blackClockLabel_);
+            switch (clockPlacement_) {
+                case ClockPlacement::BoardRight:
+                    boardClockGrid_->addWidget(boardClockPanel_, 1, 2, 1, 1, Qt::AlignVCenter);
+                    break;
+                case ClockPlacement::BoardLeft:
+                    boardClockGrid_->addWidget(boardClockPanel_, 1, 0, 1, 1, Qt::AlignVCenter);
+                    break;
+                case ClockPlacement::BoardTop:
+                    boardClockGrid_->addWidget(boardClockPanel_, 0, 0, 1, 3, Qt::AlignHCenter);
+                    break;
+                case ClockPlacement::BoardBottom:
+                    boardClockGrid_->addWidget(boardClockPanel_, 2, 0, 1, 3, Qt::AlignHCenter);
+                    break;
+                case ClockPlacement::StatusBar:
+                    break;
+            }
+            boardClockPanel_->setVisible(clockEnabled);
+        }
+
+        whiteClockLabel_->setVisible(clockEnabled);
+        blackClockLabel_->setVisible(clockEnabled);
+        auto syncCheck = [](QAction* act, bool checked) {
+            if (!act) return;
+            const QSignalBlocker blocker(act);
+            act->setChecked(checked);
+        };
+        syncCheck(clockPlacementStatusAction_, clockPlacement_ == ClockPlacement::StatusBar);
+        syncCheck(clockPlacementRightAction_, clockPlacement_ == ClockPlacement::BoardRight);
+        syncCheck(clockPlacementLeftAction_, clockPlacement_ == ClockPlacement::BoardLeft);
+        syncCheck(clockPlacementTopAction_, clockPlacement_ == ClockPlacement::BoardTop);
+        syncCheck(clockPlacementBottomAction_, clockPlacement_ == ClockPlacement::BoardBottom);
+        if (dualViewActive_ && !dualViewDetached_) scheduleDualViewGeometrySync(true);
+    }
     void updateClockDisplay() {
         if (!whiteClockLabel_ || !blackClockLabel_) return;
         const bool visible = clock_.control().enabled();
+        if (statusClockContainer_) statusClockContainer_->setVisible(visible && clockPlacement_ == ClockPlacement::StatusBar);
+        if (boardClockPanel_) boardClockPanel_->setVisible(visible && clockPlacement_ != ClockPlacement::StatusBar);
         whiteClockLabel_->setVisible(visible);
         blackClockLabel_->setVisible(visible);
         if (!visible) return;
@@ -11216,6 +11476,24 @@ private:
     zelyrachess::game::GameClock clock_{selectedTimeControl_};
     QTimer clockTimer_;
     QTimer engineMatchTurnTimer_;
+    QWidget* boardClockArea_ = nullptr;
+    QGridLayout* boardClockGrid_ = nullptr;
+    QWidget* boardColumn_ = nullptr;
+    QFrame* boardClockPanel_ = nullptr;
+    QBoxLayout* boardClockLayout_ = nullptr;
+    QLabel* clockDragGrip_ = nullptr;
+    QWidget* statusClockContainer_ = nullptr;
+    QHBoxLayout* statusClockLayout_ = nullptr;
+    QMenu* clockPlacementMenu_ = nullptr;
+    QAction* clockPlacementStatusAction_ = nullptr;
+    QAction* clockPlacementRightAction_ = nullptr;
+    QAction* clockPlacementLeftAction_ = nullptr;
+    QAction* clockPlacementTopAction_ = nullptr;
+    QAction* clockPlacementBottomAction_ = nullptr;
+    ClockPlacement clockPlacement_ = ClockPlacement::StatusBar;
+    bool clockDragCandidate_ = false;
+    bool clockDragging_ = false;
+    QPoint clockDragStartGlobal_;
     QLabel* whiteClockLabel_ = nullptr;
     QLabel* blackClockLabel_ = nullptr;
     std::unordered_map<std::size_t, zelyrachess::game::ClockSnapshot> clockHistory_;

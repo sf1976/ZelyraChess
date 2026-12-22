@@ -13764,6 +13764,42 @@ Repertoirelücken: %6</translation>
             <translation>Rechte Spalte in der dualen Anzeige ein- oder ausblenden</translation>
         </message>
         <message>
+            <source>Chess clock position</source>
+            <translation>Schachuhr-Position</translation>
+        </message>
+        <message>
+            <source>Status bar (default)</source>
+            <translation>Statusleiste (Standard)</translation>
+        </message>
+        <message>
+            <source>Right of board (stacked)</source>
+            <translation>Rechts neben Hauptbrett (untereinander)</translation>
+        </message>
+        <message>
+            <source>Left of board (stacked)</source>
+            <translation>Links neben Hauptbrett (untereinander)</translation>
+        </message>
+        <message>
+            <source>Above board (side by side)</source>
+            <translation>Über dem Hauptbrett (nebeneinander)</translation>
+        </message>
+        <message>
+            <source>Below board (side by side)</source>
+            <translation>Unter dem Hauptbrett (nebeneinander)</translation>
+        </message>
+        <message>
+            <source>Drag to move clocks around the board (right, left, top, bottom) or right-click for menu</source>
+            <translation>Ziehen, um die Schachuhren rund um das Hauptbrett zu verschieben (rechts, links, oben, unten), oder Rechtsklick für Menü</translation>
+        </message>
+        <message>
+            <source>Drop to move chess clock: %1</source>
+            <translation>Loslassen zum Platzieren der Schachuhr: %1</translation>
+        </message>
+        <message>
+            <source>Chess clock position set to: %1 (shown during timed games)</source>
+            <translation>Schachuhr-Position gesetzt auf: %1 (sichtbar bei Partien mit Bedenkzeit)</translation>
+        </message>
+        <message>
             <source>Save / export current layout as default…</source>
             <translation>Aktuelles Layout als Standard sichern / exportieren…</translation>
         </message>

@@ -6422,6 +6422,115 @@ private slots:
         auto* logDock = window.findChild<QDockWidget*>(QStringLiteral("engineOutputDock"));
         QVERIFY(logDock != nullptr && logDock->isHidden());
     }
+    void v326ChessClockPlacementAndDragging() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString iniPath = dir.filePath(QStringLiteral("v326-clock.ini"));
+        {
+            QSettings settings(iniPath, QSettings::IniFormat);
+            settings.setValue(QStringLiteral("game/time_control_preset_v1"), 1); // 3+2 Fischer so clock is active
+            GameWindow window(&settings, {});
+            window.resize(1200, 820);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+            auto* whiteClock = window.findChild<QLabel*>(QStringLiteral("whiteClock"));
+            auto* blackClock = window.findChild<QLabel*>(QStringLiteral("blackClock"));
+            auto* statusBox = window.findChild<QWidget*>(QStringLiteral("statusClockContainer"));
+            auto* boardPanel = window.findChild<QWidget*>(QStringLiteral("boardClockPanel"));
+            auto* boardCol = window.findChild<QWidget*>(QStringLiteral("mainBoardColumn"));
+            auto* clockArea = window.findChild<QWidget*>(QStringLiteral("boardClockArea"));
+            auto* actStatus = window.findChild<QAction*>(QStringLiteral("actionClockPlacementStatusBar"));
+            auto* actRight = window.findChild<QAction*>(QStringLiteral("actionClockPlacementRight"));
+            auto* actLeft = window.findChild<QAction*>(QStringLiteral("actionClockPlacementLeft"));
+            auto* actTop = window.findChild<QAction*>(QStringLiteral("actionClockPlacementTop"));
+            auto* actBottom = window.findChild<QAction*>(QStringLiteral("actionClockPlacementBottom"));
+            QVERIFY(whiteClock && blackClock && statusBox && boardPanel && boardCol && clockArea);
+            QVERIFY(actStatus && actRight && actLeft && actTop && actBottom);
+
+            // Default: Status bar
+            QVERIFY(actStatus->isChecked());
+            QVERIFY(statusBox->isVisible());
+            QVERIFY(!boardPanel->isVisible());
+            QVERIFY(whiteClock->isVisible() && blackClock->isVisible());
+
+            // Right of board (stacked: White on top, Black underneath) & removed from status bar
+            actRight->trigger();
+            QCoreApplication::processEvents();
+            QVERIFY(actRight->isChecked());
+            QVERIFY(!statusBox->isVisible());
+            QVERIFY(boardPanel->isVisible());
+            QCOMPARE(whiteClock->parentWidget(), boardPanel);
+            QVERIFY(boardPanel->geometry().left() >= boardCol->geometry().right());
+            QVERIFY(whiteClock->geometry().top() < blackClock->geometry().top());
+
+            // Left of board (stacked: White on top, Black underneath)
+            actLeft->trigger();
+            QCoreApplication::processEvents();
+            QVERIFY(actLeft->isChecked());
+            QVERIFY(!statusBox->isVisible());
+            QVERIFY(boardPanel->isVisible());
+            QVERIFY(boardPanel->geometry().right() <= boardCol->geometry().left());
+            QVERIFY(whiteClock->geometry().top() < blackClock->geometry().top());
+
+            // Above board (side by side: White left, Black right)
+            actTop->trigger();
+            QCoreApplication::processEvents();
+            QVERIFY(actTop->isChecked());
+            QVERIFY(!statusBox->isVisible());
+            QVERIFY(boardPanel->isVisible());
+            QVERIFY(boardPanel->geometry().bottom() <= boardCol->geometry().top());
+            QVERIFY(std::abs(whiteClock->geometry().top() - blackClock->geometry().top()) <= 2);
+            QVERIFY(whiteClock->geometry().left() < blackClock->geometry().left());
+
+            // Below board (side by side: White left, Black right)
+            actBottom->trigger();
+            QCoreApplication::processEvents();
+            QVERIFY(actBottom->isChecked());
+            QVERIFY(!statusBox->isVisible());
+            QVERIFY(boardPanel->isVisible());
+            QVERIFY(boardPanel->geometry().top() >= boardCol->geometry().bottom());
+            QVERIFY(std::abs(whiteClock->geometry().top() - blackClock->geometry().top()) <= 2);
+            QVERIFY(whiteClock->geometry().left() < blackClock->geometry().left());
+
+            // Drag the clock panel directly to the right edge of boardClockArea -> snaps to BoardRight
+            const QPoint startLocal = boardPanel->rect().center();
+            const QPoint rightEdgeGlobal = clockArea->mapToGlobal(QPoint(clockArea->width() - 8, clockArea->height() / 2));
+            QMouseEvent pressEvt(QEvent::MouseButtonPress, startLocal, boardPanel->mapToGlobal(startLocal),
+                                 Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(boardPanel, &pressEvt);
+            QMouseEvent moveEvt(QEvent::MouseMove, boardPanel->mapFromGlobal(rightEdgeGlobal), rightEdgeGlobal,
+                                Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(boardPanel, &moveEvt);
+            QMouseEvent releaseEvt(QEvent::MouseButtonRelease, boardPanel->mapFromGlobal(rightEdgeGlobal), rightEdgeGlobal,
+                                   Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+            QApplication::sendEvent(boardPanel, &releaseEvt);
+            QCoreApplication::processEvents();
+            QVERIFY(actRight->isChecked());
+            QVERIFY(!statusBox->isVisible());
+            QVERIFY(boardPanel->isVisible());
+            QVERIFY(boardPanel->geometry().left() >= boardCol->geometry().right());
+            QVERIFY(whiteClock->geometry().top() < blackClock->geometry().top());
+
+            settings.sync();
+            window.close();
+        }
+        // Persistence check across reopen
+        {
+            QSettings reopenedSettings(iniPath, QSettings::IniFormat);
+            GameWindow reopened(&reopenedSettings, {});
+            reopened.resize(1200, 820);
+            reopened.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&reopened));
+            auto* actRight = reopened.findChild<QAction*>(QStringLiteral("actionClockPlacementRight"));
+            auto* statusBox = reopened.findChild<QWidget*>(QStringLiteral("statusClockContainer"));
+            auto* boardPanel = reopened.findChild<QWidget*>(QStringLiteral("boardClockPanel"));
+            QVERIFY(actRight && actRight->isChecked());
+            QVERIFY(statusBox && !statusBox->isVisible());
+            QVERIFY(boardPanel && boardPanel->isVisible());
+            reopened.close();
+        }
+    }
 };
 QTEST_MAIN(BoardTests)
 #include "board_tests.moc"

@@ -17,6 +17,12 @@
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
   <releases>
+    <release version="3.2.6" date="2026-12-22">
+      <description>
+        <p>Chess clocks can now be moved out of the status bar into two dedicated draggable clock boxes placed to the right or left (White above Black) or above or below (side by side) the main chessboard, configurable via drag-and-drop, right-click menu, or View → Chess clock position.</p>
+        <p xml:lang="de">Schachuhren lassen sich jetzt aus der Statusleiste entfernen und als zwei verschiebbare Uhr-Boxen rechts oder links (Weiß über Schwarz) sowie oberhalb oder unterhalb (nebeneinander) des Hauptbretts platzieren – per Drag-and-Drop, Rechtsklick-Menü oder unter Ansicht → Schachuhr-Position.</p>
+      </description>
+    </release>
     <release version="3.2.5" date="2026-12-22">
       <description>
         <p>Dual view now keeps the right sidebar optionally toggleable directly from the dual-view header and View menu, and synchronizes both chessboards to the exact same size both with and without the right sidebar.</p>

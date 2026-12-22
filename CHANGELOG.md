@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.2.9] – 2026-12-22
+
+- Fix (Zugliste-Buttons): Starre `24 px`-Höhe entfernt und kompaktes eigenes Button-Padding (`3px 8px`, `9 pt`, `minHeight 26 px`) für `↑ N → 1` / `↓ 1 → N` sowie `♞ Figuren` / `Klassisch` ergänzt – kein abgeschnittener Text mehr.
+- UX (Menü „Ansicht“ aufgeräumt): Übersichtliche Gruppierung mit *Brett drehen* direkt oben sowie klaren Untermenüs (**Duale Anzeige**, **Brett & Darstellung**, **Bereiche & Leisten**, **Layout-Vorlagen**, **Arbeitsbereiche**, **Tastenkürzel…**).
+- UX (Menü „Datenbank“ aufgeräumt): Kernaktionen (*Eigene Partien…*, *Datenbank durchsuchen…*, *Lokale Datenbibliothek…*) direkt oben, darunter vier logische Untermenüs (**Spieler & Vorbereitung**, **Verwaltung & Wartung**, **Datenbankdateien**, **Datenpakete & Schlüssel**) und die aktive Datenbank-Schnellauswahl.
+
 ## [3.2.8] – 2026-12-22
 
 - Fix (Duale Anzeige – symmetrisches Layout): In der dualen Anzeige wird die Partie-Tableiste (`gameTabs`-TabBar + Rahmen) ausgeblendet und die 2. Ansicht (Schwarz) erhält spiegelsymmetrisch ebenfalls die beiden Leisten für geschlagene Figuren (`● Weiß` oben, `○ Schwarz` unten). Beide Schachbretter liegen dadurch auf exakt gleicher Höhe (Y-Ausrichtung ≤ 2 px) und haben dieselbe volle Größe – auch auf einem zweiten Monitor.

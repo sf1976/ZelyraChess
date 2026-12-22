@@ -13868,6 +13868,26 @@ Repertoirelücken: %6</translation>
             <translation>Zugliste: klassische Zugliste. Klicken für Darstellung mit Figurensymbolen.</translation>
         </message>
         <message>
+            <source>Board &amp; display</source>
+            <translation>Brett &amp; Darstellung</translation>
+        </message>
+        <message>
+            <source>Panels &amp; toolbars</source>
+            <translation>Bereiche &amp; Leisten</translation>
+        </message>
+        <message>
+            <source>Layout templates</source>
+            <translation>Layout-Vorlagen</translation>
+        </message>
+        <message>
+            <source>Players &amp; preparation</source>
+            <translation>Spieler &amp; Vorbereitung</translation>
+        </message>
+        <message>
+            <source>Administration &amp; maintenance</source>
+            <translation>Verwaltung &amp; Wartung</translation>
+        </message>
+        <message>
             <source>Save / export current layout as default…</source>
             <translation>Aktuelles Layout als Standard sichern / exportieren…</translation>
         </message>

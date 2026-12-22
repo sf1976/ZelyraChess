@@ -567,21 +567,21 @@ public:
         moveHistoryLayout->setContentsMargins(0, 0, 0, 0);
         moveHistoryLayout->setSpacing(4);
         auto* moveListControlsRow = new QHBoxLayout();
-        moveListControlsRow->setContentsMargins(4, 2, 4, 0);
-        moveListControlsRow->setSpacing(4);
+        moveListControlsRow->setContentsMargins(4, 4, 4, 2);
+        moveListControlsRow->setSpacing(6);
         moveListOrderBtn_ = new QToolButton(moveHistoryContainer);
         moveListOrderBtn_->setObjectName(QStringLiteral("moveListOrderButton"));
-        moveListOrderBtn_->setAutoRaise(true);
         moveListOrderBtn_->setToolButtonStyle(Qt::ToolButtonTextOnly);
-        moveListOrderBtn_->setFixedHeight(24);
+        moveListOrderBtn_->setMinimumHeight(26);
+        moveListOrderBtn_->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
         QObject::connect(moveListOrderBtn_, &QToolButton::clicked, this, [this] {
             setMoveListTopToBottom(!moveListTopToBottom_);
         });
         moveListStyleBtn_ = new QToolButton(moveHistoryContainer);
         moveListStyleBtn_->setObjectName(QStringLiteral("moveListStyleButton"));
-        moveListStyleBtn_->setAutoRaise(true);
         moveListStyleBtn_->setToolButtonStyle(Qt::ToolButtonTextOnly);
-        moveListStyleBtn_->setFixedHeight(24);
+        moveListStyleBtn_->setMinimumHeight(26);
+        moveListStyleBtn_->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
         QObject::connect(moveListStyleBtn_, &QToolButton::clicked, this, [this] {
             setMoveListShowFigurines(!moveListShowFigurines_);
         });
@@ -1775,6 +1775,7 @@ public:
         });
 
         viewMenu_ = menuBar()->addMenu(QObject::tr("View"));
+        viewMenu_->setObjectName(QStringLiteral("viewMenu"));
         flip_ = viewMenu_->addAction(style()->standardIcon(QStyle::SP_BrowserReload), QObject::tr("Flip board"));
         flip_->setObjectName("actionFlipBoard");
         QObject::connect(flip_, &QAction::triggered, this, [this] {
@@ -1788,23 +1789,60 @@ public:
                 }
             }
         });
-        dualViewAction_ = viewMenu_->addAction(QObject::tr("Dual view"));
+        viewDualMenu_ = viewMenu_->addMenu(QObject::tr("Dual view"));
+        viewDualMenu_->setObjectName(QStringLiteral("menuViewDualView"));
+        dualViewAction_ = viewDualMenu_->addAction(QObject::tr("Dual view"));
         dualViewAction_->setObjectName(QStringLiteral("actionDualView"));
         dualViewAction_->setCheckable(true);
-        detachDualViewAction_ = viewMenu_->addAction(QObject::tr("Dual view on 2nd monitor"));
+        detachDualViewAction_ = viewDualMenu_->addAction(QObject::tr("Dual view on 2nd monitor"));
         detachDualViewAction_->setObjectName(QStringLiteral("actionDetachDualView"));
         detachDualViewAction_->setCheckable(true);
         QObject::connect(detachDualViewAction_, &QAction::toggled, this, [this](bool detached) {
             setDualViewDetached(detached);
         });
-        dualViewSidebarAction_ = viewMenu_->addAction(QObject::tr("Right sidebar in dual view"));
+        dualViewSidebarAction_ = viewDualMenu_->addAction(QObject::tr("Right sidebar in dual view"));
         dualViewSidebarAction_->setObjectName(QStringLiteral("actionDualViewSidebar"));
         dualViewSidebarAction_->setCheckable(true);
         dualViewSidebarAction_->setChecked(dualViewShowRightSidebar_);
         QObject::connect(dualViewSidebarAction_, &QAction::toggled, this, [this](bool showSidebar) {
             setDualViewShowRightSidebar(showSidebar);
         });
-        clockPlacementMenu_ = viewMenu_->addMenu(QObject::tr("Chess clock position"));
+        QObject::connect(dualViewAction_, &QAction::toggled, this, [this](bool enabled) {
+            if (enabled && mode_ != Mode::Local) {
+                const QSignalBlocker blocker(dualViewAction_);
+                dualViewAction_->setChecked(false);
+                return;
+            }
+            setDualViewEnabled(enabled);
+        });
+        viewMenu_->addSeparator();
+
+        viewBoardDisplayMenu_ = viewMenu_->addMenu(QObject::tr("Board & display"));
+        viewBoardDisplayMenu_->setObjectName(QStringLiteral("menuViewBoardDisplay"));
+        darkBoard_ = viewBoardDisplayMenu_->addAction(QObject::tr("Dark board"));
+        boardThemeMenu_ = viewBoardDisplayMenu_->addMenu(QObject::tr("Board theme"));
+        boardThemeMenu_->setObjectName(QStringLiteral("menuBoardTheme"));
+        auto addBoardThemePreset = [this](const QString& label, const QString& objName, const QColor& light, const QColor& dark) {
+            auto* act = boardThemeMenu_->addAction(label);
+            act->setObjectName(objName);
+            QObject::connect(act, &QAction::triggered, this, [this, light, dark] {
+                gameBoardAppearance_.light = light;
+                gameBoardAppearance_.dark = dark;
+                if (settings_)
+                    zelyrachess::ui::writeBoardAppearance(*settings_, zelyrachess::ui::BoardProfile::Game, gameBoardAppearance_);
+                applyGameBoardAppearance();
+            });
+            return act;
+        };
+        boardThemeSlateAction_ = addBoardThemePreset(QObject::tr("Zelyra Slate (Default)"), QStringLiteral("actionBoardThemeSlate"), QColor(), QColor());
+        boardThemeWoodAction_ = addBoardThemePreset(QObject::tr("Classic Wood"), QStringLiteral("actionBoardThemeWood"), QColor(QStringLiteral("#f0d9b5")), QColor(QStringLiteral("#b58863")));
+        boardThemeGreenAction_ = addBoardThemePreset(QObject::tr("Tournament Green"), QStringLiteral("actionBoardThemeGreen"), QColor(QStringLiteral("#eeeed2")), QColor(QStringLiteral("#769656")));
+        boardThemeBlueAction_ = addBoardThemePreset(QObject::tr("Blue Gray"), QStringLiteral("actionBoardThemeBlue"), QColor(QStringLiteral("#dee3e6")), QColor(QStringLiteral("#8ca2ad")));
+
+        engineArrowMenu_ = viewBoardDisplayMenu_->addMenu(QObject::tr("Engine best-move arrow"));
+        engineArrowMenu_->setObjectName(QStringLiteral("menuEngineArrow"));
+        viewBoardDisplayMenu_->addSeparator();
+        clockPlacementMenu_ = viewBoardDisplayMenu_->addMenu(QObject::tr("Chess clock position"));
         clockPlacementMenu_->setObjectName(QStringLiteral("menuClockPlacement"));
         auto* clockPlacementGroup = new QActionGroup(this);
         clockPlacementGroup->setExclusive(true);
@@ -1824,7 +1862,7 @@ public:
         clockPlacementLeftAction_ = addClockPlacementAction(QObject::tr("Left of board (stacked)"), QStringLiteral("actionClockPlacementLeft"), ClockPlacement::BoardLeft);
         clockPlacementTopAction_ = addClockPlacementAction(QObject::tr("Above board (side by side)"), QStringLiteral("actionClockPlacementTop"), ClockPlacement::BoardTop);
         clockPlacementBottomAction_ = addClockPlacementAction(QObject::tr("Below board (side by side)"), QStringLiteral("actionClockPlacementBottom"), ClockPlacement::BoardBottom);
-        moveListDisplayMenu_ = viewMenu_->addMenu(QObject::tr("Move history display"));
+        moveListDisplayMenu_ = viewBoardDisplayMenu_->addMenu(QObject::tr("Move history display"));
         moveListDisplayMenu_->setObjectName(QStringLiteral("menuMoveListDisplay"));
         auto* moveOrderGroup = new QActionGroup(this);
         moveOrderGroup->setExclusive(true);
@@ -1852,36 +1890,6 @@ public:
         moveStyleGroup->addAction(moveListClassicAction_);
         QObject::connect(moveListClassicAction_, &QAction::triggered, this, [this] { setMoveListShowFigurines(false); });
         updateMoveListDisplayControls();
-        QObject::connect(dualViewAction_, &QAction::toggled, this, [this](bool enabled) {
-            if (enabled && mode_ != Mode::Local) {
-                const QSignalBlocker blocker(dualViewAction_);
-                dualViewAction_->setChecked(false);
-                return;
-            }
-            setDualViewEnabled(enabled);
-        });
-        darkBoard_ = viewMenu_->addAction(QObject::tr("Dark board"));
-        boardThemeMenu_ = viewMenu_->addMenu(QObject::tr("Board theme"));
-        boardThemeMenu_->setObjectName(QStringLiteral("menuBoardTheme"));
-        auto addBoardThemePreset = [this](const QString& label, const QString& objName, const QColor& light, const QColor& dark) {
-            auto* act = boardThemeMenu_->addAction(label);
-            act->setObjectName(objName);
-            QObject::connect(act, &QAction::triggered, this, [this, light, dark] {
-                gameBoardAppearance_.light = light;
-                gameBoardAppearance_.dark = dark;
-                if (settings_)
-                    zelyrachess::ui::writeBoardAppearance(*settings_, zelyrachess::ui::BoardProfile::Game, gameBoardAppearance_);
-                applyGameBoardAppearance();
-            });
-            return act;
-        };
-        boardThemeSlateAction_ = addBoardThemePreset(QObject::tr("Zelyra Slate (Default)"), QStringLiteral("actionBoardThemeSlate"), QColor(), QColor());
-        boardThemeWoodAction_ = addBoardThemePreset(QObject::tr("Classic Wood"), QStringLiteral("actionBoardThemeWood"), QColor(QStringLiteral("#f0d9b5")), QColor(QStringLiteral("#b58863")));
-        boardThemeGreenAction_ = addBoardThemePreset(QObject::tr("Tournament Green"), QStringLiteral("actionBoardThemeGreen"), QColor(QStringLiteral("#eeeed2")), QColor(QStringLiteral("#769656")));
-        boardThemeBlueAction_ = addBoardThemePreset(QObject::tr("Blue Gray"), QStringLiteral("actionBoardThemeBlue"), QColor(QStringLiteral("#dee3e6")), QColor(QStringLiteral("#8ca2ad")));
-
-        engineArrowMenu_ = viewMenu_->addMenu(QObject::tr("Engine best-move arrow"));
-        engineArrowMenu_->setObjectName(QStringLiteral("menuEngineArrow"));
         auto* arrowGroup = new QActionGroup(this);
         arrowGroup->setExclusive(true);
         const int savedArrowMode = settings_
@@ -1979,7 +1987,8 @@ public:
         pdfToolbarAction->setObjectName(QStringLiteral("actionToolbarPdfExport"));
         pdfToolbarAction->setToolTip(QObject::tr("Export current game report as printable A4 PDF"));
         toolbarPdfExportAction_ = pdfToolbarAction;
-        viewMenu_->addSeparator();
+        viewPanelsMenu_ = viewMenu_->addMenu(QObject::tr("Panels & toolbars"));
+        viewPanelsMenu_->setObjectName(QStringLiteral("menuViewPanels"));
         moveHistoryVisibilityAction_ = new QAction(QObject::tr("Move history"), this);
         moveHistoryVisibilityAction_->setObjectName(QStringLiteral("actionToggleMoveHistoryDock"));
         moveHistoryVisibilityAction_->setCheckable(true);
@@ -1996,7 +2005,7 @@ public:
                 if (dualViewActive_ && !dualViewDetached_) syncDualViewBoardGeometry(true);
             });
         });
-        viewMenu_->addAction(moveHistoryVisibilityAction_);
+        viewPanelsMenu_->addAction(moveHistoryVisibilityAction_);
         engineVisibilityAction_ = new QAction(QObject::tr("Engine analysis"), this);
         engineVisibilityAction_->setObjectName(QStringLiteral("actionToggleEngineDock"));
         engineVisibilityAction_->setCheckable(true);
@@ -2010,7 +2019,7 @@ public:
                 if (dualViewActive_ && !dualViewDetached_) syncDualViewBoardGeometry(true);
             });
         });
-        viewMenu_->addAction(engineVisibilityAction_);
+        viewPanelsMenu_->addAction(engineVisibilityAction_);
         engineLogVisibilityAction_ = new QAction(QWidget::tr("Engine log"), this);
         engineLogVisibilityAction_->setObjectName(QStringLiteral("actionToggleEngineLogDock"));
         engineLogVisibilityAction_->setCheckable(true);
@@ -2028,7 +2037,8 @@ public:
                 engineLogVisibilityAction_->setChecked(engineLogDetached_ && engineOutputDock_->isVisible());
             });
         });
-        viewMenu_->addAction(engineLogVisibilityAction_);
+        viewPanelsMenu_->addAction(engineLogVisibilityAction_);
+        viewPanelsMenu_->addSeparator();
         toolbarVisibilityAction_ = new QAction(QObject::tr("Game toolbar"), this);
         toolbarVisibilityAction_->setObjectName(QStringLiteral("actionToggleGameToolbar"));
         toolbarVisibilityAction_->setCheckable(true);
@@ -2041,19 +2051,21 @@ public:
                 toolbarVisibilityAction_->setChecked(toolbar_->isVisible());
             });
         });
-        viewMenu_->addAction(toolbarVisibilityAction_);
-        statusBarVisibilityAction_ = viewMenu_->addAction(QObject::tr("Status bar"));
+        viewPanelsMenu_->addAction(toolbarVisibilityAction_);
+        statusBarVisibilityAction_ = viewPanelsMenu_->addAction(QObject::tr("Status bar"));
         statusBarVisibilityAction_->setObjectName(QStringLiteral("actionToggleStatusBar"));
         statusBarVisibilityAction_->setCheckable(true);
         statusBarVisibilityAction_->setChecked(true);
         QObject::connect(statusBarVisibilityAction_, &QAction::toggled, statusBar(), &QStatusBar::setVisible);
         if (settings_) statusBarVisibilityAction_->setChecked(settings_->value("window/statusBarVisible_v1", true).toBool());
-        viewMenu_->addSeparator();
-        exportDefaultLayoutAction_ = viewMenu_->addAction(QObject::tr("Save / export current layout as default…"), this, [this] {
+
+        viewLayoutsMenu_ = viewMenu_->addMenu(QObject::tr("Layout templates"));
+        viewLayoutsMenu_->setObjectName(QStringLiteral("menuViewLayouts"));
+        exportDefaultLayoutAction_ = viewLayoutsMenu_->addAction(QObject::tr("Save / export current layout as default…"), this, [this] {
             exportCurrentLayoutAsDefault();
         });
         exportDefaultLayoutAction_->setObjectName(QStringLiteral("actionExportDefaultLayout"));
-        importDefaultLayoutAction_ = viewMenu_->addAction(QObject::tr("Import layout template…"), this, [this] {
+        importDefaultLayoutAction_ = viewLayoutsMenu_->addAction(QObject::tr("Import layout template…"), this, [this] {
             importLayoutTemplate();
         });
         importDefaultLayoutAction_->setObjectName(QStringLiteral("actionImportDefaultLayout"));
@@ -2768,6 +2780,10 @@ public:
         retryRecovery_->setText(QObject::tr("Retry recovery"));
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
         viewMenu_->setTitle(QObject::tr("View"));
+        if (viewDualMenu_) viewDualMenu_->setTitle(QObject::tr("Dual view"));
+        if (viewBoardDisplayMenu_) viewBoardDisplayMenu_->setTitle(QObject::tr("Board & display"));
+        if (viewPanelsMenu_) viewPanelsMenu_->setTitle(QObject::tr("Panels & toolbars"));
+        if (viewLayoutsMenu_) viewLayoutsMenu_->setTitle(QObject::tr("Layout templates"));
         flip_->setText(QObject::tr("Flip board"));
         if (dualViewAction_) dualViewAction_->setText(QObject::tr("Dual view"));
         if (detachDualViewAction_) detachDualViewAction_->setText(QObject::tr("Dual view on 2nd monitor"));
@@ -7959,7 +7975,16 @@ private:
     }
     void updateDatabaseMenu() {
         if (!databaseMenu_) return;
+        // QMenu::clear() does not delete submenus created via addMenu(); retire the old ones
+        // so they neither leak nor shadow the freshly built submenus.
+        const auto staleSubMenus = databaseMenu_->findChildren<QMenu*>(QString(), Qt::FindDirectChildrenOnly);
         databaseMenu_->clear();
+        for (auto* stale : staleSubMenus) {
+            if (stale == dataPackagesSubMenu_) continue;
+            stale->setObjectName(QString());
+            stale->setParent(nullptr);
+            stale->deleteLater();
+        }
         if (!ownGamesAction_) {
             ownGamesAction_ = new QAction(this);
             ownGamesAction_->setObjectName(QStringLiteral("actionOwnGames"));
@@ -7980,31 +8005,42 @@ private:
         search->setObjectName(QStringLiteral("actionSearchGames"));
         localLibraryAction_->setText(QObject::tr("Local data library…"));
         databaseMenu_->addAction(localLibraryAction_);
-        if (!dataPackagesSubMenu_) {
-            dataPackagesSubMenu_ = new QMenu(this);
-            dataPackagesSubMenu_->setObjectName(QStringLiteral("dataPackagesSubMenu"));
-        }
-        dataPackagesSubMenu_->setTitle(QObject::tr("Data packages & keys"));
-        dataPackagesSubMenu_->clear();
-        if (installDataPackageAction_) dataPackagesSubMenu_->addAction(installDataPackageAction_);
-        if (managePackagesAction_) dataPackagesSubMenu_->addAction(managePackagesAction_);
-        if (browsePackageCatalogAction_) {
-            browsePackageCatalogAction_->setText(QObject::tr("Custom package catalog (URL)…"));
-            dataPackagesSubMenu_->addAction(browsePackageCatalogAction_);
-        }
-        dataPackagesSubMenu_->addSeparator();
-        if (viewTrustedPackageKeysAction_) dataPackagesSubMenu_->addAction(viewTrustedPackageKeysAction_);
-        if (trustPackageKeyAction_) dataPackagesSubMenu_->addAction(trustPackageKeyAction_);
-        if (revokePackageKeyAction_) dataPackagesSubMenu_->addAction(revokePackageKeyAction_);
-        databaseMenu_->addMenu(dataPackagesSubMenu_);
-        auto* registry = databaseMenu_->addAction(QObject::tr("Database registry…"), this, [this] {
+        databaseMenu_->addSeparator();
+
+        auto* playersMenu = databaseMenu_->addMenu(QObject::tr("Players & preparation"));
+        playersMenu->setObjectName(QStringLiteral("menuDatabasePlayers"));
+        auto* encyclopedia = playersMenu->addAction(QObject::tr("Player encyclopedia & statistics…"), this, [this] {
+            const QString targetPath = selectedDatabasePath_.isEmpty() ? ownGamesDatabasePath() : selectedDatabasePath_;
+            if (targetPath.isEmpty()) return;
+            if (playerEncyclopediaDialog_) {
+                playerEncyclopediaDialog_->showNormal();
+                playerEncyclopediaDialog_->raise();
+                playerEncyclopediaDialog_->activateWindow();
+                return;
+            }
+            playerEncyclopediaDialog_ = new zelyrachess::ui::PlayerEncyclopediaDialog(targetPath, nullptr);
+            playerEncyclopediaDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
+            playerEncyclopediaDialog_->setWindowModality(Qt::NonModal);
+            playerEncyclopediaDialog_->setWindowFlag(Qt::Window, true);
+            QObject::connect(this, &QObject::destroyed, playerEncyclopediaDialog_, &QWidget::close);
+            playerEncyclopediaDialog_->show();
+            playerEncyclopediaDialog_->raise();
+            playerEncyclopediaDialog_->activateWindow();
+        });
+        encyclopedia->setObjectName(QStringLiteral("actionPlayerEncyclopedia"));
+        prepareOpponentAction_->setText(QWidget::tr("Prepare against an opponent…"));
+        playersMenu->addAction(prepareOpponentAction_);
+
+        auto* adminMenu = databaseMenu_->addMenu(QObject::tr("Administration & maintenance"));
+        adminMenu->setObjectName(QStringLiteral("menuDatabaseAdmin"));
+        auto* registry = adminMenu->addAction(QObject::tr("Database registry…"), this, [this] {
             zelyrachess::ui::DatabaseRegistryDialog dialog(databaseCatalog_, selectedDatabasePath_,
                 ownGamesDatabasePath(), settings_, this);
             if (dialog.exec() != QDialog::Accepted || dialog.selectedDatabase().isEmpty()) return;
             selectDatabase(dialog.selectedDatabase());
         });
         registry->setObjectName(QStringLiteral("actionDatabaseRegistry"));
-        auto* manager = databaseMenu_->addAction(QObject::tr("Database manager & maintenance…"), this, [this] {
+        auto* manager = adminMenu->addAction(QObject::tr("Database manager & maintenance…"), this, [this] {
             const QString targetPath = selectedDatabasePath_.isEmpty() ? ownGamesDatabasePath() : selectedDatabasePath_;
             if (targetPath.isEmpty()) return;
             if (databaseManagerDialog_) {
@@ -8024,26 +8060,7 @@ private:
             databaseManagerDialog_->activateWindow();
         });
         manager->setObjectName(QStringLiteral("actionDatabaseManager"));
-        auto* encyclopedia = databaseMenu_->addAction(QObject::tr("Player encyclopedia & statistics…"), this, [this] {
-            const QString targetPath = selectedDatabasePath_.isEmpty() ? ownGamesDatabasePath() : selectedDatabasePath_;
-            if (targetPath.isEmpty()) return;
-            if (playerEncyclopediaDialog_) {
-                playerEncyclopediaDialog_->showNormal();
-                playerEncyclopediaDialog_->raise();
-                playerEncyclopediaDialog_->activateWindow();
-                return;
-            }
-            playerEncyclopediaDialog_ = new zelyrachess::ui::PlayerEncyclopediaDialog(targetPath, nullptr);
-            playerEncyclopediaDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
-            playerEncyclopediaDialog_->setWindowModality(Qt::NonModal);
-            playerEncyclopediaDialog_->setWindowFlag(Qt::Window, true);
-            QObject::connect(this, &QObject::destroyed, playerEncyclopediaDialog_, &QWidget::close);
-            playerEncyclopediaDialog_->show();
-            playerEncyclopediaDialog_->raise();
-            playerEncyclopediaDialog_->activateWindow();
-        });
-        encyclopedia->setObjectName(QStringLiteral("actionPlayerEncyclopedia"));
-        auto* cleanup = databaseMenu_->addAction(QObject::tr("Duplicates & data cleanup…"), this, [this] {
+        auto* cleanup = adminMenu->addAction(QObject::tr("Duplicates & data cleanup…"), this, [this] {
             const QString targetPath = selectedDatabasePath_.isEmpty() ? ownGamesDatabasePath() : selectedDatabasePath_;
             if (targetPath.isEmpty()) return;
             if (duplicateCleanupDialog_) {
@@ -8066,16 +8083,19 @@ private:
             duplicateCleanupDialog_->activateWindow();
         });
         cleanup->setObjectName(QStringLiteral("actionDuplicateCleanup"));
-        databaseMenu_->addSeparator();
-        prepareOpponentAction_->setText(QWidget::tr("Prepare against an opponent…"));
-        databaseMenu_->addAction(prepareOpponentAction_);
-        databaseMenu_->addAction(QObject::tr("Add database to library…"), this, [this] {
+        positionIndexAction_->setText(QObject::tr("Update position index…"));
+        positionIndexAction_->setEnabled(!databaseCatalog_.isEmpty() && !positionIndexRunning_);
+        adminMenu->addAction(positionIndexAction_);
+        adminMenu->addSeparator();
+        adminMenu->addAction(QObject::tr("Add database to library…"), this, [this] {
             const auto path = QFileDialog::getOpenFileName(this, tr("Add database to library"),
                 selectedDatabasePath_, tr("ZelyraChess databases (*.sqlite *.db);;All files (*)"));
             if (!path.isEmpty()) addDatabaseToCatalog(path);
         });
+
         using FileOperation = zelyrachess::ui::DatabaseFileOperation;
         auto* files = databaseMenu_->addMenu(QObject::tr("Database files"));
+        files->setObjectName(QStringLiteral("menuDatabaseFiles"));
         files->addAction(QObject::tr("New database…"), this, [this] { manageDatabaseFile(FileOperation::Create); });
         auto* copy = files->addAction(QObject::tr("Copy selected database…"), this, [this] {
             manageDatabaseFile(FileOperation::Copy);
@@ -8099,9 +8119,24 @@ private:
         compare->setEnabled(!selectedDatabasePath_.isEmpty());
         copy->setEnabled(!selectedDatabasePath_.isEmpty());
         backup->setEnabled(!selectedDatabasePath_.isEmpty());
-        positionIndexAction_->setText(QObject::tr("Update position index…"));
-        positionIndexAction_->setEnabled(!databaseCatalog_.isEmpty() && !positionIndexRunning_);
-        databaseMenu_->addAction(positionIndexAction_);
+
+        if (!dataPackagesSubMenu_) {
+            dataPackagesSubMenu_ = new QMenu(this);
+            dataPackagesSubMenu_->setObjectName(QStringLiteral("dataPackagesSubMenu"));
+        }
+        dataPackagesSubMenu_->setTitle(QObject::tr("Data packages & keys"));
+        dataPackagesSubMenu_->clear();
+        if (installDataPackageAction_) dataPackagesSubMenu_->addAction(installDataPackageAction_);
+        if (managePackagesAction_) dataPackagesSubMenu_->addAction(managePackagesAction_);
+        if (browsePackageCatalogAction_) {
+            browsePackageCatalogAction_->setText(QObject::tr("Custom package catalog (URL)…"));
+            dataPackagesSubMenu_->addAction(browsePackageCatalogAction_);
+        }
+        dataPackagesSubMenu_->addSeparator();
+        if (viewTrustedPackageKeysAction_) dataPackagesSubMenu_->addAction(viewTrustedPackageKeysAction_);
+        if (trustPackageKeyAction_) dataPackagesSubMenu_->addAction(trustPackageKeyAction_);
+        if (revokePackageKeyAction_) dataPackagesSubMenu_->addAction(revokePackageKeyAction_);
+        databaseMenu_->addMenu(dataPackagesSubMenu_);
         databaseMenu_->addSeparator();
         for (const auto& path : databaseCatalog_) {
             auto* action = databaseMenu_->addAction(QFileInfo(path).fileName().isEmpty() ? path : QFileInfo(path).fileName());
@@ -11651,6 +11686,10 @@ private:
     QMenu* gamePositionMenu_ = nullptr;
     QMenu* gameExportMenu_ = nullptr;
     QMenu* gameHardwareMenu_ = nullptr;
+    QMenu* viewDualMenu_ = nullptr;
+    QMenu* viewBoardDisplayMenu_ = nullptr;
+    QMenu* viewPanelsMenu_ = nullptr;
+    QMenu* viewLayoutsMenu_ = nullptr;
     QMenu* moveListDisplayMenu_ = nullptr;
     QAction* moveListTopToBottomAction_ = nullptr;
     QAction* moveListBottomToTopAction_ = nullptr;

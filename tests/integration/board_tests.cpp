@@ -6601,6 +6601,40 @@ private slots:
             QVERIFY(!tree->topLevelItem(2)->data(1, MoveFigurineDelegate::FigurineRole).isValid());
             QCOMPARE(tree->topLevelItem(2)->text(1), QStringLiteral("Nf3"));
 
+            // v3.2.9: Verify move list buttons have unclipped text height/width
+            QCoreApplication::processEvents();
+            QVERIFY2(orderBtn->height() >= orderBtn->fontMetrics().height() + 6,
+                     qPrintable(QStringLiteral("orderBtn height=%1 fontH=%2").arg(orderBtn->height()).arg(orderBtn->fontMetrics().height())));
+            QVERIFY2(styleBtn->height() >= styleBtn->fontMetrics().height() + 6,
+                     qPrintable(QStringLiteral("styleBtn height=%1 fontH=%2").arg(styleBtn->height()).arg(styleBtn->fontMetrics().height())));
+            QVERIFY2(orderBtn->width() >= orderBtn->fontMetrics().horizontalAdvance(orderBtn->text()) + 8,
+                     qPrintable(QStringLiteral("orderBtn width=%1 textW=%2").arg(orderBtn->width()).arg(orderBtn->fontMetrics().horizontalAdvance(orderBtn->text()))));
+            QVERIFY2(styleBtn->width() >= styleBtn->fontMetrics().horizontalAdvance(styleBtn->text()) + 8,
+                     qPrintable(QStringLiteral("styleBtn width=%1 textW=%2").arg(styleBtn->width()).arg(styleBtn->fontMetrics().horizontalAdvance(styleBtn->text()))));
+
+            // v3.2.9: Verify grouped View and Database menus
+            auto* viewMenu = window.findChild<QMenu*>(QStringLiteral("viewMenu"));
+            auto* vDual = window.findChild<QMenu*>(QStringLiteral("menuViewDualView"));
+            auto* vBoard = window.findChild<QMenu*>(QStringLiteral("menuViewBoardDisplay"));
+            auto* vPanels = window.findChild<QMenu*>(QStringLiteral("menuViewPanels"));
+            auto* vLayouts = window.findChild<QMenu*>(QStringLiteral("menuViewLayouts"));
+            QVERIFY(viewMenu && vDual && vBoard && vPanels && vLayouts);
+            QVERIFY(viewMenu->actions().contains(vDual->menuAction()));
+            QVERIFY(viewMenu->actions().contains(vBoard->menuAction()));
+            QVERIFY(viewMenu->actions().contains(vPanels->menuAction()));
+            QVERIFY(viewMenu->actions().contains(vLayouts->menuAction()));
+
+            auto* dbMenu = window.findChild<QMenu*>(QStringLiteral("databaseMenu"));
+            auto* dbPlayers = window.findChild<QMenu*>(QStringLiteral("menuDatabasePlayers"));
+            auto* dbAdmin = window.findChild<QMenu*>(QStringLiteral("menuDatabaseAdmin"));
+            auto* dbFiles = window.findChild<QMenu*>(QStringLiteral("menuDatabaseFiles"));
+            auto* dbPkgs = window.findChild<QMenu*>(QStringLiteral("dataPackagesSubMenu"));
+            QVERIFY(dbMenu && dbPlayers && dbAdmin && dbFiles && dbPkgs);
+            QVERIFY(dbMenu->actions().contains(dbPlayers->menuAction()));
+            QVERIFY(dbMenu->actions().contains(dbAdmin->menuAction()));
+            QVERIFY(dbMenu->actions().contains(dbFiles->menuAction()));
+            QVERIFY(dbMenu->actions().contains(dbPkgs->menuAction()));
+
             settings.sync();
             QTimer answer;
             QObject::connect(&answer, &QTimer::timeout, [] {

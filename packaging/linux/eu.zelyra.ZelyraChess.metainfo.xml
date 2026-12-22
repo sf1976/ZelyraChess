@@ -17,6 +17,12 @@
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
   <releases>
+    <release version="3.2.9" date="2026-12-22">
+      <description>
+        <p>Fixed clipped text on the move-list order and style buttons, and cleanly grouped the View and Database menus into logical submenus.</p>
+        <p xml:lang="de">Abgeschnittenen Text der Zuglisten-Buttons behoben sowie die Menüs „Ansicht“ und „Datenbank“ logisch gruppiert und aufgeräumt.</p>
+      </description>
+    </release>
     <release version="3.2.8" date="2026-12-22">
       <description>
         <p>Symmetrical dual-view board layout: hides the game tab bar and pane frame during dual view and adds matching captured-material bars (White above, Black below) to the Black board so both chessboards align flush at identical size.</p>

@@ -1,6 +1,10 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v3.2.8](../releases/v3.2.8.md)**
+Stand vom 22. Dezember 2026 · **[v3.2.9](../releases/v3.2.9.md)**
+
+## Release v3.2.9 (Zugliste-Buttons nicht mehr abgeschnitten & aufgeräumte Menüs „Ansicht“ + „Datenbank“)
+
+- Zuglisten-Buttons (`↑ N → 1` / `↓ 1 → N`, `♞ Figuren` / `Klassisch`) ohne Text-Abschnitt gestaltet sowie die Menüs **Ansicht** und **Datenbank** logisch gruppiert und entschlackt.
 
 ## Release v3.2.8 (Duale Anzeige: spiegelsymmetrische Bretter ohne Tab-Versatz)
 

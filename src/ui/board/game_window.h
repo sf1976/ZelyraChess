@@ -43,6 +43,7 @@
 #include "database/shared_games_store.h"
 #include "database/database.h"
 #include "database/game_search.h"
+#include "database/legacy_format_probe.h"
 #include "database/pgn_import.h"
 #include "database/position_search.h"
 #include "ui/library/position_search_dialog.h"
@@ -75,7 +76,9 @@
 #include "learning/learning_model.h"
 #include "learning/tactics_library.h"
 #include "learning/training_and_strategy_courses.h"
+#include "ui/hardware/electronic_board_dialog.h"
 #include "ui/learning/learning_center_dialog.h"
+#include "ui/online/multi_board_broadcast_dialog.h"
 #include "ui/online/online_play_dialog.h"
 #include "ui/opening/opening_dialog.h"
 #include "ui/opening/repertoire_report_dialog.h"
@@ -1399,6 +1402,29 @@ public:
         });
         stopLivePgnAction_->setObjectName(QStringLiteral("actionStopLivePgn"));
         stopLivePgnAction_->setEnabled(false);
+        multiBoardBroadcastAction_ = fileMenu_->addAction(QObject::tr("Multi-board live broadcast…"), this, [this] {
+            if (!multiBoardBroadcastDialog_) {
+                const QString archiveDb = !selectedDatabasePath_.isEmpty()
+                    ? selectedDatabasePath_
+                    : (databaseCatalog_.isEmpty() ? QString() : databaseCatalog_.first());
+                multiBoardBroadcastDialog_ = new zelyrachess::ui::MultiBoardBroadcastDialog(
+                    gameBoardAppearance_,
+                    archiveDb,
+                    [this](const std::string& pgnText) {
+                        auto parsed = buildGameFromPgn(pgnText);
+                        if (!parsed.game) return;
+                        QString error;
+                        (void)openGameInNewTab(std::move(*parsed.game), &error);
+                    },
+                    [this] { updateDatabaseMenu(); },
+                    this);
+                multiBoardBroadcastDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
+            }
+            multiBoardBroadcastDialog_->show();
+            multiBoardBroadcastDialog_->raise();
+            multiBoardBroadcastDialog_->activateWindow();
+        });
+        multiBoardBroadcastAction_->setObjectName(QStringLiteral("actionMultiBoardBroadcast"));
         fileMenu_->addSeparator();
         lichessTokenAction_ = fileMenu_->addAction(QObject::tr("Lichess API key…"), this, [this] { manageGlobalLichessToken(); });
         lichessTokenAction_->setObjectName(QStringLiteral("actionManageLichessToken"));
@@ -1493,6 +1519,19 @@ public:
         exportPgnToolbarAction_->setToolTip(QObject::tr("Save current game as PGN file"));
         sharePgnOnlineAction_ = gameMenu_->addAction(QObject::tr("Share game as link on zelyra.eu…"), this, [this] { shareCurrentGameOnZelyra(); });
         sharePgnOnlineAction_->setObjectName(QStringLiteral("actionSharePgnOnline"));
+        electronicBoardAction_ = gameMenu_->addAction(QObject::tr("Electronic chessboard (DGT / ChessLink / Certabo / Chessnut)…"), this, [this] {
+            if (!electronicBoardDialog_) {
+                electronicBoardDialog_ = new zelyrachess::ui::ElectronicBoardDialog(
+                    [this] { return board_ ? board_->currentPosition() : zelyrachess::chess::Position{}; },
+                    [this](zelyrachess::chess::Move mv) { return board_ && board_->playMove(mv); },
+                    this);
+                electronicBoardDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
+            }
+            electronicBoardDialog_->show();
+            electronicBoardDialog_->raise();
+            electronicBoardDialog_->activateWindow();
+        });
+        electronicBoardAction_->setObjectName(QStringLiteral("actionElectronicBoard"));
         retryRecovery_ = gameMenu_->addAction(QObject::tr("Retry recovery"));
         retryRecovery_->setObjectName("actionRetryRecovery");
         retryRecovery_->setToolTip(QObject::tr("Available when the current game has no unsaved changes."));
@@ -1896,6 +1935,15 @@ public:
 
     [[nodiscard]] bool recoveryPending() const { return recoveryQueue_.busy() || recoveryLoading_ || closing_; }
     bool openPgnFileFromPath(const QString& path) {
+        const auto probe = zelyrachess::database::probeLegacyChessFormat(path);
+        if (!probe.supportedDirectly && probe.format != zelyrachess::database::LegacyChessFormat::Unknown) {
+            QMessageBox::information(this, QObject::tr("Unsupported legacy or proprietary format"),
+                QObject::tr("<b>%1</b><br><br>%2<br><br><b>Recommended migration:</b> %3")
+                    .arg(probe.formatName.toHtmlEscaped(),
+                         probe.legalAndTechnicalSummary.toHtmlEscaped(),
+                         probe.recommendedMigration.toHtmlEscaped()));
+            return false;
+        }
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly)) {
             QMessageBox::warning(this, QObject::tr("Could not open PGN file"),
@@ -2343,6 +2391,8 @@ public:
         positionTestsAction_->setText(QObject::tr("Position tests…"));
         if (followLivePgnAction_) followLivePgnAction_->setText(QObject::tr("Follow live PGN broadcast…"));
         if (stopLivePgnAction_) stopLivePgnAction_->setText(QObject::tr("Stop live PGN broadcast"));
+        if (multiBoardBroadcastAction_) multiBoardBroadcastAction_->setText(QObject::tr("Multi-board live broadcast…"));
+        if (electronicBoardAction_) electronicBoardAction_->setText(QObject::tr("Electronic chessboard (DGT / ChessLink / Certabo / Chessnut)…"));
         newChess960Game_->setText(QObject::tr("New Chess960 game…"));
         newTab_->setText(QWidget::tr("New game tab"));
         editPosition_->setText(QWidget::tr("Edit position…"));
@@ -9960,6 +10010,10 @@ private:
     QAction* exportJsonReportAction_ = nullptr;
     QAction* followLivePgnAction_ = nullptr;
     QAction* stopLivePgnAction_ = nullptr;
+    QAction* multiBoardBroadcastAction_ = nullptr;
+    QAction* electronicBoardAction_ = nullptr;
+    QPointer<zelyrachess::ui::MultiBoardBroadcastDialog> multiBoardBroadcastDialog_;
+    QPointer<zelyrachess::ui::ElectronicBoardDialog> electronicBoardDialog_;
     QFileSystemWatcher* livePgnWatcher_ = nullptr;
     QTimer* livePgnPollTimer_ = nullptr;
     QString livePgnPath_;

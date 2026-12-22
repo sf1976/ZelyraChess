@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.9.0] – 2026-12-22
+
+- 2.9.0 & 2.9.1: Vollständiger Linux-Seriell-Transport (`DgtSerialBoardAdapter`, 9600 8N1 raw `termios` + `QSocketNotifier`), DGT-Uhr-Dekodierung (`DGT_MSG_BWTIME 0x8d`), modulare Protokoll-Parser für Millennium ChessLink, Certabo RFID und Chessnut sowie neuer Dialog „Partie → Elektronisches Schachbrett…“ inkl. Protokoll-Selbsttest (`hardwareVerified = false` transparent ausgewiesen — Community-Hardwaretest auf echtem Gerät willkommen).
+- 2.9.2: Multi-Brett-Turnier-Broadcast (`MultiBoardBroadcastDialog` & `multi_board_broadcast.h`) für Multi-Partie-PGN-Dateien und PGN-Verzeichnisse mit Live-Bretter-Übersicht, Live-Tabelle, Vorschau-Brett, Hauptbrett-Übernahme und SQLite-Archivierung.
+- 2.9.3: Rechtliche und technische Einzelbewertung proprietärer Altformate (`docs/formats/LEGACY_PROPRIETARY_FORMATS.md`) sowie sichere Header-Erkennung (`probeLegacyChessFormat`) für CBF, CBH/CBG/CBP, CTG und SI4/SI5 mit klarem Migrationshinweis im Hauptfenster.
+
 ## [2.8.0] – 2026-12-22
 
 - 2.8.0: Automatisierter Datenbank-Reparatur- & Reindex-Workflow (`repairAndReindexDatabase`) mit zwingendem unverändertem Vorab-Backup, PGN-/Integritätsprüfung, `ply_count`-/`move_hash`-Reparatur und Neuaufbau des Stellungsindex direkt im Datenbankmanager.

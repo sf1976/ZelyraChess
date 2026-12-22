@@ -13718,6 +13718,86 @@ Repertoirelücken: %6</translation>
             <source>Match / Reason</source>
             <translation>Treffer / Begründung</translation>
         </message>
+        <message>
+            <source>Multi-board live broadcast…</source>
+            <translation>Multi-Brett-Live-Broadcast…</translation>
+        </message>
+        <message>
+            <source>Electronic chessboard (DGT / ChessLink / Certabo / Chessnut)…</source>
+            <translation>Elektronisches Schachbrett (DGT / ChessLink / Certabo / Chessnut)…</translation>
+        </message>
+        <message>
+            <source>Electronic Chessboard (DGT / ChessLink / Certabo / Chessnut)</source>
+            <translation>Elektronisches Schachbrett (DGT / ChessLink / Certabo / Chessnut)</translation>
+        </message>
+        <message>
+            <source>Board Connection</source>
+            <translation>Brettverbindung</translation>
+        </message>
+        <message>
+            <source>Board model</source>
+            <translation>Brettmodell</translation>
+        </message>
+        <message>
+            <source>Serial device</source>
+            <translation>Serielles Gerät</translation>
+        </message>
+        <message>
+            <source>Scan ports</source>
+            <translation>Ports suchen</translation>
+        </message>
+        <message>
+            <source>External clock</source>
+            <translation>Externe Schachuhr</translation>
+        </message>
+        <message>
+            <source>Connect board</source>
+            <translation>Brett verbinden</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>Trennen</translation>
+        </message>
+        <message>
+            <source>Run DGT protocol self-test</source>
+            <translation>DGT-Protokoll-Selbsttest starten</translation>
+        </message>
+        <message>
+            <source>Multi-Board Live Tournament Broadcast</source>
+            <translation>Multi-Brett-Live-Turnierübertragung</translation>
+        </message>
+        <message>
+            <source>Watch multi-game PGN file…</source>
+            <translation>Multi-Partie-PGN-Datei verfolgen…</translation>
+        </message>
+        <message>
+            <source>Watch PGN directory…</source>
+            <translation>PGN-Verzeichnis verfolgen…</translation>
+        </message>
+        <message>
+            <source>Refresh now</source>
+            <translation>Jetzt aktualisieren</translation>
+        </message>
+        <message>
+            <source>Archive all to database</source>
+            <translation>Alle in Datenbank archivieren</translation>
+        </message>
+        <message>
+            <source>Live Boards</source>
+            <translation>Live-Bretter</translation>
+        </message>
+        <message>
+            <source>Live Standings</source>
+            <translation>Live-Tabelle</translation>
+        </message>
+        <message>
+            <source>Open selected board on main board</source>
+            <translation>Gewähltes Brett im Hauptfenster öffnen</translation>
+        </message>
+        <message>
+            <source>Unsupported legacy or proprietary format</source>
+            <translation>Nicht unterstütztes Alt- oder proprietäres Format</translation>
+        </message>
     </context>
     <context>
         <name>QMainWindow</name>

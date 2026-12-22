@@ -1,6 +1,11 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v2.8.0](../releases/v2.8.0.md)**
+Stand vom 22. Dezember 2026 · **[v2.9.0](../releases/v2.9.0.md)**
+
+## Release v2.9.0 (Phase 2.9 – Hardware-Ökosystem, Live-Broadcast & Altformate)
+
+- Abgeschlossen und automatisiert getestet (`phase_2_9_tests`, `board_tests`): `2.9.2` (Multi-Brett-Turnier-Broadcast mit Live-Brettern, Live-Tabelle, Vorschau & SQLite-Archivierung), `2.9.3` (Einzelbewertung proprietärer Altformate `CBF`/`CBH`/`CTG`/`SI4`/`SI5` inkl. sicherer Read-Only-Format-Probe und Migrationshinweis).
+- Software-, Protokoll-, Transport- & UI-seitig vollständig umgesetzt und automatisiert getestet (`phase_2_9_tests`, `board_tests`): `2.9.0` (DGT-Seriell-Transport `9600 8N1`, DGT-Uhr `0x8d`, Zugableitung & `ElectronicBoardDialog`) und `2.9.1` (Millennium ChessLink, Certabo RFID, Chessnut Nibble-Parser). Physische Hardwareabnahme bleibt mangels realem Gerät ehrlich als `[~]` / `hardwareVerified = false` für Community-Tester offen ([DGT_ADAPTER.md](../hardware/DGT_ADAPTER.md)).
 
 ## Release v2.8.0 (Phase 2.8 komplett)
 

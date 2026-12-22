@@ -6260,6 +6260,18 @@ private slots:
         QVERIFY(!window.isFairPlayEngineLocked());
         QVERIFY(engineDock->isEnabled());
     }
+
+    void v290ElectronicBoardAndBroadcastActionsExist() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QSettings settings(dir.filePath(QStringLiteral("v290.ini")), QSettings::IniFormat);
+        GameWindow window(&settings, {});
+
+        auto* eboardAction = window.findChild<QAction*>(QStringLiteral("actionElectronicBoard"));
+        QVERIFY(eboardAction != nullptr);
+        auto* broadcastAction = window.findChild<QAction*>(QStringLiteral("actionMultiBoardBroadcast"));
+        QVERIFY(broadcastAction != nullptr);
+    }
 };
 QTEST_MAIN(BoardTests)
 #include "board_tests.moc"

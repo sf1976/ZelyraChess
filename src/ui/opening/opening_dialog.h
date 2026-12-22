@@ -12,7 +12,9 @@
 #include <functional>
 #include <memory>
 
+class QCheckBox;
 class QCloseEvent;
+class QComboBox;
 class QLabel;
 class QNetworkAccessManager;
 class QNetworkReply;
@@ -38,6 +40,7 @@ public:
     void updatePosition(const chess::Position& position);
     void showAdvisor(bool advisor);
     void chooseBook(const QString& path);
+    void reloadSavedLichessToken();
 
 public slots:
     void reject() override;
@@ -53,6 +56,8 @@ private:
     void makeAdvisorTab();
     void refresh();
     void refreshAdvisor();
+    void refreshBookSelector();
+    void updateAdvisorInsights();
     void refreshButtons();
     void clearStatistics();
     void renderStatistics(const std::vector<opening::ObservedMove>& moves);
@@ -103,10 +108,14 @@ private:
     QTabWidget* tabs_;
     Board* advisorBoard_ = nullptr;
     QLabel *positionLabel_{}, *bookLabel_{}, *status_{}, *source_{}, *advisorPosition_{};
+    QLabel *advisorOpeningBanner_{}, *advisorInsight_{};
+    QComboBox *advisorBookCombo_{};
+    QCheckBox *autoLocalStats_{};
     QTableWidget *bookMoves_{}, *probabilities_{}, *stats_{};
     QPushButton *new_{}, *open_{}, *merge_{}, *import_{}, *addGame_{}, *optimize_{}, *save_{}, *saveAs_{};
     QPushButton *edit_{}, *remove_{}, *cancel_{}, *local_{}, *online_{};
-    QPushButton *advisorBack_{}, *advisorForward_{}, *tokenButton_{};
+    QPushButton *advisorBack_{}, *advisorForward_{}, *advisorFlip_{}, *advisorPlayMove_{}, *tokenButton_{};
+    bool updatingBookCombo_ = false;
 };
 
 } // namespace zelyrachess::ui

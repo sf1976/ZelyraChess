@@ -3,11 +3,15 @@
 #include "ui/widgets/dialog_window.h"
 
 #include "core/notation/san.h"
+#include "opening/opening_catalog.h"
 
+#include <QCheckBox>
+#include <QComboBox>
 #include <QFileDialog>
 #include <QFile>
 #include <QFileInfo>
 #include <QDir>
+#include <QDirIterator>
 #include <QDialogButtonBox>
 #include <QFutureWatcher>
 #include <QGridLayout>
@@ -34,12 +38,16 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <iterator>
+#include <mutex>
 #include <tuple>
 
 namespace zelyrachess::ui {
 namespace {
 constexpr auto bookSetting = "opening/selectedPolyglotBook_v1";
+constexpr auto lichessTokenSetting = "opening/lichessToken_v1";
+constexpr auto sharedOnlineLichessTokenSetting = "online/lichessToken_v1";
 const QStringList tokenAttributes{QStringLiteral("application"), QStringLiteral("ZelyraChess"),
                                   QStringLiteral("service"), QStringLiteral("lichess-opening-explorer")};
 
@@ -132,6 +140,109 @@ std::expected<Entries, QString> combine(const Entries& current, Entries extra, c
     extra.insert(extra.end(), current.begin(), current.end());
     return opening::compactBook(std::move(extra), false);
 }
+
+std::shared_ptr<const opening::OpeningCatalog> sharedEcoCatalog() {
+    struct State {
+        std::once_flag once;
+        std::shared_ptr<const opening::OpeningCatalog> catalog;
+    };
+    static State state;
+    std::call_once(state.once, [] {
+        constexpr std::array<const char*, 5> parts{"a", "b", "c", "d", "e"};
+        std::vector<std::string> raw;
+        raw.reserve(parts.size());
+        for (const auto* part : parts) {
+            QFile file(QStringLiteral(":/zelyrachess/openings/") + QString::fromLatin1(part) + QStringLiteral(".tsv"));
+            if (!file.open(QIODevice::ReadOnly) || file.size() <= 0 || file.size() > 4 * 1024 * 1024) return;
+            raw.push_back(file.readAll().toStdString());
+        }
+        std::vector<std::string_view> sections;
+        sections.reserve(raw.size());
+        for (const auto& s : raw) sections.push_back(s);
+        opening::OpeningCatalogError err;
+        if (auto parsed = opening::OpeningCatalog::fromTsvSections(sections, &err)) {
+            state.catalog = std::make_shared<opening::OpeningCatalog>(std::move(*parsed));
+        }
+    });
+    return state.catalog;
+}
+
+QString formatMoveLine(const game::Game& game) {
+    const auto moves = game.allMoves();
+    const auto limit = std::min(game.currentIndex(), moves.size());
+    if (limit == 0) return {};
+    QStringList parts;
+    auto pos = game.initialPosition();
+    for (std::size_t i = 0; i < limit; ++i) {
+        const auto text = san(pos, moves[i]);
+        if (pos.sideToMove() == 'w') {
+            parts.push_back(QStringLiteral("%1. %2").arg((i / 2) + 1).arg(text));
+        } else {
+            if (i == 0) parts.push_back(QStringLiteral("1… %1").arg(text));
+            else parts.push_back(text);
+        }
+        if (auto next = pos.played(moves[i])) pos = std::move(*next);
+        else break;
+    }
+    return parts.join(QLatin1Char(' '));
+}
+
+QString analyzePositionPrinciples(const chess::Position& pos) {
+    int whiteDev = 0, blackDev = 0;
+    int whiteCenterPawns = 0, blackCenterPawns = 0;
+    int wkFile = -1, wkRank = -1, bkFile = -1, bkRank = -1;
+    for (int rank = 0; rank < 8; ++rank) {
+        for (int file = 0; file < 8; ++file) {
+            const char p = pos.at(file, rank);
+            if (p == 'N' || p == 'B') {
+                if (rank > 0) ++whiteDev;
+            } else if (p == 'n' || p == 'b') {
+                if (rank < 7) ++blackDev;
+            } else if (p == 'P' && (file == 3 || file == 4) && (rank == 3 || rank == 4)) {
+                ++whiteCenterPawns;
+            } else if (p == 'p' && (file == 3 || file == 4) && (rank == 3 || rank == 4)) {
+                ++blackCenterPawns;
+            } else if (p == 'K') {
+                wkFile = file; wkRank = rank;
+            } else if (p == 'k') {
+                bkFile = file; bkRank = rank;
+            }
+        }
+    }
+    const bool whiteCastled = (wkRank == 0 && (wkFile == 6 || wkFile == 2));
+    const bool blackCastled = (bkRank == 7 && (bkFile == 6 || bkFile == 2));
+
+    QStringList notes;
+    notes.push_back(QObject::tr("Entwicklung (Leichtfiguren): Weiß %1/4 · Schwarz %2/4").arg(whiteDev).arg(blackDev));
+    if (whiteCenterPawns > 0 || blackCenterPawns > 0) {
+        notes.push_back(QObject::tr("Zentrumsbauern (d4/e4/d5/e5): Weiß %1 · Schwarz %2")
+                            .arg(whiteCenterPawns).arg(blackCenterPawns));
+    }
+    QStringList kingNotes;
+    if (whiteCastled) kingNotes.push_back(QObject::tr("Weiß rochiert"));
+    if (blackCastled) kingNotes.push_back(QObject::tr("Schwarz rochiert"));
+    if (!kingNotes.isEmpty()) {
+        notes.push_back(QObject::tr("Königssicherheit: %1").arg(kingNotes.join(QStringLiteral(", "))));
+    }
+    return notes.join(QStringLiteral("  |  "));
+}
+
+QString moveRoleLabel(int index, double probability, bool weighted) {
+    if (!weighted) return QObject::tr("Buchzug");
+    const double pct = probability * 100.0;
+    if (index == 0 && pct >= 35.0) return QObject::tr("Hauptvariante");
+    if (pct >= 20.0) return QObject::tr("Hauptalternative");
+    if (pct >= 8.0) return QObject::tr("Nebenvariante");
+    return QObject::tr("Überraschung / selten");
+}
+
+QString friendlyBookName(const QString& path) {
+    if (path.isEmpty()) return QObject::tr("Unbenanntes Buch");
+    if (path.endsWith(QStringLiteral("/openings/default-v1.bin"))) {
+        return QObject::tr("ZelyraChess Standardbuch (CC0)");
+    }
+    return QFileInfo(path).completeBaseName();
+}
 } // namespace
 
 OpeningDialog::OpeningDialog(QSettings* settings, BoardGame game, SelectedDatabase database, QWidget* parent,
@@ -203,6 +314,18 @@ void OpeningDialog::chooseBook(const QString& path) {
     if (allowDiscard()) openBook(path);
 }
 
+void OpeningDialog::reloadSavedLichessToken() {
+    if (!settings_) return;
+    QByteArray saved = settings_->value(lichessTokenSetting).toString().trimmed().toUtf8();
+    if (saved.isEmpty()) saved = settings_->value(sharedOnlineLichessTokenSetting).toString().trimmed().toUtf8();
+    if (validOnlineOpeningToken(saved)) {
+        onlineToken_ = std::move(saved);
+        lookedUpToken_ = true;
+    } else {
+        onlineToken_.clear();
+    }
+}
+
 void OpeningDialog::makeBookTab() {
     auto* page = new QWidget(tabs_);
     auto* layout = new QVBoxLayout(page);
@@ -262,12 +385,37 @@ void OpeningDialog::reloadBoardAppearance() {
 void OpeningDialog::makeAdvisorTab() {
     auto* page = new QWidget(tabs_);
     auto* layout = new QVBoxLayout(page);
+
+    // Top bar: ECO / opening identification + quick book switcher
+    auto* topBar = new QHBoxLayout;
+    advisorOpeningBanner_ = textLabel(page);
+    advisorOpeningBanner_->setObjectName(QStringLiteral("openingAdvisorBanner"));
+    advisorOpeningBanner_->setStyleSheet(QStringLiteral(
+        "font-weight: 650; font-size: 13px; padding: 6px 10px; border-radius: 6px; "
+        "background: rgba(15, 118, 110, 0.12);"));
+    topBar->addWidget(advisorOpeningBanner_, 1);
+
+    topBar->addWidget(new QLabel(tr("Buch:"), page));
+    advisorBookCombo_ = new QComboBox(page);
+    advisorBookCombo_->setObjectName(QStringLiteral("openingAdvisorBookSelector"));
+    advisorBookCombo_->setMinimumWidth(210);
+    topBar->addWidget(advisorBookCombo_);
+    auto* openBookQuick = new QPushButton(tr("Buch öffnen…"), page);
+    connect(openBookQuick, &QPushButton::clicked, this, [this] {
+        if (!allowDiscard()) return;
+        const auto file = QFileDialog::getOpenFileName(this, tr("Open Polyglot book"), path_, tr("Polyglot books (*.bin)"));
+        if (!file.isEmpty()) openBook(file);
+    });
+    topBar->addWidget(openBookQuick);
+    layout->addLayout(topBar);
+
     auto* splitter = new QSplitter(Qt::Horizontal, page);
     splitter->setChildrenCollapsible(false);
-    layout->addWidget(splitter);
+    layout->addWidget(splitter, 1);
 
     auto* boardPane = new QWidget(splitter);
     auto* boardLayout = new QVBoxLayout(boardPane);
+    boardLayout->setContentsMargins(0, 0, 4, 0);
     advisorPosition_ = textLabel(boardPane);
     advisorPosition_->setObjectName("openingAdvisorPosition");
     boardLayout->addWidget(advisorPosition_);
@@ -278,55 +426,107 @@ void OpeningDialog::makeAdvisorTab() {
     auto* navigation = new QHBoxLayout;
     advisorBack_ = new QPushButton(tr("Back"), boardPane);
     advisorForward_ = new QPushButton(tr("Forward"), boardPane);
+    advisorFlip_ = new QPushButton(tr("Flip"), boardPane);
     auto* reset = new QPushButton(tr("Current game position"), boardPane);
     reset->setObjectName("openingAdvisorReset");
     advisorBack_->setObjectName("openingAdvisorBack");
     advisorForward_->setObjectName("openingAdvisorForward");
     navigation->addWidget(advisorBack_);
     navigation->addWidget(advisorForward_);
+    navigation->addWidget(advisorFlip_);
     navigation->addWidget(reset);
     boardLayout->addLayout(navigation);
 
     auto* dataPane = new QWidget(splitter);
     auto* dataLayout = new QVBoxLayout(dataPane);
-    dataLayout->addWidget(new QLabel(tr("Book weights for the current position"), dataPane));
-    probabilities_ = table(dataPane, {tr("Move"), tr("Weight"), tr("Book probability")}, "openingBookProbabilities");
+    dataLayout->setContentsMargins(4, 0, 0, 0);
+
+    advisorInsight_ = textLabel(dataPane);
+    advisorInsight_->setObjectName(QStringLiteral("openingAdvisorInsight"));
+    advisorInsight_->setStyleSheet(QStringLiteral(
+        "padding: 7px 9px; border-radius: 6px; border: 1px solid rgba(128, 128, 128, 0.28);"));
+    dataLayout->addWidget(advisorInsight_);
+
+    auto* bookHeadRow = new QHBoxLayout;
+    bookHeadRow->addWidget(new QLabel(tr("Eröffnungsbuch – Kandidatenzüge & Varianten"), dataPane), 1);
+    advisorPlayMove_ = new QPushButton(tr("Gewählten Zug spielen"), dataPane);
+    advisorPlayMove_->setEnabled(false);
+    bookHeadRow->addWidget(advisorPlayMove_);
+    dataLayout->addLayout(bookHeadRow);
+
+    probabilities_ = table(dataPane,
+        {tr("Move"), tr("Weight"), tr("Book probability"), tr("Rolle"), tr("Führt zu (ECO & Eröffnung)")},
+        "openingBookProbabilities");
+    auto* probHeader = probabilities_->horizontalHeader();
+    probHeader->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    probHeader->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    probHeader->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    probHeader->setSectionResizeMode(3, QHeaderView::ResizeToContents);
+    probHeader->setSectionResizeMode(4, QHeaderView::Stretch);
     dataLayout->addWidget(probabilities_, 2);
+
     auto* line = new QGridLayout;
     local_ = new QPushButton(tr("Search local database"), dataPane);
     local_->setObjectName("openingLocalStatistics");
+    autoLocalStats_ = new QCheckBox(tr("Auto-DB bei Zugwechsel"), dataPane);
+    autoLocalStats_->setObjectName(QStringLiteral("openingAutoLocalStats"));
     online_ = new QPushButton(tr("Query Lichess"), dataPane);
     online_->setObjectName("openingOnlineStatistics");
     tokenButton_ = new QPushButton(tr("Lichess token…"), dataPane);
     tokenButton_->setObjectName("openingLichessToken");
-    line->addWidget(local_, 0, 0, 1, 2);
+    line->addWidget(local_, 0, 0);
+    line->addWidget(autoLocalStats_, 0, 1);
     line->addWidget(online_, 1, 0);
     line->addWidget(tokenButton_, 1, 1);
     dataLayout->addLayout(line);
-    auto* privacy = textLabel(dataPane);
-    privacy->setText(tr("Lichess receives the current position and its access token only after you choose Query Lichess."));
-    dataLayout->addWidget(privacy);
+
     source_ = textLabel(dataPane);
     dataLayout->addWidget(source_);
-    stats_ = table(dataPane, {tr("Move"), tr("Games"), tr("Wins"), tr("Draws"), tr("Losses"), tr("Unknown"), tr("Results")},
-                   "openingStatistics");
+    stats_ = table(dataPane,
+        {tr("Move"), tr("Games"), tr("Wins"), tr("Draws"), tr("Losses"), tr("Unknown"), tr("Results"), tr("Score %")},
+        "openingStatistics");
     auto* header = stats_->horizontalHeader();
     for (int column = 0; column < 6; ++column) header->setSectionResizeMode(column, QHeaderView::ResizeToContents);
+    header->setSectionResizeMode(6, QHeaderView::Stretch);
+    header->setSectionResizeMode(7, QHeaderView::ResizeToContents);
     dataLayout->addWidget(stats_, 3);
     splitter->setStretchFactor(0, 1);
     splitter->setStretchFactor(1, 1);
     tabs_->addTab(page, tr("Opening advisor"));
 
+    connect(advisorBookCombo_, &QComboBox::currentIndexChanged, this, [this](int index) {
+        if (updatingBookCombo_ || index < 0) return;
+        const auto target = advisorBookCombo_->itemData(index).toString();
+        if (target.isEmpty() || target == path_) return;
+        chooseBook(target);
+    });
     advisorBoard_->setGameChangedHandler([this](bool) {
         ++positionGeneration_;
         if (reply_) reply_->abort();
         clearStatistics();
         refreshAdvisor();
         refreshButtons();
+        if (autoLocalStats_ && autoLocalStats_->isChecked() && !busy_ && QFileInfo(selectedDatabase_()).isFile()) {
+            localStatistics();
+        }
     });
     connect(advisorBack_, &QPushButton::clicked, advisorBoard_, &Board::undo);
     connect(advisorForward_, &QPushButton::clicked, advisorBoard_, &Board::redo);
+    connect(advisorFlip_, &QPushButton::clicked, this, [this] {
+        advisorBoard_->setFlipped(!advisorBoard_->isFlipped());
+    });
     connect(reset, &QPushButton::clicked, this, [this] { advisorBoard_->loadPosition(position_); });
+    connect(probabilities_, &QTableWidget::itemSelectionChanged, this, [this] {
+        if (!advisorPlayMove_) return;
+        const int idx = probabilities_->currentRow();
+        advisorPlayMove_->setEnabled(idx >= 0 && idx < static_cast<int>(advisorChoices_.size()));
+    });
+    connect(advisorPlayMove_, &QPushButton::clicked, this, [this] {
+        const int idx = probabilities_->currentRow();
+        if (idx >= 0 && idx < static_cast<int>(advisorChoices_.size())) {
+            advisorBoard_->playMove(advisorChoices_[idx].move);
+        }
+    });
     connect(probabilities_, &QTableWidget::cellActivated, this, [this](int index, int) {
         if (index >= 0 && index < static_cast<int>(advisorChoices_.size())) advisorBoard_->playMove(advisorChoices_[index].move);
     });
@@ -372,22 +572,161 @@ void OpeningDialog::refresh() {
     refreshButtons();
 }
 
-void OpeningDialog::refreshAdvisor() {
+void OpeningDialog::refreshBookSelector() {
+    if (!advisorBookCombo_) return;
+    updatingBookCombo_ = true;
+    advisorBookCombo_->clear();
+    QStringList seen;
+    auto addCandidate = [&](const QString& candidatePath) {
+        if (candidatePath.isEmpty()) return;
+        const QString canonical = QFileInfo(candidatePath).absoluteFilePath();
+        if (seen.contains(canonical) || !QFileInfo(canonical).isFile()) return;
+        seen.push_back(canonical);
+        advisorBookCombo_->addItem(friendlyBookName(canonical), canonical);
+    };
+    if (!path_.isEmpty()) addCandidate(path_);
+    const auto dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (!dataDir.isEmpty()) {
+        for (const QString& sub : {QStringLiteral("openings"), QStringLiteral("library/openings")}) {
+            QDirIterator it(QDir(dataDir).filePath(sub), QStringList{QStringLiteral("*.bin")},
+                            QDir::Files, QDirIterator::Subdirectories);
+            while (it.hasNext()) addCandidate(it.next());
+        }
+    }
+    if (advisorBookCombo_->count() == 0) {
+        advisorBookCombo_->addItem(tr("Kein Buch geladen"), QString{});
+    } else if (!path_.isEmpty()) {
+        const int idx = advisorBookCombo_->findData(QFileInfo(path_).absoluteFilePath());
+        if (idx >= 0) advisorBookCombo_->setCurrentIndex(idx);
+    }
+    updatingBookCombo_ = false;
+}
+
+void OpeningDialog::updateAdvisorInsights() {
+    if (!advisorInsight_) return;
     const auto& position = advisorBoard_->currentPosition();
+    if (position.isChess960()) {
+        advisorInsight_->setText(tr("Chess960: Standard-Eröffnungsbücher und ECO-Klassifikation gelten für Standardschach."));
+        return;
+    }
+    QStringList lines;
+    // 1. Book recommendation summary
+    if (!advisorChoices_.empty()) {
+        const auto& top = advisorChoices_.front();
+        const bool weighted = std::ranges::any_of(advisorChoices_, [](const auto& c) { return c.weight > 0; });
+        QString rec = tr("Buch-Empfehlung: %1").arg(san(position, top.move));
+        if (weighted) {
+            rec += tr(" (%1 %)").arg(QLocale().toString(100.0 * top.probability, 'f', 1));
+        }
+        if (advisorChoices_.size() > 1) {
+            QStringList alts;
+            for (std::size_t i = 1; i < std::min<std::size_t>(advisorChoices_.size(), 4); ++i) {
+                alts.push_back(san(position, advisorChoices_[i].move));
+            }
+            rec += tr(" · Alternativen: %1").arg(alts.join(QStringLiteral(", ")));
+        }
+        lines.push_back(rec);
+    } else {
+        lines.push_back(tr("Buch verlassen: Für diese Stellung enthält das aktive Buch keine Fortsetzungen mehr."));
+    }
+
+    // 2. Observed statistics highlights (if loaded)
+    if (!observedMoves_.empty()) {
+        const auto& mostPopular = observedMoves_.front();
+        const opening::ObservedMove* bestScore = nullptr;
+        double bestScoreVal = -1.0;
+        const opening::ObservedMove* safest = nullptr;
+        double lowestLossRate = 2.0;
+        for (const auto& entry : observedMoves_) {
+            const auto decided = entry.stats.wins + entry.stats.draws + entry.stats.losses;
+            if (decided < 3 && observedMoves_.size() > 1) continue;
+            if (decided == 0) continue;
+            const double sc = entry.stats.scorePercent();
+            if (sc > bestScoreVal) { bestScoreVal = sc; bestScore = &entry; }
+            const double lr = static_cast<double>(entry.stats.losses) / static_cast<double>(decided);
+            if (lr < lowestLossRate) { lowestLossRate = lr; safest = &entry; }
+        }
+        QString statLine = tr("Praxis-Auswertung: Beliebtester Zug %1 (%2 Partien)")
+            .arg(san(position, mostPopular.move), number(mostPopular.stats.games));
+        if (bestScore) {
+            statLine += tr(" · Erfolgreichster: %1 (%2 % Score)")
+                .arg(san(position, bestScore->move), QLocale().toString(bestScoreVal, 'f', 1));
+        }
+        if (safest && safest != bestScore) {
+            statLine += tr(" · Sicherster: %1 (%2 % Verlust)")
+                .arg(san(position, safest->move), QLocale().toString(lowestLossRate * 100.0, 'f', 1));
+        }
+        lines.push_back(statLine);
+    }
+
+    // 3. Structural / opening principles summary
+    lines.push_back(analyzePositionPrinciples(position));
+    advisorInsight_->setText(lines.join(QLatin1Char('\n')));
+}
+
+void OpeningDialog::refreshAdvisor() {
+    refreshBookSelector();
+    const auto& position = advisorBoard_->currentPosition();
+    const auto& advisorGame = advisorBoard_->game();
     advisorPosition_->setText(advisorBoard_->statusText());
     advisorPosition_->setToolTip(QString::fromStdString(position.toFen()));
     advisorBack_->setEnabled(advisorBoard_->canUndo());
     advisorForward_->setEnabled(advisorBoard_->canRedo());
+
+    const auto catalog = sharedEcoCatalog();
+    std::optional<opening::OpeningMatch> currentEco;
+    if (catalog && !position.isChess960()) {
+        auto playedMoves = advisorGame.allMoves();
+        const auto lim = std::min(advisorGame.currentIndex(), playedMoves.size());
+        playedMoves.resize(lim);
+        currentEco = playedMoves.empty()
+            ? catalog->find(position)
+            : catalog->classify(advisorGame.initialPosition(), playedMoves);
+        if (!currentEco) currentEco = catalog->find(position);
+    }
+
     advisorChoices_ = book_ && !position.isChess960() ? opening::bookChoices(*book_, position)
                                                     : std::vector<opening::BookChoice>{};
+
+    if (advisorOpeningBanner_) {
+        const QString ecoText = currentEco
+            ? QStringLiteral("%1 · %2").arg(QString::fromStdString(currentEco->eco),
+                                            QString::fromStdString(currentEco->name))
+            : (advisorGame.currentIndex() == 0 ? tr("Ausgangsstellung") : tr("Freie / unklassifizierte Stellung"));
+        const QString bookBadge = advisorChoices_.empty()
+            ? tr("Buch verlassen")
+            : tr("Im Buch (%1 %2)").arg(advisorChoices_.size())
+                  .arg(advisorChoices_.size() == 1 ? tr("Zug") : tr("Züge"));
+        const QString lineText = formatMoveLine(advisorGame);
+        QString banner = QStringLiteral("%1  —  %2").arg(ecoText, bookBadge);
+        if (!lineText.isEmpty()) banner += QStringLiteral("\n%1").arg(lineText);
+        advisorOpeningBanner_->setText(banner);
+    }
+
     probabilities_->clearContents();
     probabilities_->setRowCount(static_cast<int>(advisorChoices_.size()));
     const auto weighted = std::ranges::any_of(advisorChoices_, [](const auto& choice) { return choice.weight > 0; });
     for (int i = 0; i < static_cast<int>(advisorChoices_.size()); ++i) {
         const auto& choice = advisorChoices_[i];
-        row(probabilities_, i, {san(position, choice.move), number(choice.weight),
-            weighted ? tr("%1%").arg(QLocale().toString(100 * choice.probability, 'f', 1)) : QStringLiteral("—")});
+        QString targetOpening = QStringLiteral("—");
+        if (catalog && !position.isChess960()) {
+            if (const auto nextPos = position.played(choice.move)) {
+                if (const auto match = catalog->find(*nextPos)) {
+                    targetOpening = QStringLiteral("%1 · %2").arg(
+                        QString::fromStdString(match->eco), QString::fromStdString(match->name));
+                }
+            }
+        }
+        row(probabilities_, i, {
+            san(position, choice.move),
+            number(choice.weight),
+            weighted ? tr("%1%").arg(QLocale().toString(100 * choice.probability, 'f', 1)) : QStringLiteral("—"),
+            moveRoleLabel(i, choice.probability, weighted),
+            targetOpening
+        });
     }
+    if (advisorPlayMove_) advisorPlayMove_->setEnabled(false);
+    updateAdvisorInsights();
 }
 
 void OpeningDialog::refreshButtons() {
@@ -431,8 +770,12 @@ void OpeningDialog::renderStatistics(const std::vector<opening::ObservedMove>& m
     for (int i = 0; i < static_cast<int>(moves.size()); ++i) {
         const auto& entry = moves[i];
         const auto& s = entry.stats;
+        const auto decided = s.wins + s.draws + s.losses;
+        const QString scoreText = decided > 0
+            ? tr("%1%").arg(QLocale().toString(s.scorePercent(), 'f', 1))
+            : QStringLiteral("—");
         row(stats_, i, {san(position, entry.move), number(s.games), number(s.wins), number(s.draws),
-                       number(s.losses), number(s.unknown), {}});
+                       number(s.losses), number(s.unknown), {}, scoreText});
         if (!s.games) continue;
         const auto percent = [games = s.games](std::uint64_t count) {
             return QLocale().toString(100.0 * static_cast<double>(count) / static_cast<double>(games), 'f', 1);
@@ -445,6 +788,7 @@ void OpeningDialog::renderStatistics(const std::vector<opening::ObservedMove>& m
         bar->setAttribute(Qt::WA_TransparentForMouseEvents);
         stats_->setCellWidget(i, 6, bar);
     }
+    updateAdvisorInsights();
 }
 
 template<class Work, class Receiver>
@@ -648,6 +992,11 @@ void OpeningDialog::localStatistics() {
 
 void OpeningDialog::onlineStatistics() {
     if (reply_ || keyringOperation_ || !nextOnline_.hasExpired() || advisorBoard_->currentPosition().isChess960()) return;
+    if (onlineToken_.isEmpty() && settings_) {
+        QByteArray saved = settings_->value(lichessTokenSetting).toString().trimmed().toUtf8();
+        if (saved.isEmpty()) saved = settings_->value(sharedOnlineLichessTokenSetting).toString().trimmed().toUtf8();
+        if (validOnlineOpeningToken(saved)) onlineToken_ = std::move(saved);
+    }
     if (!onlineToken_.isEmpty()) { requestOnlineStatistics(); return; }
     if (lookedUpToken_ || keyringTool_.isEmpty()) { editToken(true); return; }
     lookedUpToken_ = true;
@@ -668,7 +1017,7 @@ void OpeningDialog::editToken(bool query) {
     enableDialogMaximizing(dialog);
     dialog.setObjectName("lichessTokenDialog");
     dialog.setWindowTitle(tr("Lichess access token"));
-    dialog.resize(510, 180);
+    dialog.resize(520, 210);
     auto* layout = new QVBoxLayout(&dialog);
     auto* instructions = textLabel(&dialog);
     instructions->setText(tr("Create a personal token without extra permissions at lichess.org/account/oauth/token."));
@@ -679,15 +1028,17 @@ void OpeningDialog::editToken(bool query) {
     token->setPlaceholderText(tr("Personal access token"));
     token->setEchoMode(QLineEdit::Password);
     token->setMaxLength(512);
+    if (!onlineToken_.isEmpty()) token->setText(QString::fromUtf8(onlineToken_));
     layout->addWidget(token);
-    if (keyringTool_.isEmpty()) {
-        auto* hint = textLabel(&dialog);
-        hint->setText(tr("Saving a token requires secret-tool and a desktop keyring."));
-        layout->addWidget(hint);
-    }
+    auto* hint = textLabel(&dialog);
+    hint->setText(keyringTool_.isEmpty()
+        ? tr("Ohne Desktop-Schlüsselbund wird der Schlüssel dauerhaft in deinen lokalen ZelyraChess-Einstellungen gespeichert.")
+        : tr("Der Schlüssel kann dauerhaft im Desktop-Schlüsselbund (oder lokal als Fallback) gespeichert werden."));
+    layout->addWidget(hint);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
     auto* session = buttons->addButton(tr("Use for this session"), QDialogButtonBox::AcceptRole);
-    auto* save = buttons->addButton(tr("Save in keyring"), QDialogButtonBox::ActionRole);
+    auto* save = buttons->addButton(keyringTool_.isEmpty() ? tr("Dauerhaft speichern") : tr("Save in keyring"),
+                                    QDialogButtonBox::ActionRole);
     auto* forget = buttons->addButton(tr("Forget token"), QDialogButtonBox::DestructiveRole);
     save->setObjectName("saveLichessToken");
     forget->setObjectName("forgetLichessToken");
@@ -701,10 +1052,11 @@ void OpeningDialog::editToken(bool query) {
     const auto validate = [&] {
         const auto valid = validOnlineOpeningToken(token->text().trimmed().toUtf8());
         session->setEnabled(valid);
-        save->setEnabled(valid && !keyringTool_.isEmpty());
+        save->setEnabled(valid && (!keyringTool_.isEmpty() || settings_ != nullptr));
     };
     connect(token, &QLineEdit::textChanged, &dialog, validate);
-    forget->setEnabled(!keyringTool_.isEmpty() || !onlineToken_.isEmpty());
+    const bool hasLocalSaved = settings_ && !settings_->value(lichessTokenSetting).toString().trimmed().isEmpty();
+    forget->setEnabled(!keyringTool_.isEmpty() || !onlineToken_.isEmpty() || hasLocalSaved);
     validate();
     token->setFocus();
     if (dialog.exec() != QDialog::Accepted) return;
@@ -712,7 +1064,11 @@ void OpeningDialog::editToken(bool query) {
     lookedUpToken_ = true;
     if (action == Action::Forget) {
         onlineToken_.clear();
-        if (keyringTool_.isEmpty()) { showMessage(tr("Lichess token cleared from this session.")); return; }
+        if (settings_) {
+            settings_->remove(lichessTokenSetting);
+            settings_->sync();
+        }
+        if (keyringTool_.isEmpty()) { showMessage(tr("Lichess-Schlüssel wurde dauerhaft entfernt.")); return; }
         runKeyring(QStringList{QStringLiteral("clear")} + tokenAttributes, {}, [this](bool ok, const QByteArray&) {
             showMessage(ok ? tr("Lichess token removed from the keyring.")
                            : tr("The keyring did not confirm removal of a saved Lichess token."));
@@ -727,11 +1083,31 @@ void OpeningDialog::editToken(bool query) {
         else showMessage(tr("Lichess token available for this session."));
         return;
     }
+    if (keyringTool_.isEmpty()) {
+        if (settings_) {
+            settings_->setValue(lichessTokenSetting, QString::fromUtf8(onlineToken_));
+            settings_->sync();
+        }
+        if (query && generation == positionGeneration_) requestOnlineStatistics();
+        else showMessage(tr("Lichess-Schlüssel dauerhaft in den Einstellungen gespeichert."));
+        return;
+    }
     runKeyring(QStringList{QStringLiteral("store"), QStringLiteral("--label=ZelyraChess Lichess token")} + tokenAttributes,
         onlineToken_, [this, query, generation](bool ok, const QByteArray&) {
-            if (!ok) showMessage(tr("The keyring could not save the token. It is available for this session."));
-            else if (query && generation == positionGeneration_) requestOnlineStatistics();
-            else showMessage(tr("Lichess token saved in the keyring."));
+            if (!ok) {
+                if (settings_) {
+                    settings_->setValue(lichessTokenSetting, QString::fromUtf8(onlineToken_));
+                    settings_->sync();
+                    showMessage(tr("Schlüsselbund nicht verfügbar – Lichess-Schlüssel dauerhaft lokal gespeichert."));
+                } else {
+                    showMessage(tr("The keyring could not save the token. It is available for this session."));
+                }
+                if (query && generation == positionGeneration_) requestOnlineStatistics();
+            } else if (query && generation == positionGeneration_) {
+                requestOnlineStatistics();
+            } else {
+                showMessage(tr("Lichess token saved in the keyring."));
+            }
         });
 }
 

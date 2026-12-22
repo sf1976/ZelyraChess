@@ -1360,6 +1360,9 @@ public:
         });
         positionTestsAction_->setObjectName("actionPositionTests");
         fileMenu_->addSeparator();
+        lichessTokenAction_ = fileMenu_->addAction(QObject::tr("Lichess API key…"), this, [this] { manageGlobalLichessToken(); });
+        lichessTokenAction_->setObjectName(QStringLiteral("actionManageLichessToken"));
+        fileMenu_->addSeparator();
         installDataPackageAction_ = new QAction(QObject::tr("Install data package…"), this);
         installDataPackageAction_->setObjectName("actionInstallDataPackage");
         QObject::connect(installDataPackageAction_, &QAction::triggered, this, [this] { installDataPackage(); });
@@ -2199,6 +2202,7 @@ public:
         moves_->setAccessibleName(QObject::tr("Move history"));
         gameMenu_->setTitle(QObject::tr("Game"));
         fileMenu_->setTitle(QObject::tr("File"));
+        if (lichessTokenAction_) lichessTokenAction_->setText(QObject::tr("Lichess API key…"));
         exitAction_->setText(QObject::tr("Exit"));
         installDataPackageAction_->setText(QObject::tr("Install data package…"));
         browsePackageCatalogAction_->setText(QObject::tr("Custom package catalog (URL)…"));
@@ -3350,6 +3354,95 @@ private:
         if (!positions.isEmpty()) dialog->importEpd(positions);
         dialog->show();
     }
+    void manageGlobalLichessToken() {
+        QDialog dialog(this);
+        zelyrachess::ui::enableDialogMaximizing(dialog);
+        dialog.setObjectName(QStringLiteral("globalLichessTokenDialog"));
+        dialog.setWindowTitle(QObject::tr("Lichess API key (all modules)"));
+        dialog.resize(540, 230);
+        auto* layout = new QVBoxLayout(&dialog);
+        auto* info = new QLabel(QObject::tr(
+            "Speichere deinen persönlichen Lichess-API-Schlüssel dauerhaft für alle Programmbestandteile "
+            "(Eröffnungsanalyse / Lichess-Explorer und Online-Spiel / Lichess Board API)."), &dialog);
+        info->setWordWrap(true);
+        layout->addWidget(info);
+
+        QString current;
+        if (settings_) {
+            current = settings_->value(QStringLiteral("online/lichessToken_v1")).toString().trimmed();
+            if (current.isEmpty()) {
+                current = settings_->value(QStringLiteral("opening/lichessToken_v1")).toString().trimmed();
+            }
+        }
+        auto* tokenEdit = new QLineEdit(&dialog);
+        tokenEdit->setObjectName(QStringLiteral("globalLichessTokenEdit"));
+        tokenEdit->setEchoMode(QLineEdit::Password);
+        tokenEdit->setMaxLength(512);
+        tokenEdit->setPlaceholderText(QObject::tr("Persönlicher Lichess-API-Schlüssel (lip_…)"));
+        tokenEdit->setText(current);
+        layout->addWidget(tokenEdit);
+
+        auto* optRow = new QHBoxLayout();
+        auto* showCheck = new QCheckBox(QObject::tr("Schlüssel anzeigen"), &dialog);
+        QObject::connect(showCheck, &QCheckBox::toggled, tokenEdit, [tokenEdit](bool checked) {
+            tokenEdit->setEchoMode(checked ? QLineEdit::Normal : QLineEdit::Password);
+        });
+        auto* createLink = new QPushButton(QObject::tr("Auf lichess.org erstellen…"), &dialog);
+        QObject::connect(createLink, &QPushButton::clicked, &dialog, [] {
+            QDesktopServices::openUrl(QUrl(QStringLiteral(
+                "https://lichess.org/account/oauth/token/create?scopes[]=board:play&description=ZelyraChess")));
+        });
+        optRow->addWidget(showCheck);
+        optRow->addStretch(1);
+        optRow->addWidget(createLink);
+        layout->addLayout(optRow);
+
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
+        auto* saveBtn = buttons->addButton(QObject::tr("Dauerhaft speichern"), QDialogButtonBox::AcceptRole);
+        auto* clearBtn = buttons->addButton(QObject::tr("Schlüssel entfernen"), QDialogButtonBox::DestructiveRole);
+        saveBtn->setObjectName(QStringLiteral("globalLichessTokenSave"));
+        clearBtn->setObjectName(QStringLiteral("globalLichessTokenClear"));
+        layout->addWidget(buttons);
+
+        enum class Action { None, Save, Clear };
+        Action action = Action::None;
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        QObject::connect(saveBtn, &QPushButton::clicked, &dialog, [&] { action = Action::Save; dialog.accept(); });
+        QObject::connect(clearBtn, &QPushButton::clicked, &dialog, [&] { action = Action::Clear; dialog.accept(); });
+        const auto validate = [&] {
+            saveBtn->setEnabled(zelyrachess::ui::validOnlineOpeningToken(tokenEdit->text().trimmed().toUtf8()));
+        };
+        QObject::connect(tokenEdit, &QLineEdit::textChanged, &dialog, validate);
+        clearBtn->setEnabled(!current.isEmpty());
+        validate();
+        tokenEdit->setFocus();
+
+        if (dialog.exec() != QDialog::Accepted) return;
+        if (action == Action::Save) {
+            const QString entered = tokenEdit->text().trimmed();
+            if (!zelyrachess::ui::validOnlineOpeningToken(entered.toUtf8())) return;
+            if (settings_) {
+                settings_->setValue(QStringLiteral("online/lichessToken_v1"), entered);
+                settings_->setValue(QStringLiteral("online/lichessRememberToken_v1"), true);
+                settings_->setValue(QStringLiteral("opening/lichessToken_v1"), entered);
+                settings_->sync();
+            }
+            if (openingWorkspace_) openingWorkspace_->reloadSavedLichessToken();
+            if (onlinePlayDialog_) onlinePlayDialog_->reloadSavedLichessToken();
+            statusBar()->showMessage(QObject::tr("Lichess-Schlüssel dauerhaft für alle Programmbestandteile gespeichert."), 4000);
+        } else if (action == Action::Clear) {
+            if (settings_) {
+                settings_->remove(QStringLiteral("online/lichessToken_v1"));
+                settings_->setValue(QStringLiteral("online/lichessRememberToken_v1"), false);
+                settings_->remove(QStringLiteral("opening/lichessToken_v1"));
+                settings_->sync();
+            }
+            if (openingWorkspace_) openingWorkspace_->reloadSavedLichessToken();
+            if (onlinePlayDialog_) onlinePlayDialog_->reloadSavedLichessToken();
+            statusBar()->showMessage(QObject::tr("Lichess-Schlüssel entfernt."), 4000);
+        }
+    }
+
     void showOpeningWorkspace(bool advisor, const QString& bookPath = {}) {
         if (!board_) return;
         if (!openingWorkspace_) {
@@ -9634,6 +9727,7 @@ private:
     QProcess* updateProcess_ = nullptr;
     QDialog* updateProgressDialog_ = nullptr;
     QPlainTextEdit* updateLog_ = nullptr;
+    QAction* lichessTokenAction_ = nullptr;
     QAction* exitAction_ = nullptr;
     QAction* installDataPackageAction_ = nullptr;
     QAction* browsePackageCatalogAction_ = nullptr;

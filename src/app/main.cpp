@@ -72,6 +72,35 @@ int main(int argc, char** argv) {
 #else
     const auto applySounds = [] {};
 #endif
+    auto* viewMenu = window.viewMenu();
+    auto* appThemeMenu = new QMenu(QObject::tr("Design (Light / Dark)"), viewMenu);
+    appThemeMenu->setObjectName(QStringLiteral("menuApplicationTheme"));
+    auto* appThemes = new QActionGroup(&window);
+    appThemes->setExclusive(true);
+    auto addAppTheme = [&](const QString& label, const QString& objName, ThemeController::Theme choice) {
+        auto* action = appThemeMenu->addAction(label);
+        action->setObjectName(objName);
+        action->setCheckable(true);
+        appThemes->addAction(action);
+        action->setChecked(theme.theme() == choice);
+        QObject::connect(action, &QAction::triggered, &window, [&theme, choice] { theme.apply(choice); });
+        return action;
+    };
+    auto* themeSystemAct = addAppTheme(QObject::tr("System"), QStringLiteral("actionThemeSystem"), ThemeController::Theme::System);
+    auto* themeLightAct = addAppTheme(QObject::tr("Light"), QStringLiteral("actionThemeLight"), ThemeController::Theme::Light);
+    auto* themeDarkAct = addAppTheme(QObject::tr("Dark"), QStringLiteral("actionThemeDark"), ThemeController::Theme::Dark);
+    const auto syncThemeMenu = [&] {
+        themeSystemAct->setChecked(theme.theme() == ThemeController::Theme::System);
+        themeLightAct->setChecked(theme.theme() == ThemeController::Theme::Light);
+        themeDarkAct->setChecked(theme.theme() == ThemeController::Theme::Dark);
+    };
+    if (viewMenu) {
+        const auto existingActions = viewMenu->actions();
+        QAction* insertBefore = existingActions.isEmpty() ? nullptr : existingActions.first();
+        viewMenu->insertMenu(insertBefore, appThemeMenu);
+        viewMenu->insertSeparator(insertBefore);
+    }
+
     auto* file = window.fileMenu();
     auto* appearance = new QAction(QObject::tr("Settings…"), &window);
     file->insertAction(window.exitAction(), appearance);
@@ -101,8 +130,10 @@ int main(int argc, char** argv) {
             std::move(previewSound), std::move(previewProfileSound), std::move(previewMusic));
         if (dialog.exec() == QDialog::Accepted) {
             window.reloadBoardAppearance();
+            syncThemeMenu();
             applySounds();
         } else {
+            syncThemeMenu();
             applySounds();
         }
     });
@@ -131,6 +162,10 @@ int main(int argc, char** argv) {
         appearance->setText(QObject::tr("Settings…"));
         languageMenu->setTitle(QObject::tr("Language"));
         langSystem->setText(QObject::tr("System"));
+        appThemeMenu->setTitle(QObject::tr("Design (Light / Dark)"));
+        themeSystemAct->setText(QObject::tr("System"));
+        themeLightAct->setText(QObject::tr("Light"));
+        themeDarkAct->setText(QObject::tr("Dark"));
     });
 
     window.board()->refresh();

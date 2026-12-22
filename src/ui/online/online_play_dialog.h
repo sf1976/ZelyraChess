@@ -104,6 +104,18 @@ public:
         if (tabs_ && index >= 0 && index < tabs_->count()) tabs_->setCurrentIndex(index);
     }
 
+    void reloadSavedLichessToken() {
+        if (!settings_ || !lichessTokenEdit_) return;
+        QString tok = settings_->value(QStringLiteral("online/lichessToken_v1")).toString().trimmed();
+        if (tok.isEmpty()) tok = settings_->value(QStringLiteral("opening/lichessToken_v1")).toString().trimmed();
+        lichessTokenEdit_->setText(tok);
+        if (lichessRememberTokenCheck_) {
+            const bool blocked = lichessRememberTokenCheck_->blockSignals(true);
+            lichessRememberTokenCheck_->setChecked(!tok.isEmpty());
+            lichessRememberTokenCheck_->blockSignals(blocked);
+        }
+    }
+
     [[nodiscard]] bool isAnyNetworkActive() const {
         return (zelyra_ && zelyra_->isActive()) || (fics_ && fics_->isConnected());
     }
@@ -607,9 +619,13 @@ private:
 
         lichessRememberTokenCheck_ = new QCheckBox(QObject::tr("Remember token locally (opt-in)"), authBox);
         lichessRememberTokenCheck_->setObjectName(QStringLiteral("lichessRememberTokenCheck"));
-        if (settings_ && settings_->value(QStringLiteral("online/lichessRememberToken_v1"), false).toBool()) {
-            lichessRememberTokenCheck_->setChecked(true);
-            lichessTokenEdit_->setText(settings_->value(QStringLiteral("online/lichessToken_v1")).toString());
+        if (settings_) {
+            QString savedTok = settings_->value(QStringLiteral("online/lichessToken_v1")).toString().trimmed();
+            if (savedTok.isEmpty()) savedTok = settings_->value(QStringLiteral("opening/lichessToken_v1")).toString().trimmed();
+            if (!savedTok.isEmpty()) {
+                lichessRememberTokenCheck_->setChecked(true);
+                lichessTokenEdit_->setText(savedTok);
+            }
         }
         connect(lichessRememberTokenCheck_, &QCheckBox::toggled, this, [this](bool checked) {
             if (!settings_) return;

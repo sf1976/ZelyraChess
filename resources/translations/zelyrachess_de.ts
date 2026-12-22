@@ -371,6 +371,26 @@
             <translation>Stellungstests…</translation>
         </message>
         <message>
+            <source>Lichess API key…</source>
+            <translation>Lichess-Schlüssel…</translation>
+        </message>
+        <message>
+            <source>Lichess API key (all modules)</source>
+            <translation>Lichess-Schlüssel (alle Programmbestandteile)</translation>
+        </message>
+        <message>
+            <source>Design (Light / Dark)</source>
+            <translation>Design (Hell / Dunkel)</translation>
+        </message>
+        <message>
+            <source>Light</source>
+            <translation>Hell</translation>
+        </message>
+        <message>
+            <source>Dark</source>
+            <translation>Dunkel</translation>
+        </message>
+        <message>
             <source>Preset move %1 is invalid or illegal.</source>
             <translation>Vorgabezug %1 ist ungültig oder illegal.</translation>
         </message>

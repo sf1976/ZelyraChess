@@ -264,10 +264,13 @@ public:
         painter->setFont(option.font);
         const bool selected = option.state.testFlag(QStyle::State_Selected);
         painter->setPen(option.palette.color(QPalette::Active, selected ? QPalette::HighlightedText : QPalette::Text));
-        painter->drawText(QRect(textRect.left(), textRect.top(), textWidth + 2, textRect.height()),
-                          Qt::AlignLeft | Qt::AlignVCenter, option.text);
-        const QRect iconRect(textRect.left() + textWidth + gap,
+        // Align piece figurines right-justified in a clean vertical column per move column
+        const QRect iconRect(textRect.right() - iconSide + 1,
                              textRect.center().y() - iconSide / 2, iconSide, iconSide);
+        const int maxTextWidth = std::max(0, iconRect.left() - gap - textRect.left());
+        const QString drawnText = metrics.elidedText(option.text, Qt::ElideRight, maxTextWidth);
+        painter->drawText(QRect(textRect.left(), textRect.top(), maxTextWidth, textRect.height()),
+                          Qt::AlignLeft | Qt::AlignVCenter, drawnText);
         icon->second.paint(painter, iconRect, Qt::AlignCenter, QIcon::Normal, QIcon::Off);
         painter->restore();
     }

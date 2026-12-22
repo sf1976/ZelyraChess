@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.2.3] – 2026-12-22
+
+- UX (Zugliste): Figurensymbole in `MoveFigurineDelegate` rechtsbündig senkrecht untereinander am rechten Rand jeder Zugspalte ausgerichtet (kein Zickzack-Versatz mehr bei unterschiedlich langen Zügen).
+
 ## [3.2.2] – 2026-12-22
 
 - Fix: MultiPV-Auswahl im rechten Analyse-Bereich auf robuste `QComboBox` (`1 Linie` … `5 Linien`) umgestellt und automatische Neuberechnung beim Erhöhen der Linienzahl nach abgeschlossener Analyse ergänzt (End-to-End mit Stockfish `3 → 2 → 4` in `board_tests` verifiziert).

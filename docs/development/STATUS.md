@@ -1,6 +1,10 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v3.2.2](../releases/v3.2.2.md)**
+Stand vom 22. Dezember 2026 · **[v3.2.3](../releases/v3.2.3.md)**
+
+## Release v3.2.3 (Zugliste: rechtsbündige Figurensymbole)
+
+- `MoveFigurineDelegate`: Figurensymbole in der Zugliste exakt rechtsbündig senkrecht untereinander in der Weiß- und Schwarz-Spalte ausgerichtet.
 
 ## Release v3.2.2 (Hotfix MultiPV-Linienauswahl `3 → 2 → 4`)
 

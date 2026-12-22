@@ -17,6 +17,12 @@
   <url type="homepage">https://zelyra.eu/software/zelyrachess</url>
   <url type="bugtracker">https://github.com/sf1976/ZelyraChess/issues</url>
   <releases>
+    <release version="3.2.3" date="2026-12-22">
+      <description>
+        <p>Right-aligned piece figurines in the move history list so all piece icons line up cleanly in vertical columns.</p>
+        <p xml:lang="de">Figurensymbole in der Zugliste rechtsbündig untereinander ausgerichtet für ein sauberes, ruhiges Spaltenbild.</p>
+      </description>
+    </release>
     <release version="3.2.2" date="2026-12-22">
       <description>
         <p>Replaced the right-panel MultiPV spinbox with a clean 1–5 lines dropdown and automatically re-runs analysis when increasing the line count after a finished search.</p>

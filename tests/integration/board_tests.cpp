@@ -6034,6 +6034,132 @@ private slots:
         QVERIFY(!fileActions.contains(window.findChild<QAction*>(QStringLiteral("actionInstallDataPackage"))));
         QVERIFY(!fileActions.contains(window.findChild<QAction*>(QStringLiteral("actionManagePackages"))));
     }
+
+    void v260CapturedBarMoveSymbolsEndgameReportsAndLivePgn() {
+        using namespace zelyrachess::ui;
+        using namespace zelyrachess::database;
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QSettings settings(dir.filePath(QStringLiteral("v260.ini")), QSettings::IniFormat);
+        GameWindow window(&settings, {});
+
+        // 1. Enlarged captured-material bars (top & bottom) and enlarged move list symbols
+        auto* topBar = dynamic_cast<CapturedMaterialBar*>(window.findChild<QWidget*>(QStringLiteral("topCapturedMaterialBar")));
+        auto* bottomBar = dynamic_cast<CapturedMaterialBar*>(window.findChild<QWidget*>(QStringLiteral("bottomCapturedMaterialBar")));
+        QVERIFY(topBar && bottomBar);
+        QVERIFY(topBar->height() >= 44);
+        QVERIFY(bottomBar->height() >= 44);
+        QVERIFY(topBar->pieceIconSize() >= 32);
+        QVERIFY(bottomBar->pieceIconSize() >= 32);
+        QVERIFY(MoveFigurineDelegate::kMaxFigurineSize >= 32);
+
+        // 2. Roadmap 2.1.1: Exact endgame type classification & database search
+        const auto pawnEndgame = zelyrachess::chess::Position::fromValidatedFen("8/5pk1/6p1/8/8/6P1/5PK1/8 w - - 0 40");
+        const auto rookEndgame = zelyrachess::chess::Position::fromValidatedFen("8/5pk1/8/8/8/8/R4PK1/r7 w - - 0 40");
+        const auto sameBishops = zelyrachess::chess::Position::fromValidatedFen("8/5pk1/8/3b4/8/3B4/5PK1/8 w - - 0 40");
+        const auto oppBishops = zelyrachess::chess::Position::fromValidatedFen("8/5pk1/8/2b5/8/3B4/5PK1/8 w - - 0 40");
+        const auto bishopVsKnight = zelyrachess::chess::Position::fromValidatedFen("8/5pk1/8/3n4/8/3B4/5PK1/8 w - - 0 40");
+        const auto queenVsRook = zelyrachess::chess::Position::fromValidatedFen("8/5pk1/8/3r4/8/3Q4/5PK1/8 w - - 0 40");
+        QVERIFY(pawnEndgame && rookEndgame && sameBishops && oppBishops && bishopVsKnight && queenVsRook);
+        QVERIFY(matchesEndgameType(*pawnEndgame, EndgameType::PawnEndgame));
+        QVERIFY(!matchesEndgameType(*rookEndgame, EndgameType::PawnEndgame));
+        QVERIFY(matchesEndgameType(*rookEndgame, EndgameType::RookEndgame));
+        QVERIFY(matchesEndgameType(*sameBishops, EndgameType::SameColoredBishops));
+        QVERIFY(!matchesEndgameType(*sameBishops, EndgameType::OppositeColoredBishops));
+        QVERIFY(matchesEndgameType(*oppBishops, EndgameType::OppositeColoredBishops));
+        QVERIFY(!matchesEndgameType(*oppBishops, EndgameType::SameColoredBishops));
+        QVERIFY(matchesEndgameType(*bishopVsKnight, EndgameType::BishopVsKnight));
+        QVERIFY(matchesEndgameType(*bishopVsKnight, EndgameType::MinorPieceEndgame));
+        QVERIFY(matchesEndgameType(*queenVsRook, EndgameType::QueenVsRook));
+
+        // Database pattern search for EndgameType
+        Database db;
+        const auto dbPath = dir.filePath(QStringLiteral("endgames.sqlite")).toStdString();
+        QVERIFY(!db.open(dbPath).has_value());
+        const std::string rookPgn =
+            "[Event \"Endgame Test\"]\n[Site \"Local\"]\n[Date \"2026.12.22\"]\n[Round \"1\"]\n"
+            "[White \"Alice\"]\n[Black \"Bob\"]\n[Result \"1/2-1/2\"]\n"
+            "[SetUp \"1\"]\n[FEN \"8/5pk1/8/8/8/8/R4PK1/r7 w - - 0 40\"]\n\n"
+            "40. Rxa1 1/2-1/2\n";
+        const auto pgnFile = dir.filePath(QStringLiteral("endgames.pgn")).toStdString();
+        {
+            QFile f(QString::fromStdString(pgnFile));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(rookPgn.data(), static_cast<qint64>(rookPgn.size()));
+        }
+        const auto imp = db.importPgnFile(pgnFile, {});
+        QVERIFY(!imp.fatalError.has_value());
+        QCOMPARE(imp.gamesImported, std::size_t(1));
+        std::atomic_bool stop{false};
+        PgnPatternOptions opts;
+        opts.kind = PgnPatternKind::EndgameType;
+        opts.endgameType = EndgameType::RookEndgame;
+        const auto rookReport = searchPgnPatterns(db, opts, stop);
+        QVERIFY(!rookReport.error.has_value());
+        QCOMPARE(rookReport.totalMatches, std::size_t(1));
+
+        // 3. Roadmap 2.5.1: HTML & JSON game report exports with provenance & move notes
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionExportHtmlReport")) != nullptr);
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionExportJsonReport")) != nullptr);
+        const auto playUci = [&](const char* uci) {
+            const auto pos = window.board()->currentPosition();
+            const auto mv = zelyrachess::notation::parseUci(pos, uci);
+            QVERIFY(mv.has_value());
+            QVERIFY(window.board()->playMove(*mv));
+        };
+        playUci("e2e4");
+        playUci("e7e5");
+        std::unordered_map<std::size_t, QString> notes;
+        const auto firstChildren = window.board()->game().childrenOf(0);
+        QVERIFY(!firstChildren.empty());
+        notes[firstChildren.front()] = QStringLiteral("Strong central opening <test>");
+        const QString htmlPath = dir.filePath(QStringLiteral("report.html"));
+        const QString jsonPath = dir.filePath(QStringLiteral("report.json"));
+        QVERIFY(exportGameHtmlReport(htmlPath, QStringLiteral("Test Report"), QStringLiteral("Alice"), QStringLiteral("Bob"),
+                                     QStringLiteral("C20 King's Pawn"), QStringLiteral("*"), window.board()->game(),
+                                     nullptr, &notes, QStringLiteral("stockfish")));
+        QVERIFY(exportGameJsonReport(jsonPath, QStringLiteral("Test Report"), QStringLiteral("Alice"), QStringLiteral("Bob"),
+                                     QStringLiteral("C20 King's Pawn"), QStringLiteral("*"), window.board()->game(),
+                                     nullptr, &notes, QStringLiteral("stockfish")));
+        QFile htmlFile(htmlPath);
+        QVERIFY(htmlFile.open(QIODevice::ReadOnly));
+        const QString htmlText = QString::fromUtf8(htmlFile.readAll());
+        QVERIFY(htmlText.contains(QStringLiteral("Alice")));
+        QVERIFY(htmlText.contains(QStringLiteral("&lt;test&gt;")));
+        QVERIFY(htmlText.contains(QStringLiteral("stockfish")));
+
+        QFile jsonFile(jsonPath);
+        QVERIFY(jsonFile.open(QIODevice::ReadOnly));
+        const QJsonDocument jsonDoc = QJsonDocument::fromJson(jsonFile.readAll());
+        QVERIFY(jsonDoc.isObject());
+        QCOMPARE(jsonDoc.object().value(QStringLiteral("schema")).toString(), QStringLiteral("zelyrachess-game-report/v1"));
+        QCOMPARE(jsonDoc.object().value(QStringLiteral("plyCount")).toInt(), 2);
+        QCOMPARE(jsonDoc.object().value(QStringLiteral("provenance")).toObject().value(QStringLiteral("engine")).toString(),
+                 QStringLiteral("stockfish"));
+
+        // 4. Roadmap 2.9.2: Live PGN file broadcast watcher
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionFollowLivePgn")) != nullptr);
+        QVERIFY(window.findChild<QAction*>(QStringLiteral("actionStopLivePgn")) != nullptr);
+        const QString livePath = dir.filePath(QStringLiteral("live-broadcast.pgn"));
+        {
+            QFile f(livePath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write("[Event \"Live\"]\n[White \"W\"]\n[Black \"B\"]\n[Result \"*\"]\n\n1. d4 d5 *\n");
+        }
+        QVERIFY(window.startFollowingLivePgn(livePath));
+        QVERIFY(window.isFollowingLivePgn());
+        QCOMPARE(window.board()->currentPosition().at(3, 4), 'p'); // d5 pawn on board
+        {
+            QFile f(livePath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write("[Event \"Live\"]\n[White \"W\"]\n[Black \"B\"]\n[Result \"*\"]\n\n1. d4 d5 2. c4 *\n");
+        }
+        QVERIFY(window.pollLivePgnBroadcast());
+        QCOMPARE(window.board()->currentPosition().at(2, 3), 'P'); // c4 pawn updated live!
+        window.stopFollowingLivePgn();
+        QVERIFY(!window.isFollowingLivePgn());
+    }
 };
 QTEST_MAIN(BoardTests)
 #include "board_tests.moc"

@@ -62,10 +62,26 @@ struct PositionSearchReport {
     std::optional<DatabaseError> error;
 };
 
-enum class PgnPatternKind { Position, PlacementOnly, PawnStructure, Material, Moves, ColorIndependentMoves };
+enum class PgnPatternKind { Position, PlacementOnly, PawnStructure, Material, Moves, ColorIndependentMoves, EndgameType };
+
+enum class EndgameType {
+    PawnEndgame,
+    RookEndgame,
+    QueenEndgame,
+    KnightEndgame,
+    SameColoredBishops,
+    OppositeColoredBishops,
+    BishopVsKnight,
+    MinorPieceEndgame,
+    RookAndMinor,
+    QueenVsRook,
+};
+
+[[nodiscard]] bool matchesEndgameType(const chess::Position& position, EndgameType type);
 
 struct PgnPatternOptions {
     PgnPatternKind kind = PgnPatternKind::Position;
+    EndgameType endgameType = EndgameType::PawnEndgame;
     std::string fen;
     bool chess960 = false;
     std::vector<std::string> moves;

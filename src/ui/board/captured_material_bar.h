@@ -73,27 +73,31 @@ inline CapturedMaterialSnapshot computeCapturedMaterial(const chess::Position& p
 
 class CapturedMaterialBar final : public QWidget {
 public:
+    static constexpr int kBarHeight = 44;
+    static constexpr int kPieceIconSize = 32;
+
     explicit CapturedMaterialBar(const QString& objectName, QWidget* parent = nullptr) : QWidget(parent) {
         setObjectName(objectName);
-        setFixedHeight(30);
+        setFixedHeight(kBarHeight);
         layout_ = new QHBoxLayout(this);
-        layout_->setContentsMargins(8, 2, 8, 2);
-        layout_->setSpacing(4);
+        layout_->setContentsMargins(10, 4, 10, 4);
+        layout_->setSpacing(8);
 
         sideLabel_ = new QLabel(this);
-        sideLabel_->setStyleSheet(QStringLiteral("font-weight: 700; font-size: 9pt; opacity: 0.85;"));
+        sideLabel_->setObjectName(objectName + QStringLiteral("SideLabel"));
+        sideLabel_->setStyleSheet(QStringLiteral("font-weight: 700; font-size: 12pt; opacity: 0.92;"));
         layout_->addWidget(sideLabel_);
 
         piecesContainer_ = new QWidget(this);
         piecesLayout_ = new QHBoxLayout(piecesContainer_);
-        piecesLayout_->setContentsMargins(4, 0, 4, 0);
-        piecesLayout_->setSpacing(1);
+        piecesLayout_->setContentsMargins(6, 0, 6, 0);
+        piecesLayout_->setSpacing(2);
         layout_->addWidget(piecesContainer_);
 
         advantageLabel_ = new QLabel(this);
         advantageLabel_->setObjectName(objectName + QStringLiteral("Advantage"));
         advantageLabel_->setStyleSheet(QStringLiteral(
-            "background: #247a63; color: #ffffff; border-radius: 9px; padding: 1px 7px; font-weight: 700; font-size: 8.5pt;"));
+            "background: #247a63; color: #ffffff; border-radius: 11px; padding: 2px 9px; font-weight: 700; font-size: 11pt;"));
         advantageLabel_->hide();
         layout_->addWidget(advantageLabel_);
 
@@ -128,17 +132,17 @@ public:
             }
             if (capturedPieces.empty()) {
                 auto* dash = new QLabel(QStringLiteral("—"), piecesContainer_);
-                dash->setStyleSheet(QStringLiteral("color: #6b7280; font-size: 9pt;"));
+                dash->setStyleSheet(QStringLiteral("color: #6b7280; font-size: 12pt;"));
                 piecesLayout_->addWidget(dash);
             } else {
                 char prev = '\0';
                 for (const char piece : capturedPieces) {
                     if (prev != '\0' && prev != piece) {
-                        piecesLayout_->addSpacing(6);
+                        piecesLayout_->addSpacing(8);
                     }
                     auto* iconLabel = new QLabel(piecesContainer_);
-                    iconLabel->setFixedSize(22, 22);
-                    iconLabel->setPixmap(renderPiecePixmap(pieceSet, piece, 22));
+                    iconLabel->setFixedSize(kPieceIconSize, kPieceIconSize);
+                    iconLabel->setPixmap(renderPiecePixmap(pieceSet, piece, kPieceIconSize));
                     piecesLayout_->addWidget(iconLabel);
                     prev = piece;
                 }
@@ -155,6 +159,7 @@ public:
 
     [[nodiscard]] int capturedCount() const { return static_cast<int>(lastPieces_.size()); }
     [[nodiscard]] QString advantageText() const { return !advantageLabel_->isHidden() ? advantageLabel_->text() : QString(); }
+    [[nodiscard]] int pieceIconSize() const { return kPieceIconSize; }
 
 private:
     static QPixmap renderPiecePixmap(PieceSet pieceSet, char piece, int logicalSize) {

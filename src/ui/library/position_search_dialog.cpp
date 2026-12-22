@@ -41,7 +41,21 @@ PositionSearchDialog::PositionSearchDialog(const QString& path, const chess::Pos
     mode_->addItem(tr("Same material as FEN"), static_cast<int>(PgnPatternKind::Material));
     mode_->addItem(tr("Consecutive UCI moves"), static_cast<int>(PgnPatternKind::Moves));
     mode_->addItem(tr("Color-independent UCI moves"), static_cast<int>(PgnPatternKind::ColorIndependentMoves));
+    mode_->addItem(tr("Endgame type"), static_cast<int>(PgnPatternKind::EndgameType));
     form->addRow(tr("Search mode"), mode_);
+    endgameType_ = new QComboBox(this);
+    endgameType_->setObjectName(QStringLiteral("endgameTypeCombo"));
+    endgameType_->addItem(tr("Pawn endgame (K+P vs K+P)"), static_cast<int>(database::EndgameType::PawnEndgame));
+    endgameType_->addItem(tr("Rook endgame (K+R+P)"), static_cast<int>(database::EndgameType::RookEndgame));
+    endgameType_->addItem(tr("Queen endgame (K+Q+P)"), static_cast<int>(database::EndgameType::QueenEndgame));
+    endgameType_->addItem(tr("Knight endgame (K+N+P)"), static_cast<int>(database::EndgameType::KnightEndgame));
+    endgameType_->addItem(tr("Same-colored bishops"), static_cast<int>(database::EndgameType::SameColoredBishops));
+    endgameType_->addItem(tr("Opposite-colored bishops"), static_cast<int>(database::EndgameType::OppositeColoredBishops));
+    endgameType_->addItem(tr("Bishop vs. Knight"), static_cast<int>(database::EndgameType::BishopVsKnight));
+    endgameType_->addItem(tr("Minor piece endgame (B/N)"), static_cast<int>(database::EndgameType::MinorPieceEndgame));
+    endgameType_->addItem(tr("Rook and minor piece"), static_cast<int>(database::EndgameType::RookAndMinor));
+    endgameType_->addItem(tr("Queen vs. Rook"), static_cast<int>(database::EndgameType::QueenVsRook));
+    form->addRow(tr("Endgame type"), endgameType_);
     fen_ = new QLineEdit(QString::fromStdString(current.toFen()), this);
     fen_->setMaxLength(static_cast<int>(chess::kMaxFenBytes));
     form->addRow(tr("Position FEN"), fen_);
@@ -112,7 +126,9 @@ std::optional<chess::Position> PositionSearchDialog::selectedPosition() const {
 void PositionSearchDialog::updateActions() {
     const auto mode = static_cast<PgnPatternKind>(mode_->currentData().toInt());
     const bool isMoveMode = (mode == PgnPatternKind::Moves || mode == PgnPatternKind::ColorIndependentMoves);
-    fen_->setEnabled(!stop_ && !isMoveMode);
+    const bool isEndgameMode = (mode == PgnPatternKind::EndgameType);
+    endgameType_->setEnabled(!stop_ && isEndgameMode);
+    fen_->setEnabled(!stop_ && !isMoveMode && !isEndgameMode);
     chess960_->setEnabled(fen_->isEnabled());
     moves_->setEnabled(!stop_ && isMoveMode);
     side_->setEnabled(!stop_ && mode != PgnPatternKind::Position);
@@ -129,6 +145,7 @@ void PositionSearchDialog::updateActions() {
 void PositionSearchDialog::start() {
     options_ = {};
     options_.kind = static_cast<PgnPatternKind>(mode_->currentData().toInt());
+    options_.endgameType = static_cast<database::EndgameType>(endgameType_->currentData().toInt());
     options_.fen = fen_->text().trimmed().toStdString();
     options_.chess960 = chess960_->isChecked();
     if (options_.kind != PgnPatternKind::Position && side_->currentIndex() > 0)

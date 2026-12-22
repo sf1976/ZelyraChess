@@ -336,7 +336,7 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 **Priorisierung:** P0 sind Datenintegrität, Upgrade/Backup, PGN-Roundtrip, reproduzierbare Kernsuche und Offlinefähigkeit. P1 sind Batchanalyse, Reports, Identitätsbereinigung und Lernintegration. P2 sind Ähnlichkeits-/Manöversuche, Sync und Plattformports. Ein Teilrelease darf P0-Abnahmen nicht durch nachrangige UI-Funktionen ersetzen. Für jedes Unterrelease sind vor Implementierung konkrete Unit-, Integrations-, GUI- und Datenfixturetests im Issue zu benennen.
 
 - [ ] 2.1.0 Position-, Zugfolge- und Materialsuche über Datenbanken mit definierten Suchmodi und Variantenoptionen.
-- [ ] 2.1.1 Bauernstruktur-/Figurenmuster-/Endspieltypsuche mit dokumentierter Signatur, exakter Nachprüfung und Kennzeichnung heuristischer Treffer.
+- [x] 2.1.1 Bauernstruktur-/Figurenmuster-/Endspieltypsuche mit dokumentierter Signatur, exakter Nachprüfung und Kennzeichnung heuristischer Treffer (Bauernstruktur-, Material- und 10-fach exakte Endspieltypsuche in `searchPgnPatterns` und `PositionSearchDialog` in [v2.6.0](docs/releases/v2.6.0.md) umgesetzt und getestet).
 - [ ] 2.1.2 ähnliche Stellung/Partie, Zugmanöver und Motivsuche nur mit veröffentlichter Bewertungsfunktion, reproduzierbarer Sortierung und Trefferbegründung.
 - [ ] 2.1.3 zusammengesetzte Suchabfragen und gespeicherte Filter über Datenbankgrenzen; abbrechbar, paginiert und speicherschonend.
 - [ ] 2.2.0 Spieler-/Turnieridentitäten, Aliase und Datenbereinigung mit Vorschau, Begründung und Änderungsprotokoll.

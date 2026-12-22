@@ -1,5 +1,6 @@
 #pragma once
 #include "ui/board/board.h"
+#include <QFileSystemWatcher>
 #include <QStackedWidget>
 #include "ui/board/captured_material_bar.h"
 #include "ui/board/evaluation_graph.h"
@@ -212,6 +213,8 @@ private:
 class MoveFigurineDelegate : public QStyledItemDelegate {
 public:
     static constexpr int FigurineRole = Qt::UserRole + 1;
+    static constexpr int kMaxFigurineSize = 32;
+    static constexpr int kMinFigurineSize = 20;
 
     explicit MoveFigurineDelegate(QObject* parent = nullptr) : QStyledItemDelegate(parent) {
         for (const char piece : std::string_view("KQRBNPkqrbnp")) {
@@ -235,13 +238,17 @@ public:
         QRect textRect = option.widget
             ? option.widget->style()->subElementRect(QStyle::SE_ItemViewItemText, &option, option.widget)
             : option.rect.adjusted(6, 0, -6, 0);
-        const int iconSide = std::min(22, std::max(14, textRect.height() - 4));
-        constexpr int gap = 5;
+        int iconSide = std::min(kMaxFigurineSize, std::max(kMinFigurineSize, textRect.height() - 4));
+        constexpr int gap = 6;
         const QFontMetrics metrics(option.font);
         const int textWidth = metrics.horizontalAdvance(option.text);
         if (textWidth + gap + iconSide > textRect.width()) {
-            QStyledItemDelegate::paint(painter, source, index);
-            return;
+            const int available = textRect.width() - textWidth - gap;
+            if (available < 16) {
+                QStyledItemDelegate::paint(painter, source, index);
+                return;
+            }
+            iconSide = available;
         }
 
         QStyleOptionViewItem background(option);
@@ -419,7 +426,7 @@ public:
         // The start marker reserves a viewport-height tail so any selected move can scroll to the top.
         moves_->setUniformRowHeights(false);
         moves_->setSelectionBehavior(QAbstractItemView::SelectItems);
-        moves_->setStyleSheet(QStringLiteral("QTreeWidget::item:selected { background-color: #247a63; color: #ffffff; border-radius: 4px; }"));
+        moves_->setStyleSheet(QStringLiteral("QTreeWidget { font-size: 10.5pt; } QTreeWidget::item:selected { background-color: #247a63; color: #ffffff; border-radius: 4px; }"));
         moves_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
         moves_->setSelectionMode(QAbstractItemView::SingleSelection);
         moves_->setItemDelegateForColumn(1, new MoveFigurineDelegate(moves_));
@@ -1359,6 +1366,18 @@ public:
             dialog.exec();
         });
         positionTestsAction_->setObjectName("actionPositionTests");
+        followLivePgnAction_ = fileMenu_->addAction(QObject::tr("Follow live PGN broadcast…"), this, [this] {
+            const QString path = QFileDialog::getOpenFileName(
+                this, QObject::tr("Follow live PGN broadcast"), {},
+                QObject::tr("PGN files (*.pgn);;All files (*)"));
+            if (!path.isEmpty()) (void)startFollowingLivePgn(path);
+        });
+        followLivePgnAction_->setObjectName(QStringLiteral("actionFollowLivePgn"));
+        stopLivePgnAction_ = fileMenu_->addAction(QObject::tr("Stop live PGN broadcast"), this, [this] {
+            stopFollowingLivePgn();
+        });
+        stopLivePgnAction_->setObjectName(QStringLiteral("actionStopLivePgn"));
+        stopLivePgnAction_->setEnabled(false);
         fileMenu_->addSeparator();
         lichessTokenAction_ = fileMenu_->addAction(QObject::tr("Lichess API key…"), this, [this] { manageGlobalLichessToken(); });
         lichessTokenAction_->setObjectName(QStringLiteral("actionManageLichessToken"));
@@ -1443,6 +1462,10 @@ public:
         bookmarksNotesAction_->setObjectName("actionBookmarksAndNotes");
         exportPdfReportAction_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_FileDialogDetailedView), QObject::tr("Export game report as PDF…"), this, [this] { exportCurrentGamePdfReport(); });
         exportPdfReportAction_->setObjectName(QStringLiteral("actionExportPdfReport"));
+        exportHtmlReportAction_ = gameMenu_->addAction(QObject::tr("Export game report as HTML…"), this, [this] { exportCurrentGameHtmlReport(); });
+        exportHtmlReportAction_->setObjectName(QStringLiteral("actionExportHtmlReport"));
+        exportJsonReportAction_ = gameMenu_->addAction(QObject::tr("Export game report as JSON…"), this, [this] { exportCurrentGameJsonReport(); });
+        exportJsonReportAction_->setObjectName(QStringLiteral("actionExportJsonReport"));
         exportPgnToolbarAction_ = gameMenu_->addAction(style()->standardIcon(QStyle::SP_DialogSaveButton), QObject::tr("Export PGN…"), this, [this] { exportCurrentGamePgn(); });
         exportPgnToolbarAction_->setObjectName(QStringLiteral("actionExportCurrentPgn"));
         exportPgnToolbarAction_->setToolTip(QObject::tr("Save current game as PGN file"));
@@ -1876,6 +1899,88 @@ public:
         }
         return true;
     }
+    bool startFollowingLivePgn(const QString& path) {
+        const QFileInfo info(path);
+        if (!info.exists() || !info.isFile()) {
+            statusBar()->showMessage(QObject::tr("Live PGN file not found: %1").arg(path), 4000);
+            return false;
+        }
+        stopFollowingLivePgn();
+        livePgnPath_ = info.absoluteFilePath();
+        livePgnTargetBoard_ = board_;
+        lastLivePgnBytes_.clear();
+        if (!livePgnWatcher_) {
+            livePgnWatcher_ = new QFileSystemWatcher(this);
+            QObject::connect(livePgnWatcher_, &QFileSystemWatcher::fileChanged, this, [this](const QString&) {
+                pollLivePgnBroadcast();
+            });
+        }
+        livePgnWatcher_->addPath(livePgnPath_);
+        if (!livePgnPollTimer_) {
+            livePgnPollTimer_ = new QTimer(this);
+            livePgnPollTimer_->setInterval(1500);
+            QObject::connect(livePgnPollTimer_, &QTimer::timeout, this, [this] {
+                pollLivePgnBroadcast();
+            });
+        }
+        livePgnPollTimer_->start();
+        if (stopLivePgnAction_) stopLivePgnAction_->setEnabled(true);
+        (void)pollLivePgnBroadcast();
+        return true;
+    }
+    void stopFollowingLivePgn() {
+        if (livePgnPollTimer_) livePgnPollTimer_->stop();
+        if (livePgnWatcher_ && !livePgnPath_.isEmpty()) {
+            livePgnWatcher_->removePath(livePgnPath_);
+        }
+        const bool wasActive = !livePgnPath_.isEmpty();
+        livePgnPath_.clear();
+        livePgnTargetBoard_.clear();
+        lastLivePgnBytes_.clear();
+        if (stopLivePgnAction_) stopLivePgnAction_->setEnabled(false);
+        if (wasActive) {
+            statusBar()->showMessage(QObject::tr("Stopped following live PGN broadcast."), 3500);
+        }
+    }
+    [[nodiscard]] bool isFollowingLivePgn() const { return !livePgnPath_.isEmpty(); }
+    [[nodiscard]] QString livePgnPath() const { return livePgnPath_; }
+    bool pollLivePgnBroadcast() {
+        if (livePgnPath_.isEmpty()) return false;
+        if (livePgnWatcher_ && !livePgnWatcher_->files().contains(livePgnPath_) && QFileInfo::exists(livePgnPath_)) {
+            livePgnWatcher_->addPath(livePgnPath_);
+        }
+        QFile file(livePgnPath_);
+        if (!file.open(QIODevice::ReadOnly)) return false;
+        constexpr qint64 kMaxLivePgnBytes = 2 * 1024 * 1024;
+        if (file.size() > kMaxLivePgnBytes) return false;
+        const QByteArray bytes = file.readAll();
+        if (bytes == lastLivePgnBytes_) return false;
+        auto parsed = buildGameFromPgn({bytes.constData(), static_cast<std::size_t>(bytes.size())});
+        if (!parsed.game) return false;
+        lastLivePgnBytes_ = bytes;
+        Board* target = livePgnTargetBoard_ ? livePgnTargetBoard_.data() : board_;
+        if (!target) return false;
+        // Walk to latest mainline node so the broadcast shows the newest move immediately
+        std::size_t lastNode = 0;
+        std::size_t plyCount = 0;
+        auto children = parsed.game->childrenOf(0);
+        while (!children.empty()) {
+            lastNode = children.front();
+            ++plyCount;
+            children = parsed.game->childrenOf(lastNode);
+        }
+        target->loadGame(std::move(*parsed.game));
+        (void)target->selectGameNode(lastNode);
+        if (target == board_) {
+            updateMoves();
+            updateCapturedMaterialBars();
+            updateOpeningLabel();
+            syncDualViewFromActiveBoard();
+        }
+        statusBar()->showMessage(
+            QObject::tr("Live PGN: %1 (%2 plies)").arg(QFileInfo(livePgnPath_).fileName()).arg(plyCount), 4000);
+        return true;
+    }
     void checkRecovery() {
         if (!sessionStore_.enabled() || recoveryChecked_) return;
         recoveryChecked_ = true;
@@ -2214,6 +2319,8 @@ public:
         revokePackageKeyAction_->setText(QObject::tr("Revoke package publisher key…"));
         newGame_->setText(QObject::tr("New game"));
         positionTestsAction_->setText(QObject::tr("Position tests…"));
+        if (followLivePgnAction_) followLivePgnAction_->setText(QObject::tr("Follow live PGN broadcast…"));
+        if (stopLivePgnAction_) stopLivePgnAction_->setText(QObject::tr("Stop live PGN broadcast"));
         newChess960Game_->setText(QObject::tr("New Chess960 game…"));
         newTab_->setText(QWidget::tr("New game tab"));
         editPosition_->setText(QWidget::tr("Edit position…"));
@@ -2237,6 +2344,8 @@ public:
         if (compareGamesAction_) compareGamesAction_->setText(QObject::tr("Compare games & variations…"));
         if (bookmarksNotesAction_) bookmarksNotesAction_->setText(QObject::tr("Bookmarks & note templates…"));
         if (exportPdfReportAction_) exportPdfReportAction_->setText(QObject::tr("Export game report as PDF…"));
+        if (exportHtmlReportAction_) exportHtmlReportAction_->setText(QObject::tr("Export game report as HTML…"));
+        if (exportJsonReportAction_) exportJsonReportAction_->setText(QObject::tr("Export game report as JSON…"));
         if (exportPgnToolbarAction_) exportPgnToolbarAction_->setText(QObject::tr("Export PGN…"));
         if (toolbarPdfExportAction_) toolbarPdfExportAction_->setText(QObject::tr("PDF Export"));
         if (sharePgnOnlineAction_) sharePgnOnlineAction_->setText(QObject::tr("Share game as link on zelyra.eu…"));
@@ -4794,6 +4903,52 @@ private:
             statusBar()->showMessage(QObject::tr("PDF game report saved to %1.").arg(dest), 5000);
         } else {
             QMessageBox::warning(this, QObject::tr("PDF export failed"), QObject::tr("Could not write PDF game report."));
+        }
+    }
+    void exportCurrentGameHtmlReport() {
+        if (!board_) return;
+        const QString dest = QFileDialog::getSaveFileName(
+            this, QObject::tr("Export game report as HTML"),
+            QStringLiteral("zelyrachess-game-report.html"),
+            QObject::tr("HTML Documents (*.html *.htm)"));
+        if (dest.isEmpty()) return;
+        const QString title = QObject::tr("ZelyraChess — Game Analysis Report");
+        const QString opening = openingLabel_ ? openingLabel_->text() : QString();
+        const QString result = board_->statusText();
+        const QString whiteName = QString::fromStdString(board_->game().whitePlayerName());
+        const QString blackName = QString::fromStdString(board_->game().blackPlayerName());
+        const QString engineProv = QFileInfo(engineProgram_).fileName();
+        if (zelyrachess::ui::exportGameHtmlReport(dest, title, whiteName, blackName, opening, result,
+                                                  board_->game(),
+                                                  lastGameAccuracy_.hasData() ? &lastGameAccuracy_ : nullptr,
+                                                  nodeMoveNotes_.empty() ? nullptr : &nodeMoveNotes_,
+                                                  engineProv)) {
+            statusBar()->showMessage(QObject::tr("HTML game report saved to %1.").arg(dest), 5000);
+        } else {
+            QMessageBox::warning(this, QObject::tr("HTML export failed"), QObject::tr("Could not write HTML game report."));
+        }
+    }
+    void exportCurrentGameJsonReport() {
+        if (!board_) return;
+        const QString dest = QFileDialog::getSaveFileName(
+            this, QObject::tr("Export game report as JSON"),
+            QStringLiteral("zelyrachess-game-report.json"),
+            QObject::tr("JSON Files (*.json)"));
+        if (dest.isEmpty()) return;
+        const QString title = QObject::tr("ZelyraChess — Game Analysis Report");
+        const QString opening = openingLabel_ ? openingLabel_->text() : QString();
+        const QString result = board_->statusText();
+        const QString whiteName = QString::fromStdString(board_->game().whitePlayerName());
+        const QString blackName = QString::fromStdString(board_->game().blackPlayerName());
+        const QString engineProv = QFileInfo(engineProgram_).fileName();
+        if (zelyrachess::ui::exportGameJsonReport(dest, title, whiteName, blackName, opening, result,
+                                                  board_->game(),
+                                                  lastGameAccuracy_.hasData() ? &lastGameAccuracy_ : nullptr,
+                                                  nodeMoveNotes_.empty() ? nullptr : &nodeMoveNotes_,
+                                                  engineProv)) {
+            statusBar()->showMessage(QObject::tr("JSON game report saved to %1.").arg(dest), 5000);
+        } else {
+            QMessageBox::warning(this, QObject::tr("JSON export failed"), QObject::tr("Could not write JSON game report."));
         }
     }
     void shareCurrentGameOnZelyra() {
@@ -8890,7 +9045,7 @@ private:
         moves_->setColumnWidth(0, 42);
         auto* root = new QTreeWidgetItem(moves_, {tr("Start"), {}, {}});
         root->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(0));
-        for (int column = 0; column < moves_->columnCount(); ++column) root->setSizeHint(column, QSize(0, 40));
+        for (int column = 0; column < moves_->columnCount(); ++column) root->setSizeHint(column, QSize(0, 44));
         auto rootFont = moves_->font();
         rootFont.setBold(true);
         root->setFont(0, rootFont);
@@ -8980,7 +9135,7 @@ private:
                 } else {
                     moves_->addTopLevelItem(row);
                 }
-                for (int column = 0; column < moves_->columnCount(); ++column) row->setSizeHint(column, QSize(0, 38));
+                for (int column = 0; column < moves_->columnCount(); ++column) row->setSizeHint(column, QSize(0, 44));
                 const auto moveNumber = QString::number(fullmoveNumber(*parentPosition));
                 if (parentPosition->sideToMove() == 'w') {
                     row->setText(0, moveNumber + QLatin1Char('.'));
@@ -8995,7 +9150,7 @@ private:
                             if (!blackAlternative) continue;
                             auto* alternativeRow = new QTreeWidgetItem(row, {{}, {}, {}});
                             for (int column = 0; column < moves_->columnCount(); ++column)
-                                alternativeRow->setSizeHint(column, QSize(0, 38));
+                                alternativeRow->setSizeHint(column, QSize(0, 44));
                             alternativeRow->setText(0, moveNumber + QStringLiteral("…"));
                             setMoveCell(alternativeRow, 2, blackId, *blackAlternative, true);
                             appendTurns(alternativeRow, blackId, false);
@@ -9515,6 +9670,15 @@ private:
     QAction* onlinePlayAction_ = nullptr;
     QAction* onlinePlayLichessAction_ = nullptr;
     QAction* exportPdfReportAction_ = nullptr;
+    QAction* exportHtmlReportAction_ = nullptr;
+    QAction* exportJsonReportAction_ = nullptr;
+    QAction* followLivePgnAction_ = nullptr;
+    QAction* stopLivePgnAction_ = nullptr;
+    QFileSystemWatcher* livePgnWatcher_ = nullptr;
+    QTimer* livePgnPollTimer_ = nullptr;
+    QString livePgnPath_;
+    QPointer<Board> livePgnTargetBoard_;
+    QByteArray lastLivePgnBytes_;
     QAction* exportPgnToolbarAction_ = nullptr;
     QAction* toolbarPdfExportAction_ = nullptr;
     QAction* sharePgnOnlineAction_ = nullptr;

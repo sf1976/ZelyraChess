@@ -35,6 +35,7 @@ private:
     std::vector<database::PgnPatternMatch> results_;
     std::size_t totalMatches_ = 0;
     QComboBox* mode_;
+    QComboBox* endgameType_;
     QComboBox* side_;
     QLineEdit* fen_;
     QLineEdit* moves_;

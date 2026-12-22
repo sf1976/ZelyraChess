@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.6.0] – 2026-12-22
+
+- Obere und untere Leiste der geschlagenen Schachfiguren vergrößert (`44 px` Höhe, `32×32 px` SVG-Figuren, größere Schrift für Namen und Materialvorteil) sowie größere Figurensymbole (`32 px`) und höhere Zeilen (`44 px`) in der Zugliste.
+- Endspieltyp-Suche (Roadmap 2.1.1) in der Stellungs- und Mustersuche ergänzt (10 exakt klassifizierte Endspieltypen inklusive gleich- und ungleichfarbiger Läufer).
+- Strukturierte HTML- und JSON-Partieberichte (Roadmap 2.5.1) mit Provenienzdaten, optionaler Genauigkeitsauswertung, Zugnotizen und druckfreundlichem Layout ergänzt.
+- Live-PGN-Dateiübertragung (Roadmap 2.9.2) zum schreibgeschützten, inkrementellen Mitverfolgen laufender lokaler PGN-Übertragungen ergänzt.
+
 ## Unveröffentlicht
 
 - Beim Quellcode-Update erklärt der Build, wie sich das fehlende Qt-Multimedia-Entwicklungspaket installieren lässt. Der temporäre Git-Checkout und der Beginn des Build-Protokolls sind übersichtlicher.

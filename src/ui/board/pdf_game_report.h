@@ -4,14 +4,20 @@
 #include "ui/board/board.h"
 #include "ui/board/game_accuracy_report.h"
 
+#include <QCoreApplication>
 #include <QDate>
+#include <QDateTime>
 #include <QFont>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QObject>
 #include <QPageLayout>
 #include <QPageSize>
 #include <QPainter>
 #include <QPdfWriter>
 #include <QPixmap>
+#include <QSaveFile>
 #include <QString>
 #include <unordered_map>
 #include <vector>
@@ -202,6 +208,225 @@ namespace zelyrachess::ui {
     }
 
     p.end();
+    return true;
+}
+
+[[nodiscard]] inline bool exportGameHtmlReport(
+    const QString& htmlPath,
+    const QString& title,
+    const QString& whitePlayer,
+    const QString& blackPlayer,
+    const QString& openingText,
+    const QString& resultText,
+    const game::Game& game,
+    const GameAccuracySummary* accuracy = nullptr,
+    const std::unordered_map<std::size_t, QString>* moveNotes = nullptr,
+    const QString& engineProvenance = {}) {
+    if (htmlPath.trimmed().isEmpty()) return false;
+
+    struct MainlinePly {
+        std::size_t nodeId = 0;
+        QString san;
+    };
+    std::vector<MainlinePly> plies;
+    auto children = game.childrenOf(0);
+    while (!children.empty()) {
+        const std::size_t node = children.front();
+        const auto san = game.sanAt(node);
+        plies.push_back({node, san ? QString::fromStdString(*san) : QStringLiteral("?")});
+        children = game.childrenOf(node);
+    }
+
+    const QString safeTitle = (title.isEmpty() ? QObject::tr("ZelyraChess — Game Analysis Report") : title).toHtmlEscaped();
+    const QString safeWhite = (whitePlayer.trimmed().isEmpty() ? QObject::tr("White") : whitePlayer.trimmed()).toHtmlEscaped();
+    const QString safeBlack = (blackPlayer.trimmed().isEmpty() ? QObject::tr("Black") : blackPlayer.trimmed()).toHtmlEscaped();
+    const QString safeOpening = (openingText.trimmed().isEmpty() ? QStringLiteral("—") : openingText.trimmed()).toHtmlEscaped();
+    const QString safeResult = (resultText.trimmed().isEmpty() ? QStringLiteral("*") : resultText.trimmed()).toHtmlEscaped();
+    const QString generatedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+    const QString appVersion = QCoreApplication::applicationVersion().isEmpty()
+        ? QStringLiteral("2.6.0")
+        : QCoreApplication::applicationVersion();
+    const QString currentFen = QString::fromStdString(game.position().toFen()).toHtmlEscaped();
+
+    QString html;
+    html.reserve(8192);
+    html += QStringLiteral(
+        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+        "<title>%1</title>\n"
+        "<style>\n"
+        "body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:920px;margin:24px auto;padding:0 16px;color:#0f172a;background:#f8fafc;line-height:1.5}\n"
+        "header{background:#0f172a;color:#fff;padding:20px 24px;border-radius:10px;margin-bottom:20px}\n"
+        "header h1{margin:0 0 6px;font-size:1.45rem}\n"
+        "header .meta{color:#cbd5e1;font-size:.92rem}\n"
+        "section{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px 20px;margin-bottom:16px}\n"
+        "h2{margin:0 0 12px;font-size:1.1rem;color:#0f766e}\n"
+        "table{width:100%;border-collapse:collapse;font-size:.95rem}\n"
+        "th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #e2e8f0}\n"
+        "th{background:#f1f5f9;font-weight:700}\n"
+        ".note{color:#475569;font-style:italic;font-size:.88rem}\n"
+        ".fen{font-family:monospace;font-size:.86rem;background:#f1f5f9;padding:6px 10px;border-radius:6px;word-break:break-all}\n"
+        "footer{color:#64748b;font-size:.82rem;margin-top:16px;text-align:center}\n"
+        "@media print{body{background:#fff;margin:0}section{break-inside:avoid}}\n"
+        "</style>\n</head>\n<body>\n").arg(safeTitle);
+
+    html += QStringLiteral("<header><h1>%1</h1><div class=\"meta\">%2 vs. %3 &bull; %4 &bull; %5</div></header>\n")
+                .arg(safeTitle, safeWhite, safeBlack, safeOpening, safeResult);
+
+    if (accuracy && accuracy->hasData()) {
+        html += QStringLiteral("<section><h2>%1</h2><table><thead><tr>"
+                               "<th>%2</th><th>%3</th><th>ACPL</th><th>&#10003;</th><th>?!</th><th>?</th><th>&#63;&#63;</th>"
+                               "</tr></thead><tbody>\n")
+                    .arg(QObject::tr("Engine Accuracy & Mistake Summary").toHtmlEscaped(),
+                         QObject::tr("Side").toHtmlEscaped(),
+                         QObject::tr("Accuracy").toHtmlEscaped());
+        auto addRow = [&](const QString& label, const SideAccuracyStats& st) {
+            html += QStringLiteral("<tr><td>%1</td><td>%2%</td><td>%3</td><td>%4</td><td>%5</td><td>%6</td><td>%7</td></tr>\n")
+                        .arg(label.toHtmlEscaped())
+                        .arg(st.accuracyPercent, 0, 'f', 1)
+                        .arg(st.acpl, 0, 'f', 1)
+                        .arg(st.goodOrBest)
+                        .arg(st.inaccuracies)
+                        .arg(st.mistakes)
+                        .arg(st.blunders);
+        };
+        addRow(QObject::tr("White"), accuracy->white);
+        addRow(QObject::tr("Black"), accuracy->black);
+        html += QStringLiteral("</tbody></table><p class=\"note\">%1</p></section>\n")
+                    .arg(QObject::tr("Note: Accuracy and ACPL depend on engine version, search depth, and settings.").toHtmlEscaped());
+    }
+
+    html += QStringLiteral("<section><h2>%1</h2><table><thead><tr><th>#</th><th>%2</th><th>%3</th><th>%4</th></tr></thead><tbody>\n")
+                .arg(QObject::tr("Moves & Comments").toHtmlEscaped(),
+                     QObject::tr("White").toHtmlEscaped(),
+                     QObject::tr("Black").toHtmlEscaped(),
+                     QObject::tr("Notes").toHtmlEscaped());
+    for (std::size_t i = 0; i < plies.size(); i += 2) {
+        const int moveNum = static_cast<int>(i / 2) + 1;
+        const QString wSan = plies[i].san.toHtmlEscaped();
+        const QString bSan = (i + 1 < plies.size()) ? plies[i + 1].san.toHtmlEscaped() : QString();
+        QStringList notes;
+        if (moveNotes) {
+            if (const auto it = moveNotes->find(plies[i].nodeId); it != moveNotes->end() && !it->second.trimmed().isEmpty())
+                notes.push_back(QStringLiteral("%1: %2").arg(plies[i].san, it->second.trimmed()).toHtmlEscaped());
+            if (i + 1 < plies.size()) {
+                if (const auto it = moveNotes->find(plies[i + 1].nodeId); it != moveNotes->end() && !it->second.trimmed().isEmpty())
+                    notes.push_back(QStringLiteral("%1: %2").arg(plies[i + 1].san, it->second.trimmed()).toHtmlEscaped());
+            }
+        }
+        html += QStringLiteral("<tr><td>%1.</td><td>%2</td><td>%3</td><td class=\"note\">%4</td></tr>\n")
+                    .arg(moveNum)
+                    .arg(wSan, bSan, notes.join(QStringLiteral("<br>")));
+    }
+    html += QStringLiteral("</tbody></table></section>\n");
+
+    html += QStringLiteral("<section><h2>%1</h2><div class=\"fen\">%2</div></section>\n")
+                .arg(QObject::tr("Current Position (FEN)").toHtmlEscaped(), currentFen);
+
+    QString provenance = QStringLiteral("ZelyraChess %1 &bull; %2").arg(appVersion.toHtmlEscaped(), generatedAt.toHtmlEscaped());
+    if (!engineProvenance.trimmed().isEmpty()) {
+        provenance += QStringLiteral(" &bull; %1: %2")
+                          .arg(QObject::tr("Engine").toHtmlEscaped(), engineProvenance.trimmed().toHtmlEscaped());
+    }
+    html += QStringLiteral("<footer>%1</footer>\n</body>\n</html>\n").arg(provenance);
+
+    QSaveFile file(htmlPath);
+    const QByteArray bytes = html.toUtf8();
+    if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit()) {
+        return false;
+    }
+    return true;
+}
+
+[[nodiscard]] inline bool exportGameJsonReport(
+    const QString& jsonPath,
+    const QString& title,
+    const QString& whitePlayer,
+    const QString& blackPlayer,
+    const QString& openingText,
+    const QString& resultText,
+    const game::Game& game,
+    const GameAccuracySummary* accuracy = nullptr,
+    const std::unordered_map<std::size_t, QString>* moveNotes = nullptr,
+    const QString& engineProvenance = {}) {
+    if (jsonPath.trimmed().isEmpty()) return false;
+
+    QJsonObject root;
+    root.insert(QStringLiteral("schema"), QStringLiteral("zelyrachess-game-report/v1"));
+    root.insert(QStringLiteral("title"), title.isEmpty() ? QObject::tr("ZelyraChess — Game Analysis Report") : title);
+
+    QJsonObject provenance;
+    provenance.insert(QStringLiteral("application"), QStringLiteral("ZelyraChess"));
+    provenance.insert(QStringLiteral("version"), QCoreApplication::applicationVersion().isEmpty()
+        ? QStringLiteral("2.6.0")
+        : QCoreApplication::applicationVersion());
+    provenance.insert(QStringLiteral("generatedAtUtc"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+    if (!engineProvenance.trimmed().isEmpty()) {
+        provenance.insert(QStringLiteral("engine"), engineProvenance.trimmed());
+    }
+    root.insert(QStringLiteral("provenance"), provenance);
+
+    QJsonObject meta;
+    meta.insert(QStringLiteral("white"), whitePlayer.trimmed().isEmpty() ? QStringLiteral("White") : whitePlayer.trimmed());
+    meta.insert(QStringLiteral("black"), blackPlayer.trimmed().isEmpty() ? QStringLiteral("Black") : blackPlayer.trimmed());
+    meta.insert(QStringLiteral("opening"), openingText.trimmed());
+    meta.insert(QStringLiteral("result"), resultText.trimmed().isEmpty() ? QStringLiteral("*") : resultText.trimmed());
+    meta.insert(QStringLiteral("currentFen"), QString::fromStdString(game.position().toFen()));
+    if (const auto initialPos = game.positionAt(0)) {
+        meta.insert(QStringLiteral("initialFen"), QString::fromStdString(initialPos->toFen()));
+    }
+    root.insert(QStringLiteral("game"), meta);
+
+    if (accuracy && accuracy->hasData()) {
+        auto sideObj = [](const SideAccuracyStats& st) {
+            QJsonObject obj;
+            obj.insert(QStringLiteral("accuracyPercent"), st.accuracyPercent);
+            obj.insert(QStringLiteral("acpl"), st.acpl);
+            obj.insert(QStringLiteral("goodOrBest"), st.goodOrBest);
+            obj.insert(QStringLiteral("inaccuracies"), st.inaccuracies);
+            obj.insert(QStringLiteral("mistakes"), st.mistakes);
+            obj.insert(QStringLiteral("blunders"), st.blunders);
+            return obj;
+        };
+        QJsonObject accObj;
+        accObj.insert(QStringLiteral("white"), sideObj(accuracy->white));
+        accObj.insert(QStringLiteral("black"), sideObj(accuracy->black));
+        accObj.insert(QStringLiteral("note"), QStringLiteral("Engine-dependent estimate; varies with engine version and search budget."));
+        root.insert(QStringLiteral("accuracy"), accObj);
+    }
+
+    QJsonArray movesArray;
+    auto children = game.childrenOf(0);
+    int plyIndex = 0;
+    while (!children.empty()) {
+        const std::size_t node = children.front();
+        ++plyIndex;
+        QJsonObject moveObj;
+        moveObj.insert(QStringLiteral("ply"), plyIndex);
+        moveObj.insert(QStringLiteral("moveNumber"), (plyIndex + 1) / 2);
+        moveObj.insert(QStringLiteral("side"), (plyIndex % 2 == 1) ? QStringLiteral("white") : QStringLiteral("black"));
+        if (const auto san = game.sanAt(node)) {
+            moveObj.insert(QStringLiteral("san"), QString::fromStdString(*san));
+        }
+        if (const auto pos = game.positionAt(node)) {
+            moveObj.insert(QStringLiteral("fen"), QString::fromStdString(pos->toFen()));
+        }
+        if (moveNotes) {
+            if (const auto it = moveNotes->find(node); it != moveNotes->end() && !it->second.trimmed().isEmpty()) {
+                moveObj.insert(QStringLiteral("note"), it->second.trimmed());
+            }
+        }
+        movesArray.push_back(moveObj);
+        children = game.childrenOf(node);
+    }
+    root.insert(QStringLiteral("moves"), movesArray);
+    root.insert(QStringLiteral("plyCount"), movesArray.size());
+
+    const QByteArray bytes = QJsonDocument(root).toJson(QJsonDocument::Indented);
+    QSaveFile file(jsonPath);
+    if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit()) {
+        return false;
+    }
     return true;
 }
 

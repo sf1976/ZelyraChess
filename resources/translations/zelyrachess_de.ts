@@ -13371,6 +13371,137 @@ Repertoirelücken: %6</translation>
             <source>Xiangqi rules: 9×10 intersections, Generals &amp; Advisors stay in the 3×3 Palace (Flying General forbidden), Elephants cannot cross the River, Cannons capture by jumping exactly one piece, Soldiers gain sideways moves after crossing the River.</source>
             <translation>Xiangqi-Regeln: 9×10 Schnittpunkte, General &amp; Berater bleiben im 3×3-Palast (Fliegender General verboten), Elefanten überqueren nicht den Fluss, Kanonen schlagen über genau eine Figur hinweg, Soldaten ziehen nach dem Fluss auch seitwärts.</translation>
         </message>
+        <message>
+            <source>Export game report as HTML…</source>
+            <translation>Partiebericht als HTML exportieren…</translation>
+        </message>
+        <message>
+            <source>Export game report as HTML</source>
+            <translation>Partiebericht als HTML exportieren</translation>
+        </message>
+        <message>
+            <source>HTML Documents (*.html *.htm)</source>
+            <translation>HTML-Dokumente (*.html *.htm)</translation>
+        </message>
+        <message>
+            <source>HTML game report saved to %1.</source>
+            <translation>HTML-Partiebericht gespeichert unter %1.</translation>
+        </message>
+        <message>
+            <source>HTML export failed</source>
+            <translation>HTML-Export fehlgeschlagen</translation>
+        </message>
+        <message>
+            <source>Could not write HTML game report.</source>
+            <translation>HTML-Partiebericht konnte nicht geschrieben werden.</translation>
+        </message>
+        <message>
+            <source>Export game report as JSON…</source>
+            <translation>Partiebericht als JSON exportieren…</translation>
+        </message>
+        <message>
+            <source>Export game report as JSON</source>
+            <translation>Partiebericht als JSON exportieren</translation>
+        </message>
+        <message>
+            <source>JSON Files (*.json)</source>
+            <translation>JSON-Dateien (*.json)</translation>
+        </message>
+        <message>
+            <source>JSON game report saved to %1.</source>
+            <translation>JSON-Partiebericht gespeichert unter %1.</translation>
+        </message>
+        <message>
+            <source>JSON export failed</source>
+            <translation>JSON-Export fehlgeschlagen</translation>
+        </message>
+        <message>
+            <source>Could not write JSON game report.</source>
+            <translation>JSON-Partiebericht konnte nicht geschrieben werden.</translation>
+        </message>
+        <message>
+            <source>Follow live PGN broadcast…</source>
+            <translation>Live-PGN-Übertragung verfolgen…</translation>
+        </message>
+        <message>
+            <source>Follow live PGN broadcast</source>
+            <translation>Live-PGN-Übertragung verfolgen</translation>
+        </message>
+        <message>
+            <source>Stop live PGN broadcast</source>
+            <translation>Live-PGN-Übertragung beenden</translation>
+        </message>
+        <message>
+            <source>Live PGN file not found: %1</source>
+            <translation>Live-PGN-Datei nicht gefunden: %1</translation>
+        </message>
+        <message>
+            <source>Stopped following live PGN broadcast.</source>
+            <translation>Live-PGN-Übertragung beendet.</translation>
+        </message>
+        <message>
+            <source>Live PGN: %1 (%2 plies)</source>
+            <translation>Live-PGN: %1 (%2 Halbzüge)</translation>
+        </message>
+        <message>
+            <source>Current Position (FEN)</source>
+            <translation>Aktuelle Stellung (FEN)</translation>
+        </message>
+        <message>
+            <source>Notes</source>
+            <translation>Notizen</translation>
+        </message>
+        <message>
+            <source>Note: Accuracy and ACPL depend on engine version, search depth, and settings.</source>
+            <translation>Hinweis: Genauigkeit und ACPL hängen von Engine-Version, Suchtiefe und Einstellungen ab.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PositionSearchDialog</name>
+        <message>
+            <source>Endgame type</source>
+            <translation>Endspieltyp</translation>
+        </message>
+        <message>
+            <source>Pawn endgame (K+P vs K+P)</source>
+            <translation>Bauernendspiel (K+B gegen K+B)</translation>
+        </message>
+        <message>
+            <source>Rook endgame (K+R+P)</source>
+            <translation>Turmendspiel (K+T+B)</translation>
+        </message>
+        <message>
+            <source>Queen endgame (K+Q+P)</source>
+            <translation>Damenendspiel (K+D+B)</translation>
+        </message>
+        <message>
+            <source>Knight endgame (K+N+P)</source>
+            <translation>Springerendspiel (K+S+B)</translation>
+        </message>
+        <message>
+            <source>Same-colored bishops</source>
+            <translation>Gleichfarbige Läufer</translation>
+        </message>
+        <message>
+            <source>Opposite-colored bishops</source>
+            <translation>Ungleichfarbige Läufer</translation>
+        </message>
+        <message>
+            <source>Bishop vs. Knight</source>
+            <translation>Läufer gegen Springer</translation>
+        </message>
+        <message>
+            <source>Minor piece endgame (B/N)</source>
+            <translation>Leichtfigurenendspiel (L/S)</translation>
+        </message>
+        <message>
+            <source>Rook and minor piece</source>
+            <translation>Turm und Leichtfigur</translation>
+        </message>
+        <message>
+            <source>Queen vs. Rook</source>
+            <translation>Dame gegen Turm</translation>
+        </message>
     </context>
     <context>
         <name>QMainWindow</name>

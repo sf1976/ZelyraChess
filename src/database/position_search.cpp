@@ -362,6 +362,62 @@ PositionSearchReport Database::searchMaterial(const MaterialSearchOptions& optio
     return report;
 }
 
+bool matchesEndgameType(const chess::Position& position, EndgameType type) {
+    int wQ = 0, bQ = 0, wR = 0, bR = 0, wB = 0, bB = 0, wN = 0, bN = 0, wP = 0, bP = 0;
+    int wBishopColor = -1, bBishopColor = -1;
+    for (int rank = 0; rank < 8; ++rank) {
+        for (int file = 0; file < 8; ++file) {
+            const char piece = position.at(file, rank);
+            const int sqColor = (file + rank) & 1;
+            switch (piece) {
+                case 'Q': ++wQ; break;
+                case 'q': ++bQ; break;
+                case 'R': ++wR; break;
+                case 'r': ++bR; break;
+                case 'B': ++wB; wBishopColor = sqColor; break;
+                case 'b': ++bB; bBishopColor = sqColor; break;
+                case 'N': ++wN; break;
+                case 'n': ++bN; break;
+                case 'P': ++wP; break;
+                case 'p': ++bP; break;
+                default: break;
+            }
+        }
+    }
+    const int totalQ = wQ + bQ;
+    const int totalR = wR + bR;
+    const int totalB = wB + bB;
+    const int totalN = wN + bN;
+    const int totalMinors = totalB + totalN;
+    const int totalP = wP + bP;
+
+    switch (type) {
+        case EndgameType::PawnEndgame:
+            return totalQ == 0 && totalR == 0 && totalMinors == 0 && totalP > 0;
+        case EndgameType::RookEndgame:
+            return totalQ == 0 && totalMinors == 0 && totalR > 0;
+        case EndgameType::QueenEndgame:
+            return totalR == 0 && totalMinors == 0 && totalQ > 0;
+        case EndgameType::KnightEndgame:
+            return totalQ == 0 && totalR == 0 && totalB == 0 && totalN > 0;
+        case EndgameType::SameColoredBishops:
+            return totalQ == 0 && totalR == 0 && totalN == 0 && wB == 1 && bB == 1 && wBishopColor == bBishopColor;
+        case EndgameType::OppositeColoredBishops:
+            return totalQ == 0 && totalR == 0 && totalN == 0 && wB == 1 && bB == 1 && wBishopColor != bBishopColor;
+        case EndgameType::BishopVsKnight:
+            return totalQ == 0 && totalR == 0 &&
+                   ((wB > 0 && wN == 0 && bN > 0 && bB == 0) || (bB > 0 && bN == 0 && wN > 0 && wB == 0));
+        case EndgameType::MinorPieceEndgame:
+            return totalQ == 0 && totalR == 0 && totalMinors > 0;
+        case EndgameType::RookAndMinor:
+            return totalQ == 0 && totalR > 0 && totalMinors > 0;
+        case EndgameType::QueenVsRook:
+            return totalMinors == 0 &&
+                   ((wQ > 0 && wR == 0 && bR > 0 && bQ == 0) || (bQ > 0 && bR == 0 && wR > 0 && wQ == 0));
+    }
+    return false;
+}
+
 PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOptions& options,
                                   const std::atomic_bool& stop) {
     PgnPatternReport report;
@@ -423,7 +479,7 @@ PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOpt
             mirroredMoves.reserve(options.moves.size());
             for (const auto& mv : options.moves) mirroredMoves.push_back(mirrorUciMove(mv));
         }
-    } else {
+    } else if (options.kind != PgnPatternKind::EndgameType) {
         const auto position = chess::Position::fromValidatedFen(options.fen, options.chess960);
         if (!position) return invalid("The search FEN is invalid.");
         if (options.kind == PgnPatternKind::Position) {
@@ -441,6 +497,7 @@ PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOpt
     using Moves = std::deque<std::string>;
     const auto matches = [&](const chess::Position& position, const Moves& moves) {
         if (options.sideToMove && position.sideToMove() != *options.sideToMove) return false;
+        if (options.kind == PgnPatternKind::EndgameType) return matchesEndgameType(position, options.endgameType);
         if (wantedPosition) return chess::makePositionKey(position) == wantedPosition;
         if (wantedPlacement) return fenPlacementOnly(position) == *wantedPlacement;
         if (wantedPawnStructure) return pawnSignature(position) == *wantedPawnStructure;

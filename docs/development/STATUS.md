@@ -1,6 +1,15 @@
 # Entwicklungsstand
 
-Stand vom 21. Dezember 2026 · **[v1.3.6](../releases/v1.3.6.md)**
+Stand vom 22. Dezember 2026 · **[v2.6.0](../releases/v2.6.0.md)**
+
+## Release v2.6.0
+
+- Vergrößerte Leisten der geschlagenen Schachfiguren oben und unten (`44 px`, `32×32 px` SVG-Figuren, größere Schrift `12 pt`/`11 pt`) sowie größere Zuglisten-Symbole (`32 px` bei `44 px` Zeilenhöhe) und größere Zuglisten-Schrift (`10,5 pt`).
+- Roadmap 2.1.1: Exakte Endspieltyp-Suche (`EndgameType`) für 10 Endspieltypen in Datenbanksuche und `PositionSearchDialog`.
+- Roadmap 2.5.1 (Partieberichte): Strukturierte HTML- und JSON-Partieberichte (`zelyrachess-game-report/v1`) mit Provenienz, Genauigkeit/ACPL und persönlichen Zugnotizen.
+- Roadmap 2.9.2 (Live-PGN): Schreibgeschützter, größenbegrenzter Live-PGN-Datei-Watcher (`QFileSystemWatcher` + Fallback-Timer) zum inkrementellen Verfolgen laufender PGN-Übertragungen.
+
+## Früherer Stand (v1.3.6)
 
 ## Roadmap-Erweiterung für Lernen und Ausbildung
 

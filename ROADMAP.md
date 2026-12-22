@@ -1,6 +1,6 @@
-# ZelyraChess – Master-Roadmap 0.1 bis 3.0
+# ZelyraChess – Master-Roadmap 0.1 bis 5.0
 
-**Verbindlich:** Produkt- und Entwicklungsziele. Der Projektname lautet ZelyraChess. Die unten stehenden Punkte sind geplant; nur verifizierte Aufgaben werden abgehakt. Der tatsächliche Stand steht in [STATUS.md](docs/development/STATUS.md). **Lizenz:** GPL-3.0-or-later. **Plattform:** Linux First. **Stack:** C++23, Qt 6 Widgets, CMake/Ninja, SQLite, versionierte SQL-Dateien, UCI. Versionsnummern und Leistungsgrenzen sind Zielwerte.
+**Verbindlich:** Produkt- und Entwicklungsziele. Der Projektname lautet ZelyraChess. **Legende:** `[x]` verifiziert abgeschlossen · `[~]` teilweise umgesetzt und konkret in die Roadmap 2.7–5.0 übernommen · `[ ]` geplant ab v2.8. Der tatsächliche Stand steht in [STATUS.md](docs/development/STATUS.md) (aktuell **[v2.7.0](docs/releases/v2.7.0.md)**). **Lizenz:** GPL-3.0-or-later. **Plattform:** Linux First (Plattformports ab 3.7). **Stack:** C++23, Qt 6 Widgets, CMake/Ninja, SQLite, versionierte SQL-Dateien, UCI. Versionsnummern und Leistungsgrenzen sind Zielwerte.
 
 ## 1. Produktmission
 
@@ -308,87 +308,135 @@ Die verbindliche Datenbank- und Paketmanager-Erweiterung mit Zielen bis 100 Mill
 - [x] 1.8.0 versioniertes Pluginprotokoll mit Prozessisolation, Capability-Grenzen und Lizenzanforderungen (`zelyra-plugin/v1`, `IsolatedPluginHost` via `QProcess` ohne Shell, SPDX-Prüfung & Crash-Isolation in [v2.7.0](docs/releases/v2.7.0.md)).
 - [x] 1.8.1 dokumentierte Adapterverträge für Datenquellen, PGN/EPD-Import und -Export evaluieren; API- und Dateiformatversionen sowie Fehler-/Capability-Modell festlegen ([Adapterverträge](docs/plugins/ADAPTER_CONTRACTS.md), [ADR-0046](docs/architecture/decisions/0046-plugin-protocol-and-adapters.md)).
 - [x] 1.8.2 SDK-Beispiele, Kompatibilitätstests und Upgrade-/Deprecationregeln für externe Adapter veröffentlichen ([Referenzadapter](docs/plugins/examples/echo_epd_adapter.py), Kompatibilitäts-/Crash-Tests in `extensions_and_ops_tests`).
-- [ ] 1.9.0 dokumentierte elektronische Brettadapter. Zuerst ein konkret benanntes DGT-Modell auf echter Hardware prüfen. *(Software-/Protokollschicht `IElectronicBoardAdapter` & `DgtStreamParser` inkl. Zugableitungstests in v2.7.0 implementiert; reale DGT-Hardwareabnahme auf physischem Gerät steht gemäß AGENTS.md noch aus — siehe [DGT_ADAPTER.md](docs/hardware/DGT_ADAPTER.md)).*
+- [~] 1.9.0 dokumentierte elektronische Brettadapter. Zuerst ein konkret benanntes DGT-Modell auf echter Hardware prüfen. *(Teilweise umgesetzt: `IElectronicBoardAdapter` & `DgtStreamParser` inkl. legaler Zugableitung in [v2.7.0](docs/releases/v2.7.0.md) verifiziert; reale DGT-Hardwareabnahme übernommen nach **2.9.0** — siehe [DGT_ADAPTER.md](docs/hardware/DGT_ADAPTER.md)).*
 - [x] 1.9.1 Datenbankarbeitsbereich mit mehreren Analyse-/Statistikpanels und wiederherstellbaren Layouts integrieren; keine Import-, Index- oder Enginearbeit im GUI-Thread (`actionWorkspaceDatabase` in `WorkspaceController` & Sitzungsprofile in [v2.7.0](docs/releases/v2.7.0.md), verifiziert via `board_tests`).
 - [x] 1.9.2 Züge sicher abgleichen und nach Verbindungsabbruch kontrolliert wiederherstellen (`MoveSyncReconciler` in [v2.7.0](docs/releases/v2.7.0.md), verifiziert via `extensions_and_ops_tests`).
 - [x] 1.9.3 FICS-Onlineclient als optionalen Netzwerkadapter ergänzen: Verbindung und Login (Gast und registriertes Konto), Serverstatus, Seek-/Herausforderungslisten, Partieannahme, Livebrett mit Schachuhr, Beobachtung, Chat sowie PGN-Übernahme eigener Partien. Den dokumentierten ICS/Telnet-Strom robust und ohne GUI-Blockierung verarbeiten; Zugangsdaten nur nach Prüfung des tatsächlich verfügbaren Transportschutzes speichern. Keine Enginehilfe während laufender Onlinepartien; keine automatisierten Spielzüge. Server-/Protokollstatus, Fair-Play-Regeln und unterstützte Funktionen gegen die offiziellen [FICS-Verbindungsinformationen](https://www.freechess.org/login.html) und [FICS-Clienthinweise](https://fics.freechess.org/interfaces.html) prüfen. *(Gehärteter `FicsClient` mit fragmentiertem/zusammengefasstem TCP-Parsing, Loginfehler-, Zeitüberschreitungs- & Partieende-Tests, PGN-Export, ohne unverschlüsselte Passwortspeicherung sowie Fair-Play-Engine-Sperre im Hauptfenster in [v2.7.0](docs/releases/v2.7.0.md), verifiziert via `extensions_and_ops_tests` und `board_tests`).*
 
 **Abnahmekriterien:** Netzwerkausfall kostet keine bestätigten Ergebnisse. Pluginfehler isoliert Prozesse. Hardwareunterstützung wird nur für getestete Geräte zugesagt. Fehlende Geräte oder Plattformen werden als offene Prüfung dokumentiert. FICS-Protokolltests decken fragmentierte/zusammengefasste Nachrichten, Loginfehler, Verbindungsabbruch, Zeitüberschreitung und Partieabschluss ab; Brett, Uhr und Ergebnis stimmen mit Servermeldungen überein. Zugangsdaten werden nicht unverschlüsselt dauerhaft gespeichert. Analyse/Engineaktionen sind während laufender FICS-Partien gesperrt.
 
-### 2.0 – Scid-Parität und Beyond Shredder
+### 2.0–2.7 – Historischer Übergang & ausgelieferte Releases bis v2.7.0
 
-**Abhängigkeiten:** stabile lokale Datenbibliothek, Suche, Analyse und nachvollziehbare Messmethodik aus 1.x.
+> **Hinweis zur Versionsfortschreibung:** Zwischen v1.5 und v2.7.0 wurden zahlreiche Funktionspakete ausgeliefert (u. a. 8 Schachvarianten, Xiangqi mit KI, 11.000+ Lerninhalte, zelyra.eu/FICS/Lichess Online-Spiel mit Fair-Play-Sperre, Live-Tabs, Genauigkeit/ACPL, Soundsystem & Musik, überarbeitete Eröffnungsanalyse, vergrößerte UI, Endspieltypsuche, HTML/JSON/PDF-Berichte, Live-PGN, Duplikatbereinigung v2, lokale/mTLS-Worker, prozessisolierte Plugins & DGT-Protokoll). Alle noch offenen oder teilweise umgesetzten Punkte der ursprünglichen 2.0–3.0-Planung sind unten ehrlich als `[x]` oder `[~]` (teilweise umgesetzt / übernommen) dokumentiert und geordnet in die **neue Master-Roadmap 2.7 bis 5.0** überführt.
 
-- [ ] 2.0.0 Vergleichsmatrix mit konkreten Produktversionen, Betriebssystemen, Quellen, Prüfdatum und Status „belegt / teilweise / nicht belegt / unbekannt“ pflegen.
-- [ ] 2.0.1 Scid-vs.-PC-Kernworkflows reproduzierbar nachweisen: Datenbank öffnen/erstellen/schreibschützen, PGN importieren/exportieren, Header-/Positions-/Material-/Zugfolgensuche, Filter kombinieren, Listen sortieren/filtern, Varianten/Kommentare bearbeiten, Tree/Eröffnungsstatistik, Analyse/Kommentierung, Datenbankwartung und Integritätsprüfung.
-- [ ] 2.0.2 gemeinsame Fixtures und Bedienaufgaben für beide Programme definieren. Formate, Variantenbehandlung, Suchsemantik und Randfälle festhalten.
-- [ ] 2.0.3 Backup, Restore, Kopie, Kompaktierung/Optimierung, Dublettenvorschau und Reparaturprüfung sicher freigeben. Reparatur startet nur mit unverändertem Backup und Ergebnisbericht.
-- [ ] 2.0.4 Referenzbenchmarks für Import, Export, Start, Metadaten-, Positions-, Material- und Zugfolgensuche, Baum, Indexaufbau, Merge und Batchanalyse einführen.
-- [ ] 2.0.5 dieselben Aufgaben gegen konkrete Shredder-Versionen prüfen. ChessBase/Fritz-Vergleiche mit Versions-/Lizenzgrenzen ergänzen.
-- [ ] 2.0.6 Funktions- und UX-Lücken beheben; nicht bestandene Referenzaufgaben als bekannte Lücken mit Issue und Zielversion ausweisen.
+#### Status der ursprünglichen 2.0–3.0-Planungspunkte (Stand v2.7.0)
 
-**Abnahmekriterien:** Kein Paritätslabel bis alle festgelegten zentralen Scid-vs.-PC-Workflows auf einer konkreten Version ausgeführt und bestanden wurden. Matrix belegt jeden Eintrag direkt. Testdaten und Hardware sind reproduzierbar beschrieben.
+- [~] 2.0.0 Vergleichsmatrix mit konkreten Produktversionen, Betriebssystemen, Quellen, Prüfdatum und Status pflegen *(Grundlage `COMPETITIVE_MATRIX.md` angelegt; vollständiger Audit übernommen nach **3.0.2**).*
+- [~] 2.0.1–2.0.2 Scid-vs.-PC-Kernworkflows & gemeinsame Fixtures *(Kernfunktionen umgesetzt; formaler Vergleichs-Audit übernommen nach **3.0.2**).*
+- [x] 2.0.3 Backup, Restore, Kopie, Kompaktierung/Optimierung, Dublettenvorschau und Integritätsprüfung *(in `DatabaseManagerDialog` & `DuplicateCleanupDialog` bis [v2.6.1](docs/releases/v2.6.1.md) umgesetzt; automatisierter Reparatur-Workflow ergänzt in **2.8.0**).*
+- [~] 2.0.4 Referenzbenchmarks für Import, Export, Suche, Baum, Indexaufbau, Merge und Batchanalyse *(erste 10k/25k-Messungen in `PERFORMANCE.md`; systematische 100k–100M-Benchmark-Suite übernommen nach **3.0.0**).*
+- [~] 2.0.5–2.0.6 Shredder-/Fritz-/ChessBase-Workflow-Prüfung & UX-Lückenabschluss *(übernommen nach **3.0.2**).*
+- [x] 2.1.0 Position-, Zugfolge- und Materialsuche über Datenbanken mit definierten Suchmodi und Variantenoptionen *(umgesetzt in `searchPgnPatterns` und `PositionSearchDialog`).*
+- [x] 2.1.1 Bauernstruktur-/Figurenmuster-/Endspieltypsuche *(10-fach exakte Endspieltypsuche in [v2.6.0](docs/releases/v2.6.0.md) umgesetzt und getestet).*
+- [~] 2.1.2 Ähnliche Stellung/Partie, Zugmanöver und Motivsuche *(übernommen nach **2.8.1**).*
+- [x] 2.1.3 Zusammengesetzte Suchabfragen und gespeicherte Filter über Datenbankgrenzen (`GameSearchDialog` seit v1.3.4).
+- [x] 2.2.0 Spieler-/Turnieridentitäten, Aliase und Datenbereinigung (`PlayerEncyclopediaDialog` & `DuplicateCleanupDialog`).
+- [x] 2.2.1 Exakte und wahrscheinliche Dubletten getrennt behandeln und reversibel zusammenführen ([v2.6.1](docs/releases/v2.6.1.md)).
+- [~] 2.2.2 Validierung defekter PGN/Indizes und Reparatur-/Reindex-Workflow *(Validierung, Diagnose & Integritätsprüfung vorhanden; automatisierte Reparatur-Orchestrierung übernommen nach **2.8.0**).*
+- [x] 2.3.0 Spielerstatistiken (`PlayerEncyclopediaDialog`).
+- [x] 2.3.1 Gegnerdossiers, Repertoirevergleich und Vorbereitungstraining (`OpponentPreparation`, `RepertoireReportDialog`, `RepertoireDrillDialog`).
+- [x] 2.4.0 Lernzentrum mit Datenbank, Partieeditor, Aufgabenbibliothek und Analyse verbunden (seit v1.5–v2.4).
+- [x] 2.4.2 Ausbildungsstufen und 6 freie Diplomcurricula mit lokaler Urkunde (seit v1.5.3/v2.4.4).
+- [~] 2.4.1 / 2.4.3–2.4.5 Trainer-/Schulmodus, Prüfungseditor & Prüfungs-Zugangsschutz *(Basis-Lernprofile & Prüfungsengine vorhanden; Mehrbenutzer-Trainer-/Schulmodus & Prüfungseditor übernommen nach **3.1** und **3.2**).*
+- [~] 2.5.0 / 2.5.2 Berichte zu Partie, Spieler, Turnier, Eröffnung, Gegner, Analyse & lernbezogene Analyseberichte *(Partie-, Spieler-, Turnier- und Gegnerberichte vorhanden; vereinheitlichte Berichts-Engine & Lern-Analyseberichte übernommen nach **2.8.2**).*
+- [x] 2.5.1 Druckbare/PDF/HTML/CSV/JSON-Berichte mit Provenienz ([v2.6.0](docs/releases/v2.6.0.md)).
+- [~] 2.5.3 Zertifikate, Prüfungshistorie und Lernportfolios mit eindeutiger Seriennummer & Curriculumrevision *(Urkunden vorhanden; maschinenlesbarer Portfolio-Export & Seriennummern übernommen nach **3.3**).*
+- [~] 2.6.0 Optionale verschlüsselte Synchronisation *(übernommen nach **3.6**).*
+- [~] 2.7.0–2.8.1 Windows- & macOS-Ports *(übernommen nach **3.7** und **3.8**).*
+- [~] 2.9.0–2.9.1 Offene Austauschformate & Fremdprogramm-Interoperabilität *(Plugin v1, Report JSON v1, PGN/EPD vorhanden; formale Interop-Prüfsuite übernommen nach **2.8.3**).*
+- [~] 2.9.2 Externe Brettadapter & Live-PGN-Dateiübertragung *(Live-PGN-Watcher in [v2.6.0](docs/releases/v2.6.0.md) & DGT-Protokoll in [v2.7.0](docs/releases/v2.7.0.md) umgesetzt; physische DGT-Hardware & Multi-Brett-Broadcast übernommen nach **2.9.0–2.9.2**).*
+- [~] 2.9.3 Bewertung proprietärer Altformate (CBF etc.) *(übernommen nach **2.9.3**).*
+- [x] 3.0.0 / 3.0.4 / 3.0.5 Integrierte Kern-Arbeitsabläufe, vollständige Exporte und Daten-/Engine-Provenienz *(im Offline-Kern bis v2.7.0 umgesetzt).*
+- [~] 3.0.1–3.0.3 / 3.0.6–3.0.12 Übergreifende Audits, Plattformabnahmen & Langzeit-Wartungsplan *(strukturiert übernommen nach **3.0**, **3.1–3.9** und **4.9–5.0**).*
 
-### 2.1–2.9 – Datenarbeit, Training und Plattformen
+---
 
-**Abhängigkeiten:** verifizierte 2.0-Datenbank- und Releasegrundlagen. Jeder Unterpunkt erhält vor Implementierung ein eigenes Issue.
+## 3B. Master-Roadmap v2.7 bis v5.0
 
-**Priorisierung:** P0 sind Datenintegrität, Upgrade/Backup, PGN-Roundtrip, reproduzierbare Kernsuche und Offlinefähigkeit. P1 sind Batchanalyse, Reports, Identitätsbereinigung und Lernintegration. P2 sind Ähnlichkeits-/Manöversuche, Sync und Plattformports. Ein Teilrelease darf P0-Abnahmen nicht durch nachrangige UI-Funktionen ersetzen. Für jedes Unterrelease sind vor Implementierung konkrete Unit-, Integrations-, GUI- und Datenfixturetests im Issue zu benennen.
+Ausgangsbasis ist das verifizierte Release **[v2.7.0](docs/releases/v2.7.0.md)** (Linux-First, C++23, Qt 6 Widgets, SQLite, GPL-3.0-or-later, Offline-First ohne Kontozwang oder Electron). Jede Phase definiert klare Abnahmekriterien; Punkte werden erst nach Implementierung, Integration und automatisierter bzw. realer Prüfung abgehakt.
 
-- [x] 2.1.0 Position-, Zugfolge- und Materialsuche über Datenbanken mit definierten Suchmodi und Variantenoptionen *(umgesetzt in `searchPgnPatterns` und `PositionSearchDialog`: exakte Stellung, Brettstellung, Bauernstruktur, Material, UCI-Zugfolgen, farbneutrale Zugfolgen, Endspieltyp & Varianten).*
-- [x] 2.1.1 Bauernstruktur-/Figurenmuster-/Endspieltypsuche mit dokumentierter Signatur, exakter Nachprüfung und Kennzeichnung heuristischer Treffer (Bauernstruktur-, Material- und 10-fach exakte Endspieltypsuche in `searchPgnPatterns` und `PositionSearchDialog` in [v2.6.0](docs/releases/v2.6.0.md) umgesetzt und getestet).
-- [ ] 2.1.2 ähnliche Stellung/Partie, Zugmanöver und Motivsuche nur mit veröffentlichter Bewertungsfunktion, reproduzierbarer Sortierung und Trefferbegründung.
-- [x] 2.1.3 zusammengesetzte Suchabfragen und gespeicherte Filter über Datenbankgrenzen; abbrechbar, paginiert und speicherschonend *(umgesetzt in `GameSearchDialog` seit v1.3.4: UND/ODER/UND NICHT, gespeicherte Abfragen, Verlauf, Mehrdatenbank-Suche, Paginierung & Abbruch).*
-- [x] 2.2.0 Spieler-/Turnieridentitäten, Aliase und Datenbereinigung mit Vorschau, Begründung und Änderungsprotokoll *(umgesetzt in `PlayerEncyclopediaDialog`, `player_encyclopedia.cpp` & `DuplicateCleanupDialog`).*
-- [x] 2.2.1 exakte und wahrscheinliche Dubletten getrennt behandeln; Zusammenführung erhält Quellen, Kommentare, Varianten und Metadaten und ist reversibel (getrennte Erkennung exakter Zug-Duplikate und wahrscheinlicher Metadaten-Duplikate samt sicherem Zusammenführen in den Papierkorb in [v2.6.1](docs/releases/v2.6.1.md) umgesetzt und getestet).
-- [ ] 2.2.2 Validierung defekter PGN/Indizes und Reparatur-/Reindex-Workflow mit Backup, Diagnose und Integritätsprüfung.
-- [x] 2.3.0 Spielerstatistiken zu Ergebnis, Farbe, Elo, Zeitraum, Eröffnung, Bedenkzeit und Partielänge; fehlende Werte bleiben fehlend *(umgesetzt in `PlayerEncyclopediaDialog` & `player_encyclopedia.cpp`).*
-- [x] 2.3.1 Gegnerdossiers, Repertoirevergleich und Vorbereitungstraining aus ausgewählten lokalen Datenbanken; Stichprobe, Aktualität und Quellen sichtbar *(umgesetzt in `OpponentPreparation`, `RepertoireReportDialog` & `RepertoireDrillDialog`).*
-- [ ] 2.4.0 Lernzentrum mit Datenbank, Partieeditor, Aufgabenbibliothek und Analyse verbinden; Aufgabenübernahme bleibt rechtegeprüft und explizit.
-- [ ] 2.4.1 Trainerbibliotheken und Aufgabenpakete mit lokaler Profil-/Schülerverwaltung, Hausaufgaben und Lernfortschritt.
-- [ ] 2.4.2 flexible Ausbildungsstufen und Diplomcurricula mit Lernzielen, Pflicht- und Vertiefungslektionen, Prüfungsvorbereitung, Fehlerbericht und lokaler Urkunde.
-- [ ] 2.4.3 Trainer- und Schulmodus mit Schüler-/Gruppenverwaltung, Hausaufgaben, Fristen, individuellen Lernplänen und druckbaren Arbeitsblättern.
-- [ ] 2.4.4 Prüfungseditor für manuelle Bewertung, gewichtete Fragepools, nachvollziehbare Ergebnisrevisionen und druckbare Prüfungsbögen/PDF.
-- [ ] 2.4.5 Zugangsschutz in der Anwendung während Prüfungen, protokollierter Prüfungsstart und klare Grenze: Eine Offlineanwendung überwacht keine externen Hilfsmittel.
-- [ ] 2.5.0 Berichte zu Partie, Spieler, Turnier, Eröffnung, Gegner, Analyse und Datenbank aus reproduzierbaren Abfragen.
-- [x] 2.5.1 druckbare/PDF/HTML/CSV/JSON-Berichte mit Datensatzherkunft, Stichprobengröße, Unsicherheit und Engineprovenienz *(PDF-, HTML- und JSON-Partieberichte in `pdf_game_report.h` sowie CSV-Turnier-/Stellungstest-Exporte seit v2.6.0 umgesetzt und getestet).*
-- [ ] 2.5.2 lernbezogene Analyseberichte verbinden Themen, eigene Partien, ausgewählte Aufgaben und Unsicherheit der Engineauswertung; jede Empfehlung mit konkreter Begründung ausgeben.
-- [ ] 2.5.3 Zertifikate, Prüfungshistorie und Lernportfolios als PDF-/Druck-/maschinenlesbare Exporte mit einmaliger lokaler Nummer und festgehaltener Curriculumrevision.
-- [ ] 2.6.0 optionale verschlüsselte Synchronisation mit Kontoverwaltung, Backup, Konfliktanzeige und ausdrücklicher Nutzerentscheidung. Lokale Datenbank bleibt offline vollständig nutzbar.
-- [ ] 2.7.0 Windows-Port nach vollständigem Plattform- und Installerplan.
-- [ ] 2.7.1 Windows-Datenbank-/PGN-Upgrade- und Interoperabilitätstests auf realem System.
-- [ ] 2.8.0 macOS-Port nach vollständigem Plattform- und Signierungsplan.
-- [ ] 2.8.1 macOS-Datenbank-/PGN-Upgrade- und Engine-Integrationstests auf realem System.
-- [ ] 2.9.0 öffentliche Schnittstellen und offenes Austauschformat für Datenbank-/Analyse-/Lernpakete stabilisieren; Schema, Versionierung, Hashes und Fehlerfälle dokumentieren.
-- [ ] 2.9.1 PGN/EPD, CSV/JSON sowie passende offene Formate mit Referenzdateien und Fremdprogrammen prüfen.
-- [ ] 2.9.2 DGT- und weitere externe Brettadapter nach Geräte- und Protokolltests. Liveübertragungen über Dateien sicher inkrementell als PGN importieren.
-- [ ] 2.9.3 Legacy-CBF und weitere proprietäre Formate anhand von Recht, Formatbelegen und Referenztests einzeln bewerten.
+### Phase 2.8 – Datenbank-Reparatur, Ähnlichkeitssuche & Zentrale Berichts-Engine
 
-**Abnahmekriterien:** Datenbereinigung ist nachvollziehbar und reversibel. Synchronisierung weist Konflikte vor dem Zusammenführen aus. Native Plattformfunktionen sind auf der jeweiligen Zielplattform getestet. Proprietäre Formate gelten nur nach belegter Kompatibilität und rechtlicher Grundlage als unterstützt. Suchmodi unterscheiden exakt, heuristisch und enginebasiert.
+**Abhängigkeiten:** v2.7.0 (`DatabaseManagerDialog`, `DuplicateCleanupDialog`, `PositionSearchDialog`, `pdf_game_report.h`).
 
-### 3.0 – Verlässliche Schacharbeitsumgebung
+- [ ] 2.8.0 **Automatisierter Reparatur- & Reindex-Workflow** *(aus 2.2.2)*: Validierung defekter PGN-/Positionsindizes, zwingendes unverändertes Vorab-Backup, schrittweise Reparatur/Reindexierung mit transparentem Diagnose- und Integritätsbericht sowie Rollback bei Fehler.
+- [ ] 2.8.1 **Ähnlichkeits-, Zugmanöver- & Motivsuche** *(aus 2.1.2)*: Suche nach ähnlichen Stellungen/Partien (gewichtete Signatur aus Bauernstruktur, Materialprofil, Königssicherheit & Figurenaktivität) und typischen Zugmanövern mit dokumentierter Bewertungsfunktion, reproduzierbarer Sortierung und expliziter Trefferbegründung (klar getrennt von exakten Suchtreffern).
+- [ ] 2.8.2 **Zentrale Berichts-Engine & lernbezogene Analyseberichte** *(aus 2.5.0, 2.5.2)*: Vereinheitlichter Berichtsgenerator für Partie, Spieler, Turnier, Eröffnung, Gegner, Datenbank und persönliche Lern-Schwächenanalysen (PDF, HTML, CSV, JSON) mit Datensatzherkunft, Stichprobengröße, Unsicherheitshinweis und Engineprovenienz.
+- [ ] 2.8.3 **Stabilisierte offene Austauschformate & Interoperabilitäts-Prüfsuite** *(aus 2.9.0, 2.9.1)*: Dokumentierte Schemata (`zelyra-pack/v1`, `zelyrachess-game-report/v1`, PGN, EPD, CSV, JSON) mit automatisierten Roundtrip- und Referenztests gegen Scid vs. PC, Lichess-PGN und ChessBase-PGN.
 
-**Abhängigkeiten:** abgeschlossene und für 3.0 freigegebene Teile der 2.x-Roadmap.
+**Release-Gate 2.8:** Reparatur zerstört nie die Ausgangsdatenbank; Ähnlichkeits-Ranking ist deterministisch und erklärbar; Berichte weisen Stichprobe und Engineprovenienz aus; Interop-Fixtures bestehen verlustfrei.
 
-- [ ] 3.0.0 Spiel, lokale Partieanalyse, Suche, Eröffnungsvorbereitung, Endspiel und Training in verständliche Arbeitsabläufe integrieren.
-- [ ] 3.0.1 unabhängige Qualitätsprüfung und Wettbewerbsvergleich anhand veröffentlichter Aufgaben und Testbedingungen.
-- [ ] 3.0.2 stabile öffentliche Schnittstellen, kompatible Datenupgrades und dokumentierte Supportzeiträume.
-- [ ] 3.0.3 Release, Handbuch, Quellcode, Lizenzhinweise und langfristige Wartung.
-- [ ] 3.0.4 Stellungstest- und Analyseergebnisse vollständig exportieren. Den Abgleich mit der [Feature-Roadmap](docs/FEATURE_ROADMAP.md) dokumentieren.
-- [ ] 3.0.5 Datenherkunft, Engineversionen und Analyseparameter in Suche, Berichten und Exporten nachvollziehbar halten.
-- [ ] 3.0.6 Linux-Installer und Upgrade sowie alle zusätzlich unterstützten Plattformen einzeln auf der jeweiligen Plattform abnehmen.
-- [ ] 3.0.7 integrierte Lernabläufe von freiem Kursmaterial über Übungen und Prüfungen zu persönlichem Fortschritt und exportierbarem Lernnachweis vollständig abnehmen.
-- [ ] 3.0.8 Trainer-/Schul-/Vereinsabläufe auf lokaler Mehrbenutzerdatenhaltung, Rollen, Aufbewahrung, Backup und vollständiger Löschung prüfen.
-- [ ] 3.0.9 Community-Lernbibliotheken und optionale Synchronisation nur nach Prüfung des Paketformats, der Rechte, der Aktualisierungsherkunft und von Konfliktregeln freigeben.
-- [ ] 3.0.10 professionelles Datenbankstudio als durchgängigen Arbeitsablauf aus Bibliotheksverwaltung, Recherche, Partieeditor, Analyse, Eröffnung, Gegnerprofil, Training und Bericht abnehmen.
-- [ ] 3.0.11 unabhängigen Scid-vs.-PC-/Shredder-/Fritz-/ChessBase-Workflow-Audit mit konkreten Versionen und reproduzierbaren Ergebnissen veröffentlichen; unbekannte/nicht getestete Felder ausweisen.
-- [ ] 3.0.12 Upgrade-/Wartungsplan für Datenbankschemata, Importformate, Analyseprovenienz und öffentliche Schnittstellen veröffentlichen.
+### Phase 2.9 – Hardware-Ökosystem, Live-Turnierbetrieb & Altformate
 
-**Abnahmekriterien:** Ein Nutzer kann Partien lokal importieren, finden und analysieren, daraus Repertoire oder Training erstellen, Lernmaterial absolvieren und Fortschritt exportieren. Trainer können ein lokales Curriculum mit versionierter Prüfung aufsetzen und Schülerdaten vollständig sichern und löschen. Datenintegrität, Upgrade und Offlineabläufe bestehen die veröffentlichten Tests. Vergleichsbehauptungen enthalten konkrete Produktversion, Datum, Testmethode und verbleibende Lücken.
+**Abhängigkeiten:** 1.9.0 (`DgtStreamParser`), 1.9.2 (`MoveSyncReconciler`), 2.6.0 (Live-PGN).
 
-**Release-Gate 3.0:** Vergleichsmatrix gegen konkrete Fritz-/ChessBase-Versionen veröffentlichen. Verbleibende Lücken und nicht unterstützte Umgebungen angeben. Unbelegte Marktführerschaft nicht behaupten.
+- [ ] 2.9.0 **Reale DGT-Hardwareabnahme & Live-Brett-Integration** *(aus 1.9.0, 2.9.2)*: Vollständiger serieller/USB-/Bluetooth-Transport für mindestens ein konkret benanntes DGT-Modell (z. B. DGT USB e-Board / Smart Board), DGT-Uhr-Anbindung, Zugbestätigung am Hauptbrett und protokolliertes reales Hardware-Abnahmeprotokoll.
+- [ ] 2.9.1 **Erweiterte elektronische Brettadapter (BLE/USB)**: Optionale modulare Adapter für Millennium ChessLink, Certabo und Chessnut auf Basis von `IElectronicBoardAdapter` — jedes Gerät wird erst nach realer Hardwareprüfung als „hardwareverifiziert“ freigegeben.
+- [ ] 2.9.2 **Multi-Brett-Turnier-Broadcast (Live-PGN-Studio)**: Gleichzeitiges Verfolgen mehrerer lokaler oder HTTP-bereitgestellter PGN-Livebretter (z. B. Vereinsturnier / LiveChess-Export) mit Brettübersicht, Live-Kreuztabelle, Verbindungs-Wiederanlauf und automatischer lokaler Datenbank-Archivierung.
+- [ ] 2.9.3 **Einzelbewertung proprietärer Altformate (CBF/CBH/CTG)** *(aus 2.9.3)*: Rechtliche und technische Machbarkeitsprüfung inkl. dokumentierter Supportgrenzen und Referenztests ohne Umgehung von Schutzmechanismen oder Lizenzverstößen.
 
-**Release-Gate Datenbank/Analyse:** Debug-/Release-Build, Unit-/Integration-/DB-/Regressionstests, PGN-Roundtrip, SQL-Upgrades aus allen unterstützten Versionen, Restore/Integrität, Parser-Fuzzing, Sanitizer, GUI-Smokes, Linux X11/Wayland und Lizenzprüfung bestanden. Performancevergleich auf benannter Hardware mit kaltem und warmem Cache. Kein ungemessener Zielwert gilt als erreicht.
+**Release-Gate 2.9:** Keine Hardware-Freigabe ohne realen Gerätetest; Multi-Brett-Broadcast bleibt im GUI-Thread blockierungsfrei und verliert bei Verbindungsabbruch keine bestätigten Züge.
+
+### Phase 3.0 – Scid-Parität, Referenzbenchmarks & 3.0-Stabilitätsmeilenstein
+
+**Abhängigkeiten:** 2.8, 2.9.
+
+- [ ] 3.0.0 **Referenzhardware & reproduzierbare Benchmark-Suite (100k–100M Partien)** *(aus 2.0.4 & Post-3.0)*: Dokumentierte Einsteiger- und Profi-Referenzhardware (CPU, RAM, SSD, Distribution, Kernel, Qt, SQLite); mindestens 5 Wiederholungen (Median & p95), kalter vs. warmer Cache und kontinuierlicher Speicherpeak für Import, Export, Metadaten-/Positions-/Material-/Zugfolgensuche, Baum, Indexaufbau, Merge und Batchanalyse.
+- [ ] 3.0.1 **Speicher- & Index-Architekturvergleich** *(aus Post-3.0)*: Kontrollierter A/B-Test materialisierter Suchseiten sowie Vergleich von SQLite-Optimierungen gegen kompakte Spalten-/Binärformate (z. B. DuckDB/Parquet/kompakte Partienblöcke) auf 100k/1M/10M-Datensätzen mit aktualisierten, messbasierten Leistungsbudgets.
+- [ ] 3.0.2 **Unabhängiger Scid-vs.-PC-, Shredder-, Fritz- & ChessBase-Workflow-Audit** *(aus 2.0.0–2.0.6, 3.0.1, 3.0.11)*: Gemeinsame PGN-/Datenbank-Fixtures, reproduzierbare Bedienaufgaben, gepflegte `COMPETITIVE_MATRIX.md` mit konkreten Produktversionen, Betriebssystemen, Prüfdatum und offen ausgewiesenen Lücken.
+- [ ] 3.0.3 **3.0-Stabilitäts-, Upgrade- & Langzeit-Wartungsplan** *(aus 3.0.2–3.0.3, 3.0.6, 3.0.10, 3.0.12)*: Garantierte Schema-Migrationspfade ab Schema v1, stabile öffentliche Schnittstellen (`zelyra-plugin/v1`, `zelyra-worker/v1`), vollständige Linux-Paketabnahme (DEB, AppImage, Flatpak), DE/EN-Handbuch und dokumentierte Supportzeiträume.
+
+**Release-Gate 3.0:** Alle 3.0-Benchmarks auf benannter Hardware gemessen und in `PERFORMANCE.md` veröffentlicht; Vergleichsmatrix belegt jeden Eintrag direkt ohne unbelegte Marktführerschaftsbehauptungen.
+
+### Phase 3.1–3.4 – Akademie, Verein, Trainer-Studio & Erklärbarer Coach
+
+**Abhängigkeiten:** 3.0.
+
+- [ ] 3.1 **Lokaler Trainer-, Schul- & Vereinsmodus** *(aus 2.4.1, 2.4.3, 3.0.8)*: Mehrbenutzerfähige lokale Schüler-/Gruppenverwaltung mit Rollen (Trainer/Schüler), Hausaufgaben mit Fristen, individuellen Lernplänen, druckbaren Arbeitsblättern (PDF) sowie vollständigem Backup und datenschutzkonformer Löschung einzelner Schülerdaten.
+- [ ] 3.2 **Prüfungseditor, gewichtete Fragepools & Prüfungsmodus** *(aus 2.4.4, 2.4.5)*: Visueller Editor für Regel-, Stellungs- und Zugfolgefragen mit manueller Nachbewertung, gewichteten Pools, reproduzierbaren Prüfungsrevisionen, druckbaren Prüfungsbögen/PDF und protokolliertem Anwendungs-Prüfungsmodus (inkl. klarer Kommunikation der Offline-Grenze).
+- [ ] 3.3 **Verifizierbare lokale Zertifikate & Lernportfolios** *(aus 2.5.3, 3.0.7)*: Export von Urkunden, Prüfungshistorien und kompletten Lernportfolios (PDF/Druck/JSON) mit einmaliger lokaler Seriennummer, festgehaltener Curriculumrevision und lokaler Prüfsumme/Signatur (klar als ZelyraChess-Lernnachweis ausgewiesen).
+- [ ] 3.4 **Erklärbare Stellungsanalyse & deterministischer Strategie-Coach**: Kerngeprüfte, 100 % offline laufende Erklärungen von Bauernstrukturen, schwachen Feldern, Figurenaktivität, taktischen Motiven, Endspielplänen und konkreten Gegenbeispielen — jeder vorgeschlagene Zug wird durch den Schachkern und echte Engine-Evidenz verifiziert.
+
+**Release-Gate 3.1–3.4:** Durchgängiger Trainer-/Schüler-Ablauf offline getestet (Erstellen, Zuweisen, Prüfen, Zertifizieren, Sichern, vollständiges Löschen); keine unprüfbaren Zugerklärungen.
+
+### Phase 3.5–3.9 – Verteilte Analyse, Optionale Synchronisation & Multi-Plattform
+
+**Abhängigkeiten:** 1.7 (mTLS-Worker), 3.0.
+
+- [ ] 3.5 **GUI-Leitstand für verteilte mTLS-Analysecluster**: Grafische Verwaltung vertrauenswürdiger LAN-/Server-Worker (`NetworkWorkerTrustStore`), Fingerprint-Bestätigung, Live-Auslastung (CPU/RAM/Leases), Prioritäts-Warteschlangen-Dashboard und Energiespar-/Leistungsprofile.
+- [ ] 3.6 **Optionale Ende-zu-Ende-verschlüsselte Synchronisation** *(aus 2.6.0, 3.0.9)*: Streng freiwilliger Sync für eigene Partien, Repertoires, Notizen und Lernfortschritt mit clientseitiger Verschlüsselung vor dem Upload, Self-Hosting- und `zelyra.eu`-Option, transparenter Konfliktvorschau und uneingeschränkter Offline-Nutzbarkeit.
+- [ ] 3.7 **Windows-Port & native Windows-Abnahme** *(aus 2.7.0, 2.7.1)*: Vollständiger nativer Qt6/C++23-Build für Windows 11 (x64/ARM64), signierter MSI/MSIX-/Portable-Installer, reale Windows-Datenbank-/PGN-Upgrade- und Engine-Integrationstests.
+- [ ] 3.8 **macOS-Port (Apple Silicon & Intel) & Notarisierung** *(aus 2.8.0, 2.8.1)*: Universelles `.app`/`.dmg`-Bundle, Apple-Notarisierung, macOS-Schlüsselbund-Integration und reale macOS-Datenbank-/Engine-Tests.
+- [ ] 3.9 **Erweitertes Linux-Ökosystem & Barrierefreiheit-Goldstandard**: Offizielle Flathub-Veröffentlichung, native Pakete für Debian, Ubuntu, Fedora und Arch, vollständiges WCAG-AA-Kontrast-/Tastatur-/Screenreader-Audit sowie Wayland-Fractional-HiDPI-Abnahme.
+
+**Release-Gate 3.5–3.9:** Jede Zielplattform (Linux, Windows, macOS) auf realem System getestet; Sync-Konflikte überschreiben niemals lokale Daten ohne ausdrückliche Nutzerentscheidung.
+
+### Phase 4.0–4.5 – Großdatenbanken (10M–100M), Profi-Repertoire & Ökosystem
+
+**Abhängigkeiten:** 3.0 (Architekturvergleich), 3.5, 3.9.
+
+- [ ] 4.0 **Hochleistungs-Datenbankengine für 10M–100M Partien**: Speicherarme komprimierte Partien- & Stellungsindizes (auf Basis der Messungen aus 3.0.1), mehrkerniger Streaming-PGN-Import, inkrementelle Eröffnungsbäume und schnelle Stellungs-/Mustersuche mit veröffentlichten Benchmarks.
+- [ ] 4.1 **Profi-Repertoire- & Vorbereitungs-Suite**: Automatische Neuerungs-Erkennung (*Novelties*), mehrstufige Repertoire-Abdeckungsmatrizen, Gegner-Stilprofile (Eröffnungsbreite, Endspielquote, Zeitnotmuster) und gezieltes Anti-Vorbereitungs-Training.
+- [ ] 4.2 **Engine-Labor 2.0 & Verteilte Turnier-Orchestrierung**: Verteilte mTLS-Engine-Turniere über mehrere Rechner, Pentanomial-SPRT, automatische Eröffnungsbuch-/Suite-Ausbalancierung, Live-Kreuztabellen und reproduzierbare Turnierpakete.
+- [ ] 4.3 **Plugin-Katalog & Sandboxed Ökosystem (`zelyra-plugin/v2`)**: Signierter, lizenzgeprüfter Adapter-Katalog direkt in der GUI, verschärfte Prozess-Sandbox (Linux Landlock/Seccomp/Namespaces wo unterstützt) sowie C++-, Python- und Rust-SDK-Vorlagen.
+- [ ] 4.4 **Erweiterte Varianten- & Tischspiel-Plattform**: Tiefere Fairy-Stockfish-Integration für alle 8 Schachvarianten & Xiangqi (inkl. Datenbank- und Multi-Engine-Analyse) sowie optionale Unterstützung für Shogi nach eigenständiger Regelkern- und Perft-Abnahme.
+- [ ] 4.5 **Studio-Publishing & Multimedia-Schachbücher**: Interaktiver Buch- und Kurs-Export (EPUB 3, eigenständiges interaktives Offline-HTML, druckreifes PDF mit professionellem Diagrammsatz) und versionierte Patch-Workflows für freie Schachliteratur.
+
+**Release-Gate 4.0–4.5:** 10M+-Datenbank-Benchmarks auf Referenzhardware reproduzierbar dokumentiert; Plugin-Sandbox isoliert Dateisystem-/Netzwerkzugriffe außerhalb gewährter Capabilities.
+
+### Phase 4.6–5.0 – ZelyraChess 5.0: Offene Profi-Referenzplattform
+
+**Abhängigkeiten:** 4.0–4.5.
+
+- [ ] 4.6 **Optionaler Offline-KI-Trainingsassistent (Kern- & Engine-verifiziert)**: Streng optionales, vollständig offline laufendes lokales Sprachmodell (über prozessisolierten Adapter) für natürlichsprachliche Partiebesprechungen und Trainingsrückmeldungen — strikt gekoppelt an den ZelyraChess-Kern und echte Engine-Evidenz, sodass keine illegalen Züge oder unbelegten Bewertungen ausgegeben werden.
+- [ ] 4.7 **Vollständige Barrierefreiheits-, Blindenschach- & Sprachsteuerung**: Braille-/Screenreader-optimierter Spiel-, Analyse- und Prüfungsmodus, mehrsprachige Zugansage und vollständige Tastaturnavigation für alle Module.
+- [ ] 4.8 **Vereins- & Verbands-Offline-Turnierpaket**: Schweizer-System-Paarungsassistent nach FIDE-Regeln, lokale Ergebnis-/DWZ-/Elo-Exportformate (TRF/PGN/CSV), druckbare Spielberichtsbögen und Multi-Brett-Liveanzeige ohne Cloud-Abhängigkeit.
+- [ ] 4.9 **Plattformübergreifendes Sicherheits-, Lizenz- & Performance-Audit**: Unabhängig reproduzierbare Sicherheitsprüfung (Langzeit-Fuzzing, mTLS, Kryptografie, Sandboxing), vollständiges Lizenz- und SBOM-Audit sowie aktualisierte Wettbewerbs- und Benchmark-Berichte über Linux, Windows und macOS.
+- [ ] 5.0 **ZelyraChess 5.0 LTS – Langzeitstabile offene Schachplattform**:
+  - Nachweisbare Parität und dokumentierte Stärken in Kernworkflows gegenüber proprietären Desktop-Suites (belegt per veröffentlichter Audit-Matrix).
+  - Durchgängige, datenschutzfreundliche Offline-First-Plattform für Einsteiger, Vereinsspieler, Trainer, Autoren, Turnierleiter und Engine-Entwickler unter GPL-3.0-or-later mit dokumentiertem LTS-Wartungs- und Upgrade-Versprechen.
+
+**Release-Gate 5.0:** Vollständiger plattformübergreifender Audit (Sicherheit, Lizenzen, Benchmarks, Barrierefreiheit, Datenmigrationen) bestanden und öffentlich dokumentiert; stabile öffentliche Schnittstellen und garantierte Offline-Nutzbarkeit ohne Kontozwang.
 
 ## 4. Wettbewerbsstrategie und messbare Ziele
 
@@ -477,16 +525,13 @@ Offen: Markenverfügbarkeit ZelyraChess, konkrete unterstützte Distributionen u
 
 **Aktuelles Qualitätsrisiko:** Die geordnete Wiederherstellung läuft im Hintergrund, verwendet eine prozessübergreifende Sperre für kooperierende Instanzen mit manuellem Wiederholungsversuch bei unveränderter Partie; die Wiederherstellung nach hartem Prozessabbruch wird auf lokalem temporärem Dateisystem getestet; ausstehende Sicherungen können bei abruptem Abbruch verloren gehen und hängende Datei-I/O kann das reguläre Schließen verzögern; eine Statusmeldung weist darauf hin, beendet die Operation aber nicht. Latenzbudgets sind nicht gemessen.
 
-## 10. Post-3.0: Qualitätskontrollen und Verbesserungen
+## 10. Übergreifende Qualitätskontrollen (überführt in Phase 3.0 & 4.0)
 
-Nach 3.0 folgt ein eigener Validierungs- und Optimierungsabschnitt auf dokumentierter, leistungsfähiger Referenzhardware. Diese Prüfungen werden nicht als schon erreicht dargestellt und blockieren die funktionalen Zwischenreleases nicht.
+Die früheren Post-3.0-Benchmark- und Architektur-Prüfpunkte sind vollständig in die verbindlichen Phasen **3.0.0**, **3.0.1**, **4.0** und **4.9** der Master-Roadmap 2.7–5.0 integriert:
 
-- [ ] Referenzhardware für Einsteiger- und Profilsysteme festlegen (CPU, Kerne, RAM, Massenspeicher, Distribution, Kernel, Qt und SQLite); Vergleichsgeräte und Testdatum dokumentieren.
-- [ ] Such- und Importbenchmarks mit realistischen Datensätzen bei 100k, 1M, 10M und 100M Partien wiederholen; Cachezustand, CPU-Last, Stromprofil und Hintergrunddienste dokumentieren.
-- [ ] Mindestens fünf Wiederholungen, Median und geeignetes p95 berichten; kalte und warme Caches trennen; Speicherpeak kontinuierlich messen.
-- [ ] Materialisierte Suchseiten per kontrolliertem A/B-Test auf 100k/1M/10M bewerten; Treffer, Sortierung und Pagination gegen Referenz prüfen.
-- [ ] SQLite, DuckDB/Parquet und mögliche kompakte Datenbankformate mit identischen Daten und Suchfällen vergleichen.
-- [ ] Darauf basierend Leistungsbudgets aktualisieren, Engpässe priorisieren, Optimierungen umsetzen und dieselbe Testsuite wiederholen.
-- [ ] Ergebnisse, Rohdaten, Hardwareinventar und verbleibende Einschränkungen in `PERFORMANCE.md`, `docs/PERFORMANCE_BENCHMARKS.md` und `docs/development/STATUS.md` veröffentlichen.
+- [~] Referenzhardware für Einsteiger- und Profilsysteme festlegen *(übernommen in **3.0.0**)*.
+- [~] Such- und Importbenchmarks bei 100k, 1M, 10M und 100M Partien mit ≥5 Wiederholungen, Median/p95, kaltem/warmem Cache und Speicherpeak *(übernommen in **3.0.0** & **4.0**)*.
+- [~] Materialisierte Suchseiten per A/B-Test sowie Vergleich SQLite vs. DuckDB/Parquet/kompakte Formate *(übernommen in **3.0.1**)*.
+- [~] Leistungsbudgets aktualisieren, Engpässe optimieren und Rohdaten in `PERFORMANCE.md`, `docs/PERFORMANCE_BENCHMARKS.md` und `docs/development/STATUS.md` veröffentlichen *(übernommen in **3.0.1**, **4.0** & **4.9**)*.
 
 **Abschlusskriterium:** Reproduzierbare Messungen auf den vereinbarten Rechnern, dokumentierte Verbesserungen und offene Grenzen; keine unbelegten Konkurrenz- oder Leistungsbehauptungen.

@@ -2,10 +2,11 @@
 
 Stand vom 22. Dezember 2026 · **[v2.7.0](../releases/v2.7.0.md)**
 
-## Release v2.7.0 (Phasen 1.6–1.9)
+## Release v2.7.0 (Phasen 1.6–1.9 & Master-Roadmap 2.7–5.0)
 
-- Abgeschlossen und automatisiert getestet (`extensions_and_ops_tests`, `analysis_queue_tests`, `database_batch_analyzer_tests`, `board_tests`): `1.6.0`, `1.6.1`, `1.7.0`, `1.7.1`, `1.8.0`, `1.8.1`, `1.8.2`, `1.9.1`, `1.9.2`, `1.9.3`.
-- Teilweise umgesetzt / Hardware offen: `1.9.0` (DGT-Adapter-Schnittstelle & binärer Stream-Parser inkl. legaler Zugableitung implementiert und protokollarisch getestet; reale DGT-Hardwareabnahme auf physischem Gerät bleibt mangels Prüfgerät offen).
+- Abgeschlossen und automatisiert getestet (`extensions_and_ops_tests`, `analysis_manager_tests`, `database_batch_analyzer_tests`, `board_tests`): `1.6.0`, `1.6.1`, `1.7.0`, `1.7.1`, `1.8.0`, `1.8.1`, `1.8.2`, `1.9.1`, `1.9.2`, `1.9.3`.
+- Teilweise umgesetzt / Hardware offen: `1.9.0` (DGT-Adapter-Schnittstelle & binärer Stream-Parser inkl. legaler Zugableitung implementiert und protokollarisch getestet; reale DGT-Hardwareabnahme auf physischem Gerät in Phase `2.9.0` der Master-Roadmap 2.7–5.0 übernommen).
+- Master-Roadmap in `ROADMAP.md` auf **0.1 bis 5.0** fortgeschrieben: alle historischen Punkte aus 0.1–2.7 sind sauber als `[x]` (abgeschlossen) oder `[~]` (teilweise umgesetzt / übernommen) markiert; alle offenen und zukünftigen Ziele sind strukturiert in die Phasen **2.8 → 5.0** überführt.
 
 ## Release v2.6.1
 

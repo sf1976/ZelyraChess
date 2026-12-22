@@ -15,6 +15,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSpinBox>
 #include <QTableWidget>
 #include <QVBoxLayout>
 #include <QtConcurrentRun>
@@ -42,6 +43,8 @@ PositionSearchDialog::PositionSearchDialog(const QString& path, const chess::Pos
     mode_->addItem(tr("Consecutive UCI moves"), static_cast<int>(PgnPatternKind::Moves));
     mode_->addItem(tr("Color-independent UCI moves"), static_cast<int>(PgnPatternKind::ColorIndependentMoves));
     mode_->addItem(tr("Endgame type"), static_cast<int>(PgnPatternKind::EndgameType));
+    mode_->addItem(tr("Similar position (heuristic)"), static_cast<int>(PgnPatternKind::SimilarPosition));
+    mode_->addItem(tr("Tactical / strategic motif"), static_cast<int>(PgnPatternKind::TacticalMotif));
     form->addRow(tr("Search mode"), mode_);
     endgameType_ = new QComboBox(this);
     endgameType_->setObjectName(QStringLiteral("endgameTypeCombo"));
@@ -56,6 +59,21 @@ PositionSearchDialog::PositionSearchDialog(const QString& path, const chess::Pos
     endgameType_->addItem(tr("Rook and minor piece"), static_cast<int>(database::EndgameType::RookAndMinor));
     endgameType_->addItem(tr("Queen vs. Rook"), static_cast<int>(database::EndgameType::QueenVsRook));
     form->addRow(tr("Endgame type"), endgameType_);
+    motifType_ = new QComboBox(this);
+    motifType_->setObjectName(QStringLiteral("motifTypeCombo"));
+    motifType_->addItem(tr("Opposite-side castling"), static_cast<int>(database::MotifKind::OppositeSideCastling));
+    motifType_->addItem(tr("Isolated Queen's Pawn (IQP)"), static_cast<int>(database::MotifKind::IsolatedQueenPawn));
+    motifType_->addItem(tr("Advanced passed pawn"), static_cast<int>(database::MotifKind::AdvancedPassedPawn));
+    motifType_->addItem(tr("Double check"), static_cast<int>(database::MotifKind::DoubleCheck));
+    motifType_->addItem(tr("Piece fork (2+ key targets)"), static_cast<int>(database::MotifKind::PieceFork));
+    motifType_->addItem(tr("Piece sacrifice (heuristic)"), static_cast<int>(database::MotifKind::PieceSacrifice));
+    form->addRow(tr("Motif"), motifType_);
+    minSimilarity_ = new QSpinBox(this);
+    minSimilarity_->setObjectName(QStringLiteral("minSimilaritySpin"));
+    minSimilarity_->setRange(10, 100);
+    minSimilarity_->setValue(75);
+    minSimilarity_->setSuffix(QStringLiteral(" %"));
+    form->addRow(tr("Minimum similarity"), minSimilarity_);
     fen_ = new QLineEdit(QString::fromStdString(current.toFen()), this);
     fen_->setMaxLength(static_cast<int>(chess::kMaxFenBytes));
     form->addRow(tr("Position FEN"), fen_);
@@ -73,9 +91,9 @@ PositionSearchDialog::PositionSearchDialog(const QString& path, const chess::Pos
     form->addRow(variants_);
     layout->addLayout(form);
 
-    table_ = new QTableWidget(0, 7, this);
+    table_ = new QTableWidget(0, 8, this);
     table_->setHorizontalHeaderLabels({tr("Game ID"), tr("White"), tr("Black"), tr("Half-move"),
-        tr("Side to move"), tr("Line"), tr("Position FEN")});
+        tr("Side to move"), tr("Line"), tr("Match / Reason"), tr("Position FEN")});
     table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table_->setSelectionMode(QAbstractItemView::ExtendedSelection);
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -127,8 +145,12 @@ void PositionSearchDialog::updateActions() {
     const auto mode = static_cast<PgnPatternKind>(mode_->currentData().toInt());
     const bool isMoveMode = (mode == PgnPatternKind::Moves || mode == PgnPatternKind::ColorIndependentMoves);
     const bool isEndgameMode = (mode == PgnPatternKind::EndgameType);
+    const bool isMotifMode = (mode == PgnPatternKind::TacticalMotif);
+    const bool isSimilarMode = (mode == PgnPatternKind::SimilarPosition);
     endgameType_->setEnabled(!stop_ && isEndgameMode);
-    fen_->setEnabled(!stop_ && !isMoveMode && !isEndgameMode);
+    motifType_->setEnabled(!stop_ && isMotifMode);
+    minSimilarity_->setEnabled(!stop_ && isSimilarMode);
+    fen_->setEnabled(!stop_ && !isMoveMode && !isEndgameMode && !isMotifMode);
     chess960_->setEnabled(fen_->isEnabled());
     moves_->setEnabled(!stop_ && isMoveMode);
     side_->setEnabled(!stop_ && mode != PgnPatternKind::Position);
@@ -146,6 +168,8 @@ void PositionSearchDialog::start() {
     options_ = {};
     options_.kind = static_cast<PgnPatternKind>(mode_->currentData().toInt());
     options_.endgameType = static_cast<database::EndgameType>(endgameType_->currentData().toInt());
+    options_.motifKind = static_cast<database::MotifKind>(motifType_->currentData().toInt());
+    options_.minSimilarityScore = minSimilarity_->value();
     options_.fen = fen_->text().trimmed().toStdString();
     options_.chess960 = chess960_->isChecked();
     if (options_.kind != PgnPatternKind::Position && side_->currentIndex() > 0)
@@ -187,9 +211,12 @@ void PositionSearchDialog::showResults() {
     table_->setRowCount(static_cast<int>(results_.size()));
     for (int row = 0; row < table_->rowCount(); ++row) {
         const auto& hit = results_[static_cast<std::size_t>(row)];
+        const QString reason = hit.matchReason.empty()
+            ? (hit.isHeuristic ? tr("Heuristic (%1%)").arg(hit.similarityScore) : tr("Exact"))
+            : QString::fromStdString(hit.matchReason);
         const QStringList cells{QString::number(hit.gameId), QString::fromStdString(hit.white),
             QString::fromStdString(hit.black), QString::number(hit.ply), hit.position.sideToMove() == 'w' ? tr("White") : tr("Black"),
-            hit.variation ? tr("Variation") : tr("Main line"), QString::fromStdString(hit.position.toFen())};
+            hit.variation ? tr("Variation") : tr("Main line"), reason, QString::fromStdString(hit.position.toFen())};
         for (int column = 0; column < cells.size(); ++column)
             table_->setItem(row, column, new QTableWidgetItem(cells.at(column)));
     }

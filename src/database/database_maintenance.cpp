@@ -1,4 +1,7 @@
 #include "database/database_maintenance.h"
+#include "database/duplicate_detector.h"
+#include "database/position_search.h"
+#include "core/notation/pgn.h"
 
 #include <sqlite3.h>
 
@@ -706,6 +709,176 @@ std::optional<DatabaseError> compactDatabase(Database& database) {
     if (!database.isOpen()) return makeError(ErrorCode::InvalidState, "Database is not open.", SQLITE_MISUSE);
     if (const auto err = database.executeSql("PRAGMA optimize")) return err;
     return database.executeSql("VACUUM");
+}
+
+DatabaseRepairReport repairAndReindexDatabase(
+    Database& database,
+    const std::filesystem::path& backupDestination,
+    const DatabaseRepairOptions& options) {
+    DatabaseRepairReport report;
+    report.backupPath = backupDestination;
+    if (!database.isOpen()) {
+        report.error = makeError(ErrorCode::InvalidState, "Database is not open.", SQLITE_MISUSE);
+        return report;
+    }
+    if (backupDestination.empty()) {
+        report.error = makeError(ErrorCode::InvalidArgument, "A backup destination path is required before repair can begin.");
+        return report;
+    }
+
+    // 1. Mandatory unmodified pre-repair backup
+    if (const auto backupErr = database.backupTo(backupDestination)) {
+        report.error = backupErr;
+        report.diagnostics.push_back("Aborted: pre-repair backup failed (" + backupErr->message + ").");
+        return report;
+    }
+    report.backupCreated = true;
+    report.diagnostics.push_back("Created unmodified pre-repair backup at " + backupDestination.string());
+
+    // 2. Pre-repair SQLite integrity verification
+    const auto preIntegrity = database.verifyIntegrity();
+    report.preIntegrityOk = !preIntegrity.has_value();
+    if (preIntegrity) {
+        report.diagnostics.push_back("Pre-repair integrity warning: " + preIntegrity->message);
+    } else {
+        report.diagnostics.push_back("Pre-repair SQLite integrity check passed.");
+    }
+
+    // 3. Validate active game PGNs and repair stale ply_count values
+    sqlite3* db = database.rawHandle();
+    const bool hasSoftDelete = database.schemaVersion() >= 8;
+    const std::string selectSql = hasSoftDelete
+        ? "SELECT id, ply_count, pgn FROM games WHERE deleted_at IS NULL ORDER BY id ASC"
+        : "SELECT id, ply_count, pgn FROM games ORDER BY id ASC";
+    sqlite3_stmt* sel = nullptr;
+    if (sqlite3_prepare_v2(db, selectSql.c_str(), -1, &sel, nullptr) != SQLITE_OK) {
+        report.error = sqliteErr(db, "Could not scan games during repair");
+        return report;
+    }
+
+    std::vector<std::pair<std::int64_t, std::int64_t>> plyFixes;
+    while (true) {
+        if (options.stop && options.stop->load(std::memory_order_relaxed)) {
+            report.cancelled = true;
+            break;
+        }
+        const int rc = sqlite3_step(sel);
+        if (rc == SQLITE_DONE) break;
+        if (rc != SQLITE_ROW) {
+            report.error = sqliteErr(db, "Error scanning games during repair");
+            break;
+        }
+        ++report.gamesScanned;
+        const auto id = sqlite3_column_int64(sel, 0);
+        const auto storedPlies = sqlite3_column_int64(sel, 1);
+        const auto pgnOpt = columnText(sel, 2);
+        const std::string pgn = pgnOpt.value_or(std::string{});
+        const auto parsed = notation::parsePgn(pgn);
+        if (!parsed) {
+            report.malformedGameIds.push_back(id);
+            report.diagnostics.push_back("Malformed PGN in game #" + std::to_string(id));
+            continue;
+        }
+        const auto actualPlies = static_cast<std::int64_t>(parsed.game->mainline.plies.size());
+        if (actualPlies != storedPlies) {
+            plyFixes.emplace_back(id, actualPlies);
+        }
+    }
+    sqlite3_finalize(sel);
+    if (report.error || report.cancelled) return report;
+
+    if (!plyFixes.empty()) {
+        if (const auto txErr = database.executeSql("BEGIN IMMEDIATE")) {
+            report.error = txErr;
+            return report;
+        }
+        sqlite3_stmt* upd = nullptr;
+        if (sqlite3_prepare_v2(db, "UPDATE games SET ply_count=?1 WHERE id=?2", -1, &upd, nullptr) != SQLITE_OK) {
+            report.error = sqliteErr(db, "Could not prepare ply_count repair statement");
+            (void)database.executeSql("ROLLBACK");
+            return report;
+        }
+        for (const auto& [id, plies] : plyFixes) {
+            sqlite3_reset(upd);
+            sqlite3_bind_int64(upd, 1, plies);
+            sqlite3_bind_int64(upd, 2, id);
+            if (sqlite3_step(upd) == SQLITE_DONE) ++report.plyCountsRepaired;
+        }
+        sqlite3_finalize(upd);
+        if (const auto commitErr = database.executeSql("COMMIT")) {
+            report.error = commitErr;
+            (void)database.executeSql("ROLLBACK");
+            return report;
+        }
+        report.diagnostics.push_back("Repaired stale ply_count on " + std::to_string(report.plyCountsRepaired) + " game(s).");
+    }
+
+    // 4. Optional safe soft-delete of malformed games to Trash (only when explicitly requested)
+    if (options.moveMalformedToTrash && !report.malformedGameIds.empty() && hasSoftDelete) {
+        const auto trashRep = softDeleteGames(database, report.malformedGameIds);
+        if (trashRep.error) {
+            report.error = trashRep.error;
+            return report;
+        }
+        report.diagnostics.push_back("Moved " + std::to_string(trashRep.affectedRows) + " malformed game(s) to Trash.");
+    }
+
+    // 5. Populate missing move hashes
+    std::optional<DatabaseError> hashErr;
+    report.hashesRepaired = populateMissingMoveHashes(database, options.stop, &hashErr);
+    if (hashErr) {
+        report.error = hashErr;
+        return report;
+    }
+    if (report.hashesRepaired > 0) {
+        report.diagnostics.push_back("Repaired " + std::to_string(report.hashesRepaired) + " missing move hash(es).");
+    }
+
+    // 6. Force a clean rebuild of the position index for all active games
+    if (options.rebuildPositions) {
+        if (const auto clearErr = database.executeSql("DELETE FROM game_positions")) {
+            report.error = clearErr;
+            return report;
+        }
+        if (database.schemaVersion() >= 5) {
+            const char* enqueueSql = hasSoftDelete
+                ? "INSERT OR IGNORE INTO pending_position_index(game_id) SELECT id FROM games WHERE deleted_at IS NULL"
+                : "INSERT OR IGNORE INTO pending_position_index(game_id) SELECT id FROM games";
+            if (const auto eqErr = database.executeSql(enqueueSql)) {
+                report.error = eqErr;
+                return report;
+            }
+        }
+        PositionIndexOptions idxOpts;
+        if (options.stop) {
+            idxOpts.shouldCancel = [stop = options.stop](std::size_t) {
+                return stop->load(std::memory_order_relaxed);
+            };
+        }
+        const auto idxRep = database.rebuildPositionIndex(idxOpts);
+        if (idxRep.error) {
+            report.error = idxRep.error;
+            return report;
+        }
+        if (idxRep.cancelled) {
+            report.cancelled = true;
+            return report;
+        }
+        report.positionsIndexed = idxRep.gamesIndexed;
+        report.diagnostics.push_back("Reindexed positions for " + std::to_string(idxRep.gamesIndexed) + " game(s).");
+    }
+
+    // 7. Refresh query planner statistics & verify post-repair integrity
+    (void)database.executeSql("ANALYZE");
+    const auto postIntegrity = database.verifyIntegrity();
+    report.postIntegrityOk = !postIntegrity.has_value();
+    if (postIntegrity) {
+        report.error = postIntegrity;
+        report.diagnostics.push_back("Post-repair integrity check failed: " + postIntegrity->message);
+    } else {
+        report.diagnostics.push_back("Post-repair SQLite integrity check passed.");
+    }
+    return report;
 }
 
 } // namespace zelyrachess::database

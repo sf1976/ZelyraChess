@@ -12,6 +12,7 @@ class QComboBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QSpinBox;
 class QTableWidget;
 
 namespace zelyrachess::ui {
@@ -36,6 +37,8 @@ private:
     std::size_t totalMatches_ = 0;
     QComboBox* mode_;
     QComboBox* endgameType_;
+    QComboBox* motifType_;
+    QSpinBox* minSimilarity_;
     QComboBox* side_;
     QLineEdit* fen_;
     QLineEdit* moves_;

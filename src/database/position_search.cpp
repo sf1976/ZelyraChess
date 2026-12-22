@@ -13,6 +13,8 @@
 #include <atomic>
 #include <cctype>
 #include <charconv>
+#include <cmath>
+#include <cstdlib>
 #include <exception>
 #include <deque>
 #include <limits>
@@ -418,6 +420,313 @@ bool matchesEndgameType(const chess::Position& position, EndgameType type) {
     return false;
 }
 
+namespace {
+
+int pieceValueOf(char piece) {
+    switch (std::toupper(static_cast<unsigned char>(piece))) {
+        case 'P': return 1;
+        case 'N': return 3;
+        case 'B': return 3;
+        case 'R': return 5;
+        case 'Q': return 9;
+        case 'K': return 100;
+        default: return 0;
+    }
+}
+
+bool isEmptySquare(char piece) { return piece == '\0' || piece == '.'; }
+bool isWhitePiece(char piece) { return piece >= 'A' && piece <= 'Z'; }
+bool isBlackPiece(char piece) { return piece >= 'a' && piece <= 'z'; }
+
+bool pieceAttacksSquare(const chess::Position& pos, int fromFile, int fromRank, int toFile, int toRank) {
+    const char piece = pos.at(fromFile, fromRank);
+    if (isEmptySquare(piece)) return false;
+    const int df = toFile - fromFile;
+    const int dr = toRank - fromRank;
+    const int adf = std::abs(df);
+    const int adr = std::abs(dr);
+    const char upper = static_cast<char>(std::toupper(static_cast<unsigned char>(piece)));
+    if (upper == 'P') {
+        const int dir = isWhitePiece(piece) ? 1 : -1;
+        return dr == dir && adf == 1;
+    }
+    if (upper == 'N') return (adf == 1 && adr == 2) || (adf == 2 && adr == 1);
+    if (upper == 'K') return adf <= 1 && adr <= 1 && (adf + adr > 0);
+    const bool diag = (adf == adr && adf > 0);
+    const bool ortho = ((adf == 0 || adr == 0) && (adf + adr > 0));
+    if (upper == 'B' && !diag) return false;
+    if (upper == 'R' && !ortho) return false;
+    if (upper == 'Q' && !diag && !ortho) return false;
+    const int stepF = (df == 0) ? 0 : (df > 0 ? 1 : -1);
+    const int stepR = (dr == 0) ? 0 : (dr > 0 ? 1 : -1);
+    int f = fromFile + stepF;
+    int r = fromRank + stepR;
+    while (f != toFile || r != toRank) {
+        if (!isEmptySquare(pos.at(f, r))) return false;
+        f += stepF;
+        r += stepR;
+    }
+    return true;
+}
+
+int countAttackersOfSquare(const chess::Position& pos, int targetFile, int targetRank, bool byWhite, int* lowestAttackerValue = nullptr) {
+    int count = 0;
+    int minVal = 999;
+    for (int r = 0; r < 8; ++r) {
+        for (int f = 0; f < 8; ++f) {
+            const char p = pos.at(f, r);
+            if (isEmptySquare(p)) continue;
+            if (byWhite ? !isWhitePiece(p) : !isBlackPiece(p)) continue;
+            if (pieceAttacksSquare(pos, f, r, targetFile, targetRank)) {
+                ++count;
+                minVal = std::min(minVal, pieceValueOf(p));
+            }
+        }
+    }
+    if (lowestAttackerValue) *lowestAttackerValue = (count > 0 ? minVal : 0);
+    return count;
+}
+
+} // namespace
+
+PositionSimilarityScore computePositionSimilarity(
+    const chess::Position& target, const chess::Position& candidate) {
+    PositionSimilarityScore out;
+
+    // 1. Pawn structure (0..40): 24 pts exact pawn square overlap + 16 pts per-file pawn distribution
+    int targetPawns = 0, candPawns = 0, exactPawnOverlap = 0;
+    std::array<int, 8> twFiles{}, tbFiles{}, cwFiles{}, cbFiles{};
+    // 2. Material counts (0..30)
+    std::array<int, 10> tMat{}, cMat{}; // wQ,bQ,wR,bR,wB,bB,wN,bN,wP,bP
+    const auto matIndex = [](char p) -> int {
+        switch (p) {
+            case 'Q': return 0; case 'q': return 1;
+            case 'R': return 2; case 'r': return 3;
+            case 'B': return 4; case 'b': return 5;
+            case 'N': return 6; case 'n': return 7;
+            case 'P': return 8; case 'p': return 9;
+            default: return -1;
+        }
+    };
+    // 3. King coordinates (0..15)
+    int twKf = 4, twKr = 0, tbKf = 4, tbKr = 7;
+    int cwKf = 4, cwKr = 0, cbKf = 4, cbKr = 7;
+    // 4. Non-pawn piece placement overlap (0..15)
+    int targetPieces = 0, candPieces = 0, exactPieceOverlap = 0;
+
+    for (int r = 0; r < 8; ++r) {
+        for (int f = 0; f < 8; ++f) {
+            const char tp = target.at(f, r);
+            const char cp = candidate.at(f, r);
+            if (tp == 'P' || tp == 'p') {
+                ++targetPawns;
+                if (tp == 'P') ++twFiles[static_cast<std::size_t>(f)];
+                else ++tbFiles[static_cast<std::size_t>(f)];
+            } else if (!isEmptySquare(tp) && tp != 'K' && tp != 'k') {
+                ++targetPieces;
+            }
+            if (cp == 'P' || cp == 'p') {
+                ++candPawns;
+                if (cp == 'P') ++cwFiles[static_cast<std::size_t>(f)];
+                else ++cbFiles[static_cast<std::size_t>(f)];
+            } else if (!isEmptySquare(cp) && cp != 'K' && cp != 'k') {
+                ++candPieces;
+            }
+            if (tp == cp && (tp == 'P' || tp == 'p')) ++exactPawnOverlap;
+            if (tp == cp && !isEmptySquare(tp) && tp != 'P' && tp != 'p' && tp != 'K' && tp != 'k') ++exactPieceOverlap;
+
+            if (const int idx = matIndex(tp); idx >= 0) ++tMat[static_cast<std::size_t>(idx)];
+            if (const int idx = matIndex(cp); idx >= 0) ++cMat[static_cast<std::size_t>(idx)];
+            if (tp == 'K') { twKf = f; twKr = r; }
+            if (tp == 'k') { tbKf = f; tbKr = r; }
+            if (cp == 'K') { cwKf = f; cwKr = r; }
+            if (cp == 'k') { cbKf = f; cbKr = r; }
+        }
+    }
+
+    const int pawnExactPts = (targetPawns + candPawns == 0)
+        ? 24
+        : static_cast<int>(std::lround(24.0 * (2.0 * exactPawnOverlap) / static_cast<double>(targetPawns + candPawns)));
+    int fileDiff = 0;
+    for (std::size_t f = 0; f < 8; ++f) {
+        fileDiff += std::abs(twFiles[f] - cwFiles[f]) + std::abs(tbFiles[f] - cbFiles[f]);
+    }
+    const int pawnFilePts = std::max(0, 16 - fileDiff * 2);
+    out.pawnScore = std::clamp(pawnExactPts + pawnFilePts, 0, 40);
+
+    static constexpr std::array<int, 10> kMatWeights{9, 9, 5, 5, 3, 3, 3, 3, 1, 1};
+    int matDiff = 0;
+    for (std::size_t i = 0; i < 10; ++i) {
+        matDiff += std::abs(tMat[i] - cMat[i]) * kMatWeights[i];
+    }
+    out.materialScore = std::max(0, 30 - matDiff * 2);
+
+    const int kDist = std::abs(twKf - cwKf) + std::abs(twKr - cwKr) +
+                      std::abs(tbKf - cbKf) + std::abs(tbKr - cbKr);
+    out.kingScore = std::max(0, 15 - kDist * 2);
+
+    out.activityScore = (targetPieces + candPieces == 0)
+        ? 15
+        : std::clamp(static_cast<int>(std::lround(15.0 * (2.0 * exactPieceOverlap) /
+                                                  static_cast<double>(targetPieces + candPieces))), 0, 15);
+
+    out.total = std::clamp(out.pawnScore + out.materialScore + out.kingScore + out.activityScore, 0, 100);
+    out.explanation = "Heuristic " + std::to_string(out.total) + "% (Pawns " +
+                      std::to_string(out.pawnScore) + "/40, Material " +
+                      std::to_string(out.materialScore) + "/30, Kings " +
+                      std::to_string(out.kingScore) + "/15, Activity " +
+                      std::to_string(out.activityScore) + "/15)";
+    return out;
+}
+
+bool matchesPositionMotif(
+    const chess::Position& position,
+    const std::optional<chess::Position>& previousPosition,
+    const std::optional<chess::Move>& lastMove,
+    MotifKind motif,
+    std::string* reasonOut) {
+    auto setReason = [&](std::string text) {
+        if (reasonOut) *reasonOut = std::move(text);
+    };
+
+    switch (motif) {
+        case MotifKind::OppositeSideCastling: {
+            int wKf = -1, wKr = -1, bKf = -1, bKr = -1;
+            for (int r = 0; r < 8; ++r) {
+                for (int f = 0; f < 8; ++f) {
+                    if (position.at(f, r) == 'K') { wKf = f; wKr = r; }
+                    if (position.at(f, r) == 'k') { bKf = f; bKr = r; }
+                }
+            }
+            const bool wKingside = wKf >= 5 && wKr <= 1;
+            const bool wQueenside = wKf >= 0 && wKf <= 2 && wKr <= 1;
+            const bool bKingside = bKf >= 5 && bKr >= 6;
+            const bool bQueenside = bKf >= 0 && bKf <= 2 && bKr >= 6;
+            if ((wKingside && bQueenside) || (wQueenside && bKingside)) {
+                setReason("Exact motif: Opposite-side castled kings");
+                return true;
+            }
+            return false;
+        }
+        case MotifKind::IsolatedQueenPawn: {
+            bool wC = false, wE = false, wD = false;
+            bool bC = false, bE = false, bD = false;
+            for (int r = 1; r <= 6; ++r) {
+                if (position.at(2, r) == 'P') wC = true;
+                if (position.at(4, r) == 'P') wE = true;
+                if (position.at(3, r) == 'P' && (r == 3 || r == 4)) wD = true;
+                if (position.at(2, r) == 'p') bC = true;
+                if (position.at(4, r) == 'p') bE = true;
+                if (position.at(3, r) == 'p' && (r == 3 || r == 4)) bD = true;
+            }
+            if ((wD && !wC && !wE) || (bD && !bC && !bE)) {
+                setReason("Exact motif: Isolated Queen's Pawn (IQP)");
+                return true;
+            }
+            return false;
+        }
+        case MotifKind::AdvancedPassedPawn: {
+            for (int r = 4; r <= 6; ++r) {
+                for (int f = 0; f < 8; ++f) {
+                    if (position.at(f, r) == 'P') {
+                        bool blocked = false;
+                        for (int rr = r + 1; rr <= 6 && !blocked; ++rr) {
+                            for (int ff = std::max(0, f - 1); ff <= std::min(7, f + 1); ++ff) {
+                                if (position.at(ff, rr) == 'p') blocked = true;
+                            }
+                        }
+                        if (!blocked) {
+                            setReason("Exact motif: White advanced passed pawn");
+                            return true;
+                        }
+                    }
+                }
+            }
+            for (int r = 1; r <= 3; ++r) {
+                for (int f = 0; f < 8; ++f) {
+                    if (position.at(f, r) == 'p') {
+                        bool blocked = false;
+                        for (int rr = 1; rr < r && !blocked; ++rr) {
+                            for (int ff = std::max(0, f - 1); ff <= std::min(7, f + 1); ++ff) {
+                                if (position.at(ff, rr) == 'P') blocked = true;
+                            }
+                        }
+                        if (!blocked) {
+                            setReason("Exact motif: Black advanced passed pawn");
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+        case MotifKind::DoubleCheck: {
+            const bool whiteToMove = position.sideToMove() == 'w';
+            const char kingChar = whiteToMove ? 'K' : 'k';
+            int kf = -1, kr = -1;
+            for (int r = 0; r < 8; ++r)
+                for (int f = 0; f < 8; ++f)
+                    if (position.at(f, r) == kingChar) { kf = f; kr = r; }
+            if (kf < 0) return false;
+            const int attackers = countAttackersOfSquare(position, kf, kr, !whiteToMove);
+            if (attackers >= 2) {
+                setReason("Exact motif: Double check (" + std::to_string(attackers) + " attackers)");
+                return true;
+            }
+            return false;
+        }
+        case MotifKind::PieceFork: {
+            if (!lastMove) return false;
+            const int tf = lastMove->to % 8;
+            const int tr = lastMove->to / 8;
+            const char mover = position.at(tf, tr);
+            if (isEmptySquare(mover)) return false;
+            const bool moverIsWhite = isWhitePiece(mover);
+            const int moverVal = pieceValueOf(mover);
+            int highTargets = 0;
+            for (int r = 0; r < 8; ++r) {
+                for (int f = 0; f < 8; ++f) {
+                    const char target = position.at(f, r);
+                    if (isEmptySquare(target)) continue;
+                    if (moverIsWhite ? !isBlackPiece(target) : !isWhitePiece(target)) continue;
+                    const int tVal = pieceValueOf(target);
+                    if (tVal >= 3 && (tVal > moverVal || tVal >= 5 || tVal == 100)) {
+                        if (pieceAttacksSquare(position, tf, tr, f, r)) ++highTargets;
+                    }
+                }
+            }
+            if (highTargets >= 2) {
+                setReason("Exact motif: Fork attacking " + std::to_string(highTargets) + " key targets");
+                return true;
+            }
+            return false;
+        }
+        case MotifKind::PieceSacrifice: {
+            if (!previousPosition || !lastMove) return false;
+            const int tf = lastMove->to % 8;
+            const int tr = lastMove->to / 8;
+            const char mover = position.at(tf, tr);
+            if (isEmptySquare(mover)) return false;
+            const int moverVal = pieceValueOf(mover);
+            if (moverVal < 3 || moverVal >= 100) return false;
+            const char captured = previousPosition->at(tf, tr);
+            const int capturedVal = pieceValueOf(captured);
+            int lowestEnemyAttacker = 0;
+            const bool moverIsWhite = isWhitePiece(mover);
+            const int enemyAttackers = countAttackersOfSquare(position, tf, tr, !moverIsWhite, &lowestEnemyAttacker);
+            const int friendlyDefenders = countAttackersOfSquare(position, tf, tr, moverIsWhite);
+            const bool canBeWon = enemyAttackers > 0 &&
+                (lowestEnemyAttacker <= moverVal || (lowestEnemyAttacker == 100 && friendlyDefenders == 0));
+            if (canBeWon && moverVal >= capturedVal + 2) {
+                setReason("Heuristic motif: Potential piece sacrifice onto attacked square");
+                return true;
+            }
+            return false;
+        }
+    }
+    return false;
+}
+
 PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOptions& options,
                                   const std::atomic_bool& stop) {
     PgnPatternReport report;
@@ -432,6 +741,7 @@ PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOpt
     std::optional<std::string> wantedPlacement;
     std::optional<std::string> wantedPawnStructure;
     std::optional<chess::MaterialSignature> wantedMaterial;
+    std::optional<chess::Position> similarTargetPosition;
     std::vector<std::string> mirroredMoves;
 
     const auto fenPlacementOnly = [](const chess::Position& pos) {
@@ -479,7 +789,7 @@ PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOpt
             mirroredMoves.reserve(options.moves.size());
             for (const auto& mv : options.moves) mirroredMoves.push_back(mirrorUciMove(mv));
         }
-    } else if (options.kind != PgnPatternKind::EndgameType) {
+    } else if (options.kind != PgnPatternKind::EndgameType && options.kind != PgnPatternKind::TacticalMotif) {
         const auto position = chess::Position::fromValidatedFen(options.fen, options.chess960);
         if (!position) return invalid("The search FEN is invalid.");
         if (options.kind == PgnPatternKind::Position) {
@@ -489,15 +799,46 @@ PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOpt
             wantedPlacement = fenPlacementOnly(*position);
         } else if (options.kind == PgnPatternKind::PawnStructure) {
             wantedPawnStructure = pawnSignature(*position);
+        } else if (options.kind == PgnPatternKind::SimilarPosition) {
+            similarTargetPosition = *position;
         } else {
             wantedMaterial = chess::materialSignature(*position);
         }
     }
 
+    const int minSim = std::clamp(options.minSimilarityScore, 1, 100);
+    std::vector<PgnPatternMatch> rankedSimilarMatches;
+
     using Moves = std::deque<std::string>;
-    const auto matches = [&](const chess::Position& position, const Moves& moves) {
+    const auto matches = [&](const chess::Position& position,
+                             const std::optional<chess::Position>& prevPos,
+                             const std::optional<chess::Move>& lastMove,
+                             const Moves& moves,
+                             bool& isHeuristicOut,
+                             int& scoreOut,
+                             std::string& reasonOut) {
+        isHeuristicOut = false;
+        scoreOut = 100;
+        reasonOut.clear();
         if (options.sideToMove && position.sideToMove() != *options.sideToMove) return false;
-        if (options.kind == PgnPatternKind::EndgameType) return matchesEndgameType(position, options.endgameType);
+        if (options.kind == PgnPatternKind::EndgameType) {
+            if (!matchesEndgameType(position, options.endgameType)) return false;
+            reasonOut = "Exact endgame signature";
+            return true;
+        }
+        if (options.kind == PgnPatternKind::TacticalMotif) {
+            if (!matchesPositionMotif(position, prevPos, lastMove, options.motifKind, &reasonOut)) return false;
+            isHeuristicOut = (options.motifKind == MotifKind::PieceSacrifice);
+            return true;
+        }
+        if (similarTargetPosition) {
+            const auto sim = computePositionSimilarity(*similarTargetPosition, position);
+            if (sim.total < minSim) return false;
+            isHeuristicOut = true;
+            scoreOut = sim.total;
+            reasonOut = sim.explanation;
+            return true;
+        }
         if (wantedPosition) return chess::makePositionKey(position) == wantedPosition;
         if (wantedPlacement) return fenPlacementOnly(position) == *wantedPlacement;
         if (wantedPawnStructure) return pawnSignature(position) == *wantedPawnStructure;
@@ -524,12 +865,16 @@ PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOpt
         if (!parsed) { ++report.unreadableGames; return true; }
         const auto& game = *parsed.game;
         std::optional<PgnPatternMatch> hit;
-        const auto record = [&](const chess::Position& position, std::size_t ply, bool variation) {
+        const auto record = [&](const chess::Position& position, std::size_t ply, bool variation,
+                                bool heuristic, int score, std::string reason) {
             const auto name = [&](std::string_view tag) {
                 const auto it = std::ranges::find(game.tags, tag, &notation::PgnTag::name);
                 return it == game.tags.end() ? std::string{} : it->value;
             };
-            hit.emplace(PgnPatternMatch{id, ply, variation, position, name("White"), name("Black")});
+            if (!hit || score > hit->similarityScore) {
+                hit.emplace(PgnPatternMatch{id, ply, variation, position, name("White"), name("Black"),
+                                            heuristic, score, std::move(reason)});
+            }
         };
         const auto scan = [&](const auto& self, const notation::PgnLine& line, chess::Position position,
                               std::size_t ply, Moves moves, bool variation) -> bool {
@@ -546,26 +891,62 @@ PgnPatternReport searchPgnPatterns(const Database& database, const PgnPatternOpt
                     if (moves.size() == options.moves.size()) moves.pop_front();
                     moves.push_back(*uci);
                 }
+                const chess::Position prevPos = position;
                 const auto next = position.played(item.move);
                 if (!next) return false;
                 position = *next;
                 ++ply;
-                if (matches(position, moves) && matchesFollowing(line, idx + 1, position)) {
-                    record(position, ply, variation);
-                    return true;
+                bool heuristic = false;
+                int score = 100;
+                std::string reason;
+                if (matches(position, prevPos, item.move, moves, heuristic, score, reason) &&
+                    matchesFollowing(line, idx + 1, position)) {
+                    record(position, ply, variation, heuristic, score, std::move(reason));
+                    if (!similarTargetPosition) return true;
                 }
             }
             return false;
         };
-        if (matches(game.initialPosition, {}) && matchesFollowing(game.mainline, 0, game.initialPosition)) record(game.initialPosition, 0, false);
-        else (void)scan(scan, game.mainline, game.initialPosition, 0, {}, false);
-        if (hit && report.totalMatches++ >= options.offset && report.matches.size() < options.limit)
-            report.matches.push_back(std::move(*hit));
+        {
+            bool heuristic = false;
+            int score = 100;
+            std::string reason;
+            if (matches(game.initialPosition, std::nullopt, std::nullopt, {}, heuristic, score, reason) &&
+                matchesFollowing(game.mainline, 0, game.initialPosition)) {
+                record(game.initialPosition, 0, false, heuristic, score, std::move(reason));
+            }
+            if (!hit || similarTargetPosition) {
+                (void)scan(scan, game.mainline, game.initialPosition, 0, {}, false);
+            }
+        }
+        if (hit) {
+            if (similarTargetPosition) {
+                rankedSimilarMatches.push_back(std::move(*hit));
+            } else if (report.totalMatches++ >= options.offset && report.matches.size() < options.limit) {
+                report.matches.push_back(std::move(*hit));
+            }
+        }
         return !stop.load(std::memory_order_relaxed);
     }, &stop);
     report.error = visit.error;
     report.cancelled = visit.cancelled || stop.load(std::memory_order_relaxed);
-    if (report.error || report.cancelled) report.matches.clear();
+    if (report.error || report.cancelled) {
+        report.matches.clear();
+        return report;
+    }
+    if (similarTargetPosition) {
+        std::sort(rankedSimilarMatches.begin(), rankedSimilarMatches.end(),
+                  [](const PgnPatternMatch& a, const PgnPatternMatch& b) {
+                      if (a.similarityScore != b.similarityScore) return a.similarityScore > b.similarityScore;
+                      if (a.gameId != b.gameId) return a.gameId < b.gameId;
+                      return a.ply < b.ply;
+                  });
+        report.totalMatches = rankedSimilarMatches.size();
+        const std::size_t begin = std::min(options.offset, rankedSimilarMatches.size());
+        const std::size_t end = std::min(begin + options.limit, rankedSimilarMatches.size());
+        report.matches.assign(std::make_move_iterator(rankedSimilarMatches.begin() + static_cast<std::ptrdiff_t>(begin)),
+                              std::make_move_iterator(rankedSimilarMatches.begin() + static_cast<std::ptrdiff_t>(end)));
+    }
     return report;
 }
 

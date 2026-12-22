@@ -2,11 +2,14 @@
 
 #include "database/database.h"
 #include "database/database_maintenance.h"
+#include "services/report_engine.h"
 #include "ui/widgets/dialog_window.h"
 
+#include <QDateTime>
 #include <QDialog>
 #include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QFutureWatcher>
 #include <QGroupBox>
@@ -121,6 +124,17 @@ private:
         row2->addWidget(backupBtn_);
         row2->addWidget(compactBtn_);
         actionsLayout->addLayout(row2);
+
+        auto* row3 = new QHBoxLayout();
+        repairReindexBtn_ = new QPushButton(QObject::tr("Backup, repair & reindex database…"), actionsBox);
+        repairReindexBtn_->setObjectName(QStringLiteral("dbRepairReindexBtn"));
+        exportReportBtn_ = new QPushButton(QObject::tr("Export database report (HTML / JSON / CSV)…"), actionsBox);
+        exportReportBtn_->setObjectName(QStringLiteral("dbExportReportBtn"));
+        connect(repairReindexBtn_, &QPushButton::clicked, this, [this] { runRepairAndReindex(); });
+        connect(exportReportBtn_, &QPushButton::clicked, this, [this] { runExportDatabaseReport(); });
+        row3->addWidget(repairReindexBtn_);
+        row3->addWidget(exportReportBtn_);
+        actionsLayout->addLayout(row3);
         layout->addWidget(actionsBox);
         layout->addStretch(1);
         return page;
@@ -164,6 +178,8 @@ private:
         integrityBtn_->setEnabled(!busy);
         backupBtn_->setEnabled(!busy);
         compactBtn_->setEnabled(!busy);
+        if (repairReindexBtn_) repairReindexBtn_->setEnabled(!busy);
+        if (exportReportBtn_) exportReportBtn_->setEnabled(!busy);
     }
 
     void appendLog(const QString& msg) {
@@ -367,6 +383,78 @@ private:
         }));
     }
 
+    void runRepairAndReindex() {
+        const QFileInfo fi(databasePath_);
+        const QString stamp = QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"));
+        const QString defaultBackup = fi.absolutePath() + QLatin1Char('/') +
+                                      fi.completeBaseName() + QStringLiteral(".pre-repair-") + stamp + QStringLiteral(".sqlite");
+        const QString backupPath = QFileDialog::getSaveFileName(
+            this, QObject::tr("Choose mandatory pre-repair backup file"), defaultBackup,
+            QObject::tr("ZelyraChess Databases (*.sqlite *.db)"));
+        if (backupPath.isEmpty()) return;
+
+        setBusy(true);
+        appendLog(QObject::tr("Starting backup, repair & reindex (backup: %1)…").arg(backupPath));
+        const QString path = databasePath_;
+        auto* watcher = new QFutureWatcher<database::DatabaseRepairReport>(this);
+        connect(watcher, &QFutureWatcher<database::DatabaseRepairReport>::finished, this, [this, watcher] {
+            const auto rep = watcher->result();
+            watcher->deleteLater();
+            setBusy(false);
+            for (const auto& line : rep.diagnostics) {
+                appendLog(QString::fromStdString(line));
+            }
+            if (rep.error) {
+                appendLog(QObject::tr("Repair failed: %1").arg(QString::fromStdString(rep.error->message)));
+            } else {
+                appendLog(QObject::tr("Repair & reindex complete: %1 scanned, %2 ply count(s) fixed, %3 hash(es) repaired, %4 game(s) indexed, %5 malformed.")
+                    .arg(rep.gamesScanned).arg(rep.plyCountsRepaired).arg(rep.hashesRepaired)
+                    .arg(rep.positionsIndexed).arg(rep.malformedGameIds.size()));
+                if (onDatabaseChanged_) onDatabaseChanged_();
+            }
+            refreshAll();
+        });
+        watcher->setFuture(QtConcurrent::run([path, backupPath] {
+            database::Database db;
+            database::DatabaseRepairReport rep;
+            if (const auto err = db.open(toFsPath(path))) {
+                rep.error = err;
+                return rep;
+            }
+            return database::repairAndReindexDatabase(db, toFsPath(backupPath));
+        }));
+    }
+
+    void runExportDatabaseReport() {
+        const QString dest = QFileDialog::getSaveFileName(
+            this, QObject::tr("Export database report"),
+            QStringLiteral("zelyrachess-database-report.html"),
+            QObject::tr("HTML Report (*.html);;JSON Report (*.json);;CSV Table (*.csv)"));
+        if (dest.isEmpty()) return;
+
+        database::Database db;
+        if (const auto err = db.openReadOnly(toFsPath(databasePath_))) {
+            appendLog(QObject::tr("Report export failed: %1").arg(QString::fromStdString(err->message)));
+            return;
+        }
+        const auto statsRep = database::computeDatabaseStatistics(db);
+        if (statsRep.error) {
+            appendLog(QObject::tr("Report export failed: %1").arg(QString::fromStdString(statsRep.error->message)));
+            return;
+        }
+        const auto unified = services::ReportEngine::buildDatabaseSummaryReport(statsRep.stats, databasePath_);
+        bool ok = false;
+        if (dest.endsWith(QStringLiteral(".json"), Qt::CaseInsensitive)) {
+            ok = services::ReportEngine::exportReportJson(dest, unified);
+        } else if (dest.endsWith(QStringLiteral(".csv"), Qt::CaseInsensitive)) {
+            ok = services::ReportEngine::exportReportCsv(dest, unified);
+        } else {
+            ok = services::ReportEngine::exportReportHtml(dest, unified);
+        }
+        appendLog(ok ? QObject::tr("Database report exported to %1.").arg(dest)
+                     : QObject::tr("Could not write database report to %1.").arg(dest));
+    }
+
     void runRestoreTrash(bool all) {
         std::vector<std::int64_t> ids;
         if (!all) {
@@ -426,6 +514,8 @@ private:
     QPushButton* integrityBtn_ = nullptr;
     QPushButton* backupBtn_ = nullptr;
     QPushButton* compactBtn_ = nullptr;
+    QPushButton* repairReindexBtn_ = nullptr;
+    QPushButton* exportReportBtn_ = nullptr;
     QTableWidget* trashTable_ = nullptr;
 };
 

@@ -13607,6 +13607,26 @@ Repertoirelücken: %6</translation>
             <source>FICS login failed: %1</source>
             <translation>FICS-Anmeldung fehlgeschlagen: %1</translation>
         </message>
+        <message>
+            <source>Backup, repair &amp; reindex database…</source>
+            <translation>Sichern, reparieren &amp; neu indizieren…</translation>
+        </message>
+        <message>
+            <source>Export database report (HTML / JSON / CSV)…</source>
+            <translation>Datenbankbericht exportieren (HTML / JSON / CSV)…</translation>
+        </message>
+        <message>
+            <source>Choose mandatory pre-repair backup file</source>
+            <translation>Pflicht-Backup vor der Reparatur wählen</translation>
+        </message>
+        <message>
+            <source>Export database report</source>
+            <translation>Datenbankbericht exportieren</translation>
+        </message>
+        <message>
+            <source>Database report exported to %1.</source>
+            <translation>Datenbankbericht exportiert nach %1.</translation>
+        </message>
     </context>
     <context>
         <name>PositionSearchDialog</name>
@@ -13653,6 +13673,50 @@ Repertoirelücken: %6</translation>
         <message>
             <source>Queen vs. Rook</source>
             <translation>Dame gegen Turm</translation>
+        </message>
+        <message>
+            <source>Similar position (heuristic)</source>
+            <translation>Ähnliche Stellung (Heuristik)</translation>
+        </message>
+        <message>
+            <source>Tactical / strategic motif</source>
+            <translation>Taktisches / strategisches Motiv</translation>
+        </message>
+        <message>
+            <source>Motif</source>
+            <translation>Motiv</translation>
+        </message>
+        <message>
+            <source>Minimum similarity</source>
+            <translation>Mindestähnlichkeit</translation>
+        </message>
+        <message>
+            <source>Opposite-side castling</source>
+            <translation>Entgegengesetzte Rochade</translation>
+        </message>
+        <message>
+            <source>Isolated Queen&apos;s Pawn (IQP)</source>
+            <translation>Isolierter Damenbauer (IQP)</translation>
+        </message>
+        <message>
+            <source>Advanced passed pawn</source>
+            <translation>Vorgerückter Freibauer</translation>
+        </message>
+        <message>
+            <source>Double check</source>
+            <translation>Doppelschach</translation>
+        </message>
+        <message>
+            <source>Piece fork (2+ key targets)</source>
+            <translation>Gabel (2+ wichtige Ziele)</translation>
+        </message>
+        <message>
+            <source>Piece sacrifice (heuristic)</source>
+            <translation>Figurenopfer (Heuristik)</translation>
+        </message>
+        <message>
+            <source>Match / Reason</source>
+            <translation>Treffer / Begründung</translation>
         </message>
     </context>
     <context>

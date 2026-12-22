@@ -108,6 +108,34 @@ struct GameExtendedMetadataReport {
 [[nodiscard]] GameExtendedMetadataReport readGameExtendedMetadata(
     const Database& database, std::int64_t gameId);
 
+struct DatabaseRepairOptions {
+    bool moveMalformedToTrash = false;
+    bool rebuildPositions = true;
+    const std::atomic_bool* stop = nullptr;
+};
+
+struct DatabaseRepairReport {
+    std::filesystem::path backupPath;
+    bool backupCreated = false;
+    bool preIntegrityOk = false;
+    bool postIntegrityOk = false;
+    std::size_t gamesScanned = 0;
+    std::size_t plyCountsRepaired = 0;
+    std::size_t hashesRepaired = 0;
+    std::size_t positionsIndexed = 0;
+    std::vector<std::int64_t> malformedGameIds;
+    std::vector<std::string> diagnostics;
+    bool cancelled = false;
+    std::optional<DatabaseError> error;
+};
+
 [[nodiscard]] std::optional<DatabaseError> compactDatabase(Database& database);
+
+// Creates a mandatory unmodified backup before validating PGNs, repairing ply counts/move hashes,
+// rebuilding position indexes, and running pre/post SQLite integrity checks.
+[[nodiscard]] DatabaseRepairReport repairAndReindexDatabase(
+    Database& database,
+    const std::filesystem::path& backupDestination,
+    const DatabaseRepairOptions& options = {});
 
 } // namespace zelyrachess::database

@@ -1,6 +1,10 @@
 # Entwicklungsstand
 
-Stand vom 22. Dezember 2026 · **[v2.7.0](../releases/v2.7.0.md)**
+Stand vom 22. Dezember 2026 · **[v2.8.0](../releases/v2.8.0.md)**
+
+## Release v2.8.0 (Phase 2.8 komplett)
+
+- Abgeschlossen und automatisiert getestet (`phase_2_8_tests`, `position_search_tests`, `extensions_and_ops_tests`, `board_tests`): `2.8.0` (Reparatur & Reindex mit Pflicht-Backup), `2.8.1` (Ähnlichkeits- & Motivsuche), `2.8.2` (Zentrale Berichts-Engine `zelyra-report/v1` HTML/JSON/CSV), `2.8.3` (Interoperabilitäts-Prüfsuite & Formatdokumentation).
 
 ## Release v2.7.0 (Phasen 1.6–1.9 & Master-Roadmap 2.7–5.0)
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.0] – 2026-12-22
+
+- 2.8.0: Automatisierter Datenbank-Reparatur- & Reindex-Workflow (`repairAndReindexDatabase`) mit zwingendem unverändertem Vorab-Backup, PGN-/Integritätsprüfung, `ply_count`-/`move_hash`-Reparatur und Neuaufbau des Stellungsindex direkt im Datenbankmanager.
+- 2.8.1: Ähnlichkeitssuche (gewichtete 0–100-%-Heuristik mit erklärter Teilpunktzahl & deterministischem Ranking) sowie 6 taktische/strategische Motive (entgegengesetzte Rochade, IQP, Freibauer, Doppelschach, Gabel, Figurenopfer) in `PositionSearchDialog`.
+- 2.8.2: Zentrale Berichts-Engine (`ReportEngine`, Schema `zelyra-report/v1`) für Datenbank- und lernbezogene Schwächen-Analyseberichte in HTML, JSON und RFC-4180-CSV inkl. Stichprobe, Unsicherheitshinweis und konkreter Empfehlungsbegründung.
+- 2.8.3: Offene Austauschformate dokumentiert (`docs/formats/INTEROPERABILITY.md`) und über automatisierte Roundtrip-Suite (`phase_2_8_tests`) für Lichess-/Scid-/ChessBase-PGN, EPD und CSV verifiziert.
+
 ## [2.7.0] – 2026-12-22
 
 - 1.6.0 & 1.6.1: Priorisierter lokaler Worker-Pool (`LocalWorkerPool`) mit CPU-/Speicherbudget, Telemetrie und JSON-Checkpoint-Wiederanlauf sowie erweiterte `AnalysisQueue` (v5) & `DatabaseBatchAnalyzer` mit Prioritäten, Ressourcenbudget und persistenter Auftragsprovenienz.

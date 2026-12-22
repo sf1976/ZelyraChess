@@ -62,7 +62,17 @@ struct PositionSearchReport {
     std::optional<DatabaseError> error;
 };
 
-enum class PgnPatternKind { Position, PlacementOnly, PawnStructure, Material, Moves, ColorIndependentMoves, EndgameType };
+enum class PgnPatternKind {
+    Position,
+    PlacementOnly,
+    PawnStructure,
+    Material,
+    Moves,
+    ColorIndependentMoves,
+    EndgameType,
+    SimilarPosition,
+    TacticalMotif,
+};
 
 enum class EndgameType {
     PawnEndgame,
@@ -77,11 +87,39 @@ enum class EndgameType {
     QueenVsRook,
 };
 
+enum class MotifKind {
+    OppositeSideCastling,
+    IsolatedQueenPawn,
+    AdvancedPassedPawn,
+    DoubleCheck,
+    PieceFork,
+    PieceSacrifice,
+};
+
+struct PositionSimilarityScore {
+    int total = 0;         // 0..100
+    int pawnScore = 0;     // 0..40
+    int materialScore = 0; // 0..30
+    int kingScore = 0;     // 0..15
+    int activityScore = 0; // 0..15
+    std::string explanation;
+};
+
 [[nodiscard]] bool matchesEndgameType(const chess::Position& position, EndgameType type);
+[[nodiscard]] PositionSimilarityScore computePositionSimilarity(
+    const chess::Position& target, const chess::Position& candidate);
+[[nodiscard]] bool matchesPositionMotif(
+    const chess::Position& position,
+    const std::optional<chess::Position>& previousPosition,
+    const std::optional<chess::Move>& lastMove,
+    MotifKind motif,
+    std::string* reasonOut = nullptr);
 
 struct PgnPatternOptions {
     PgnPatternKind kind = PgnPatternKind::Position;
     EndgameType endgameType = EndgameType::PawnEndgame;
+    MotifKind motifKind = MotifKind::OppositeSideCastling;
+    int minSimilarityScore = 75; // 1..100 for SimilarPosition
     std::string fen;
     bool chess960 = false;
     std::vector<std::string> moves;
@@ -100,6 +138,9 @@ struct PgnPatternMatch {
     chess::Position position;
     std::string white;
     std::string black;
+    bool isHeuristic = false;
+    int similarityScore = 100;
+    std::string matchReason;
 };
 
 struct PgnPatternReport {

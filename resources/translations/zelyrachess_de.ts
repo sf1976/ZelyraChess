@@ -13587,6 +13587,26 @@ Repertoirelücken: %6</translation>
             <source>Scanned %1 games in %2: %3 exact duplicate pair(s), %4 probable duplicate(s), %5 incomplete, %6 malformed, %7 conflicting result(s).</source>
             <translation>%1 Partien in %2 geprüft: %3 exakte(s) Duplikat-Paar(e), %4 wahrscheinliche(s) Duplikat(e), %5 unvollständig, %6 fehlerhaft, %7 widersprüchliche Ergebnisse.</translation>
         </message>
+        <message>
+            <source>Database &amp; statistics workspace</source>
+            <translation>Datenbank- &amp; Statistik-Arbeitsbereich</translation>
+        </message>
+        <message>
+            <source>Database &amp; statistics workspace activated.</source>
+            <translation>Datenbank- &amp; Statistik-Arbeitsbereich aktiviert.</translation>
+        </message>
+        <message>
+            <source>Fair-Play active: engine analysis is disabled during a live online game.</source>
+            <translation>Fair-Play aktiv: Engine-Analyse ist während einer laufenden Online-Partie gesperrt.</translation>
+        </message>
+        <message>
+            <source>Live online game ended: local engine analysis is available again.</source>
+            <translation>Laufende Online-Partie beendet: Lokale Engine-Analyse ist wieder verfügbar.</translation>
+        </message>
+        <message>
+            <source>FICS login failed: %1</source>
+            <translation>FICS-Anmeldung fehlgeschlagen: %1</translation>
+        </message>
     </context>
     <context>
         <name>PositionSearchDialog</name>

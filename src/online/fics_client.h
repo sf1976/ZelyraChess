@@ -121,6 +121,8 @@ public:
     std::function<void(const QString&)> onConsoleLine;
     std::function<void(const FicsStyle12State&)> onBoardStateReceived;
     std::function<void(const QString&)> onGameEnded;
+    std::function<void(const QString&)> onLoginFailed;
+    std::function<void(bool)> onLiveGameActiveChanged;
 
     explicit FicsClient(QObject* parent = nullptr) : QObject(parent), socket_(new QTcpSocket(this)) {
         connect(socket_, &QTcpSocket::connected, this, [this] {
@@ -129,12 +131,16 @@ public:
             if (onStatusMessage) onStatusMessage(QObject::tr("Connected to %1:%2 — authenticating…").arg(host_).arg(port_));
         });
         connect(socket_, &QTcpSocket::disconnected, this, [this] {
+            password_.clear();
             loggedIn_ = false;
             loginPhase_ = LoginPhase::Idle;
+            setLiveGameActive(false);
             if (onConnectedChanged) onConnectedChanged(false);
             if (onStatusMessage) onStatusMessage(QObject::tr("Disconnected from FICS."));
         });
         connect(socket_, &QTcpSocket::errorOccurred, this, [this](QAbstractSocket::SocketError) {
+            password_.clear();
+            setLiveGameActive(false);
             if (onStatusMessage) onStatusMessage(QObject::tr("FICS connection error: %1").arg(socket_->errorString()));
         });
         connect(socket_, &QTcpSocket::readyRead, this, [this] { onReadyRead(); });
@@ -142,7 +148,60 @@ public:
 
     [[nodiscard]] bool isConnected() const { return socket_->state() == QAbstractSocket::ConnectedState; }
     [[nodiscard]] bool isLoggedIn() const { return loggedIn_; }
+    [[nodiscard]] bool isPlayingLiveGame() const { return liveGameActive_; }
     [[nodiscard]] std::optional<FicsStyle12State> lastBoardState() const { return lastState_; }
+    [[nodiscard]] const QStringList& recordedSanMoves() const { return recordedSanMoves_; }
+
+    // Exports the recorded SAN moves of the current/last FICS game as PGN (for post-game review).
+    [[nodiscard]] QString exportRecordedPgn(const QString& resultOverride = QStringLiteral("*")) const {
+        const QString w = lastState_ && !lastState_->whiteName.isEmpty() ? lastState_->whiteName : QStringLiteral("White");
+        const QString b = lastState_ && !lastState_->blackName.isEmpty() ? lastState_->blackName : QStringLiteral("Black");
+        QString pgn = QStringLiteral(
+            "[Event \"FICS Game\"]\n[Site \"freechess.org\"]\n[White \"%1\"]\n[Black \"%2\"]\n[Result \"%3\"]\n\n")
+            .arg(w, b, resultOverride);
+        for (qsizetype i = 0; i < recordedSanMoves_.size(); ++i) {
+            if (i % 2 == 0) pgn += QStringLiteral("%1. ").arg(i / 2 + 1);
+            pgn += recordedSanMoves_[i] + QLatin1Char(' ');
+        }
+        pgn += resultOverride + QLatin1Char('\n');
+        return pgn;
+    }
+
+    // Processes raw incoming bytes (used by socket readyRead and deterministic protocol tests).
+    void feedRawBytes(const QByteArray& bytes) {
+        if (bytes.isEmpty()) return;
+        lineBuffer_.append(bytes);
+        if (lineBuffer_.size() > 512 * 1024) {
+            lineBuffer_.clear();
+            return;
+        }
+
+        // Handle telnet/FICS prompts that may arrive without trailing newline
+        const QString currentText = QString::fromUtf8(lineBuffer_);
+        if (loginPhase_ == LoginPhase::WaitingLogin && currentText.contains(QStringLiteral("login:"), Qt::CaseInsensitive)) {
+            writeRawLine(handle_.isEmpty() ? QStringLiteral("guest") : handle_);
+            loginPhase_ = LoginPhase::WaitingPasswordOrReturn;
+        } else if (loginPhase_ == LoginPhase::WaitingPasswordOrReturn) {
+            if (currentText.contains(QStringLiteral("Press return to enter the server as"), Qt::CaseInsensitive)) {
+                writeRawLine(QString());
+                completeLogin();
+            } else if (currentText.contains(QStringLiteral("password:"), Qt::CaseInsensitive)) {
+                writeRawLine(password_);
+                password_.clear();
+                completeLogin();
+            }
+        }
+
+        while (true) {
+            const int nl = lineBuffer_.indexOf('\n');
+            if (nl < 0) break;
+            QByteArray raw = lineBuffer_.left(nl);
+            lineBuffer_.remove(0, nl + 1);
+            raw.replace('\r', "");
+            const QString line = QString::fromUtf8(raw);
+            processLine(line);
+        }
+    }
 
     void connectToServer(const QString& host, quint16 port, const QString& handle, const QString& password, bool asGuest) {
         disconnectFromServer();
@@ -161,6 +220,7 @@ public:
         password_.clear();
         loggedIn_ = false;
         loginPhase_ = LoginPhase::Idle;
+        setLiveGameActive(false);
         if (socket_->state() != QAbstractSocket::UnconnectedState) {
             socket_->abort();
         }
@@ -197,36 +257,17 @@ private:
     enum class LoginPhase { Idle, Connecting, WaitingLogin, WaitingPasswordOrReturn, LoggedIn };
 
     void onReadyRead() {
-        lineBuffer_.append(socket_->readAll());
+        feedRawBytes(socket_->readAll());
+    }
 
-        // Handle telnet/FICS prompts that may arrive without trailing newline
-        const QString currentText = QString::fromUtf8(lineBuffer_);
-        if (loginPhase_ == LoginPhase::WaitingLogin && currentText.contains(QStringLiteral("login:"), Qt::CaseInsensitive)) {
-            writeRawLine(handle_.isEmpty() ? QStringLiteral("guest") : handle_);
-            loginPhase_ = LoginPhase::WaitingPasswordOrReturn;
-        } else if (loginPhase_ == LoginPhase::WaitingPasswordOrReturn) {
-            if (currentText.contains(QStringLiteral("Press return to enter the server as"), Qt::CaseInsensitive)) {
-                writeRawLine(QString());
-                completeLogin();
-            } else if (currentText.contains(QStringLiteral("password:"), Qt::CaseInsensitive)) {
-                writeRawLine(password_);
-                password_.clear();
-                completeLogin();
-            }
-        }
-
-        while (true) {
-            const int nl = lineBuffer_.indexOf('\n');
-            if (nl < 0) break;
-            QByteArray raw = lineBuffer_.left(nl);
-            lineBuffer_.remove(0, nl + 1);
-            raw.replace('\r', "");
-            const QString line = QString::fromUtf8(raw);
-            processLine(line);
-        }
+    void setLiveGameActive(bool active) {
+        if (liveGameActive_ == active) return;
+        liveGameActive_ = active;
+        if (onLiveGameActiveChanged) onLiveGameActiveChanged(active);
     }
 
     void writeRawLine(const QString& text) {
+        if (!isConnected()) return;
         QByteArray bytes = text.toUtf8();
         bytes.append("\r\n");
         socket_->write(bytes);
@@ -240,7 +281,7 @@ private:
         if (onConnectedChanged) onConnectedChanged(true);
         if (onStatusMessage) onStatusMessage(QObject::tr("Logged into FICS (%1). Setting Style 12…").arg(handle_));
         sendCommand(QStringLiteral("set style 12"));
-        sendCommand(QStringLiteral("set interface ZelyraChess 1.6.0"));
+        sendCommand(QStringLiteral("set interface ZelyraChess 2.7.0"));
         sendCommand(QStringLiteral("set seek 0"));
         sendCommand(QStringLiteral("set shout 0"));
         sendCommand(QStringLiteral("set cshout 0"));
@@ -250,6 +291,19 @@ private:
         const QString trimmed = line.trimmed();
         if (trimmed.isEmpty()) return;
 
+        if (trimmed.contains(QStringLiteral("Invalid password"), Qt::CaseInsensitive) ||
+            trimmed.contains(QStringLiteral("is not a registered name"), Qt::CaseInsensitive) ||
+            trimmed.contains(QStringLiteral("Sorry, names can only consist"), Qt::CaseInsensitive)) {
+            password_.clear();
+            loggedIn_ = false;
+            loginPhase_ = LoginPhase::Idle;
+            setLiveGameActive(false);
+            if (onLoginFailed) onLoginFailed(trimmed);
+            if (onStatusMessage) onStatusMessage(QObject::tr("FICS login failed: %1").arg(trimmed));
+            disconnectFromServer();
+            return;
+        }
+
         if (!loggedIn_ && (trimmed.contains(QStringLiteral("Starting FICS session as"), Qt::CaseInsensitive) ||
                            trimmed.startsWith(QStringLiteral("fics%")))) {
             completeLogin();
@@ -257,7 +311,14 @@ private:
 
         if (trimmed.startsWith(QStringLiteral("<12> "))) {
             if (const auto parsed = parseFicsStyle12Line(trimmed)) {
+                if (!lastState_ || lastState_->gameNumber != parsed->gameNumber) {
+                    recordedSanMoves_.clear();
+                }
+                if (!parsed->lastMoveSan.isEmpty() && parsed->lastMoveSan != QStringLiteral("none")) {
+                    recordedSanMoves_.push_back(parsed->lastMoveSan);
+                }
                 lastState_ = *parsed;
+                setLiveGameActive(parsed->isPlaying());
                 if (onBoardStateReceived) onBoardStateReceived(*parsed);
             }
             return;
@@ -265,7 +326,9 @@ private:
 
         if (trimmed.startsWith(QStringLiteral("{Game ")) &&
             (trimmed.contains(QStringLiteral("1-0")) || trimmed.contains(QStringLiteral("0-1")) ||
-             trimmed.contains(QStringLiteral("1/2-1/2")) || trimmed.contains(QStringLiteral("aborted")))) {
+             trimmed.contains(QStringLiteral("1/2-1/2")) || trimmed.contains(QStringLiteral("aborted")) ||
+             trimmed.contains(QStringLiteral("forfeits on time")))) {
+            setLiveGameActive(false);
             if (onGameEnded) onGameEnded(trimmed);
         }
 
@@ -280,8 +343,10 @@ private:
     QString password_;
     bool asGuest_ = true;
     bool loggedIn_ = false;
+    bool liveGameActive_ = false;
     LoginPhase loginPhase_ = LoginPhase::Idle;
     std::optional<FicsStyle12State> lastState_;
+    QStringList recordedSanMoves_;
 };
 
 } // namespace zelyrachess::online

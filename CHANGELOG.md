@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.0] – 2026-12-22
+
+- 1.6.0 & 1.6.1: Priorisierter lokaler Worker-Pool (`LocalWorkerPool`) mit CPU-/Speicherbudget, Telemetrie und JSON-Checkpoint-Wiederanlauf sowie erweiterte `AnalysisQueue` (v5) & `DatabaseBatchAnalyzer` mit Prioritäten, Ressourcenbudget und persistenter Auftragsprovenienz.
+- 1.7.0 & 1.7.1: mTLS-Netzwerk-Worker (`NetworkWorkerTrustStore` mit SHA-256-Pinning, `MutualTlsWorkerServer`/`Client`, strikte `zelyra-worker/v1`-Allowlist) und `DistributedJobCoordinator` mit Leases, begrenzten Eingaben, Schachkern-PV-Validierung und Netzwerkausfall-Wiederherstellung.
+- 1.8.0–1.8.2: Prozessisoliertes Pluginprotokoll (`zelyra-plugin/v1`, `IsolatedPluginHost` via `QProcess` ohne Shell, Capability-Grenzen, SPDX-Lizenzpflicht), Adapterverträge (`docs/plugins/ADAPTER_CONTRACTS.md`, ADR-0046) und Referenz-SDK-Adapter (`docs/plugins/examples/echo_epd_adapter.py`) inkl. Kompatibilitäts-/Crash-Tests.
+- 1.9.0–1.9.3: DGT-Protokollbasis (`IElectronicBoardAdapter`, `DgtStreamParser`, reale Hardwareprüfung transparent offen), Datenbank- & Statistik-Arbeitsbereich (`actionWorkspaceDatabase`), `MoveSyncReconciler` für sicheren Zugabgleich/Reconnect sowie gehärteter FICS-Client inkl. Fair-Play-Engine-Sperre während laufender Onlinepartien.
+
 ## [2.6.1] – 2026-12-22
 
 - Fix: Linke und rechte Seitenleiste werden nach Rückkehr aus Schachvarianten oder Xiangqi exakt wiederhergestellt und lassen sich wieder normal verschieben (`ActivePageStackedWidget` + Zustandswiederherstellung).

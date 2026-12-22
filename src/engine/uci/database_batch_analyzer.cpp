@@ -3,7 +3,9 @@
 #include "core/chess/position.h"
 #include "engine/uci/uci_info.h"
 
+#include <QDateTime>
 #include <QFuture>
+#include <QUuid>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -97,6 +99,17 @@ DatabaseBatchAnalyzer::~DatabaseBatchAnalyzer() {
     if (queueWatcher_.isRunning()) queueWatcher_.waitForFinished();
 }
 
+void DatabaseBatchAnalyzer::setResourceBudget(AnalysisJobConfig::JobPriority priority,
+                                              int maxThreads, int maxHashMiB,
+                                              QString provenanceJobId,
+                                              QString provenanceEngineVersion) {
+    configuredJobConfig_.priority = priority;
+    configuredJobConfig_.maxThreads = std::clamp(maxThreads, 1, 256);
+    configuredJobConfig_.maxHashMiB = std::clamp(maxHashMiB, 16, 65536);
+    configuredJobConfig_.provenanceJobId = std::move(provenanceJobId);
+    configuredJobConfig_.provenanceEngineVersion = std::move(provenanceEngineVersion);
+}
+
 bool DatabaseBatchAnalyzer::start(QString databasePath, QString queuePath,
                                   zelyrachess::database::GameSearchOptions filter,
                                   int depth, int multiPv) {
@@ -110,6 +123,12 @@ bool DatabaseBatchAnalyzer::start(QString databasePath, QString queuePath,
     databasePath_ = canonicalDatabasePath(databasePath);
     queue_ = std::make_shared<AnalysisQueue>(std::move(queuePath));
     queue_->setSourceDatabasePath(databasePath_);
+    AnalysisJobConfig cfg = configuredJobConfig_;
+    cfg.depth = depth;
+    cfg.multiPv = multiPv;
+    if (cfg.provenanceJobId.isEmpty()) cfg.provenanceJobId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    cfg.provenanceCreatedAtUtc = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+    queue_->setJobConfig(std::move(cfg));
     depth_ = depth;
     multiPv_ = multiPv;
     requestedPositions_ = 0;

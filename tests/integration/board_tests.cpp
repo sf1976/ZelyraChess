@@ -6234,6 +6234,32 @@ private slots:
         QCOMPARE(repAfter.duplicateMoveGroups.size(), std::size_t(0));
         QCOMPARE(repAfter.probableDuplicateGroups.size(), std::size_t(1));
     }
+
+    void v270DatabaseWorkspaceAndFicsFairPlayLock() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QSettings settings(dir.filePath(QStringLiteral("v270.ini")), QSettings::IniFormat);
+        GameWindow window(&settings, {});
+
+        // 1.9.1: Dedicated Database & statistics workspace preset exists and switches cleanly
+        auto* dbWorkspaceAction = window.findChild<QAction*>(QStringLiteral("actionWorkspaceDatabase"));
+        QVERIFY(dbWorkspaceAction != nullptr);
+        dbWorkspaceAction->trigger();
+
+        // 1.9.3: Fair-Play lock disables engine analysis/play menus & dock during a live online game
+        QVERIFY(!window.isFairPlayEngineLocked());
+        auto* engineDock = window.findChild<QDockWidget*>(QStringLiteral("engineAnalysisDock"));
+        QVERIFY(engineDock != nullptr);
+        QVERIFY(engineDock->isEnabled());
+
+        window.setFairPlayEngineLock(true);
+        QVERIFY(window.isFairPlayEngineLocked());
+        QVERIFY(!engineDock->isEnabled());
+
+        window.setFairPlayEngineLock(false);
+        QVERIFY(!window.isFairPlayEngineLocked());
+        QVERIFY(engineDock->isEnabled());
+    }
 };
 QTEST_MAIN(BoardTests)
 #include "board_tests.moc"

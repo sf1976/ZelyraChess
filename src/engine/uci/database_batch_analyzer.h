@@ -24,6 +24,9 @@ public:
     bool start(QString databasePath, QString queuePath,
                zelyrachess::database::GameSearchOptions filter,
                int depth, int multiPv = 1);
+    void setResourceBudget(AnalysisJobConfig::JobPriority priority, int maxThreads, int maxHashMiB,
+                           QString provenanceJobId = {}, QString provenanceEngineVersion = {});
+    [[nodiscard]] AnalysisJobConfig activeJobConfig() const { return queue_ ? queue_->jobConfig() : configuredJobConfig_; }
     bool loadSavedQueue(QString queuePath);
     bool resumeSaved(QString databasePath, QString queuePath, int depth, int multiPv = 1);
     bool pause();
@@ -66,6 +69,7 @@ private:
     std::size_t rejectedGames_ = 0;
     int depth_ = 16;
     int multiPv_ = 1;
+    AnalysisJobConfig configuredJobConfig_;
     quint64 requestId_ = 0;
     bool busy_ = false;
     bool queueLoading_ = false;

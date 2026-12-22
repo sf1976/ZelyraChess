@@ -120,6 +120,12 @@ public:
         return (zelyra_ && zelyra_->isActive()) || (fics_ && fics_->isConnected());
     }
 
+    [[nodiscard]] bool isLiveOnlineGameActive() const {
+        return (fics_ && fics_->isPlayingLiveGame()) || (zelyra_ && zelyra_->isActive());
+    }
+
+    std::function<void(bool)> onLiveOnlineGameActiveChanged;
+
 private:
     static QString formatClockSeconds(int totalSeconds) {
         const int clamped = std::max(0, totalSeconds);
@@ -806,6 +812,9 @@ private:
             ficsBoard_->setPremoveInputEnabled(false, 'w');
             ficsBoard_->setPremoveIntent(std::nullopt);
             ficsMatchHeader_->setText(summary);
+        };
+        fics_->onLiveGameActiveChanged = [this](bool active) {
+            if (onLiveOnlineGameActiveChanged) onLiveOnlineGameActiveChanged(active);
         };
     }
 

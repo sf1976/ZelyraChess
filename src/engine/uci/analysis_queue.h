@@ -11,13 +11,17 @@ namespace zelyrachess::engine {
 struct AnalysisJobConfig {
     enum class SideFilter { Both, White, Black };
     enum class BudgetMode { Depth, TimeMs };
+    enum class JobPriority : int { Low = 0, Normal = 1, High = 2 };
 
     QString profileName;
     SideFilter side = SideFilter::Both;
     BudgetMode budgetMode = BudgetMode::Depth;
+    JobPriority priority = JobPriority::Normal;
     int depth = 16;
     int moveTimeMs = 1500;
     int multiPv = 1;
+    int maxThreads = 1;
+    int maxHashMiB = 128;
     std::size_t startPly = 0;
     std::size_t endPly = 0; // 0 = full game
     bool backward = false;
@@ -25,6 +29,9 @@ struct AnalysisJobConfig {
     bool shootout = false;
     QStringList excludedMoves;
     QString engineName;
+    QString provenanceJobId;
+    QString provenanceCreatedAtUtc;
+    QString provenanceEngineVersion;
 };
 
 struct AnalysisQueueJob {
@@ -35,6 +42,7 @@ struct AnalysisQueueJob {
     QStringList moves;
     bool chess960 = false;
     std::int64_t sourceGameId = 0;
+    AnalysisJobConfig::JobPriority priority = AnalysisJobConfig::JobPriority::Normal;
 };
 
 class AnalysisQueue final {
@@ -50,6 +58,7 @@ public:
     bool resume();
     bool completeCurrent();
     bool cancel();
+    bool sortPendingByPriority();
     [[nodiscard]] const AnalysisQueueJob* current() const;
     [[nodiscard]] const std::vector<AnalysisQueueJob>& jobs() const { return jobs_; }
     [[nodiscard]] const AnalysisJobConfig& jobConfig() const { return jobConfig_; }

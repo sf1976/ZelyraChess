@@ -13,7 +13,7 @@
 
 namespace zelyrachess::engine {
 namespace {
-constexpr int kFormatVersion = 4;
+constexpr int kFormatVersion = 5;
 constexpr qsizetype kMaxQueueBytes = 32 * 1024 * 1024;
 constexpr std::size_t kMaxJobs = 100000;
 constexpr std::size_t kMaxMovesPerJob = 20000;
@@ -95,6 +95,13 @@ bool AnalysisQueue::load() {
             if (mv.isString() && mv.toString().size() <= 8) loadedConfig.excludedMoves.push_back(mv.toString());
         }
         loadedConfig.engineName = cfg.value(QStringLiteral("engineName")).toString().left(256);
+        loadedConfig.priority = static_cast<AnalysisJobConfig::JobPriority>(
+            std::clamp(cfg.value(QStringLiteral("priority")).toInt(1), 0, 2));
+        loadedConfig.maxThreads = std::clamp(cfg.value(QStringLiteral("maxThreads")).toInt(1), 1, 256);
+        loadedConfig.maxHashMiB = std::clamp(cfg.value(QStringLiteral("maxHashMiB")).toInt(128), 16, 65536);
+        loadedConfig.provenanceJobId = cfg.value(QStringLiteral("provenanceJobId")).toString().left(128);
+        loadedConfig.provenanceCreatedAtUtc = cfg.value(QStringLiteral("provenanceCreatedAtUtc")).toString().left(64);
+        loadedConfig.provenanceEngineVersion = cfg.value(QStringLiteral("provenanceEngineVersion")).toString().left(128);
     }
     const auto stateValue = root.value(QStringLiteral("state")).toString();
     State loadedState;
@@ -138,6 +145,10 @@ bool AnalysisQueue::load() {
             const auto gameId = object.value(QStringLiteral("gameId")).toString().toLongLong(&gameIdOk);
             if (!gameIdOk || gameId < 0) return false;
             job.sourceGameId = gameId;
+        }
+        if (formatVersion >= 5 && object.contains(QStringLiteral("priority"))) {
+            job.priority = static_cast<AnalysisJobConfig::JobPriority>(
+                std::clamp(object.value(QStringLiteral("priority")).toInt(1), 0, 2));
         }
         for (const auto& move : moves) {
             if (!move.isString() || move.toString().size() > 8) return false;
@@ -189,6 +200,18 @@ bool AnalysisQueue::cancel() {
     return false;
 }
 
+bool AnalysisQueue::sortPendingByPriority() {
+    if (cursor_ >= jobs_.size()) return true;
+    auto oldJobs = jobs_;
+    std::stable_sort(jobs_.begin() + static_cast<std::ptrdiff_t>(cursor_), jobs_.end(),
+        [](const AnalysisQueueJob& a, const AnalysisQueueJob& b) {
+            return static_cast<int>(a.priority) > static_cast<int>(b.priority);
+        });
+    if (state_ == State::Empty || persist()) return true;
+    jobs_ = std::move(oldJobs);
+    return false;
+}
+
 const AnalysisQueueJob* AnalysisQueue::current() const {
     if (cursor_ >= jobs_.size() || (state_ != State::Running && state_ != State::Paused)) return nullptr;
     return &jobs_[cursor_];
@@ -207,7 +230,8 @@ bool AnalysisQueue::persist() const {
             {QStringLiteral("fen"), job.fen},
             {QStringLiteral("moves"), moves},
             {QStringLiteral("chess960"), job.chess960},
-            {QStringLiteral("gameId"), QString::number(static_cast<qlonglong>(job.sourceGameId))}});
+            {QStringLiteral("gameId"), QString::number(static_cast<qlonglong>(job.sourceGameId))},
+            {QStringLiteral("priority"), static_cast<int>(job.priority)}});
     }
     QString state;
     switch (state_) {
@@ -241,6 +265,12 @@ bool AnalysisQueue::persist() const {
         {QStringLiteral("shootout"), jobConfig_.shootout},
         {QStringLiteral("excludedMoves"), excludedArr},
         {QStringLiteral("engineName"), jobConfig_.engineName},
+        {QStringLiteral("priority"), static_cast<int>(jobConfig_.priority)},
+        {QStringLiteral("maxThreads"), jobConfig_.maxThreads},
+        {QStringLiteral("maxHashMiB"), jobConfig_.maxHashMiB},
+        {QStringLiteral("provenanceJobId"), jobConfig_.provenanceJobId},
+        {QStringLiteral("provenanceCreatedAtUtc"), jobConfig_.provenanceCreatedAtUtc},
+        {QStringLiteral("provenanceEngineVersion"), jobConfig_.provenanceEngineVersion},
     };
     const auto bytes = QJsonDocument(QJsonObject{
         {QStringLiteral("version"), kFormatVersion},

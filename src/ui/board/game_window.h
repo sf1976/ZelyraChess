@@ -9755,6 +9755,12 @@ private:
         onlinePlayDialog_->setAttribute(Qt::WA_DeleteOnClose, true);
         onlinePlayDialog_->setWindowModality(Qt::NonModal);
         onlinePlayDialog_->setWindowFlag(Qt::Window, true);
+        onlinePlayDialog_->onLiveOnlineGameActiveChanged = [this](bool active) {
+            setFairPlayEngineLock(active);
+        };
+        QObject::connect(onlinePlayDialog_, &QObject::destroyed, this, [this] {
+            setFairPlayEngineLock(false);
+        });
         QObject::connect(this, &QObject::destroyed, onlinePlayDialog_, &QWidget::close);
         onlinePlayDialog_->showFullScreen();
         onlinePlayDialog_->raise();
@@ -9921,6 +9927,26 @@ private:
         setRightPanelOrderAndHidden(newOrder, newHidden);
     }
 
+public:
+    void setFairPlayEngineLock(bool locked) {
+        if (fairPlayEngineLocked_ == locked) return;
+        fairPlayEngineLocked_ = locked;
+        if (locked) {
+            (void)engine_.stopSearch();
+            analysisManager_.stop();
+        }
+        if (engineAnalysisMenu_) engineAnalysisMenu_->setEnabled(!locked);
+        if (enginePlayMenu_) enginePlayMenu_->setEnabled(!locked);
+        if (engineDock_) engineDock_->setEnabled(!locked);
+        if (locked) {
+            statusBar()->showMessage(QObject::tr("Fair-Play active: engine analysis is disabled during a live online game."), 8000);
+        } else {
+            statusBar()->showMessage(QObject::tr("Live online game ended: local engine analysis is available again."), 4000);
+        }
+    }
+    [[nodiscard]] bool isFairPlayEngineLocked() const { return fairPlayEngineLocked_; }
+private:
+    bool fairPlayEngineLocked_ = false;
     QPointer<zelyrachess::ui::OnlinePlayDialog> onlinePlayDialog_;
     QPointer<zelyrachess::ui::DatabaseManagerDialog> databaseManagerDialog_;
     QPointer<zelyrachess::ui::PlayerEncyclopediaDialog> playerEncyclopediaDialog_;

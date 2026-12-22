@@ -61,7 +61,7 @@ private:
     QVariantMap overrides_;
 
     QMenu *menu_{}, *profilesMenu_{}, *windowDisplays_{}, *analysisDisplays_{};
-    QAction *studio_{}, *focus_{}, *analysis_{}, *save_{}, *remove_{}, *keys_{};
+    QAction *studio_{}, *focus_{}, *analysis_{}, *databaseWorkspace_{}, *save_{}, *remove_{}, *keys_{};
 };
 
 } // namespace zelyrachess::ui

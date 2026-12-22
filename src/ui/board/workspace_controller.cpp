@@ -131,6 +131,8 @@ WorkspaceController::WorkspaceController(QMainWindow& window, QMenu& viewMenu, Q
     focus_->setObjectName("actionWorkspaceFocus");
     analysis_ = menu_->addAction(QString{}, this, [this] { applyLayout(2); });
     analysis_->setObjectName("actionWorkspaceAnalysis");
+    databaseWorkspace_ = menu_->addAction(QString{}, this, [this] { applyLayout(3); });
+    databaseWorkspace_->setObjectName("actionWorkspaceDatabase");
     menu_->addSeparator();
     profilesMenu_ = menu_->addMenu(QString{});
     profilesMenu_->setObjectName("sessionProfilesMenu");
@@ -165,6 +167,7 @@ void WorkspaceController::retranslate() {
     studio_->setText(QObject::tr("Studio layout"));
     focus_->setText(QObject::tr("Board focus"));
     analysis_->setText(QObject::tr("Game analysis layout"));
+    databaseWorkspace_->setText(QObject::tr("Database & statistics workspace"));
     profilesMenu_->setTitle(QObject::tr("Session profiles"));
     save_->setText(QObject::tr("Save session profile…"));
     remove_->setText(QObject::tr("Delete session profile…"));
@@ -187,6 +190,12 @@ void WorkspaceController::applyLayout(int preset) {
             analysisDock_.show();
             moveDock_.show();
             tabs_.setCurrentIndex(1);
+        } else if (preset == 3) {
+            analysisDock_.show();
+            moveDock_.show();
+            // Select Opening/Statistics/Database tab when present (index 3 = Opening, fallback to 1 = Game)
+            tabs_.setCurrentIndex(tabs_.count() > 3 ? 3 : (tabs_.count() > 1 ? 1 : 0));
+            report(QObject::tr("Database & statistics workspace activated."));
         } else tabs_.setCurrentIndex(0);
     }
     keepWindowsReachable();
